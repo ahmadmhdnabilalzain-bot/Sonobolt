@@ -1,0 +1,20 @@
+{
+  "duration_seconds": 45,
+  "overlap_seconds": 5,
+  "tracks": [
+    {
+      "path": "C:/Users/Opera/Projects/DJAI/benchmarks/librosa-examples/Karissa_Hobbs_-_Lets_Go_Fishin.ogg",
+      "start_seconds": 40,
+      "available_seconds": 30,
+      "minimum_seconds": 15
+    },
+    {
+      "path": "C:/Users/Opera/Projects/DJAI/benchmarks/librosa-examples/Kevin_MacLeod_-_Vibe_Ace.ogg",
+      "start_seconds": 20,
+      "available_seconds": 30,
+      "minimum_seconds": 15
+    }
+  ],
+  "purpose": "Technical exact-duration example; deliberately explicit passages, no musical-quality assertion.",
+  "attribution": "Let's Go Fishin' by Karissa Hobbs; Vibe Ace by Kevin MacLeod. Both CC-BY-3.0. Audio examples from https://librosa.org/data/audio/ ; sources modified by cueing, duration allocation and EQ overlap."
+}

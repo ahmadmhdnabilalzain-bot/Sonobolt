@@ -1,0 +1,313 @@
+FFFFFFFFFFFFFFFFFF                                                       [100%]
+================================== FAILURES ===================================
+_____ test_true_peak_overshoot_at_safe_sample_peak_scales_whole_set_once ______
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_true_peak_overshoot_at_sa0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019764A9D450>
+
+    def test_true_peak_overshoot_at_safe_sample_peak_scales_whole_set_once(tmp_path, renderer, monkeypatch):
+        plan = fixture_plan(tmp_path)
+        original = deepcopy(plan)
+        raw = mock_raw(renderer, monkeypatch)
+        calls = scan_pair(renderer, monkeypatch, 1., -1.2)
+        result = renderer.render_scheduled_plan(plan, tmp_path/'outputs')
+        expected = 10**((-1.15-1.)/20)
+>       assert result['gain'] == pytest.approx(expected)
+E       assert 1.0 == 0.7807284401379069 � 7.8e-07
+E         
+E         comparison failed
+E         Obtained: 1.0
+E         Expected: 0.7807284401379069 � 7.8e-07
+
+.runtime\staged-truepeak\test_true_peak_publication.py:92: AssertionError
+__________ test_sample_peak_ceiling_can_supply_stricter_single_gain ___________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_sample_peak_ceiling_can_s0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019764A9CCD0>
+
+    def test_sample_peak_ceiling_can_supply_stricter_single_gain(tmp_path, renderer, monkeypatch):
+        mock_raw(renderer, monkeypatch, amplitude=2.)
+        scan_pair(renderer, monkeypatch, -3., -9.)
+        result = renderer.render_scheduled_plan(fixture_plan(tmp_path), tmp_path/'outputs')
+        assert result['gain'] == pytest.approx(renderer.CEILING/2.)
+>       assert result['true_peak_publication']['raw']['true_peak_dbfs'] == -3.
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'true_peak_publication'
+
+.runtime\staged-truepeak\test_true_peak_publication.py:112: KeyError
+___________________ test_already_safe_signal_is_not_boosted ___________________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_already_safe_signal_is_no0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001973A6E7A50>
+
+    def test_already_safe_signal_is_not_boosted(tmp_path, renderer, monkeypatch):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, -4., -4.)
+        result = renderer.render_scheduled_plan(fixture_plan(tmp_path), tmp_path/'outputs')
+        assert result['gain'] == 1.
+>       assert result['true_peak_publication']['post_audit_ceiling_dbfs'] == -1.1
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'true_peak_publication'
+
+.runtime\staged-truepeak\test_true_peak_publication.py:120: KeyError
+_______ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[None] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019711F2F290>
+invalid = None
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+________ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[nan] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_1')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712057010>
+invalid = nan
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+________ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[inf] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_2')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712011CD0>
+invalid = inf
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+_______ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[-inf] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_3')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712065A90>
+invalid = -inf
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+_______ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[True] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_4')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001973A6E7DD0>
+invalid = True
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+________ test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[1.0] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_unknown_or_nonfinite_raw_5')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712067850>
+invalid = '1.0'
+
+    @pytest.mark.parametrize('invalid', [None, float('nan'), float('inf'), float('-inf'), True, '1.0'])
+    def test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, invalid, -2.)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:127: Failed
+________ test_postpublication_headroom_failure_deletes_owned_mix[-1.0] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_postpublication_headroom_0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712052D90>
+invalid = -1.0
+
+    @pytest.mark.parametrize('invalid', [-1., None, float('nan'), float('inf'), True])
+    def test_postpublication_headroom_failure_deletes_owned_mix(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, 1., invalid)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:136: Failed
+________ test_postpublication_headroom_failure_deletes_owned_mix[None] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_postpublication_headroom_1')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712010190>
+invalid = None
+
+    @pytest.mark.parametrize('invalid', [-1., None, float('nan'), float('inf'), True])
+    def test_postpublication_headroom_failure_deletes_owned_mix(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, 1., invalid)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:136: Failed
+________ test_postpublication_headroom_failure_deletes_owned_mix[nan] _________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_postpublication_headroom_2')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000197120553D0>
+invalid = nan
+
+    @pytest.mark.parametrize('invalid', [-1., None, float('nan'), float('inf'), True])
+    def test_postpublication_headroom_failure_deletes_owned_mix(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, 1., invalid)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:136: Failed
+________ test_postpublication_headroom_failure_deletes_owned_mix[inf] _________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_postpublication_headroom_3')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000197120661D0>
+invalid = inf
+
+    @pytest.mark.parametrize('invalid', [-1., None, float('nan'), float('inf'), True])
+    def test_postpublication_headroom_failure_deletes_owned_mix(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, 1., invalid)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:136: Failed
+________ test_postpublication_headroom_failure_deletes_owned_mix[True] ________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_postpublication_headroom_4')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712040E50>
+invalid = True
+
+    @pytest.mark.parametrize('invalid', [-1., None, float('nan'), float('inf'), True])
+    def test_postpublication_headroom_failure_deletes_owned_mix(tmp_path, renderer, monkeypatch, invalid):
+        mock_raw(renderer, monkeypatch)
+        scan_pair(renderer, monkeypatch, 1., invalid)
+>       with pytest.raises(ValueError, match='true.peak'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:136: Failed
+______________ test_exact_zero_can_explain_unavailable_true_peak ______________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_exact_zero_can_explain_un0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712059BD0>
+
+    def test_exact_zero_can_explain_unavailable_true_peak(tmp_path, renderer, monkeypatch):
+        mock_raw(renderer, monkeypatch, amplitude=0.)
+        calls = scan_pair(renderer, monkeypatch, None, None)
+        result = renderer.render_scheduled_plan(fixture_plan(tmp_path), tmp_path/'outputs')
+        assert result['gain'] == 1. and result['gain_application_count'] == 1
+>       assert len(calls) == 2
+E       assert 0 == 2
+E        +  where 0 = len([])
+
+.runtime\staged-truepeak\test_true_peak_publication.py:146: AssertionError
+______________ test_scan_failure_after_publication_cleans_output ______________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_scan_failure_after_public0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001971205F9D0>
+
+    def test_scan_failure_after_publication_cleans_output(tmp_path, renderer, monkeypatch):
+        mock_raw(renderer, monkeypatch)
+        def scan(path, duration):
+            if path.name == 'mix.wav':
+                raise ValueError('true-peak scan failed')
+            return measurement(1.)
+        monkeypatch.setattr(renderer, 'loudness', scan, raising=False)
+>       with pytest.raises(ValueError, match='scan failed'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:162: Failed
+____________ test_scan_cannot_mutate_audio_identity[unscaled.wav] _____________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_scan_cannot_mutate_audio_0')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001971206B8D0>
+filename = 'unscaled.wav'
+
+    @pytest.mark.parametrize('filename', ['unscaled.wav', 'mix.wav'])
+    def test_scan_cannot_mutate_audio_identity(tmp_path, renderer, monkeypatch, filename):
+        mock_raw(renderer, monkeypatch)
+        def scan(path, duration):
+            if path.name == filename:
+                with path.open('ab') as stream:
+                    stream.write(b'changed')
+            return measurement(1. if path.name == 'unscaled.wav' else -1.2)
+        monkeypatch.setattr(renderer, 'loudness', scan, raising=False)
+>       with pytest.raises(ValueError, match='changed'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:176: Failed
+_______________ test_scan_cannot_mutate_audio_identity[mix.wav] _______________
+
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-110/test_scan_cannot_mutate_audio_1')
+renderer = <module 'djai.scheduled_render_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019712012D50>
+filename = 'mix.wav'
+
+    @pytest.mark.parametrize('filename', ['unscaled.wav', 'mix.wav'])
+    def test_scan_cannot_mutate_audio_identity(tmp_path, renderer, monkeypatch, filename):
+        mock_raw(renderer, monkeypatch)
+        def scan(path, duration):
+            if path.name == filename:
+                with path.open('ab') as stream:
+                    stream.write(b'changed')
+            return measurement(1. if path.name == 'unscaled.wav' else -1.2)
+        monkeypatch.setattr(renderer, 'loudness', scan, raising=False)
+>       with pytest.raises(ValueError, match='changed'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+.runtime\staged-truepeak\test_true_peak_publication.py:176: Failed
+=========================== short test summary info ===========================
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_true_peak_overshoot_at_safe_sample_peak_scales_whole_set_once
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_sample_peak_ceiling_can_supply_stricter_single_gain
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_already_safe_signal_is_not_boosted
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[None]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[nan]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[inf]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[-inf]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[True]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_unknown_or_nonfinite_raw_peak_rejects_nonzero_audio[1.0]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_postpublication_headroom_failure_deletes_owned_mix[-1.0]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_postpublication_headroom_failure_deletes_owned_mix[None]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_postpublication_headroom_failure_deletes_owned_mix[nan]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_postpublication_headroom_failure_deletes_owned_mix[inf]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_postpublication_headroom_failure_deletes_owned_mix[True]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_exact_zero_can_explain_unavailable_true_peak
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_scan_failure_after_publication_cleans_output
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_scan_cannot_mutate_audio_identity[unscaled.wav]
+FAILED .runtime/staged-truepeak/test_true_peak_publication.py::test_scan_cannot_mutate_audio_identity[mix.wav]
+18 failed in 4.05s

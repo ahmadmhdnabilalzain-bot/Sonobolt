@@ -1,0 +1,4 @@
+.....................s                                                   [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] .runtime\staged-truepeak\test_true_peak_publication.py:215: Real FFmpeg scan requires the parent-granted memory slot.
+21 passed, 1 skipped in 5.58s

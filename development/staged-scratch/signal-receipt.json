@@ -1,0 +1,53 @@
+{
+  "status": "passed",
+  "effects_sha256": "7dd9b37d07fff565d007a93419abc614ee5d97a4f7412a30eb65057879655623",
+  "source_frames": 3072,
+  "output_frames": 512,
+  "source_tone_cycles_per_frame": 0.375,
+  "source_frames_per_output_frame": 4,
+  "maximum_single_input_array_bytes": 49152,
+  "declared_chunk_frames": 8,
+  "maximum_taps": 129,
+  "conservative_chunk_array_workspace_estimate_bytes": 136192,
+  "cases": [
+    {
+      "half_width": 32,
+      "linear_rms_per_channel": [
+        0.3048279192124996,
+        0.13079968746645737
+      ],
+      "filtered_rms_per_channel": [
+        7.618949938323441e-06,
+        2.163251859756336e-06
+      ],
+      "attenuation_db_per_channel": [
+        92.04319243163086,
+        95.62999241063505
+      ],
+      "peak_traced_allocations_bytes": 44916,
+      "retained_traced_allocations_bytes": 8672
+    },
+    {
+      "half_width": 64,
+      "linear_rms_per_channel": [
+        0.3048279192124996,
+        0.13079968746645737
+      ],
+      "filtered_rms_per_channel": [
+        9.532293304617835e-07,
+        2.7062601120295456e-07
+      ],
+      "attenuation_db_per_channel": [
+        110.09714689234686,
+        113.68474339655342
+      ],
+      "peak_traced_allocations_bytes": 78708,
+      "retained_traced_allocations_bytes": 8672
+    }
+  ],
+  "limitations": [
+    "One constant speed and one high-frequency tone with two channel phases/amplitudes.",
+    "tracemalloc peak during the warmed call includes returned audio and tracked buffers, not process RSS or previously allocated inputs.",
+    "Finite-filter attenuation here does not prove universal anti-aliasing or expert turntablism."
+  ]
+}

@@ -1,0 +1,4 @@
+Spotify Basic Pitch. Copyright 2022 Spotify AB. Apache License 2.0.
+Upstream commit: fa5997af0a8210982619003269994a1be25eddf3
+Source: https://raw.githubusercontent.com/spotify/basic-pitch/fa5997af0a8210982619003269994a1be25eddf3/
+Numeric note_creation.py functions adapted: removed MIDI/sonification dependencies; guarded all-zero derivative normalization. Model unmodified.

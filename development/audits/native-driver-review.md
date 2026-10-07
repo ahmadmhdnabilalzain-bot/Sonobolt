@@ -1,0 +1,29 @@
+# Native functional driver: static review checkpoint
+
+Date: 2026-10-07. Scope: `scripts/verify_native_mix.py` only, with this recovery record. No production modules, production tests, or staged core-job files were edited. No Python, Tk, FFmpeg, inference, test, or compile process was launched for this review. All changes below are **prepared and statically inspected; execution remains unverified**.
+
+Frozen driver SHA-256: `44e8fc13891bff86df3c4b3a4c72607f6407d47727da3177f17a52d3aad25d5e`.
+
+## Repaired issues
+
+1. **Tcl state values:** `widget_state()` converts `widget.cget('state')` to a Python string. All button-state comparisons now use this helper. Tcl patchlevel is converted to a string before JSON serialization. This avoids relying on Tcl_Obj equality or JSON support.
+2. **Completion before cleanup:** `wait_for()` requires an explicit boolean `cleanup_complete`; a terminal status alone does not pass. It waits up to 15 seconds for terminal cleanup, joins the supervisor, retrieves a fresh snapshot, checks the persisted controller manifest equals that snapshot, and reapplies the fresh result through the presenter. Missing lifecycle integration fails explicitly.
+3. **Stopped process evidence:** `require_stopped()` checks the actual supervisor thread is stopped, the launched worker handle is no longer live, and every remembered PID/creation-time identity is absent or no longer running. A reused PID is not adopted or killed. AccessDenied fails verification. These driver-only inspections intentionally depend on the current controller's `_thread`, `_process`, and `_owned` fields.
+4. **Cancellation and recovery:** the cancellation case requires an observed nonterminal `analyzing` stage, an enabled Cancel widget, and the presenter's cancellation-request flag. Cases retain stage/status/cleanup observations and the cancellation invocation event. After verified cancellation, a new generation must use a distinct controller and manifest, disable stale output actions while active, complete successfully, and leave the previous cancelled manifest unchanged. This is a new job, not persistent resume.
+5. **Errors hidden by Tk:** the driver records Tk callback exceptions and raises the original exception/traceback at verification boundaries. A callback that failed but returned control to Tcl cannot silently pass the run.
+6. **Exceptions during teardown:** the first failure and traceback are retained. Cancellation/join/identity checks, Tk destruction, picker restoration, and post-cleanup integrity failures are captured separately. Any cleanup failure changes an otherwise passing result to failed. Result-persistence and stream-output errors do not replace an earlier failure. Failure to persist a result remains an execution failure; a printed manifest path does not establish publication success.
+7. **Final identity checks:** implementation inventory, frozen copies, original source files, the first exported copy, and every complete controller's output hash are checked after teardown. All controller objects are retained and checked, so starting a later job cannot hide an earlier live supervisor. Incomplete terminal cleanup receives the controller's existing cancellation/retry mechanism before the final check.
+8. **Assertions:** optimized Python (`-O`) is rejected before fixture/job startup. The verification assertions must remain enabled.
+
+## Required execution boundary
+
+- Run only through the parent-coordinated guarded runner after the lifecycle code is installed and its own gates pass. The driver retains its 1536 MiB launch-headroom check; this static review supplies no RSS, minimum-available-memory, pass-count, or resource receipt.
+- The driver now defines four functional cases: generation/export; unresolved instruction rejection; cancellation during observed analysis; a new successful generation after verified cancellation.
+- Current code analysis of the same fixture sources occurs before the cancellation case. Cache reuse or sufficiently fast analysis can make the `analyzing` interval unobservable. That case must fail rather than infer cancellation coverage. If an actual guarded run exposes this, reorder the cancellation case to precede cache population or freeze a separate fresh fixture identity before execution; do not weaken the observed-stage requirement.
+- Fixture/code/protocol preparation precedes the driver try/finally. A failure before GUI/job launch is reported by the guarded runner and may have no native `result.json`; it cannot publish a successful native-flow result. Partial fixture evidence is retained.
+- Polling stage observations are sampled, not a proof that every stage ran or that cancellation is supported at every stage. No induced AccessDenied, cleanup timeout, persistence-failure, mid-render cancellation, close-while-running, persistent resume, or machine-restart exercise is claimed by this driver.
+- Hidden actual Tk callbacks, controller subprocesses, analysis, planning, renderer, and save-copy are exercised when run. OS file pickers and external player opening remain substituted. No screenshots, visual-layout qualification, manual picker/player acceptance, artist judgement, broad genre/language understanding, or full DJAI-target completion is established.
+
+## Parent integration notes
+
+The planned `cleanup_complete=True` publication must mean cleanup was checked after worker exit, not merely that cancellation was requested or the root process handle exited. The driver also requires snapshot/manifest equality after the supervisor finishes. Persistence failures must not leave a successful-looking terminal snapshot and artifact chain. A final native-flow claim should require the guarded worker's successful exit, a readable complete driver result, all four case records, four final cleanup entries with stopped-thread evidence, and unchanged frozen inputs. The parent retains ownership of production lifecycle and core-job publication fixes.

@@ -1,0 +1,8 @@
+# Preserve original source and frozen evidence bytes during this initial import.
+# Cross-platform Python and text readers accept these existing line endings.
+* -text
+* whitespace=cr-at-eol
+# Frozen output and upstream notices retain their original formatting.
+development/**/*.txt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+evidence/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+third_party/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

@@ -1,0 +1,42 @@
+{
+  "status": "development_training_overlap",
+  "prediction_path": "C:\\Users\\Opera\\Projects\\DJAI\\outputs\\job-fdbc69830df248d18aae34aa4ad5f223\\polyphonic-notes.json",
+  "scores": {
+    "reference_notes": 71,
+    "estimated_notes": 95,
+    "metric": "mir_eval0.8.2 maximum bipartite note matching",
+    "policy": {
+      "onset_tolerance_seconds": 0.05,
+      "pitch_tolerance_cents": 50.0,
+      "offset_ratio": 0.2,
+      "offset_minimum_tolerance_seconds": 0.05,
+      "strict": false
+    },
+    "limits": [
+      "Instrument-agnostic matching; individual strings/instruments are not identified.",
+      "Constant note pitch matching does not validate per-frame bends or ornaments.",
+      "String-derived references can include imperfections; preserve source issues and training-overlap status."
+    ],
+    "onset_and_pitch": {
+      "tp": 62,
+      "fp": 33,
+      "fn": 9,
+      "precision": 0.6526315789473685,
+      "recall": 0.8732394366197183,
+      "f1": 0.7469879518072289,
+      "negative_case_pass": null,
+      "matched_onset_mae_seconds": 0.012147041182111783
+    },
+    "onset_pitch_and_offset": {
+      "tp": 48,
+      "fp": 47,
+      "fn": 23,
+      "precision": 0.5052631578947369,
+      "recall": 0.676056338028169,
+      "f1": 0.5783132530120482,
+      "negative_case_pass": null,
+      "matched_onset_mae_seconds": 0.011664559712819255
+    }
+  },
+  "training_overlap": "GuitarSet used in Basic Pitch training; not held-out accuracy."
+}

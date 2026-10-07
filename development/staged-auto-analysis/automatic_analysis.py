@@ -1,0 +1,519 @@
+"""Staged automatic evidence bridge. No production routing or model setup.
+
+Hard preemption of baseline work belongs to the enclosing supervised mix job.
+This module shares its deadline, reserves rendering time, admits optional work
+serially and records incomplete coverage without changing model decision gates.
+"""
+from copy import deepcopy
+from dataclasses import dataclass
+import hashlib
+import importlib
+import json
+import math
+import os
+from pathlib import Path
+import time
+import uuid
+
+POLICY = 'automatic-evidence-bridge-v1'
+LIMITATIONS = [
+    'Attached outputs remain measured observations or uncalibrated candidates.',
+    'Completed workers do not establish comprehensive music understanding.',
+    'Dedicated voice scores do not change the existing transcription gate.',
+    'Low/absent scores and empty lyrics do not establish instrumental audio.',
+    'Sections do not establish reliable chorus instruction compliance.',
+    'Fine instruments, meter/groove, roles/meaning and artistry remain unfinished.',
+]
+
+
+class FatalAnalysisError(RuntimeError):
+    pass
+
+
+class BudgetExceeded(FatalAnalysisError):
+    pass
+
+
+class SourceChanged(FatalAnalysisError):
+    pass
+
+
+class ProvenanceChanged(FatalAnalysisError):
+    pass
+
+
+@dataclass(frozen=True)
+class Branch:
+    name: str
+    argument: str
+    dependency: str | None = None
+    minimum_available_mib: int = 512
+
+
+# Ordering is policy, not a learned artistic rank. Sound scores are reused by
+# transcription; successful separation is reused by structure, avoiding repeats.
+BRANCHES = (
+    Branch('dedicated_voice', 'dedicated_voice_activity'),
+    Branch('sound_candidates', 'sound_evidence', minimum_available_mib=768),
+    Branch('lyrics', 'lyrics', 'sound_candidates', 1536),
+    Branch('stems', 'separation', minimum_available_mib=2048),
+    Branch('sections', 'semantic_structure', 'stems', 1536),
+    Branch('pitch', 'pitch_tracking'),
+    Branch('notes', 'polyphonic_notes', minimum_available_mib=768),
+)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+                                    ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+
+
+def file_digest(path):
+    value = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024*1024), b''):
+            value.update(block)
+    return value.hexdigest()
+
+
+def write_json(path, value):
+    temporary = Path(path).with_name(Path(path).name+'.'+uuid.uuid4().hex+'.tmp')
+    try:
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+class SharedJobBudget:
+    """One budget across ALL tracks; construct once inside the supervised job.
+
+    The required supervisor_guard is the enclosing job's live cancellation,
+    deadline and process-tree guard. It must raise when that job must stop.
+    Admission floors are conservative policy guesses, not measured guarantees.
+    """
+    def __init__(self, *, deadline_monotonic, supervisor_guard, clock=time.monotonic,
+                 memory_mib=3072, reserve_render_seconds=90, reserve_baseline_seconds=10):
+        if (isinstance(deadline_monotonic, bool) or not isinstance(deadline_monotonic, (int, float))
+                or not math.isfinite(deadline_monotonic) or not callable(supervisor_guard)
+                or not callable(clock) or memory_mib != 3072
+                or not 1 <= reserve_render_seconds <= 300 or not 1 <= reserve_baseline_seconds <= 60):
+            raise ValueError('Use a finite shared deadline and the enclosing 3072 MiB job guard.')
+        self.deadline = float(deadline_monotonic)
+        self.supervisor_guard = supervisor_guard
+        self.clock = clock
+        self.memory_mib = memory_mib
+        self.reserve_render = float(reserve_render_seconds)
+        self.reserve_baseline = float(reserve_baseline_seconds)
+
+    def guard(self):
+        try:
+            self.supervisor_guard()
+        except FatalAnalysisError:
+            raise
+        except Exception as error:
+            raise BudgetExceeded('The enclosing supervisor stopped this job: '+str(error)) from error
+        if self.clock() >= self.deadline:
+            raise BudgetExceeded('The whole mix-job deadline expired.')
+
+    def guard_analysis(self):
+        self.guard()
+        if self.clock() >= self.deadline-self.reserve_render:
+            raise BudgetExceeded('Analysis consumed the time reserved for rendering.')
+
+    def optional_deadline(self, remaining_tracks):
+        if isinstance(remaining_tracks, bool) or not isinstance(remaining_tracks, int) or not 0 <= remaining_tracks <= 19:
+            raise ValueError('remaining_tracks must count the other unfinished sources, from 0 to 19.')
+        self.guard_analysis()
+        now = self.clock()
+        pool = max(0., self.deadline-now-self.reserve_render-self.reserve_baseline*remaining_tracks)
+        return now+pool/(remaining_tracks+1)
+
+    def allowance(self, track_deadline, pending_branches):
+        self.guard_analysis()
+        remaining = min(track_deadline, self.deadline-self.reserve_render)-self.clock()
+        return max(0., remaining/max(1, pending_branches))
+
+
+class LocalAdapters:
+    """Explicit offline APIs only. No install function, fallback download or API.
+
+    Integrity checks can read large checkpoints; they are covered by the outer
+    job deadline. They never imply a model was musically validated or promoted.
+    """
+    _registries = {
+        'dedicated_voice': ('djai.veracity_model', 'installed_veracity_model'),
+        'sound_candidates': ('djai.tag_model', 'installed_tag_model'),
+        'stems': ('djai.stem_model', 'installed_stem_model'),
+        'sections': ('djai.structure_model', 'installed_structure_model'),
+        'notes': ('djai.basic_pitch_model', 'installed_basic_pitch'),
+    }
+
+    @staticmethod
+    def _registry(module, name):
+        value = getattr(importlib.import_module(module), name)()
+        return deepcopy(value[1] if isinstance(value, tuple) else value)
+
+    @staticmethod
+    def _local_assets(module_name, manifest):
+        """Bind the known registry's physical files for a final callback-free pass."""
+        module = importlib.import_module(module_name)
+        manifest_name = 'manifest.json'
+        if module_name == 'djai.structure_model':
+            root, entries = Path(module.DIRECTORY).resolve(), {module.FILENAME: manifest}
+        elif module_name == 'djai.veracity_model':
+            root, entries = Path(module.MODEL_ROOT).resolve(), manifest['assets']
+            manifest_name = 'acquisition-manifest.json'
+        else:
+            root = Path(module.MODEL_ROOT).resolve()
+            names = {
+                'djai.lyric_model': ('base.pt',),
+                'djai.stem_model': ('checkpoint.pt',),
+                'djai.basic_pitch_model': ('nmp.onnx',),
+            }.get(module_name)
+            if names is not None:
+                entries = {name: manifest for name in names}
+            else:
+                names = module.FILES if module_name == 'djai.fast_lyric_model' else module.ASSETS
+                entries = {name: manifest['assets'][name] for name in names}
+        identities = []
+        for name, expected in entries.items():
+            asset = root/name
+            if asset.is_symlink() or not asset.resolve().is_relative_to(root) or not asset.is_file():
+                raise ValueError('Selected model asset path is unavailable or outside its registry.')
+            sha = file_digest(asset)
+            if sha != expected['sha256']:
+                raise ValueError('Selected model asset identity changed after registry verification.')
+            identities.append({'path': str(asset.resolve()), 'bytes': asset.stat().st_size, 'sha256': sha})
+        saved_manifest = root/manifest_name
+        if (saved_manifest.is_symlink() or not saved_manifest.is_file()
+                or saved_manifest.stat().st_size > 16*1024**2):
+            raise ValueError('Selected model registry manifest is unavailable or too large.')
+        saved_sha = file_digest(saved_manifest)
+        if module_name == 'djai.veracity_model':
+            if saved_sha != module.AUDIT_SHA256:
+                raise ValueError('Selected model acquisition manifest identity changed.')
+        elif json.loads(saved_manifest.read_text(encoding='utf-8')) != manifest:
+            raise ValueError('Selected model registry manifest changed after verification.')
+        identities.append({'path': str(saved_manifest.resolve()), 'bytes': saved_manifest.stat().st_size,
+                           'sha256': saved_sha})
+        return identities
+
+    def discover(self, branch):
+        if branch.name == 'pitch':
+            return {'selection': 'pyin', 'checkpoint_required': False}
+        if branch.name == 'lyrics':
+            # Retain the current base default when installed. A larger model's
+            # name or installation alone is not evidence for a promotion.
+            for backend, module, name in (
+                ('base', 'djai.lyric_model', 'installed_lyric_model'),
+                ('small-int8', 'djai.fast_lyric_model', 'installed_fast_model'),
+                ('turbo-int8', 'djai.turbo_int8_model', 'installed_turbo_int8_model'),
+            ):
+                manifest = self._registry(module, name)
+                if manifest is not None:
+                    return {'selection': backend, 'model': manifest,
+                            'local_assets': self._local_assets(module, manifest)}
+            return None
+        module, name = self._registries[branch.name]
+        manifest = self._registry(module, name)
+        return None if manifest is None else {'selection': branch.name, 'model': manifest,
+                                             'local_assets': self._local_assets(module, manifest)}
+
+    def baseline(self, path, cache_root):
+        from djai.engine import analyze
+        return analyze(path, rhythm_method='baseline', use_cache=True, cache_root=cache_root,
+                       sound_tags=False, pitch=False, voice_activity=False)
+
+    def resources(self):
+        import psutil
+        root = psutil.Process()
+        rss = 0
+        for process in [root]+root.children(recursive=True):
+            try:
+                rss += process.memory_info().rss
+            except psutil.NoSuchProcess:
+                pass
+        return {'available_mib': psutil.virtual_memory().available/1024**2,
+                'process_tree_mib': rss/1024**2}
+
+    def execute(self, branch, path, folder, selected, dependencies, timeout, memory_mib):
+        try:
+            worker_module = importlib.import_module('djai.jobs')
+            fatal_type = worker_module.WorkerFatalError
+            if not isinstance(fatal_type, type) or not issubclass(fatal_type, Exception):
+                raise TypeError('Invalid shared worker fatal type.')
+        except (ImportError, AttributeError, TypeError) as error:
+            raise FatalAnalysisError('The required typed worker failure schema is unavailable; no inference launched.') from error
+        try:
+            return self._execute_worker(branch, path, folder, selected, dependencies, timeout, memory_mib)
+        except fatal_type as error:
+            raise FatalAnalysisError('Local worker aborted ('+type(error).__name__+'): '+str(error)) from error
+
+    def _execute_worker(self, branch, path, folder, selected, dependencies, timeout, memory_mib):
+        from djai.jobs import run_worker
+        if branch.name == 'lyrics':
+            from djai.lyrics import transcribe
+            return transcribe(path, folder, backend=selected['selection'],
+                              vocal_evidence_path=dependencies['sound_candidates']['result_path'],
+                              timeout_seconds=timeout, memory_mib=memory_mib)
+        if branch.name == 'stems':
+            from djai.separation import separate
+            return separate(path, folder, timeout_seconds=timeout, memory_mib=memory_mib, model='hdemucs')
+        module, result_name, parameters = {
+            'dedicated_voice': ('djai.veracity_activity_worker', 'voice-activity.json', {}),
+            'sound_candidates': ('djai.vocal_worker', 'sound-evidence.json', {'model': 'cnn6', 'window_seconds': 2}),
+            'sections': ('djai.structure_worker', 'structure.json',
+                         {'model': 'fold0', 'window_seconds': 180,
+                          'separation_path': dependencies.get('stems', {}).get('result_path')}),
+            'pitch': ('djai.pitch_worker', 'pitch.json', {'method': 'pyin'}),
+            'notes': ('djai.basic_pitch_worker', 'polyphonic-notes.json', {}),
+        }[branch.name]
+        return run_worker(path, folder, module=module, result_name=result_name, parameters=parameters,
+                          timeout_seconds=timeout, memory_mib=memory_mib)
+
+    def attach(self, report, branch, artifact):
+        from djai.fusion import attach_derived
+        return attach_derived(report, **{branch.argument: artifact})
+
+    def validate(self, report):
+        from djai.contracts import validate_report
+        validate_report(report)
+
+
+def _guard_resources(budget, adapters):
+    budget.guard_analysis()
+    try:
+        resources = adapters.resources()
+    except FatalAnalysisError:
+        raise
+    except Exception as error:
+        raise BudgetExceeded('Process resource observations are unavailable: '+str(error)) from error
+    if (not isinstance(resources, dict)
+            or any(isinstance(resources.get(key), bool) or not isinstance(resources.get(key), (int, float))
+                   or not math.isfinite(resources[key]) or resources[key] < 0
+                   for key in ('available_mib', 'process_tree_mib'))):
+        raise BudgetExceeded('Process resource observations are unavailable or invalid.')
+    if resources['available_mib'] < 256 or resources['process_tree_mib'] > budget.memory_mib:
+        raise BudgetExceeded('Automatic analysis breached the enclosing job memory policy.')
+    return resources
+
+
+def _bound_artifact(artifact, report, folder, selected, branch):
+    if not isinstance(artifact, dict) or artifact.get('status') != 'complete':
+        raise ValueError('Worker evidence is incomplete.')
+    if artifact.get('source_sha256') != report['source']['sha256']:
+        raise ValueError('Worker evidence belongs to a different source.')
+    duration = artifact.get('source_duration_seconds') if branch.name == 'dedicated_voice' else artifact.get('duration_seconds')
+    if (isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration)
+            or abs(duration-report['source']['duration_seconds']) > .1):
+        raise ValueError('Worker evidence uses a different source timeline.')
+    result = artifact.get('result_path')
+    if not isinstance(result, str) or not Path(result).resolve().is_relative_to(folder) or not Path(result).is_file():
+        raise ValueError('Worker evidence is not persisted in its owned analysis folder.')
+    if Path(result).stat().st_size > 16*1024**2:
+        raise ValueError('Worker evidence exceeds the 16 MiB persisted JSON budget.')
+    saved = json.loads(Path(result).read_text(encoding='utf-8'))
+    if saved != artifact:
+        raise ValueError('Worker evidence differs from its persisted artifact.')
+    model = artifact.get('analysis', {}).get('model') if branch.name == 'sound_candidates' else artifact.get('model')
+    if 'model' in selected and model != selected['model']:
+        raise ValueError('Worker evidence uses a different selected local model.')
+
+
+def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=None):
+    """Return a validated partial music map; raise on source/global-budget failure.
+
+    A single SharedJobBudget must be reused for the entire collection. The
+    caller must retain outer supervision during baseline/registries/attachment.
+    Missing/failed/deferred branches remain explicit and are never absence.
+    """
+    if not isinstance(budget, SharedJobBudget):
+        raise ValueError('Automatic analysis requires the shared supervised job budget.')
+    adapters = LocalAdapters() if adapters is None else adapters
+    path, output_root = Path(path).resolve(), Path(output_root).resolve()
+    if str(path).startswith('\\\\') or not path.is_file():
+        raise ValueError('Automatic analysis needs a regular local source file.')
+    folder = output_root/('automatic-map-'+uuid.uuid4().hex)
+    folder.mkdir(parents=True, exist_ok=False)
+    record = {'policy_version': POLICY, 'status': 'running', 'source_path': str(path),
+              'manifest_path': str(folder/'result.json'), 'branches': [],
+              'limits': {'deadline_monotonic': budget.deadline, 'memory_mib': budget.memory_mib,
+                         'available_floor_mib': 256, 'render_reserve_seconds': budget.reserve_render,
+                         'remaining_tracks': remaining_tracks, 'hard_preemption': 'enclosing_supervisor_required'},
+              'network_used': False, 'full_music_understanding': False,
+              'limitations': list(LIMITATIONS), 'orchestrator_sha256': file_digest(__file__)}
+    report = None
+    def save(): write_json(folder/'result.json', record)
+    def verify_source():
+        budget.guard_analysis()
+        try:
+            actual = file_digest(path)
+        except OSError as error:
+            raise SourceChanged('Original source became unavailable during automatic analysis.') from error
+        if actual != record['source_sha256']:
+            raise SourceChanged('Original source changed during automatic analysis.')
+    outputs = {}
+    def verify_snapshots():
+        # This final pass has no adapter or supervisor callbacks. Registry and
+        # resource observation callbacks run before it; they cannot mutate an
+        # earlier checked artifact/code/map unnoticed before returning success.
+        try:
+            if file_digest(path) != record['source_sha256']:
+                raise SourceChanged('Original source changed during automatic analysis.')
+        except OSError as error:
+            raise SourceChanged('Original source became unavailable during automatic analysis.') from error
+        try:
+            if file_digest(__file__) != record['orchestrator_sha256']:
+                raise ProvenanceChanged('Automatic orchestrator changed during analysis.')
+            rows = {row['name']: row for row in record['branches']}
+            for branch in BRANCHES:
+                if branch.name not in outputs:
+                    continue
+                row, artifact = rows[branch.name], outputs[branch.name]
+                _bound_artifact(artifact, report, folder, row['selection'], branch)
+                if (file_digest(artifact['result_path']) != row['artifact_sha256']
+                        or digest(artifact) != row['artifact_semantic_sha256']
+                        or digest(row['selection']) != row['selection_sha256']):
+                    raise ProvenanceChanged('Completed '+branch.name+' artifact/model identity changed.')
+                for asset in row['selection'].get('local_assets', []):
+                    model_path = Path(asset['path'])
+                    if (model_path.is_symlink() or not model_path.is_file()
+                            or model_path.stat().st_size != asset['bytes']
+                            or file_digest(model_path) != asset['sha256']):
+                        raise ProvenanceChanged('Completed '+branch.name+' model asset identity changed.')
+            if 'map_path' in record:
+                saved_map = Path(record['map_path'])
+                if (file_digest(saved_map) != record['map_sha256']
+                        or digest(report) != record['map_semantic_sha256']
+                        or json.loads(saved_map.read_text(encoding='utf-8')) != report):
+                    raise ProvenanceChanged('Saved automatic map changed before publication.')
+            if json.loads((folder/'result.json').read_text(encoding='utf-8')) != record:
+                raise ProvenanceChanged('Saved automatic manifest differs from the validated record.')
+        except FatalAnalysisError:
+            raise
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            raise ProvenanceChanged('Automatic final artifact identity check failed: '+str(error)) from error
+    def verify_completed():
+        verify_source()
+        _guard_resources(budget, adapters)
+        if file_digest(__file__) != record['orchestrator_sha256']:
+            raise ProvenanceChanged('Automatic orchestrator changed during analysis.')
+        rows = {row['name']: row for row in record['branches']}
+        for branch in BRANCHES:
+            if branch.name not in outputs:
+                continue
+            row, artifact = rows[branch.name], outputs[branch.name]
+            try:
+                _bound_artifact(artifact, report, folder, row['selection'], branch)
+                if (file_digest(artifact['result_path']) != row['artifact_sha256']
+                        or digest(artifact) != row['artifact_semantic_sha256']
+                        or digest(row['selection']) != row['selection_sha256']
+                        or adapters.discover(branch) != row['selection']):
+                    raise ValueError('Previously completed artifact/model identity changed.')
+            except FatalAnalysisError:
+                raise
+            except (ValueError, OSError, ImportError, KeyError, TypeError) as error:
+                raise ProvenanceChanged('Completed '+branch.name+' provenance changed: '+str(error)) from error
+            _guard_resources(budget, adapters)
+        verify_source()
+        verify_snapshots()
+    save()
+    try:
+        _guard_resources(budget, adapters)
+        # Validate fairness before baseline; invalid caller state cannot consume
+        # an expensive source run. The actual optional window starts after it.
+        budget.optional_deadline(remaining_tracks)
+        record['source_sha256'] = file_digest(path)
+        report = adapters.baseline(path, folder/'cache')
+        verify_source()
+        adapters.validate(report)
+        if report['source']['sha256'] != record['source_sha256']:
+            raise SourceChanged('Baseline map belongs to a different source.')
+        _guard_resources(budget, adapters)
+        deadline = budget.optional_deadline(remaining_tracks)
+        for index, branch in enumerate(BRANCHES):
+            row = {'name': branch.name, 'argument': branch.argument, 'status': 'pending',
+                   'uncertainty': 'unavailable', 'network_used': False}
+            record['branches'].append(row)
+            save()
+            if branch.dependency and branch.dependency not in outputs:
+                row.update(status='dependency_unavailable', reason='No verified '+branch.dependency+' artifact.')
+                continue
+            resources = _guard_resources(budget, adapters)
+            allowance = budget.allowance(deadline, len(BRANCHES)-index)
+            if allowance < 1:
+                row.update(status='deferred_budget', reason='Shared job reserves remaining sources and rendering.')
+                continue
+            if resources['available_mib'] < branch.minimum_available_mib:
+                row.update(status='deferred_memory', reason='Optional branch admission headroom is unavailable.')
+                continue
+            started = budget.clock()
+            try:
+                selected = adapters.discover(branch)
+                verify_source()
+                resources = _guard_resources(budget, adapters)
+                if selected is None:
+                    row.update(status='unavailable', reason='No verified local checkpoint; no download attempted.')
+                    continue
+                row['selection'] = deepcopy(selected)
+                row['selection_sha256'] = digest(selected)
+                allowance = budget.allowance(deadline, len(BRANCHES)-index)
+                if allowance < 1:
+                    row.update(status='deferred_budget', reason='Checkpoint verification used optional time allowance.')
+                    continue
+                resources = _guard_resources(budget, adapters)
+                if resources['available_mib'] < branch.minimum_available_mib:
+                    row.update(status='deferred_memory', reason='Checkpoint verification consumed admission headroom.')
+                    continue
+                row['timeout_seconds'] = min(600., allowance)
+                artifact = adapters.execute(branch, path, folder, selected, outputs,
+                                            row['timeout_seconds'], budget.memory_mib)
+                verify_source()
+                _guard_resources(budget, adapters)
+                _bound_artifact(artifact, report, folder, selected, branch)
+                if adapters.discover(branch) != selected:
+                    raise ValueError('Selected local checkpoint changed during analysis.')
+                attached = adapters.attach(report, branch, artifact)
+                adapters.validate(attached)
+                report = attached
+                outputs[branch.name] = deepcopy(artifact)
+                row.update(status='complete', uncertainty='uncalibrated_model',
+                           capability_status=artifact.get('capability_status', 'candidate_output'),
+                           coverage_status='unvalidated',
+                           result_path=artifact['result_path'], artifact_sha256=file_digest(artifact['result_path']),
+                           artifact_semantic_sha256=digest(artifact), resources=artifact.get('resources'))
+            except FatalAnalysisError:
+                raise
+            except (ValueError, RuntimeError, OSError, ImportError, KeyError, TypeError) as error:
+                row.update(status='failed', error={'type': type(error).__name__, 'message': str(error)[:2000]})
+            finally:
+                row['elapsed_seconds'] = max(0., budget.clock()-started)
+                save()
+        save()
+        verify_completed()
+        report = deepcopy(report)
+        report['processing'].update(status='partial', music_understanding_status='partial',
+                                    automatic_policy=POLICY, automatic_branches=deepcopy(record['branches']),
+                                    automatic_manifest_path=str(folder/'result.json'), full_music_understanding=False)
+        for row in record['branches']:
+            if row['status'] != 'complete':
+                report['warnings'].append('Automatic '+row['name']+': '+row['status']+'. '+row.get('reason', ''))
+                report['capabilities'].append({'name': 'Automatic '+row['name'],
+                    'status': 'failed' if row['status'] == 'failed' else 'unavailable',
+                    'detail': row.get('reason', row.get('error', {}).get('message', 'Unavailable evidence.'))})
+        adapters.validate(report)
+        map_path = folder/'analysis.json'
+        write_json(map_path, report)
+        verify_completed()
+        if json.loads(map_path.read_text(encoding='utf-8')) != report:
+            raise ProvenanceChanged('Saved automatic map changed before publication.')
+        record.update(status='partial', map_path=str(map_path), map_sha256=file_digest(map_path),
+                      map_semantic_sha256=digest(report))
+        save()
+        verify_completed()
+        return report
+    except BaseException as error:
+        record.update(status='failed', error={'type': type(error).__name__, 'message': str(error)[:2000]})
+        save()
+        raise

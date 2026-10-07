@@ -1,0 +1,260 @@
+{
+  "evaluation_version": "1.0.0",
+  "created_at": "2026-09-15T13:45:04.748128+00:00",
+  "manifest_sha256": "983fd092fe54c1aefb6a008b1f2e5dd4a4a6da8ab0bb2f8d018d6cb57994d77e",
+  "split": "development",
+  "rhythm_method": "beat-this",
+  "policy": {
+    "tolerance_seconds": {
+      "beats": 0.07,
+      "downbeats": 0.07,
+      "boundaries": 0.5
+    }
+  },
+  "items": [
+    {
+      "id": "pulse120",
+      "recording_family": "pulse120",
+      "tags": [
+        "synthetic",
+        "pulse"
+      ],
+      "reference_provenance": {
+        "label_origin": "synthetic",
+        "annotation_source": "Analytic scheduled pulse times; no model-generated labels.",
+        "access_terms": "Generated locally by DJAI benchmark fixture."
+      },
+      "status": "analyzed",
+      "tasks": {
+        "beats": {
+          "status": "scored",
+          "tolerance_seconds": 0.07,
+          "tp": 10,
+          "fp": 0,
+          "fn": 18,
+          "precision": 1.0,
+          "recall": 0.35714285714285715,
+          "f1": 0.5263157894736842,
+          "negative_case_pass": null,
+          "matched_mae_seconds": 0.0
+        }
+      },
+      "configuration": {
+        "rhythm_method": "beat-this",
+        "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+      },
+      "fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba",
+      "processing": {
+        "elapsed_seconds": 7.578,
+        "analysis_sample_rate_hz": 22050,
+        "network_used": false,
+        "libraries": {
+          "librosa": "0.11.0",
+          "numpy": "2.2.6",
+          "scipy": "1.15.3",
+          "soundfile": "0.13.1"
+        },
+        "validation_scope": "Synthetic behavior tests. Cross-genre musical accuracy is not yet benchmarked.",
+        "peak_process_rss_mib": 458.29,
+        "memory_measurement": "Process RSS sampled every 50 ms; includes interpreter/model, excludes decoder subprocesses.",
+        "cache_hit": false,
+        "configuration": {
+          "rhythm_method": "beat-this",
+          "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+        },
+        "implementation_fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba"
+      }
+    },
+    {
+      "id": "pulse90",
+      "recording_family": "pulse90",
+      "tags": [
+        "synthetic",
+        "pulse"
+      ],
+      "reference_provenance": {
+        "label_origin": "synthetic",
+        "annotation_source": "Analytic scheduled pulse times; no model-generated labels.",
+        "access_terms": "Generated locally by DJAI benchmark fixture."
+      },
+      "status": "analyzed",
+      "tasks": {
+        "beats": {
+          "status": "scored",
+          "tolerance_seconds": 0.07,
+          "tp": 17,
+          "fp": 0,
+          "fn": 4,
+          "precision": 1.0,
+          "recall": 0.8095238095238095,
+          "f1": 0.8947368421052632,
+          "negative_case_pass": null,
+          "matched_mae_seconds": 0.007058823529412855
+        }
+      },
+      "configuration": {
+        "rhythm_method": "beat-this",
+        "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+      },
+      "fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba",
+      "processing": {
+        "elapsed_seconds": 2.316,
+        "analysis_sample_rate_hz": 22050,
+        "network_used": false,
+        "libraries": {
+          "librosa": "0.11.0",
+          "numpy": "2.2.6",
+          "scipy": "1.15.3",
+          "soundfile": "0.13.1"
+        },
+        "validation_scope": "Synthetic behavior tests. Cross-genre musical accuracy is not yet benchmarked.",
+        "peak_process_rss_mib": 559.83,
+        "memory_measurement": "Process RSS sampled every 50 ms; includes interpreter/model, excludes decoder subprocesses.",
+        "cache_hit": false,
+        "configuration": {
+          "rhythm_method": "beat-this",
+          "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+        },
+        "implementation_fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba"
+      }
+    },
+    {
+      "id": "silence",
+      "recording_family": "silence",
+      "tags": [
+        "synthetic",
+        "no-pulse"
+      ],
+      "reference_provenance": {
+        "label_origin": "synthetic",
+        "annotation_source": "Analytic scheduled pulse times; no model-generated labels.",
+        "access_terms": "Generated locally by DJAI benchmark fixture."
+      },
+      "status": "analyzed",
+      "tasks": {
+        "beats": {
+          "status": "scored",
+          "tolerance_seconds": 0.07,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "negative_case_pass": true,
+          "matched_mae_seconds": null
+        }
+      },
+      "configuration": {
+        "rhythm_method": "beat-this",
+        "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+      },
+      "fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba",
+      "processing": {
+        "elapsed_seconds": 1.644,
+        "analysis_sample_rate_hz": 22050,
+        "network_used": false,
+        "libraries": {
+          "librosa": "0.11.0",
+          "numpy": "2.2.6",
+          "scipy": "1.15.3",
+          "soundfile": "0.13.1"
+        },
+        "validation_scope": "Synthetic behavior tests. Cross-genre musical accuracy is not yet benchmarked.",
+        "peak_process_rss_mib": 543.42,
+        "memory_measurement": "Process RSS sampled every 50 ms; includes interpreter/model, excludes decoder subprocesses.",
+        "cache_hit": false,
+        "configuration": {
+          "rhythm_method": "beat-this",
+          "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+        },
+        "implementation_fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba"
+      }
+    },
+    {
+      "id": "tone",
+      "recording_family": "tone",
+      "tags": [
+        "synthetic",
+        "no-pulse"
+      ],
+      "reference_provenance": {
+        "label_origin": "synthetic",
+        "annotation_source": "Analytic scheduled pulse times; no model-generated labels.",
+        "access_terms": "Generated locally by DJAI benchmark fixture."
+      },
+      "status": "analyzed",
+      "tasks": {
+        "beats": {
+          "status": "scored",
+          "tolerance_seconds": 0.07,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "negative_case_pass": true,
+          "matched_mae_seconds": null
+        }
+      },
+      "configuration": {
+        "rhythm_method": "beat-this",
+        "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+      },
+      "fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba",
+      "processing": {
+        "elapsed_seconds": 2.14,
+        "analysis_sample_rate_hz": 22050,
+        "network_used": false,
+        "libraries": {
+          "librosa": "0.11.0",
+          "numpy": "2.2.6",
+          "scipy": "1.15.3",
+          "soundfile": "0.13.1"
+        },
+        "validation_scope": "Synthetic behavior tests. Cross-genre musical accuracy is not yet benchmarked.",
+        "peak_process_rss_mib": 544.55,
+        "memory_measurement": "Process RSS sampled every 50 ms; includes interpreter/model, excludes decoder subprocesses.",
+        "cache_hit": false,
+        "configuration": {
+          "rhythm_method": "beat-this",
+          "checkpoint": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+        },
+        "implementation_fingerprint": "9361bb715918e436b9df542514e514e25c11bb0984fa744fa0313c50d0212fba"
+      }
+    }
+  ],
+  "summary": {
+    "beats": {
+      "eligible": 4,
+      "scored": 4,
+      "coverage": 1.0,
+      "macro_f1": 0.7105263157894737,
+      "positive_cases": 2,
+      "negative_cases": 2,
+      "negative_cases_passed": 2
+    }
+  },
+  "conditions": {
+    "synthetic": {
+      "items": 4,
+      "analyzed": 4,
+      "failed": 0
+    },
+    "pulse": {
+      "items": 2,
+      "analyzed": 2,
+      "failed": 0
+    },
+    "no-pulse": {
+      "items": 2,
+      "analyzed": 2,
+      "failed": 0
+    }
+  },
+  "failed_items": 0,
+  "scoring_method": "mir_eval maximum event matching; one-to-one matches within explicit tolerance; no implicit intro trimming.",
+  "promotion": "Not automatically promoted. Inspect coverage, failures, task policy and independent reference quality.",
+  "limitations": "Synthetic references verify behavior only. A locally held-out split does not establish exclusion from pretrained model training."
+}

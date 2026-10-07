@@ -1,0 +1,43 @@
+# Cloud development and source verification
+
+The repository contains setup instructions for GitHub Actions and a Linux development container. These files do not create a Codespace, approve billing, start persistent development, or prove that any cloud check has passed. Read the actual Actions run and its artifacts after publication.
+
+## Automated source checks
+
+The [workflow](../.github/workflows/verify.yml) runs base software checks on Ubuntu 24.04 and Windows Server 2022. It installs Python 3.11, Node 22, the project's base and development dependencies, and FFmpeg with its Rubber Band filter. The Windows full-build archive must match the publisher's SHA-256; Linux uses distribution packages. Runtime versions, package versions and JUnit test outcomes are uploaded for seven days. No recording, model checkpoint, optional model package, API key, or paid service is required.
+
+The jobs have read-only repository permissions, disabled persisted checkout credentials, bounded timeouts and cancellation of superseded runs. Official Actions are pinned to full commit identities, verified against their publisher repositories on 7 October 2026. [GitHub explains immutable action pinning and minimum token permissions](https://docs.github.com/en/actions/reference/security/secure-use).
+
+### Exact coverage boundary
+
+The base gate explicitly excludes four files that require PyTorch: `test_tag_model_cnn14.py`, `test_veracity_network.py`, `test_veracity_streaming.py`, and `test_veracity_activity_worker.py`. It also deselects the two PyTorch deserialization cases in `test_veracity_probe.py`: `test_restricted_loading_has_no_unsafe_fallback` and `test_restricted_loading_rejects_nonfinite_tensor`. Their absence is a dependency boundary, not a successful test result. A separate optional-dependency gate remains to be configured before claiming complete software coverage.
+
+Existing `importorskip` cases for structure and HTDemucs dependencies remain visible in JUnit and pytest output. The Node report cases currently use a fixed Windows executable path; Windows CI supplies that location, while the existing cases skip on Linux. Headless presenter tests substitute views and do not require a visible Tk window. Neither matrix job establishes actual native dialog behavior, audible quality, expert DJ acceptance, or multilingual model accuracy.
+
+The manual `check_staged` input runs preserved `development/staged-*` tests independently of the base job, including worker lifecycle cases. The structure stage contains an unfinished implementation and known failing expectations. This job reports failure normally; it does not mask failure with `continue-on-error`. Staged real-audio opt-in tests remain off by default. A passing staging test would still require reviewed integration and a fresh production gate.
+
+## Development container
+
+The [configuration](../.devcontainer/devcontainer.json) builds the [Dockerfile](../.devcontainer/Dockerfile), creates `.venv`, and installs only base plus development Python dependencies. FFmpeg resolves through `PATH`, supported by the existing `djai.audio.executable` lookup. Container setup requires internet access for software packages. Hugging Face offline flags prevent automatic hub access by compatible libraries; they are not an operating-system network sandbox. No model acquisition or external API call is part of this configuration.
+
+The requested host resources are four CPU cores, 8 GiB RAM and 32 GiB storage for base development. They do not establish adequate resources for every optional model. Check actual free RAM before heavy work and keep model/resource admission guards enabled. The image tag and distribution packages can change; installation is repeatable in structure but has no immutable transitive dependency or binary lock yet.
+
+GitHub uses the `.devcontainer` configuration when a Codespace is created. Creation and billing remain separate account operations. [GitHub's development-container documentation](https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers) describes this setup.
+
+Run the same base gate in a cloud terminal:
+
+```bash
+.venv/bin/python -m pytest -q --junitxml=verification/base-tests.xml \
+  --ignore=tests/test_tag_model_cnn14.py \
+  --ignore=tests/test_veracity_network.py \
+  --ignore=tests/test_veracity_streaming.py \
+  --ignore=tests/test_veracity_activity_worker.py \
+  --deselect=tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback \
+  --deselect=tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor
+```
+
+Keep model assets, customer recordings, caches and render outputs outside committed source. Preserve their source rights, asset identities and experiment receipts when they are acquired separately. Run actual analysis/render verification only after adequate headroom and source checks. Windows lifecycle and native interface acceptance still require Windows execution.
+
+## Delivery target
+
+The full objective remains automatic files-plus-total-duration mixing with broad music understanding, any-language lyrics, verified chorus instructions, overlapping decks, appropriate techniques and independent artistic evaluation. Cloud setup removes one local execution dependency; it does not finish those capabilities. The five-day milestone targets a limited usable version and must state its actual tested domain. Consult the [plan](../PLAN.md) and [acceptance requirements](PRODUCT-ACCEPTANCE.md) for full scope.

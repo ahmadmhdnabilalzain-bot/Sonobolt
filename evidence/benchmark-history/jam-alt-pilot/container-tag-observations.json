@@ -1,0 +1,161 @@
+{
+  "method": "Bounded ID3v2.3/v2.4 tag-header parse; no PCM/audio decode; not complete container validation",
+  "observations": [
+    {
+      "id": "Rxbyn_-_Bad_Side",
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "header_hex": "49443304000000013031",
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Bad Side"
+        },
+        {
+          "id": "TPE1",
+          "text": "Rxbyn"
+        },
+        {
+          "id": "TXXX",
+          "text": "Tagging time\u00002018-06-20T06:50:18"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1556580"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/507948"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "id3_version": 4,
+      "declared_tag_bytes": 22577,
+      "inspection_status": "bounded_tag_observation_only"
+    },
+    {
+      "id": "l'abandon_-_flo",
+      "source_sha256": "425298cdc78b4ab51361e5a1f79db50279ca960d2adb3f3e5bb7b8a32b7f8c4e",
+      "header_hex": "49443304000000011209",
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "l'abandon"
+        },
+        {
+          "id": "TPE1",
+          "text": "flo"
+        },
+        {
+          "id": "TXXX",
+          "text": "Tagging time\u00002018-09-17T12:42:15"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/48843"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/6125"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/sampling+/1.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/sampling+/1.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "id3_version": 4,
+      "declared_tag_bytes": 18697,
+      "inspection_status": "bounded_tag_observation_only"
+    },
+    {
+      "id": "Keine_Lust_-_Jonny_M",
+      "source_sha256": "a85956eab43ce002b2fc228471a6147eb400201c329eea076ef6df411582a92d",
+      "header_hex": "49443304000000020a47",
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Keine Lust"
+        },
+        {
+          "id": "TPE1",
+          "text": "Jonny M"
+        },
+        {
+          "id": "TXXX",
+          "text": "Tagging time\u00002018-07-19T11:45:01"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1219578"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/457530"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "id3_version": 4,
+      "declared_tag_bytes": 34119,
+      "inspection_status": "bounded_tag_observation_only"
+    },
+    {
+      "id": "Esencia_-_NandoMalo_",
+      "source_sha256": "a479f9a089b64057ee48488154b22b349fd557bc8b4afa2dff27b3ca03caedc8",
+      "header_hex": "49443304000000026c24",
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Esencia"
+        },
+        {
+          "id": "TPE1",
+          "text": "NandoMalo"
+        },
+        {
+          "id": "TXXX",
+          "text": "Tagging time\u00002018-06-25T03:27:59"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1348566"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/490435"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "id3_version": 4,
+      "declared_tag_bytes": 46628,
+      "inspection_status": "bounded_tag_observation_only"
+    }
+  ]
+}

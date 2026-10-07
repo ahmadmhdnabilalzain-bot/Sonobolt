@@ -1,0 +1,136 @@
+{
+  "frozen_before_predictions": true,
+  "panns_protocol_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\openmic-pilot\\panns-protocol.json",
+  "panns_protocol_sha256": "84c99e45a0928886628e89e1b6296222523638229d7755df2fda061fa07dd20d",
+  "cohorts": {
+    "calibration": {
+      "samples": 120,
+      "identity_counts": {
+        "id": 120,
+        "source_sha256": 120,
+        "recording_group": 120,
+        "artist_id": 120
+      },
+      "selection_sha256": "3115902754fde02b2b6cb8730bcd7d2d2aa853b61597e29aa0ded38bff81acf1"
+    },
+    "test": {
+      "samples": 68,
+      "identity_counts": {
+        "id": 68,
+        "source_sha256": 68,
+        "recording_group": 68,
+        "artist_id": 68
+      },
+      "selection_sha256": "08f4a3dc2e5c6673e4ae28421ff74db9d1e2590639c69d4f5489ec05354a14ac"
+    },
+    "pilot": {
+      "samples": 35,
+      "identity_counts": {
+        "id": 35,
+        "source_sha256": 35,
+        "recording_group": 35,
+        "artist_id": 35
+      },
+      "selection_sha256": "fca33c199533f41762e11f9d795055615ebd9b3f7cf4c58df4bbae63d3e9bd13"
+    }
+  },
+  "mapping_and_aggregation": "Exact frozen prior PANN20 mapping, Cnn6/10sec; maximum mapped score within each window then duration-weighted clip mean.",
+  "fit": {
+    "min_positive": 5,
+    "min_negative": 5,
+    "objective": "balanced accuracy",
+    "ties": "higher threshold",
+    "operator": ">="
+  },
+  "baseline_threshold": 0.5,
+  "workflow": "Complete calibration predictions first; any calibration failure aborts fitting/test inference. Atomically freeze learned map and hash before any test predictions. Test labels never fit thresholds.",
+  "implementation_sha256": {
+    "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\instrument_thresholds.py": "df36d914f31cb3ec72aa76e3a0a0e8e69502f09792dd693b7a70e6ff744acf52",
+    "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\instrument_evaluation.py": "1642aa54c07bb3e0237075bcd39e7d354e46213e86c24f7bb83f5f0ec5fd0fbb",
+    "C:\\Users\\Opera\\Projects\\DJAI\\scripts\\evaluate_openmic_pilot.py": "dcdbba22e16a44aac1de889d8ca4a983168d28471e02221d87a00e6b83318c5f"
+  },
+  "resource_limits": {
+    "clips": 188,
+    "audio_seconds": 1880,
+    "memory_mib": 3072,
+    "timeout_seconds_per_job": 600,
+    "available_memory_floor_mib": 256
+  },
+  "test_quota_deficits": {
+    "accordion": {
+      "positive": 4
+    },
+    "banjo": {
+      "positive": 2,
+      "negative": 2
+    },
+    "bass": {
+      "positive": 5
+    },
+    "cello": {
+      "positive": 1,
+      "negative": 4
+    },
+    "clarinet": {
+      "positive": 5
+    },
+    "cymbals": {
+      "positive": 1,
+      "negative": 5
+    },
+    "drums": {
+      "positive": 4,
+      "negative": 3
+    },
+    "flute": {
+      "positive": 2
+    },
+    "guitar": {
+      "positive": 3,
+      "negative": 3
+    },
+    "mallet_percussion": {
+      "positive": 3,
+      "negative": 4
+    },
+    "mandolin": {
+      "positive": 4,
+      "negative": 1
+    },
+    "organ": {
+      "positive": 5,
+      "negative": 3
+    },
+    "piano": {
+      "negative": 6
+    },
+    "saxophone": {
+      "positive": 3,
+      "negative": 3
+    },
+    "synthesizer": {
+      "positive": 2,
+      "negative": 6
+    },
+    "trombone": {
+      "positive": 3
+    },
+    "trumpet": {
+      "positive": 2
+    },
+    "ukulele": {
+      "positive": 4
+    },
+    "voice": {
+      "positive": 3,
+      "negative": 3
+    }
+  },
+  "limits": [
+    "Calibration experiment, no default switch or probability-calibration claim.",
+    "Test piano/synthesizer have no known negatives; specificity/balanced accuracy are undefined for such classes.",
+    "Enriched licensed cohorts do not estimate population prevalence. Unknown cells excluded.",
+    "Declared sample/hash/recording-group/artist disjointness verified across calibration,test,original pilot; encoder training overlap remains unknown.",
+    "Test failures are recorded and metrics cover successful predictions only."
+  ]
+}

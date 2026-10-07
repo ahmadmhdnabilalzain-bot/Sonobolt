@@ -1,0 +1,50 @@
+# Multilingual singing reference readiness
+
+Checked 16 September 2026. Primary-source browsing and small API metadata inspection only; no corpus/model acquisition or inference. Existing Arabic readiness and build 03 evidence were read first. Two FLEURS Arabic speech examples do not establish singing accuracy.
+
+## Recommendation and boundary
+
+**PJS Japanese singing is the clearest small next reference-audit candidate found**, because its authors explicitly license all corpus data for commercial as well as research use. It is one-language development coverage, not a multilingual or Arabic result. Audit its original-script references and publisher-linked corrected human phoneme labels before transcription. GTSinger has richer multilingual alignment and individual downloadable files, but explicit noncommercial and additional agreement terms prevent treating it as an unrestricted alternative for this product-development task.
+
+No newly verified Arabic or within-recording code-switch singing corpus meeting all audio, performed-text alignment and usable-license conditions was found in this bounded search. This is a readiness limitation, not a claim about the entire internet.
+
+## PJS: practical Japanese next step
+
+The author page offers version 1.1 as a **0.26 GB ZIP** on Google Drive. It reports 100 short songs composed from Japanese reading sentences, paired speaking recordings, 48 kHz audio, MIDI/MusicXML and phoneme labels. All corpus data is **CC BY-SA 4.0**. The listed download opens without an authentication request in this inspection, but exact archive bytes, checksum and transfer behavior were not established. [Author corpus page](https://sites.google.com/site/shinnosuketakamichi/research-topics/pjs_corpus), [publisher-linked archive](https://drive.google.com/file/d/1hPHwOkSe2Vnq6hXrhVtzNskJjVMQmvN_/view).
+
+The paper describes matched sentence-ID directories containing song/speech WAV, score, phoneme labels and text. Reading sentences are original lyric content, not Whisper-produced transcripts. Original-script text and sung pronunciation must nevertheless be checked against the distributed files before claiming exact ASR references; phoneme timing is not automatically word timing. This is controlled solo singing, not ordinary multilingual pop mixtures. [Primary paper and directory specification](https://arxiv.org/html/2006.02959).
+
+The corpus author links a human relabeling project that corrects original singing labels. It supplies HTK mono phoneme timings under a separately stated **CC BY-SA 4.0** license. The annotation author's confidence statement is not independent accuracy measurement. Revision inspected: `cc08bead6bf2b06e88608a8ece12555bcc720ec9`; recursive GitHub metadata totals **172,153 bytes** across its files, including license/readme. Individual label files are directly accessible. Verify sentence-ID mapping, timing units, boundary coverage and edition agreement; preserve original and corrected annotations distinctly. [Annotation creator's README](https://github.com/UtaUtaUtau/pjs-manual-labels), [repository metadata](https://api.github.com/repos/UtaUtaUtau/pjs-manual-labels/git/trees/main?recursive=1).
+
+Proposed bounded next acquisition, not performed: reserve **512 MiB download space** pending exact publisher length, plus **128 MiB selective extraction** for original text, labels and six deterministic complete song/speech pairs. Reject an unexpectedly larger archive rather than infer its size. Freeze IDs from metadata before predictions. Compare base/small original-script CER; add WER only with a frozen Japanese segmentation policy. Score phoneme/word timing only where reference granularity supports it. Group paired speech/singing by sentence and performer; neither pairing nor short duration creates independent examples.
+
+## GTSinger: multilingual files exist, license limits remain
+
+The authors report **80.59 hours of singing**, 20 singers and nine languages: Chinese, English, Japanese, Korean, Russian, Spanish, French, German and Italian; **no Arabic**. Paired speech is a separate 16.16-hour component. TextGrid/JSON provides word and phoneme annotations, with human phoneme-to-audio alignment and singing-technique labels. Seven language annotations were refined in 2025; Japanese/Korean refinement remains listed as unfinished. Multiple languages across files do not establish within-file code-switch coverage. [Official repository](https://github.com/AaronZ345/GTSinger).
+
+The author-hosted Hugging Face dataset exposes per-file access. For example, `French/FR-Soprano-1/Breathy/2019/Breathy_Group/0000.wav` is **1,330,172 bytes**, with JSON **12,980 bytes** and TextGrid **15,218 bytes** in the same directory. These are metadata-listed sizes, not downloaded/verified content. Original accented-script text and annotation consistency need inspection before a pilot. Total corpus bytes were not enumerated, since this task does not require bulk acquisition. [Author dataset tree API](https://huggingface.co/api/datasets/AaronZ345/GTSinger/tree/main/French?recursive=true&expand=false&limit=1000).
+
+The actual dataset license says **CC BY-NC-SA 4.0** and adds indemnity/employer-authorization conditions; it even names M4Singer in that additional agreement. This is more specific than the README's free-to-use description. No agreement was accepted, audio acquired or inference performed. Dataset terms must be resolved before selecting it for this commercial product-development context. [Official dataset license](https://github.com/AaronZ345/GTSinger/blob/main/dataset_license.md).
+
+## MIR-MLPop: useful alignment, unsuitable unrestricted route
+
+The official release covers Mandarin, Taiwanese Hokkien and Cantonese, with original-script examples, pronunciation alternatives and time-aligned annotation JSON. It declares songs 1–20 training and 21–30 test, and provides a downloader rather than a verified audio archive. The authors explicitly restrict all dataset contents to noncommercial use; alternative access may require an academic-purpose request. Per-audio byte counts and reusable audio license were not established. Its Whisper fine-tuning research must not be conflated with the installed untouched base/small checkpoints. This does not offer Arabic or confirmed code-switch coverage. [Official README and access conditions](https://github.com/york135/MIRMLPop).
+
+## Arabic continuity
+
+Previously inspected Arab-Andalusian remains a concrete Arabic sung-audio/line-reference route, with under-50 MB individual recording access but CC BY-NC conditions and unresolved annotation/edition alignment. SingStyle111 remains English/Mandarin/Italian with dataset-license/download evidence incomplete. Text-only Habibi and translated ArzEn tables are not paired singing references. This search did not change those findings; see `ARABIC-EVALUATION-READINESS.md` rather than duplicating their detailed inventory.
+
+## Installed Whisper overlap and scoring discipline
+
+OpenAI documents 680,000 hours of internet audio/transcript training for the original models and a September 2022 initial release. It does not publish the source-level membership needed to certify PJS or other internet recordings absent from base/small training. PJS predates that release, so overlap is unknown. A later corpus publication date alone cannot prove a song, recording or lyric was absent from training; separate recording dates and exact-source evidence are required. Converting small to faster-whisper does not itself remove upstream training overlap. [Official Whisper model card](https://github.com/openai/whisper/blob/main/model-card.md).
+
+Keep original-language transcription separate from translation. Preserve repeated sung syllables, nonlexical vocalizations, uncertain text and silence according to the reference policy. Never use forced alignment of predicted text as independent transcript ground truth, nor score a phoneme boundary as a word boundary. Report raw and predeclared normalized CER/WER separately, and retain exclusions before seeing predictions. No outcome here establishes universal language, singing, Arabic or DJ capability.
+
+
+## PJS acquisition audit completed
+
+Authorized archive acquisition used the normal public Drive download form, with no authentication or access bypass. Exact size is **275,179,158 bytes**, local SHA-256 `683c00253ee35a62d50de0375bb9d8e003a74338d4ce3495ac3f7ad096abc1ca`; no publisher cryptographic checksum was available. ZIP member CRCs were verified for selected extracted content. Six sentence IDs froze deterministically before predictions: pjs085, pjs002, pjs017, pjs075, pjs100, pjs030. Song/speech pairs and separate original/corrected labels used 18,865,402 bytes before small source-text/license pages, safely below 128 MiB.
+
+The archive's per-sentence .txt files contain composition metadata, not lyric transcripts. MusicXML provides kana sung syllables rather than orthographic text. The publisher-linked Voice Actress Corpus text table subsequently supplied original-script sentences by exact sentence ID, with source Wikipedia URLs and CC BY-SA 4.0 text terms. Its original audio has different restrictive terms and was not acquired; PJS audio retains its own explicit CC BY-SA 4.0 terms. Small text and publisher license-page copies are retained under `benchmarks/pjs-pilot/original-text`, with pinned URLs/hashes.
+
+`text-reference.json` now maps independent source sentences without predicting kanji from kana. These are source-sentence development references, not a fresh human audit of every performed repetition/omission. Keep that distinction in future CER reporting. `reference-audit.json` retains original and corrected phoneme boundaries in HTK 100 ns units. Corrected end boundaries lie approximately 0.9 ms before song ends; original pjs030 extends to 15 seconds while its song is 12 seconds, so its original timing is invalid for that recording. Boundary agreement alone does not prove semantic alignment. No word-level timing reference or ASR result is claimed.

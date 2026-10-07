@@ -1,0 +1,15 @@
+{
+  "selection": "Publisher singer identities female1..3 and male1..3; alternate long_tones/scales by listed index; straight technique, vowel a; first lexical matching member.",
+  "members": [
+    "FULL/female1/long_tones/straight/f1_long_straight_a.wav",
+    "FULL/female2/scales/straight/f2_scales_straight_a.wav",
+    "FULL/female3/long_tones/straight/f3_long_straight_a.wav",
+    "FULL/male1/scales/straight/m1_scales_straight_a.wav",
+    "FULL/male2/long_tones/straight/m2_long_straight_a.wav",
+    "FULL/male3/scales/straight/m3_scales_straight_a.wav"
+  ],
+  "frozen_before_predictions": true,
+  "reference_task": "Clip-level positive for unaccompanied singing from recording protocol. No detailed vocal activity timestamps or lyric reference.",
+  "training_overlap": "PANNs uses AudioSet; exact VocalSet overlap unverified.",
+  "inference_policy": "Existing content_candidate thresholds unchanged. Whole-clip proportions descriptive only; majority >50% vocal_only diagnostic predeclared."
+}

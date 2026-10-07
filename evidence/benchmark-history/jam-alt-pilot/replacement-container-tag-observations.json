@@ -1,0 +1,146 @@
+{
+  "selection_sha256": "c039f2320ce415d5084500ce149d4fcfd8eb8fac30e03857f69b13069d2bf1cc",
+  "method": "Strict bounded unflagged ID3v2.4 text/copyright-frame parse; source SHA256 checked; no audio decode",
+  "observations": [
+    {
+      "id": "Rxbyn_-_Bad_Side",
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "id3_version": 4,
+      "declared_tag_bytes": 22577,
+      "observed_frame_count": 17,
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Bad Side"
+        },
+        {
+          "id": "TPE1",
+          "text": "Rxbyn"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1556580"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/507948"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "csv_family_corroborated_by_embedded_copyright": true
+    },
+    {
+      "id": "CHRISTMAS_AVEC_TOI_-_imfreshyourepretty",
+      "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "id3_version": 4,
+      "declared_tag_bytes": 45733,
+      "observed_frame_count": 17,
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "CHRISTMAS AVEC TOI"
+        },
+        {
+          "id": "TPE1",
+          "text": "I'M FRESH! YOU'RE PRETTY!"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1173749"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/439729"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "csv_family_corroborated_by_embedded_copyright": true
+    },
+    {
+      "id": "Keine_Lust_-_Jonny_M",
+      "source_sha256": "a85956eab43ce002b2fc228471a6147eb400201c329eea076ef6df411582a92d",
+      "id3_version": 4,
+      "declared_tag_bytes": 34119,
+      "observed_frame_count": 18,
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Keine Lust"
+        },
+        {
+          "id": "TPE1",
+          "text": "Jonny M"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1219578"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/457530"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "csv_family_corroborated_by_embedded_copyright": true
+    },
+    {
+      "id": "Esencia_-_NandoMalo_",
+      "source_sha256": "a479f9a089b64057ee48488154b22b349fd557bc8b4afa2dff27b3ca03caedc8",
+      "id3_version": 4,
+      "declared_tag_bytes": 46628,
+      "observed_frame_count": 18,
+      "frames": [
+        {
+          "id": "TIT2",
+          "text": "Esencia"
+        },
+        {
+          "id": "TPE1",
+          "text": "NandoMalo"
+        },
+        {
+          "id": "WOAF",
+          "text": "http://www.jamendo.com/en/track/1348566"
+        },
+        {
+          "id": "WOAR",
+          "text": "http://www.jamendo.com/en/artist/490435"
+        },
+        {
+          "id": "WCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        },
+        {
+          "id": "TCOP",
+          "text": "http://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      ],
+      "audio_decoded": false,
+      "csv_family_corroborated_by_embedded_copyright": true
+    }
+  ]
+}

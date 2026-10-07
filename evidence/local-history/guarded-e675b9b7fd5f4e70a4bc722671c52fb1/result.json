@@ -1,0 +1,33 @@
+{
+  "status": "failed",
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    ".runtime\\staged-verification\\run_frozen_stage.py",
+    "--stage-file",
+    ".runtime\\staged-job-integrity\\mix_job.py",
+    "--stage-file",
+    ".runtime\\staged-job-integrity\\test_mix_job.py",
+    "--stage-file",
+    "scripts\\run_guarded_check.py",
+    "--stage-file",
+    "pyproject.toml",
+    "--output-root",
+    ".runtime\\verification-stage",
+    "--",
+    "-q",
+    ".runtime\\staged-job-integrity\\test_mix_job.py",
+    "-k",
+    "test_planning_identity_chain_is_required_before_render"
+  ],
+  "output_directory": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\verification\\guarded-e675b9b7fd5f4e70a4bc722671c52fb1",
+  "limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 512
+  },
+  "error": "ValueError: Insufficient launch headroom; no check process started.",
+  "elapsed_seconds": 0,
+  "peak_process_tree_rss_mib": 0.0,
+  "minimum_sampled_available_memory_mib": null
+}

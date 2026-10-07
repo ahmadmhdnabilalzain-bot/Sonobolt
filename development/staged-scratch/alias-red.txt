@@ -1,0 +1,56 @@
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_____ test_fourfold_speed_suppresses_high_frequency_alias_over_linear[32] _____
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 32
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_fourfold_speed_suppresses_high_frequency_alias_over_linear(effects, half_width):
+        phase = 2*np.pi*.375*np.arange(3072)+.2
+        source = np.column_stack((np.sin(phase), .3*np.cos(phase)))
+        positions = 128.3+4*np.arange(512)
+        gains = np.ones(len(positions))
+        linear = effects.sample_cue_trajectory(source, positions, gains)
+        filtered = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+        # This source tone lies above the speed-4 source-domain cutoff and aliases
+        # under point sampling; compare actual RMS, independent of filter internals.
+        old_rms = np.sqrt(np.mean(linear**2, axis=0))
+        new_rms = np.sqrt(np.mean(filtered**2, axis=0))
+        assert np.all(old_rms > .02)
+>       assert np.all(new_rms <= old_rms*.1)  # at least 20 dB attenuation
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.False_
+E        +  where np.False_ = <function all at 0x000001CAFE49BAF0>(array([0.30482792, 0.13079969]) <= (array([0.30482792, 0.13079969]) * 0.1))
+E        +    where <function all at 0x000001CAFE49BAF0> = np.all
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:33: AssertionError
+_____ test_fourfold_speed_suppresses_high_frequency_alias_over_linear[64] _____
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 64
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_fourfold_speed_suppresses_high_frequency_alias_over_linear(effects, half_width):
+        phase = 2*np.pi*.375*np.arange(3072)+.2
+        source = np.column_stack((np.sin(phase), .3*np.cos(phase)))
+        positions = 128.3+4*np.arange(512)
+        gains = np.ones(len(positions))
+        linear = effects.sample_cue_trajectory(source, positions, gains)
+        filtered = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+        # This source tone lies above the speed-4 source-domain cutoff and aliases
+        # under point sampling; compare actual RMS, independent of filter internals.
+        old_rms = np.sqrt(np.mean(linear**2, axis=0))
+        new_rms = np.sqrt(np.mean(filtered**2, axis=0))
+        assert np.all(old_rms > .02)
+>       assert np.all(new_rms <= old_rms*.1)  # at least 20 dB attenuation
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.False_
+E        +  where np.False_ = <function all at 0x000001CAFE49BAF0>(array([0.30482792, 0.13079969]) <= (array([0.30482792, 0.13079969]) * 0.1))
+E        +    where <function all at 0x000001CAFE49BAF0> = np.all
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:33: AssertionError
+=========================== short test summary info ===========================
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fourfold_speed_suppresses_high_frequency_alias_over_linear[32]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fourfold_speed_suppresses_high_frequency_alias_over_linear[64]
+2 failed, 34 deselected in 0.58s

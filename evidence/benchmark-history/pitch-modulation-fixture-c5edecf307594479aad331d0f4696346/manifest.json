@@ -1,0 +1,10 @@
+{
+  "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\pitch-modulation-fixture-c5edecf307594479aad331d0f4696346\\modulated-tone.wav",
+  "sha256": "cdd85398cb43b0ac3abfbd307ad3a076287cfda0e1fec4fd6ecbe77f50c9a529",
+  "duration_seconds": 4,
+  "sample_rate": 32000,
+  "carrier_hz": 220,
+  "modulation_rate_hz": 5,
+  "pitch_peak_to_peak_cents": 80,
+  "generator": "Phase integral of instantaneous frequency; no speech, instrument or artistic inference."
+}

@@ -1,0 +1,147 @@
+{
+  "items": [
+    {
+      "id": "vocalset-pilot-female1-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female1-long_tones.wav",
+      "audio_sha256": "e1ff90d89de7e30a4dd717dd642173e57b083832f38e74eb8033d349c02bc340"
+    },
+    {
+      "id": "vocalset-pilot-female2-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female2-scales.wav",
+      "audio_sha256": "4c14ab18267636a64744ca45ba2de221b198ffb33c5dd22aaa225558015fe79f"
+    },
+    {
+      "id": "vocalset-pilot-female3-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female3-long_tones.wav",
+      "audio_sha256": "01953e7b2f44625e3ca42452620570d5f2c59158d64e4766c8f03ea80b0f5818"
+    },
+    {
+      "id": "vocalset-pilot-male1-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male1-scales.wav",
+      "audio_sha256": "38d4e0b1027c0e971a7a7783ef86c063be3c9d28cf189b0384439d8fbc949063"
+    },
+    {
+      "id": "vocalset-pilot-male2-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male2-long_tones.wav",
+      "audio_sha256": "d82342655730126bfe78d0f351714a0bab8438bb23a4a4dccd6426633eb3610e"
+    },
+    {
+      "id": "vocalset-pilot-male3-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male3-scales.wav",
+      "audio_sha256": "f26165afe9d1589a3b08c20e615929d6ecee249850769a5b366ec9936bb9c2c3"
+    },
+    {
+      "id": "guitarset-pilot-00_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "2a6057d0485d8ee2f4a04175ee085d610c0f7a13194e083b13ce803bec091d43"
+    },
+    {
+      "id": "guitarset-pilot-01_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "76330537c6a88df56c7e338da9dd81d84cbf7f3a5ae7cd1b32a663bded6b76b4"
+    },
+    {
+      "id": "guitarset-pilot-02_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\02_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "9a99f25ef470da34b6a85189d2895f64b59c20b653114b59b24cf7efa3239f13"
+    },
+    {
+      "id": "guitarset-pilot-03_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\03_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "51ec6f1d43b4866a02ca5ff43bb5cfcb7f2b8069fe12b078385e091a8f8d78f4"
+    },
+    {
+      "id": "guitarset-pilot-04_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\04_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "3003186fc9122d51d761c1b2ef2591d528c51aaaf991fa2a885f500b4c97bcaf"
+    },
+    {
+      "id": "guitarset-pilot-05_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\05_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "ccf801f3a6e7b1ab38dd9bf1ae917d13c51ef93c977af41cdabcb0548f55a261"
+    },
+    {
+      "id": "guitarset-pilot-00_BN1-129-Eb_comp",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "59e1e3c9bebdabd48afe28050a2c031e6cf36e5697268301cdf2e74bc66b71f1"
+    },
+    {
+      "id": "guitarset-pilot-01_BN1-129-Eb_comp",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "4f7f2359cc26d32307c8cc6793579d9d5ce602f483194ca079efd719a870b671"
+    }
+  ],
+  "source_manifests": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\manifest.json",
+      "sha256": "0d18df8221618713b7236c2de66469553fe6ff1bedd25aeb12c37d5119f662eb"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\manifest.json",
+      "sha256": "7030b9813ae825cf81d406c024093f7da92d67093e77a289a1751d937f25d089"
+    }
+  ],
+  "contexts_seconds": [
+    2,
+    10
+  ],
+  "sound_policy_sha256": "844c799168c27aecd5c52c6551bc30cbcb44593b16e84c13ffc0f1240373a7b1",
+  "model": {
+    "name": "PANNs Cnn6 AudioSet",
+    "assets": {
+      "checkpoint.pth": {
+        "url": "https://zenodo.org/records/3987831/files/Cnn6_mAP%3D0.343.pth?download=1",
+        "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+        "bytes": 23698321
+      },
+      "labels.csv": {
+        "url": "https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/master/metadata/class_labels_indices.csv",
+        "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+        "bytes": 14675
+      },
+      "ontology.json": {
+        "url": "https://raw.githubusercontent.com/audioset/ontology/master/ontology.json",
+        "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+        "bytes": 342780
+      }
+    },
+    "classes": 527,
+    "training": "AudioSet, per publisher; local corpus overlap not yet audited.",
+    "checkpoint_publisher_md5": "e25e26b84585b14c7754c91e48efc9be",
+    "coverage": "Clip-level sound scores; no local per-class accuracy or calibration established.",
+    "sample_rate_hz": 32000,
+    "window_size": 1024,
+    "hop_size": 320,
+    "mel_bins": 64,
+    "source": "https://zenodo.org/records/3987831"
+  },
+  "frozen_before_predictions": true,
+  "decisions": "Existing corrected sound_groups and content_candidate, silence<-70dBFS; last window zero padded to context length.",
+  "diagnostics": "Any window vocal>=.5; duration-majority vocal>=.5, vocal_only or instrumental_only (>50%). All thresholds fixed before runs.",
+  "limits": [
+    "Labels are clip recording protocols, not detailed hand timings.",
+    "Training overlap unknown; related GuitarSet recordings share a lead sheet.",
+    "Positive and negative groups reported separately; no threshold tuning or default change.",
+    "Longer context scores do not locate exact vocal entrances or exits."
+  ],
+  "resource_limits": {
+    "max_audio_seconds": 30,
+    "memory_mib": 3072,
+    "deadline_seconds": 600,
+    "available_ram_floor_mib": 256
+  }
+}

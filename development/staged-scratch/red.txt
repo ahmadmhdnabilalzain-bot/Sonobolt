@@ -1,0 +1,642 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                     [100%]
+================================== FAILURES ===================================
+_____ test_fourfold_speed_suppresses_high_frequency_alias_over_linear[32] _____
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 32
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_fourfold_speed_suppresses_high_frequency_alias_over_linear(effects, half_width):
+        phase = 2*np.pi*.375*np.arange(3072)+.2
+        source = np.column_stack((np.sin(phase), .3*np.cos(phase)))
+        positions = 128.3+4*np.arange(512)
+        gains = np.ones(len(positions))
+        linear = effects.sample_cue_trajectory(source, positions, gains)
+>       filtered = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:27: AttributeError
+_____ test_fourfold_speed_suppresses_high_frequency_alias_over_linear[64] _____
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 64
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_fourfold_speed_suppresses_high_frequency_alias_over_linear(effects, half_width):
+        phase = 2*np.pi*.375*np.arange(3072)+.2
+        source = np.column_stack((np.sin(phase), .3*np.cos(phase)))
+        positions = 128.3+4*np.arange(512)
+        gains = np.ones(len(positions))
+        linear = effects.sample_cue_trajectory(source, positions, gains)
+>       filtered = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:27: AttributeError
+_________ test_truncated_edge_kernel_preserves_stereo_dc_and_gain[32] _________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 32
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_truncated_edge_kernel_preserves_stereo_dc_and_gain(effects, half_width):
+        source = np.tile([.7, -.25], (9, 1))
+        positions = np.array([0., .1, 2.1, 6.1, 8., 4., 0.])
+        gains = np.array([1., .5, 0., .75, .1, 1., .9])
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:41: AttributeError
+_________ test_truncated_edge_kernel_preserves_stereo_dc_and_gain[64] _________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 64
+
+    @pytest.mark.parametrize('half_width', [32, 64])
+    def test_truncated_edge_kernel_preserves_stereo_dc_and_gain(effects, half_width):
+        source = np.tile([.7, -.25], (9, 1))
+        positions = np.array([0., .1, 2.1, 6.1, 8., 4., 0.])
+        gains = np.array([1., .5, 0., .75, .1, 1., .9])
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, gains, half_width=half_width)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:41: AttributeError
+__________ test_unit_integer_speed_preserves_original_samples[False] __________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+reverse = False
+
+    @pytest.mark.parametrize('reverse', [False, True])
+    def test_unit_integer_speed_preserves_original_samples(effects, reverse):
+        index = np.arange(97)
+        source = np.column_stack((np.sin(index*.31), np.cos(index*.53)))
+        positions = index[::-1] if reverse else index
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, np.ones(len(positions)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:50: AttributeError
+__________ test_unit_integer_speed_preserves_original_samples[True] ___________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+reverse = True
+
+    @pytest.mark.parametrize('reverse', [False, True])
+    def test_unit_integer_speed_preserves_original_samples(effects, reverse):
+        index = np.arange(97)
+        source = np.column_stack((np.sin(index*.31), np.cos(index*.53)))
+        positions = index[::-1] if reverse else index
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, np.ones(len(positions)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:50: AttributeError
+_________ test_fractional_hold_and_fader_cuts_repeat_one_source_value _________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+
+    def test_fractional_hold_and_fader_cuts_repeat_one_source_value(effects):
+        index = np.arange(257)
+        source = np.column_stack((np.sin(index*.13), np.cos(index*.21)))
+        positions = np.full(25, 128.375)
+        gains = np.linspace(0, 1, 25)
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, gains)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:59: AttributeError
+________ test_fractional_low_frequency_phase_matches_independent_sine _________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+
+    def test_fractional_low_frequency_phase_matches_independent_sine(effects):
+        index = np.arange(1024)
+        source = np.column_stack((np.sin(2*np.pi*.02*index), np.cos(2*np.pi*.015*index)))
+        positions = 128.375+np.arange(128)*.9
+        expected = np.column_stack((np.sin(2*np.pi*.02*positions), np.cos(2*np.pi*.015*positions)))
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, np.ones(len(positions)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:70: AttributeError
+___ test_cutoff_accounts_for_incoming_and_outgoing_velocity_at_acceleration ___
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+
+    def test_cutoff_accounts_for_incoming_and_outgoing_velocity_at_acceleration(effects):
+        source = np.tile(np.sin(2*np.pi*.375*np.arange(512)+.3)[:, None], (1, 2))
+        positions = np.array([100., 101., 105., 109., 110.])
+>       output = effects.sample_bandlimited_cue_trajectory(source, positions, np.ones(len(positions)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:79: AttributeError
+_______ test_chunk_boundaries_do_not_change_velocity_context_or_output ________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000011A579300D0>
+
+    def test_chunk_boundaries_do_not_change_velocity_context_or_output(effects, monkeypatch):
+        source = np.tile(np.sin(np.arange(1024)*.43)[:, None], (1, 2))
+        positions = 128.+np.cumsum(np.tile([1., 4., 0., -3.], 24))
+>       expected = effects.sample_bandlimited_cue_trajectory(source, positions, np.ones(len(positions)))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:90: AttributeError
+______ test_single_source_frame_and_single_output_have_no_extrapolation _______
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+
+    def test_single_source_frame_and_single_output_have_no_extrapolation(effects):
+>       actual = effects.sample_bandlimited_cue_trajectory(np.array([[.3, -.2]]), [0.], [.5])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:97: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions0-gains0] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [-0.01], gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions1-gains1] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [16.0], gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions2-gains2] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [nan], gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions3-gains3] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [inf], gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions4-gains4] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0, 4.001], gains = [1.0, 1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions5-gains5] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [5.0, 0.999], gains = [1.0, 1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions6-gains6] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0], gains = [-0.01]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions7-gains7] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0], gains = [1.01]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions8-gains8] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0], gains = [inf]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+__ test_invalid_source_positions_gain_and_velocity_reject[positions9-gains9] __
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0], gains = [nan]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+_ test_invalid_source_positions_gain_and_velocity_reject[positions10-gains10] _
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0, 1.0], gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+_ test_invalid_source_positions_gain_and_velocity_reject[positions11-gains11] _
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [[0.0]], gains = [[1.0]]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+_ test_invalid_source_positions_gain_and_velocity_reject[positions12-gains12] _
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [], gains = []
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+_ test_invalid_source_positions_gain_and_velocity_reject[positions13-gains13] _
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = array([1.+2.j]), gains = [1.0]
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+_ test_invalid_source_positions_gain_and_velocity_reject[positions14-gains14] _
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+positions = [0.0], gains = array([1.+2.j])
+
+    @pytest.mark.parametrize('positions,gains', [
+        ([-.01], [1.]), ([16.], [1.]), ([np.nan], [1.]), ([np.inf], [1.]),
+        ([0., 4.001], [1., 1.]), ([5., .999], [1., 1.]),
+        ([0.], [-.01]), ([0.], [1.01]), ([0.], [np.inf]), ([0.], [np.nan]),
+        ([0., 1.], [1.]), ([[0.]], [[1.]]), ([], []),
+        (np.array([1+2j]), [1.]), ([0.], np.array([1+2j])),
+    ])
+    def test_invalid_source_positions_gain_and_velocity_reject(effects, positions, gains):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), positions, gains)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:110: AttributeError
+___________ test_only_declared_kernel_half_widths_are_supported[0] ____________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 0
+
+    @pytest.mark.parametrize('half_width', [0, 31, 65, 32., True])
+    def test_only_declared_kernel_half_widths_are_supported(effects, half_width):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), [0.], [1.], half_width=half_width)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:116: AttributeError
+___________ test_only_declared_kernel_half_widths_are_supported[31] ___________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 31
+
+    @pytest.mark.parametrize('half_width', [0, 31, 65, 32., True])
+    def test_only_declared_kernel_half_widths_are_supported(effects, half_width):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), [0.], [1.], half_width=half_width)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:116: AttributeError
+___________ test_only_declared_kernel_half_widths_are_supported[65] ___________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 65
+
+    @pytest.mark.parametrize('half_width', [0, 31, 65, 32., True])
+    def test_only_declared_kernel_half_widths_are_supported(effects, half_width):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), [0.], [1.], half_width=half_width)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:116: AttributeError
+__________ test_only_declared_kernel_half_widths_are_supported[32.0] __________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = 32.0
+
+    @pytest.mark.parametrize('half_width', [0, 31, 65, 32., True])
+    def test_only_declared_kernel_half_widths_are_supported(effects, half_width):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), [0.], [1.], half_width=half_width)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:116: AttributeError
+__________ test_only_declared_kernel_half_widths_are_supported[True] __________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+half_width = True
+
+    @pytest.mark.parametrize('half_width', [0, 31, 65, 32., True])
+    def test_only_declared_kernel_half_widths_are_supported(effects, half_width):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(np.ones((16, 2)), [0.], [1.], half_width=half_width)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:116: AttributeError
+_________________ test_invalid_stereo_source_rejects[source0] _________________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+source = array([[1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.],
+       [1.]])
+
+    @pytest.mark.parametrize('source', [np.ones((16, 1)), np.ones((16, 3)),
+                                      np.array([[np.inf, 0.]]), np.array([[np.nan, 0.]])])
+    def test_invalid_stereo_source_rejects(effects, source):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(source, [0.], [1.])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:123: AttributeError
+_________________ test_invalid_stereo_source_rejects[source1] _________________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+source = array([[1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1...[1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.],
+       [1., 1., 1.]])
+
+    @pytest.mark.parametrize('source', [np.ones((16, 1)), np.ones((16, 3)),
+                                      np.array([[np.inf, 0.]]), np.array([[np.nan, 0.]])])
+    def test_invalid_stereo_source_rejects(effects, source):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(source, [0.], [1.])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:123: AttributeError
+_________________ test_invalid_stereo_source_rejects[source2] _________________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+source = array([[inf,  0.]])
+
+    @pytest.mark.parametrize('source', [np.ones((16, 1)), np.ones((16, 3)),
+                                      np.array([[np.inf, 0.]]), np.array([[np.nan, 0.]])])
+    def test_invalid_stereo_source_rejects(effects, source):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(source, [0.], [1.])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:123: AttributeError
+_________________ test_invalid_stereo_source_rejects[source3] _________________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+source = array([[nan,  0.]])
+
+    @pytest.mark.parametrize('source', [np.ones((16, 1)), np.ones((16, 3)),
+                                      np.array([[np.inf, 0.]]), np.array([[np.nan, 0.]])])
+    def test_invalid_stereo_source_rejects(effects, source):
+        with pytest.raises(ValueError):
+>           effects.sample_bandlimited_cue_trajectory(source, [0.], [1.])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:123: AttributeError
+____________ test_overflowing_finite_filter_arithmetic_is_rejected ____________
+
+effects = <module 'djai.effects_staged' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py'>
+
+    def test_overflowing_finite_filter_arithmetic_is_rejected(effects):
+        positions = np.array([80.5])
+        index = np.arange(161)
+        source = np.tile((np.sign(np.sinc(80.5-index))*np.finfo(np.float64).max)[:, None], (1, 2))
+        with pytest.raises(ValueError, match='nonfinite'):
+>           effects.sample_bandlimited_cue_trajectory(source, positions, [1.])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'djai.effects_staged' has no attribute 'sample_bandlimited_cue_trajectory'
+
+.runtime\staged-scratch\test_bandlimited_trajectory.py:131: AttributeError
+=========================== short test summary info ===========================
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fourfold_speed_suppresses_high_frequency_alias_over_linear[32]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fourfold_speed_suppresses_high_frequency_alias_over_linear[64]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_truncated_edge_kernel_preserves_stereo_dc_and_gain[32]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_truncated_edge_kernel_preserves_stereo_dc_and_gain[64]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_unit_integer_speed_preserves_original_samples[False]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_unit_integer_speed_preserves_original_samples[True]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fractional_hold_and_fader_cuts_repeat_one_source_value
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_fractional_low_frequency_phase_matches_independent_sine
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_cutoff_accounts_for_incoming_and_outgoing_velocity_at_acceleration
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_chunk_boundaries_do_not_change_velocity_context_or_output
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_single_source_frame_and_single_output_have_no_extrapolation
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions0-gains0]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions1-gains1]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions2-gains2]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions3-gains3]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions4-gains4]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions5-gains5]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions6-gains6]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions7-gains7]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions8-gains8]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions9-gains9]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions10-gains10]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions11-gains11]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions12-gains12]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions13-gains13]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_source_positions_gain_and_velocity_reject[positions14-gains14]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_only_declared_kernel_half_widths_are_supported[0]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_only_declared_kernel_half_widths_are_supported[31]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_only_declared_kernel_half_widths_are_supported[65]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_only_declared_kernel_half_widths_are_supported[32.0]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_only_declared_kernel_half_widths_are_supported[True]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_stereo_source_rejects[source0]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_stereo_source_rejects[source1]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_stereo_source_rejects[source2]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_invalid_stereo_source_rejects[source3]
+FAILED .runtime/staged-scratch/test_bandlimited_trajectory.py::test_overflowing_finite_filter_arithmetic_is_rejected
+36 failed in 0.91s

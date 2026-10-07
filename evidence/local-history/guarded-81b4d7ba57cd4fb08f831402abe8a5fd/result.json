@@ -1,0 +1,25 @@
+{
+  "status": "failed",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    ".runtime/staged-structure",
+    "-p",
+    "test_lyric_recurrence.py",
+    "-v"
+  ],
+  "output_directory": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\verification\\guarded-81b4d7ba57cd4fb08f831402abe8a5fd",
+  "limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 512
+  },
+  "error": "ValueError: Insufficient launch headroom; no check process started.",
+  "elapsed_seconds": 0,
+  "peak_process_tree_rss_mib": 0.0,
+  "minimum_sampled_available_memory_mib": null
+}

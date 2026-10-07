@@ -1,0 +1,58 @@
+{
+  "RecordedAtUtc": "2026-10-07T07:01:03.4629288Z",
+  "Status": "passed",
+  "DocumentsChecked": 12,
+  "LocalLinksChecked": 97,
+  "Issues": [],
+  "DocumentIdentities": [
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\PLAN.md",
+      "SHA256": "A20F24C9523451D41AD4AE7E3FE9F92966C419521023494395A1B3E98612618E"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\README.md",
+      "SHA256": "EDCCAFC4E0CF7556AC8242C8F550624837A4CB3B4E175B832CDC37CFD010E72C"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\ACTIVE-CHECKPOINT.md",
+      "SHA256": "194C1372C9DEAEC2DBC0006FC118A20DC5F91F82539AF6149F82C1E49ADFE7F7"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\LOCAL-EXECUTION-BLOCKER.md",
+      "SHA256": "08DA77F8B25CD3227170E15EF6F4DD0992F5B1A94BF15432CA21BFC6C32485F8"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\PROGRESS.md",
+      "SHA256": "7B99227669B87F2B3A34DFC5EA34E3D952182FB789DC7036CDC01E1DF31F5272"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\CAPABILITIES.md",
+      "SHA256": "2AEDE86921EFB5CEE6D0FC3EB637D82D1B8D26082033D812A0496ECFFB03CF05"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\PRODUCT-ACCEPTANCE.md",
+      "SHA256": "B300686060DD43EA13EF734B51ABDF8DBD894F193B987D735CE26BBC54A17E37"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\FINAL-TARGET-GAP-AUDIT.md",
+      "SHA256": "CC5063E2F37D40BE6DD444E43AB45A54ECAC5F1ABC5EE68C749910625852F1CF"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\GUI-USER-GUIDE.md",
+      "SHA256": "470088EE42629D1C77E2676BBEFF8769B3898505F13B48EFA0CEB10553267590"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\ARTISTIC-JUDGE-CANDIDATES.md",
+      "SHA256": "241382E7604A905FB98F5A4D92424778F83D1EAB35C67CEE04341B36D1AD9DAE"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\EVALUATION-SAMPLE-DESIGN.md",
+      "SHA256": "6E45D43B1575DDE24A82A4A926E230EB3E6FA5901E8C27C7FDF1B804AA10A7BF"
+    },
+    {
+      "Path": "C:\\Users\\Opera\\Projects\\DJAI\\docs\\DATA-PLAN.md",
+      "SHA256": "DD0B6E4566CDFAA252761266E1F0E1F6B588FCF713A74EAE0744D5A1E80FFF7B"
+    }
+  ],
+  "Scope": "Static local links, trailing whitespace, merge markers, replacement characters and final document hashes; external links and runtime behavior unverified."
+}

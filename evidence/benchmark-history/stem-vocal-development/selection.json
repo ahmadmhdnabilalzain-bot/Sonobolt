@@ -1,0 +1,141 @@
+{
+  "frozen_before_predictions": true,
+  "items": [
+    {
+      "id": "vocalset-pilot-female1-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female1-long_tones.wav",
+      "audio_sha256": "e1ff90d89de7e30a4dd717dd642173e57b083832f38e74eb8033d349c02bc340"
+    },
+    {
+      "id": "vocalset-pilot-female2-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female2-scales.wav",
+      "audio_sha256": "4c14ab18267636a64744ca45ba2de221b198ffb33c5dd22aaa225558015fe79f"
+    },
+    {
+      "id": "vocalset-pilot-female3-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female3-long_tones.wav",
+      "audio_sha256": "01953e7b2f44625e3ca42452620570d5f2c59158d64e4766c8f03ea80b0f5818"
+    },
+    {
+      "id": "vocalset-pilot-male1-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male1-scales.wav",
+      "audio_sha256": "38d4e0b1027c0e971a7a7783ef86c063be3c9d28cf189b0384439d8fbc949063"
+    },
+    {
+      "id": "vocalset-pilot-male2-long_tones",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male2-long_tones.wav",
+      "audio_sha256": "d82342655730126bfe78d0f351714a0bab8438bb23a4a4dccd6426633eb3610e"
+    },
+    {
+      "id": "vocalset-pilot-male3-scales",
+      "reference_group": "vocal_positive",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male3-scales.wav",
+      "audio_sha256": "f26165afe9d1589a3b08c20e615929d6ecee249850769a5b366ec9936bb9c2c3"
+    },
+    {
+      "id": "guitarset-pilot-00_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "2a6057d0485d8ee2f4a04175ee085d610c0f7a13194e083b13ce803bec091d43"
+    },
+    {
+      "id": "guitarset-pilot-01_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "76330537c6a88df56c7e338da9dd81d84cbf7f3a5ae7cd1b32a663bded6b76b4"
+    },
+    {
+      "id": "guitarset-pilot-02_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\02_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "9a99f25ef470da34b6a85189d2895f64b59c20b653114b59b24cf7efa3239f13"
+    },
+    {
+      "id": "guitarset-pilot-03_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\03_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "51ec6f1d43b4866a02ca5ff43bb5cfcb7f2b8069fe12b078385e091a8f8d78f4"
+    },
+    {
+      "id": "guitarset-pilot-04_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\04_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "3003186fc9122d51d761c1b2ef2591d528c51aaaf991fa2a885f500b4c97bcaf"
+    },
+    {
+      "id": "guitarset-pilot-05_BN1-129-Eb_solo",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\05_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "ccf801f3a6e7b1ab38dd9bf1ae917d13c51ef93c977af41cdabcb0548f55a261"
+    },
+    {
+      "id": "guitarset-pilot-00_BN1-129-Eb_comp",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "59e1e3c9bebdabd48afe28050a2c031e6cf36e5697268301cdf2e74bc66b71f1"
+    },
+    {
+      "id": "guitarset-pilot-01_BN1-129-Eb_comp",
+      "reference_group": "vocal_negative_acoustic_guitar",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "4f7f2359cc26d32307c8cc6793579d9d5ce602f483194ca079efd719a870b671"
+    }
+  ],
+  "prior_selection_sha256": "8bbbb26a1ea7bae979b909a5b705697522edaca5348eaae93d4b3bcf9ac769c0",
+  "model": {
+    "name": "HDEMUCS_HIGH_MUSDB",
+    "sha256": "85ce4420e0852344b816487b4c4bb821bd406376b93bf684b2b76aa56404c46a",
+    "bytes": 334697255,
+    "source_url": "https://download.pytorch.org/torchaudio/models/hdemucs_high_musdbhq_only.pt",
+    "torchaudio_version": "2.8.0+cpu",
+    "sources": [
+      "drums",
+      "bass",
+      "other",
+      "vocals"
+    ],
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "installed_at": "2026-09-15T14:18:26.724908+00:00",
+    "training": "MUSDB-HQ training set, per publisher; not PLUS model.",
+    "integrity": "Locally recorded digest of TLS download, not an independent publisher checksum.",
+    "license_sources": [
+      "https://github.com/pytorch/audio/blob/v2.8.0/LICENSE",
+      "https://github.com/facebookresearch/demucs/blob/main/LICENSE"
+    ]
+  },
+  "configuration": {
+    "model": "hdemucs",
+    "segment_seconds": 2,
+    "overlap": 0.25,
+    "threads": 2,
+    "device": "cpu"
+  },
+  "implementation_sha256": {
+    "stems_worker.py": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e",
+    "chunks.py": "64ae6ee836d1d3a256d458b513c40be3a813b5d3eadae522705e69a58dc1a1ac",
+    "stem_model.py": "dadcf094975b9e4158a41fad407a31bc8c91a5c235e51ae78609c05204e671d4",
+    "source_activity.py": "a5373b13ff2dbf3c2be44065cab2a2ebcdcfa1a4f0523b58af5da69b1450d864"
+  },
+  "resource_limits": {
+    "memory_mib": 3072,
+    "timeout_seconds": 600,
+    "available_memory_floor_mib": 256
+  },
+  "metric": "Whole-clip duration/frame-weighted squared stereo RMS for each estimated stem, normalized by sum of four whole-clip stem energies. This is not average window fractions and not original mixture contribution.",
+  "window_metric": "Quarter-second channel-preserving RMS and normalized sum-stem-energy fraction; full distribution and frame-weighted inverse-CDF 5/25/50/75/95 percentiles.",
+  "ranking": "Threshold-free positive-negative pairwise rank AUC of wholeclip vocal sum-stem-energy fraction, ties count 0.5, no labels or thresholds derived.",
+  "reuse": "Fresh fourteen separations; no prior separation reused.",
+  "limits": [
+    "Six singing and eight acoustic guitar recording-protocol labels, not detailed human source timings.",
+    "Model publisher reports MUSDB-HQ training; exact recording overlap remains unknown.",
+    "Narrow singing protocols and related guitar recordings sharing a lead sheet do not represent broad music.",
+    "Estimated stem energy can contain leakage and cancellation; stem names do not establish true voice presence.",
+    "No classifier threshold, content labels or default promotion. Development study motivated by prior classifier failures."
+  ]
+}

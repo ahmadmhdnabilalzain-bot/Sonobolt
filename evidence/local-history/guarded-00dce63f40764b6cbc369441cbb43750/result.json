@@ -1,0 +1,779 @@
+{
+  "status": "failed",
+  "command": [
+    ".\\.venv\\Scripts\\python.exe",
+    ".runtime\\staged-verification\\run_frozen_stage.py",
+    "--stage-file",
+    ".runtime\\staged-job-integrity\\mix_job.py",
+    "--stage-file",
+    ".runtime\\staged-job-integrity\\test_integrity_light.py",
+    "--stage-file",
+    ".runtime\\staged-verification\\run_guarded_check.py",
+    "--stage-file",
+    "pyproject.toml",
+    "--output-root",
+    ".runtime\\verification-stage",
+    "--",
+    "-q",
+    ".runtime\\staged-job-integrity\\test_integrity_light.py"
+  ],
+  "cwd": "C:\\Users\\Opera\\Projects\\DJAI",
+  "output_directory": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\verification\\guarded-00dce63f40764b6cbc369441cbb43750",
+  "limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 512,
+    "cleanup_seconds": 15
+  },
+  "coverage": [
+    "Recursive production Python inventory and this supervisor are hashed before/after.",
+    "Exact staged inputs must be frozen by the child run_frozen_stage.py wrapper.",
+    "Sampled PID+birth descendants are supervised; this is not OS process containment.",
+    "No test result establishes musical or product acceptance."
+  ],
+  "cleanup_complete": true,
+  "cleanup_state": "not_launched",
+  "headroom_wait": {
+    "requested_wait_seconds": 120,
+    "effective_probe_budget_seconds": 120,
+    "required_continuous_seconds": 5,
+    "samples": [
+      {
+        "elapsed_seconds": 0.0,
+        "available_memory_mib": 312.390625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 1.0,
+        "available_memory_mib": 385.6015625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 2.0,
+        "available_memory_mib": 375.69140625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 3.0160000000614673,
+        "available_memory_mib": 380.7578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 4.016000000061467,
+        "available_memory_mib": 372.65234375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 5.016000000061467,
+        "available_memory_mib": 183.6875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 6.032000000006519,
+        "available_memory_mib": 355.546875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 7.032000000006519,
+        "available_memory_mib": 446.32421875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 8.062999999965541,
+        "available_memory_mib": 644.9296875,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 9.062999999965541,
+        "available_memory_mib": 490.25,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 10.062999999965541,
+        "available_memory_mib": 430.73046875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 11.077999999979511,
+        "available_memory_mib": 544.18359375,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 12.077999999979511,
+        "available_memory_mib": 518.88671875,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 1.0
+      },
+      {
+        "elapsed_seconds": 13.094000000040978,
+        "available_memory_mib": 419.00390625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 14.094000000040978,
+        "available_memory_mib": 258.8125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 15.094000000040978,
+        "available_memory_mib": 192.203125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 16.10999999998603,
+        "available_memory_mib": 150.78125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 17.10999999998603,
+        "available_memory_mib": 295.48828125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 18.141000000061467,
+        "available_memory_mib": 210.59375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 19.141000000061467,
+        "available_memory_mib": 229.09765625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 20.15700000000652,
+        "available_memory_mib": 260.33203125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 21.17200000002049,
+        "available_memory_mib": 325.3984375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 22.18799999996554,
+        "available_memory_mib": 338.30859375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 23.18799999996554,
+        "available_memory_mib": 300.8125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 24.20299999997951,
+        "available_memory_mib": 343.2265625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 25.219000000040978,
+        "available_memory_mib": 311.609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 26.219000000040978,
+        "available_memory_mib": 314.7265625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 27.23499999998603,
+        "available_memory_mib": 312.484375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 28.25,
+        "available_memory_mib": 215.59375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 29.25,
+        "available_memory_mib": 234.23046875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 30.266000000061467,
+        "available_memory_mib": 232.08203125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 31.266000000061467,
+        "available_memory_mib": 240.87109375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 32.28200000000652,
+        "available_memory_mib": 162.43359375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 33.28200000000652,
+        "available_memory_mib": 206.84375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 34.29700000002049,
+        "available_memory_mib": 206.484375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 35.29700000002049,
+        "available_memory_mib": 305.2890625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 36.31299999996554,
+        "available_memory_mib": 212.890625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 37.31299999996554,
+        "available_memory_mib": 219.4453125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 38.32799999997951,
+        "available_memory_mib": 213.2421875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 39.32799999997951,
+        "available_memory_mib": 174.85546875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 40.32799999997951,
+        "available_memory_mib": 136.390625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 41.34400000004098,
+        "available_memory_mib": 84.17578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 42.35999999998603,
+        "available_memory_mib": 168.30078125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 43.35999999998603,
+        "available_memory_mib": 249.59765625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 44.45299999997951,
+        "available_memory_mib": 462.06640625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 45.53200000000652,
+        "available_memory_mib": 748.09765625,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 46.53200000000652,
+        "available_memory_mib": 666.37890625,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 1.0
+      },
+      {
+        "elapsed_seconds": 47.54700000002049,
+        "available_memory_mib": 318.42578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 48.54700000002049,
+        "available_memory_mib": 359.0859375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 49.54700000002049,
+        "available_memory_mib": 441.953125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 50.56299999996554,
+        "available_memory_mib": 459.84375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 51.56299999996554,
+        "available_memory_mib": 439.046875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 52.56299999996554,
+        "available_memory_mib": 479.47265625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 53.57799999997951,
+        "available_memory_mib": 485.578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 54.57799999997951,
+        "available_memory_mib": 451.7421875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 55.59400000004098,
+        "available_memory_mib": 347.41796875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 56.59400000004098,
+        "available_memory_mib": 437.14453125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 57.59400000004098,
+        "available_memory_mib": 234.9765625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 58.60999999998603,
+        "available_memory_mib": 393.6953125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 59.60999999998603,
+        "available_memory_mib": 348.80078125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 60.60999999998603,
+        "available_memory_mib": 479.69921875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 61.625,
+        "available_memory_mib": 358.609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 62.625,
+        "available_memory_mib": 111.3203125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 63.64100000006147,
+        "available_memory_mib": 433.24609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 64.64100000006147,
+        "available_memory_mib": 245.625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 65.65700000000652,
+        "available_memory_mib": 397.7421875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 66.65700000000652,
+        "available_memory_mib": 402.99609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 67.65700000000652,
+        "available_memory_mib": 485.55859375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 68.67200000002049,
+        "available_memory_mib": 422.515625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 69.67200000002049,
+        "available_memory_mib": 244.4765625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 70.68799999996554,
+        "available_memory_mib": 503.9609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 71.68799999996554,
+        "available_memory_mib": 491.53125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 72.68799999996554,
+        "available_memory_mib": 426.71484375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 73.70299999997951,
+        "available_memory_mib": 431.49609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 74.70299999997951,
+        "available_memory_mib": 411.7734375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 75.70299999997951,
+        "available_memory_mib": 283.3359375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 76.71900000004098,
+        "available_memory_mib": 390.53125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 77.71900000004098,
+        "available_memory_mib": 353.390625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 78.71900000004098,
+        "available_memory_mib": 211.24609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 79.73499999998603,
+        "available_memory_mib": 347.734375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 80.73499999998603,
+        "available_memory_mib": 265.0546875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 81.73499999998603,
+        "available_memory_mib": 157.984375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 82.75,
+        "available_memory_mib": 365.17578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 83.75,
+        "available_memory_mib": 336.89453125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 84.76600000006147,
+        "available_memory_mib": 398.98828125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 85.79700000002049,
+        "available_memory_mib": 742.9921875,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 86.82799999997951,
+        "available_memory_mib": 836.70703125,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 1.0309999999590218
+      },
+      {
+        "elapsed_seconds": 87.84400000004098,
+        "available_memory_mib": 612.0703125,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 2.047000000020489
+      },
+      {
+        "elapsed_seconds": 88.84400000004098,
+        "available_memory_mib": 599.48046875,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 3.047000000020489
+      },
+      {
+        "elapsed_seconds": 89.85999999998603,
+        "available_memory_mib": 505.734375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 90.85999999998603,
+        "available_memory_mib": 428.1875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 91.875,
+        "available_memory_mib": 22.1796875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 92.875,
+        "available_memory_mib": 462.0546875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 93.89100000006147,
+        "available_memory_mib": 390.578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 94.89100000006147,
+        "available_memory_mib": 299.6484375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 95.89100000006147,
+        "available_memory_mib": 320.125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 96.90700000000652,
+        "available_memory_mib": 306.27734375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 97.90700000000652,
+        "available_memory_mib": 386.34765625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 98.92200000002049,
+        "available_memory_mib": 298.32421875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 99.92200000002049,
+        "available_memory_mib": 346.51171875,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 100.93799999996554,
+        "available_memory_mib": 427.11328125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 101.93799999996554,
+        "available_memory_mib": 485.8203125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 102.93799999996554,
+        "available_memory_mib": 428.453125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 103.95299999997951,
+        "available_memory_mib": 397.2578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 104.95299999997951,
+        "available_memory_mib": 393.69140625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 105.96900000004098,
+        "available_memory_mib": 307.4140625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 106.96900000004098,
+        "available_memory_mib": 292.859375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 107.98499999998603,
+        "available_memory_mib": 235.49609375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 108.98499999998603,
+        "available_memory_mib": 346.17578125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 109.98499999998603,
+        "available_memory_mib": 353.4453125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 111.0,
+        "available_memory_mib": 298.77734375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 112.01600000006147,
+        "available_memory_mib": 266.23828125,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 113.01600000006147,
+        "available_memory_mib": 450.234375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 114.03200000000652,
+        "available_memory_mib": 247.015625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 115.06299999996554,
+        "available_memory_mib": 183.94140625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 116.06299999996554,
+        "available_memory_mib": 350.84375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 117.09400000004098,
+        "available_memory_mib": 579.234375,
+        "above_launch_threshold": true,
+        "continuous_headroom_seconds": 0.0
+      },
+      {
+        "elapsed_seconds": 118.10999999998603,
+        "available_memory_mib": 423.234375,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 119.10999999998603,
+        "available_memory_mib": 432.22265625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      },
+      {
+        "elapsed_seconds": 120.0,
+        "available_memory_mib": 410.31640625,
+        "above_launch_threshold": false,
+        "continuous_headroom_seconds": 0
+      }
+    ],
+    "elapsed_seconds": 120.0,
+    "minimum_available_memory_mib": 22.1796875,
+    "maximum_available_memory_mib": 836.70703125
+  },
+  "failures": [
+    {
+      "kind": "launch_headroom",
+      "error": "GuardFailure: Insufficient sustained launch headroom; no check process started."
+    }
+  ],
+  "failure_kind": "launch_headroom",
+  "error": "GuardFailure: Insufficient sustained launch headroom; no check process started.",
+  "elapsed_seconds": 0,
+  "peak_process_tree_rss_mib": 0,
+  "minimum_sampled_available_memory_mib": null,
+  "outcome_sha256": "2f06fced403f6f538b790bc8c81d6cac89fdfc0436a74746fc70dbe1766f6f4c"
+}

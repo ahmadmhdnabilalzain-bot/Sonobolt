@@ -1,0 +1,26 @@
+F
+================================== FAILURES ===================================
+____ test_request_plan_render_identity_chain_is_required[planning_request] ____
+
+module = <module 'djai.mix_controller' from 'C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\mix_controller.py'>
+sources = [WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-124/test_request_plan_render_ident0/أغ...th('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-124/test_request_plan_render_ident0/second.wav')]
+tmp_path = WindowsPath('C:/Users/Opera/Projects/DJAI/.runtime/temp/pytest-of-Opera/pytest-124/test_request_plan_render_ident0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000256B4A04D50>
+plan_error = 'planning_request'
+
+    @pytest.mark.parametrize('plan_error', ['planning_request', 'plan_request', 'render_plan'])
+    def test_request_plan_render_identity_chain_is_required(module, sources, tmp_path, monkeypatch, plan_error):
+        finished_worker(module, monkeypatch, plan_error=plan_error)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        controller.start();controller.join(10)
+>       assert controller.snapshot()['status'] == 'failed'
+E       AssertionError: assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+.runtime\staged-r6\test_mix_controller.py:395: AssertionError
+=========================== short test summary info ===========================
+FAILED .runtime/staged-r6/test_mix_controller.py::test_request_plan_render_identity_chain_is_required[planning_request]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 39 deselected in 1.02s

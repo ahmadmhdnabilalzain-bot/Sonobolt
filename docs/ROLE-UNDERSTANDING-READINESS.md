@@ -1,0 +1,39 @@
+# Instrument representation readiness for musical-role development
+
+Research date: 16 September 2026. Metadata and source inspection only; no model/audio download, installation or inference occurred.
+
+## Recommendation
+
+Build a **frozen audio-embedding worker plus a separately trained, masked instrument probe**, using the small EfficientAT `mn10_as` encoder and OpenMIC references. This is a concrete B06 instrument-understanding experiment that could later supply evidence to B10. It learns from independently annotated instrument examples rather than mapping the existing PANN scores or stem energy to roles. It is not a ready-made role recognizer, and the identified acquisition/licensing gaps below must be resolved before model installation.
+
+PLAN B10 requires lead, accompaniment, bass foundation, backing, solo and changing relationships. Existing `source_activity.py` measures levels and normalized energies on four estimated stems. A separator's “bass” channel can contain leakage, and a correctly identified bass instrument can play a solo or rhythmic support. Loudness likewise cannot decide lead versus accompaniment. Role depends on relationships, musical context and time; neither stem names nor instrument identity supplies its reference labels.
+
+## One CPU-feasible candidate
+
+EfficientAT publishes compact MobileNet audio encoders and supports downstream adaptation. Its `mn10_as` has approximately 4.88 million parameters and 0.54 billion multiply-accumulate operations in the published configuration. ImageNet initialization is followed by AudioSet training with knowledge distillation. The project explicitly discusses CPU float32 inference, including potential degradation relative to float16 training. These facts make a bounded CPU trial plausible, not measured runtime or memory on this PC. [Author repository and technical description](https://github.com/fschmid56/EfficientAT).
+
+The native forward method returns classifier logits and pooled acoustic features. Use those features with a small regularized linear multi-label classifier, trained only on the reference training partition. The released AudioSet classifier is not an OpenMIC-trained head or a role head. This proposed frozen-probe design is a local engineering choice, distinct from the author's full fine-tuning recipe. [Model implementation](https://github.com/fschmid56/EfficientAT/blob/a425fdce92572e602a1d5634799bd9f1f2efa806/models/mn/model.py), [author's OpenMIC training example](https://github.com/fschmid56/EfficientAT/blob/a425fdce92572e602a1d5634799bd9f1f2efa806/ex_openmic.py).
+
+GitHub release metadata identifies `mn10_as_mAP_471.pt` as **19,708,753 bytes**; its digest field is null. Approximately 19.52 MB of float32 parameters is only a static parameter-storage estimate, not peak RSS. A provisional 64 MiB checkpoint staging allowance is reasonable; decoder, dependencies, activations and reference storage need separate budgets. No full fine-tuning is recommended on this CPU. [Official release](https://github.com/fschmid56/EfficientAT/releases/tag/v0.0.1), [release metadata](https://api.github.com/repos/fschmid56/EfficientAT/releases).
+
+Code revision inspected: `a425fdce92572e602a1d5634799bd9f1f2efa806`. The repository's MIT license covers its software and documentation. No separate explicit checkpoint license was found in the inspected release/README; record that gap rather than silently equating the repository code license with model-weight terms. Pin and retain the applicable notice, and resolve checkpoint coverage before installation. Publisher checksum is also absent, so later acquisition needs a locally computed hash plus preserved publisher metadata. [MIT license](https://github.com/fschmid56/EfficientAT/blob/a425fdce92572e602a1d5634799bd9f1f2efa806/LICENSE).
+
+## Independent instrument references and acquisition boundary
+
+OpenMIC-2018 provides 20,000 ten-second polyphonic music excerpts with partial crowd-sourced instrument-presence annotations for 20 categories. Unknown/unannotated labels must remain masked, not become negatives. These are clip-level instrument references, not note-level activity or musical-role annotations. They were produced independently of DJAI predictions. [Original research paper](https://brianmcfee.net/papers/ismir2018_openmic.pdf).
+
+Official Zenodo metadata gives archive `openmic-2018-v1.0.0.tgz`, **2,623,376,754 bytes** (about 2.44 GiB), publisher MD5 `e4ccf187e2bb5ab2e115416e8aafe7f4`, and dataset **CC BY 4.0**. The published package also records licenses for individual source recordings: preserve and check those for selected audio, rather than treating annotation/package terms as a replacement for all source terms. No publisher individual-file subset route was established in this bounded inspection. The compressed tar is not a ZIP with a convenient independent-member byte-range route; a small pilot must not imply a small download. [Dataset record](https://zenodo.org/records/1432913), [official metadata](https://zenodo.org/api/records/1432913).
+
+The package includes train/test partitions, per-file checksums, aggregated and individual responses, source metadata and prepared features. The official repository lists ten corrupted source track IDs and three corrected annotation rows; apply that errata before selection. Prepared VGGish features cannot stand in for the proposed EfficientAT waveform encoder. Inspected dataset repository revision: `e0c25c616558f6acc3938a383ffcdb047e9be2af`. [Publisher repository and errata](https://github.com/cosmir/openmic-2018).
+
+AudioSet pretraining does not by itself establish absence of OpenMIC source recordings: Free Music Archive music may also occur online. Exact recording overlap remains unknown. A newly trained probe must retain the official test partition and group repeated source tracks during any training/validation split. Its test result would be a held-out probe result with unresolved encoder-training overlap, not fully independent end-to-end generalization. Arabic instruments outside the 20-category taxonomy remain unsupported.
+
+## Proposed next implementation, after gaps are resolved
+
+1. Freeze a provenance manifest and masked-label evaluator first. Test missing-label handling, duplicate source grouping, independent train/validation/test identities and undefined per-class metrics. This step needs no model inference.
+2. Resolve checkpoint license coverage and an explicit reference storage/acquisition budget. Either verify a publisher-linked subset with original checksums/licenses, or reserve the full 2.44 GiB compressed download plus measured extraction space. Nothing has been acquired here.
+3. Add a bounded ten-second embedding worker with verified frontend parity, original-source checks, no automatic downloads, resource ceilings and a single measured CPU smoke. Store embeddings as observations, not instrument labels.
+4. Fit only the small probe using training data; choose regularization/calibration on validation data. Freeze decisions before a test pass. Report per-class masked average precision and supported precision/recall, source overlap, resources and failure cases. Compare the existing PANN instrument evidence on the identical supported categories and references.
+5. Keep B10 role labels unavailable. A future relationship model needs independently annotated role changes and mixtures, not labels manufactured from source names, energy rank, or this instrument probe.
+
+**Readiness conclusion:** a compact downloadable encoder and independent licensed instrument annotations exist, but no ready licensed-and-validated role model was established. The immediate defensible module is the reference/evaluation and embedding-probe foundation. Weight-license coverage, practical reference acquisition, local frontend parity and CPU resource measurements are exact remaining dependencies; they are not reasons to claim role understanding has been solved.

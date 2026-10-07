@@ -1,0 +1,5 @@
+{
+  "url": "https://zenodo.org/records/3371780/files/audio_mono-mic.zip",
+  "outcome": "Stopped acquisition-specific processes after over4minutes without any complete1MiB block received. Removed zero-byte partial. One alternate official content endpoint attempt started.",
+  "received_bytes_on_disk": 0
+}

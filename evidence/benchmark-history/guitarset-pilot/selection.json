@@ -1,0 +1,22 @@
+{
+  "tracks": [
+    "00_BN1-129-Eb_solo",
+    "01_BN1-129-Eb_solo",
+    "02_BN1-129-Eb_solo",
+    "03_BN1-129-Eb_solo",
+    "04_BN1-129-Eb_solo",
+    "05_BN1-129-Eb_solo",
+    "00_BN1-129-Eb_comp",
+    "01_BN1-129-Eb_comp"
+  ],
+  "policy": "First lexical eligible solo for each performer00–05; first lexical comp for00–01.",
+  "excluded": {
+    "04_BN3-154-E_comp": "reported +0.409s timing offset",
+    "04_Jazz1-200-B_comp": "reported +0.309s timing offset",
+    "02_Funk2-119-G_comp": "reported duplicated MIDI note"
+  },
+  "errata_sources": [
+    "https://github.com/marl/GuitarSet/issues/5",
+    "https://github.com/marl/GuitarSet/issues/4"
+  ]
+}

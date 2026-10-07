@@ -1,0 +1,13 @@
+{
+  "seed": "DJAI-PJS-reference-v1",
+  "sentence_ids": [
+    "pjs085",
+    "pjs002",
+    "pjs017",
+    "pjs075",
+    "pjs100",
+    "pjs030"
+  ],
+  "policy": "First6 SHA256(seed+ID), before predictions",
+  "archive_sha256": "683c00253ee35a62d50de0375bb9d8e003a74338d4ce3495ac3f7ad096abc1ca"
+}

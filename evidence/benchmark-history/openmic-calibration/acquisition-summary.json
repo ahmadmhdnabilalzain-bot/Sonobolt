@@ -1,0 +1,293 @@
+{
+  "status": "both_cohorts_verified_no_predictions",
+  "prior_extracted_bytes": 250902014,
+  "combined_extracted_bytes": 274856495,
+  "cap_bytes": 536870912,
+  "cohorts": {
+    "test": {
+      "clips": 68,
+      "audio_bytes": 8682372,
+      "support": {
+        "accordion": {
+          "positive": 2,
+          "negative": 6,
+          "unknown": 60
+        },
+        "banjo": {
+          "positive": 4,
+          "negative": 4,
+          "unknown": 60
+        },
+        "bass": {
+          "positive": 1,
+          "negative": 7,
+          "unknown": 60
+        },
+        "cello": {
+          "positive": 5,
+          "negative": 2,
+          "unknown": 61
+        },
+        "clarinet": {
+          "positive": 1,
+          "negative": 6,
+          "unknown": 61
+        },
+        "cymbals": {
+          "positive": 5,
+          "negative": 1,
+          "unknown": 62
+        },
+        "drums": {
+          "positive": 2,
+          "negative": 3,
+          "unknown": 63
+        },
+        "flute": {
+          "positive": 4,
+          "negative": 6,
+          "unknown": 58
+        },
+        "guitar": {
+          "positive": 3,
+          "negative": 3,
+          "unknown": 62
+        },
+        "mallet_percussion": {
+          "positive": 3,
+          "negative": 2,
+          "unknown": 63
+        },
+        "mandolin": {
+          "positive": 2,
+          "negative": 5,
+          "unknown": 61
+        },
+        "organ": {
+          "positive": 1,
+          "negative": 3,
+          "unknown": 64
+        },
+        "piano": {
+          "positive": 6,
+          "negative": 0,
+          "unknown": 62
+        },
+        "saxophone": {
+          "positive": 3,
+          "negative": 3,
+          "unknown": 62
+        },
+        "synthesizer": {
+          "positive": 4,
+          "negative": 0,
+          "unknown": 64
+        },
+        "trombone": {
+          "positive": 3,
+          "negative": 6,
+          "unknown": 59
+        },
+        "trumpet": {
+          "positive": 4,
+          "negative": 8,
+          "unknown": 56
+        },
+        "ukulele": {
+          "positive": 2,
+          "negative": 6,
+          "unknown": 60
+        },
+        "violin": {
+          "positive": 6,
+          "negative": 8,
+          "unknown": 54
+        },
+        "voice": {
+          "positive": 3,
+          "negative": 3,
+          "unknown": 62
+        }
+      },
+      "missing_quota": {
+        "accordion": {
+          "positive": 4
+        },
+        "banjo": {
+          "positive": 2,
+          "negative": 2
+        },
+        "bass": {
+          "positive": 5
+        },
+        "cello": {
+          "positive": 1,
+          "negative": 4
+        },
+        "clarinet": {
+          "positive": 5
+        },
+        "cymbals": {
+          "positive": 1,
+          "negative": 5
+        },
+        "drums": {
+          "positive": 4,
+          "negative": 3
+        },
+        "flute": {
+          "positive": 2
+        },
+        "guitar": {
+          "positive": 3,
+          "negative": 3
+        },
+        "mallet_percussion": {
+          "positive": 3,
+          "negative": 4
+        },
+        "mandolin": {
+          "positive": 4,
+          "negative": 1
+        },
+        "organ": {
+          "positive": 5,
+          "negative": 3
+        },
+        "piano": {
+          "negative": 6
+        },
+        "saxophone": {
+          "positive": 3,
+          "negative": 3
+        },
+        "synthesizer": {
+          "positive": 2,
+          "negative": 6
+        },
+        "trombone": {
+          "positive": 3
+        },
+        "trumpet": {
+          "positive": 2
+        },
+        "ukulele": {
+          "positive": 4
+        },
+        "voice": {
+          "positive": 3,
+          "negative": 3
+        }
+      },
+      "selection_sha256": "08f4a3dc2e5c6673e4ae28421ff74db9d1e2590639c69d4f5489ec05354a14ac"
+    },
+    "calibration": {
+      "clips": 120,
+      "audio_bytes": 15272109,
+      "support": {
+        "accordion": {
+          "positive": 6,
+          "negative": 13,
+          "unknown": 101
+        },
+        "banjo": {
+          "positive": 7,
+          "negative": 10,
+          "unknown": 103
+        },
+        "bass": {
+          "positive": 6,
+          "negative": 9,
+          "unknown": 105
+        },
+        "cello": {
+          "positive": 7,
+          "negative": 9,
+          "unknown": 104
+        },
+        "clarinet": {
+          "positive": 6,
+          "negative": 10,
+          "unknown": 104
+        },
+        "cymbals": {
+          "positive": 7,
+          "negative": 6,
+          "unknown": 107
+        },
+        "drums": {
+          "positive": 7,
+          "negative": 8,
+          "unknown": 105
+        },
+        "flute": {
+          "positive": 7,
+          "negative": 9,
+          "unknown": 104
+        },
+        "guitar": {
+          "positive": 8,
+          "negative": 6,
+          "unknown": 106
+        },
+        "mallet_percussion": {
+          "positive": 7,
+          "negative": 7,
+          "unknown": 106
+        },
+        "mandolin": {
+          "positive": 8,
+          "negative": 8,
+          "unknown": 104
+        },
+        "organ": {
+          "positive": 6,
+          "negative": 8,
+          "unknown": 106
+        },
+        "piano": {
+          "positive": 6,
+          "negative": 6,
+          "unknown": 108
+        },
+        "saxophone": {
+          "positive": 6,
+          "negative": 6,
+          "unknown": 108
+        },
+        "synthesizer": {
+          "positive": 7,
+          "negative": 6,
+          "unknown": 107
+        },
+        "trombone": {
+          "positive": 6,
+          "negative": 6,
+          "unknown": 108
+        },
+        "trumpet": {
+          "positive": 6,
+          "negative": 8,
+          "unknown": 106
+        },
+        "ukulele": {
+          "positive": 6,
+          "negative": 8,
+          "unknown": 106
+        },
+        "violin": {
+          "positive": 8,
+          "negative": 9,
+          "unknown": 103
+        },
+        "voice": {
+          "positive": 6,
+          "negative": 6,
+          "unknown": 108
+        }
+      },
+      "missing_quota": {},
+      "selection_sha256": "3115902754fde02b2b6cb8730bcd7d2d2aa853b61597e29aa0ded38bff81acf1"
+    }
+  }
+}

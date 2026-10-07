@@ -1,0 +1,427 @@
+# Implementation and verification record
+
+## Current checkpoint — Build 15 development, 16 September 2026
+
+The project remains at `C:\Users\Opera\Projects\DJAI`, outside OneDrive, with no GitHub remote. Runtime is 0.9.0 and music-map schema is 0.2.0. The full B00–B16 objective is unfinished; continue implementation and independent evaluation without treating this checkpoint as completion.
+
+- **Latest full verification:** 879 tests passed in 102.42 seconds, exit 0. Log: `.runtime/verification/build15-veracity-integrated-tests.txt`. This includes the experimental dedicated voice adapter, restricted tensor loading, 22.05 kHz canonical decoding, cue observations and prior production/runtime features.
+- **Completed:** source-bound pulse alternatives, exact source-cut note/word observations, bounded time-stretch recovery, and independent rendered-WAV audits. All three real reference alternatives now complete with consistent technical audits. See [Build 14](BUILD-14.md).
+- **Music-understanding evidence:** the experimental OpenMIC20 profile improves recall with false-positive tradeoffs. CLAP ran locally but confused some Arabic instruments. Japanese singing remains unreliable. Relaxing the lyric segment filter admitted false text in forced-decoding controls; the production policy is unchanged. See [Build 13](BUILD-13.md).
+- **Resource evidence:** the pinned optional turbo model and probe worker are implemented. Its first load stopped at the 256 MiB system available-memory floor after 7.562 seconds, with sampled process RSS 1624.09 MiB. It did not exceed the 3 GiB worker ceiling or produce a transcription. The distinct prequantized artifact subsequently completed the same known 22.15-second song in 35.875 seconds, with 1467.90 MiB peak sampled worker RSS and reported runtime `int8_float32`. All frozen identities passed. This establishes one short resource trial, not broad accuracy; guards remain unchanged. See [Build 15](BUILD-15.md).
+- **Completed matched comparison:** six new PJS sentence IDs, each with singing and speech, were selected before predictions. They share one singer and are not a broad population benchmark. The matched small/prequantized-turbo comparison completed all 36 serial jobs. Song normalized errors improved from 157/187 to 33/187, but forced turbo decoding produced text on all four guitar controls. Both silence controls were empty. These are forced-decoder outcomes, not full production false-positive rates. Sources, model, code and scoring were frozen, and exact source snapshots are preserved. Optional production integration and the full-gate replay are complete. All six songs retained identical accepted text (33/187 normalized errors); the four guitar clips were blocked by the existing vocal gate and both silence clips stayed empty. All 12 production cases and final frozen-identity checks passed. These reused controls do not establish a population false-output rate. See [production replay](../benchmarks/turbo-production-gates/RESULTS.md).
+
+- **Accompanied-song result:** the eight-clip Jam-ALT public-path comparison completed all jobs and identity checks. The vocal gate skipped six known sung clips for both backends. Normalized errors were 166/199 for base and 154/199 for turbo; only two clips reached either decoder. Three references are vocables, including both French lines. The subsequent 56-job classifier comparison found CNN6/10s passed four of eight positives at .2, versus two for CNN6/2s; CNN14 passed zero/one at 2s/10s. All six controls stayed below .2 and .5. A dedicated detector is the next probe; no production policy changed. See [comparison](JAM-ALT-PRODUCTION-COMPARISON.md).
+- **Human DJ cue foundation:** 134 M-DJCUE annotation files are preserved with 402 separate annotator sets and 1,849 cues. A pure proximity helper preserves disagreement, reference identity and unknown unmarked positions. No matching audio or perceived transition-quality benchmark is established. See [cue observations](CUE-OBSERVATIONS.md).
+
+Detailed execution checkpoints are appended below. Earlier version/status sections are historical, not current completion claims.
+
+## Historical checkpoint — Build 02
+
+Engine/schema 0.2.0 adds B01 contracts/cache/evaluation, partial B02 batch progress/resource measurements plus loudness/true peak, and optional B03 trained rhythm. **34 tests passed in 20.61 seconds.** See [BUILD-02.md](BUILD-02.md) for measured results and remaining gates. The baseline remains the default. The record below describes the earlier B00/plan revision; its installation and footprint statements are historical.
+
+Date: 15 September 2026. Location: `C:\Users\Opera\Projects\DJAI`.
+
+## Delivered
+
+B00, the initial plan/runtime and original M1 runnable baseline, is implemented. Revision 2 of PLAN.md now defines B01–B16; B01's evaluation/integration foundation is next. The complete music-understanding ambition and the future DJ mixer are not completed.
+
+Historical revision 1 added vocals, multilingual lyrics, individual instruments and harmony/separation under the old M3A–M3D labels. Revision 2 supersedes that numbering with B04–B07 and adds the rest of the agreed scope: groove, phrase/repetition/hook understanding, detailed notes/expression, roles/development/semantics/style, production/energy/events, integrated evidence, passage comparison, rendering, candidate revision and full-set planning.
+
+**Plan consolidation status:** documentation only, prepared for user review. The 25-capability checklist and B00–B16 build order include all discussed additions. No code, model installation, source recordings or generated reports changed, and no runtime tests were rerun for this revision. The verification figures below remain evidence from the previous implementation turn.
+
+Documentation verification for revision 2 passed: B00–B16 appear once each in order; C00–C24 map all 25 capabilities; every build step is represented in the checklist; local Markdown links resolve; baseline versus planned status is explicit. Independent read-only review found no major scope omissions or dependency cycles. Its two refinements were incorporated: provisional integrated releases cannot complete B12, and B16 specifies sample-domain duration with format-specific compressed-export verification.
+
+Installed footprint measured at approximately 0.55 GiB including Python environment, FFmpeg, synthetic examples and test artifacts. No GitHub repository, remote inference, paid API, pretrained model downloads or music corpus downloads were used for this build. Research documentation records eight primary source families and an initial evaluation-corpus proposal; it is not an exhaustive literature review.
+
+## Acceptance evidence
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Native audio measurements and source preservation | Known-amplitude sine with silence; independent RMS/peak calculations; SHA-256 unchanged; opposing stereo channels detected | Confirmed for tested cases |
+| Common compressed files | Real FFmpeg encode/decode tests for MP3, AAC in M4A and FLAC, including Arabic filenames | Confirmed for tested files |
+| Meaningful rhythm estimates and abstention | Known 120 BPM pulse test, short/silent audio, sustained tone and seeded noise cases | Confirmed synthetic behavior only |
+| Acoustic change candidates | Known level/pitch change fixture and finite bounded timestamps | Confirmed synthetic behavior only |
+| Source safety and readable failure | Corrupt input, unsupported playlist, non-finite/extreme samples, source-overwrite regression, stalled decoder deadline regression | Confirmed for tested cases |
+| Separate outputs | End-to-end analysis writes distinct timestamped JSON/HTML folders | Confirmed |
+| Local report workflow | Integrated Chromium check with actual demo WAV: duration 32 s, metadata ready, click/keyboard seek, Space play/pause, both marker toggles | Confirmed |
+| Report escaping | Malicious/Unicode metadata cases and inline JSON round trip | Confirmed for tested cases |
+| Installation and entry point | Setup.ps1 existing-runtime branch, doctor, compileall, Windows launcher with an explicit input path | Confirmed |
+| File-picker interaction | Script implemented; explicit-path launcher tested; manual file-picker selection not exercised | Unverified UI branch |
+| Fresh-install FFmpeg download fallback | Written with checksum verification; existing local binaries reused, so download branch not exercised here | Unverified branch |
+| Arabic/all-genre musical accuracy | No annotated real-music benchmark assembled yet | Unverified |
+
+## Fresh test results
+
+Command:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DJAI.ps1
+```
+
+Result: **23 passed in 18.38 seconds, exit 0.** Tests keep temporary files in this project's `.runtime/temp`. Earlier direct pytest invocations used Windows' shared temporary directory and emitted a pytest cleanup permission warning; the project test runner avoids that environment problem. No test failures were hidden or retried away.
+
+Additional checks:
+
+- `python -m compileall -q src`: exit 0.
+- `uv pip check --python .venv\Scripts\python.exe`: all 33 installed packages compatible, exit 0.
+- `Setup.ps1`: dependency/runtime verification passed, exit 0, existing FFmpeg branch.
+- `Start-DJAI.ps1 -AudioFile ...`: analyzed and opened the local report, exit 0.
+- Integrated browser: no captured JavaScript exceptions, browser errors or HTTP(S) requests. Machine evidence and screenshot: `.runtime/verification/browser-check.json`, `.runtime/verification/report.png`.
+
+## Demo measurements
+
+Generated artificial 32-second stereo recording: 120 BPM pulse, silence at each end, and a chord change. Initial CLI run took 5.497 seconds; launcher run with numerical thread limits took 11.3 seconds. These are individual local observations, not a general performance promise.
+
+- Estimated BPM: 119.821; 56 beat hypotheses over the active interval.
+- Accepted change candidates at approximately 1.97 s and 30.05 s: these reflect entry/exit of sound. The smaller chord change at 16 s was not selected in this combined example, illustrating a baseline limitation.
+- The independent larger level/pitch-change fixture does produce a change candidate near its known boundary.
+- Demo reports: `outputs/20260915-170611-185914-8e71c8ac75` (browser-verified) and `outputs/20260915-171033-365838-8e71c8ac75` (launcher-verified).
+
+## Historical next milestone after build 01
+
+Begin B01 with the versioned capability/adapter contracts, evaluation runner and model/data/resource inventory. Continue through B02, then independent B03 rhythm and B04 voice branches. Use docs/DATA-PLAN.md; record missing language/instrument/interpretation references rather than treating predictions as ground truth. The old M2-first roadmap is superseded by revision 2 of PLAN.md.
+
+## Build 03 — ongoing implementation, September 15
+
+Local optional workers now provide four aligned broad stems, independent PANNs vocal/instrument evidence, and multilingual Whisper text with word timing. Workers have memory, available-RAM and time limits. Separating vocal detection from transcription resolved the small INT8 model's observed memory failure. No audio is uploaded.
+
+Two independently referenced FLEURS Arabic speech clips were evaluated: base word errors 21/45; small INT8 19/45, with one clip worse. Small remains optional. These two speech examples do not validate Arabic singing, every language, or a production accuracy claim. English/Spanish pilot acquisition failed at the dataset server; failures are retained.
+
+Added eight-second acoustic repetition candidates with constant/silence abstention and a bounded shortlist. Optional `analyze --pitch` emits monophonic YIN frequency/cents candidates. Neither feature establishes chorus roles, polyphonic melodies, maqam or instrument identities. Pitch smoke report: `outputs/20260915-185929-566187-6a0d5ec233-9f0f34d4d2f5`.
+
+Build 03 report JavaScript passed static syntax checking. Interactive opening was blocked by browser security policy and is unverified for this build. Earlier build 01 browser evidence does not validate the new sections. Full verification results are recorded in BUILD-03.md as work proceeds.
+
+
+## Build 04 and ongoing Build 05 - September 16
+
+The current runtime is 0.4.0, schema 0.2.0 with additive branches. Build 04 delivered explicit simultaneous-deck EQ/bass-swap rendering, bounded Rubber Band deck preparation, echo/cue primitives, pulse-alignment candidate search, passage comparisons, and exact-duration rendering from explicit set manifests. A real two-track manifest produced exactly 1,984,500 frames (45 seconds). This does not establish autonomous musical selection or artistic quality. Build 04 integrated verification: 118 tests passed in 35.43 seconds.
+
+Build 05 added optional All-In-One functional section candidates using separately identified stems. Eight-fold ensemble installation is optional; fold0 remains default. Bounded spectrogram extraction and overlapping inference support 2-1200 seconds within resource limits. A repeated 266-second fixture completed in 22.422 seconds at 2168.098 MiB peak process-tree RSS; this is mechanics evidence only. The historical integrated test count grew to144 before subsequent features; fresh full verification is pending.
+
+Independent SALAMI1054 annotations exposed poor and mixed semantic recognition: fold0 chorus F1 approximately0.284/0.490 across two annotators; ensemble0.401/0.362. Edition alignment and training overlap remain unresolved. No model promotion or reliable second-chorus claim. SALAMI1078/1182 references and recordings were acquired. 1078 separation succeeded, but semantic inference stopped at the256MiB available-memory floor. Explicit60-second windows then completed in24.33 seconds at1194.46MiB; functional accuracy was0.177/0.180. Neither reference nor prediction contained chorus labels in that case, so chorusF1 is undefined rather than evidence of chorus accuracy.
+
+Original HTDemucs checkpoint and a restricted offline loader are installed. A bounded streaming worker preserves exact stem frame counts using global normalization, 7.8-second windows and triangular overlap/add. First synthetic smoke succeeded in13.25 seconds at1621.57MiB;4 loader tests and9 worker numerical tests passed. Full-recording evaluation is ongoing. Default HDemucs remains unchanged. All audio stays local and originals are preserved.
+
+Next: evaluate original HTDemucs on SALAMI1054, compare semantics with the same model/context, run fresh integrated checks, then continue independent coverage and the remaining PLAN B00-B16 gates. The music-understanding and autonomous DJ objectives are incomplete. The saved continuous-execution preference requires continuing through these steps without routine approval stops.
+
+
+### Build 05 integrated checkpoint (continuing development)
+
+Fresh Test-DJAI.ps1 verification: **177 passed in 48.00 seconds, exit 0**. Dependency check:83 packages compatible; source compileall passed. Runtime version advanced to0.5.0 after verification; schema remains0.2.0 additive. This checkpoint is not task completion.
+
+Original HTDemucs separated the179.45-second SALAMI1054 recording in180.75 seconds at1767.691MiB peakRSS. Fold0 raw chorusF1 remained nearly unchanged: HDemucs0.4028/0.3612, HTDemucs0.4012/0.3599. HTDemucs guarded output accepted no chorus labels, producing zero chorusrecall/F1 and13.50%/14.83% overall labelcoverage. No demonstrated upgrade; defaults unchanged. Results retain both raw and guarded policies so abstention is not confused with rawmodelaccuracy.
+
+Model/context/dependency fingerprints now include the semantic window configuration and separation implementation. Next: independently referenced real pitch/note/groove evaluation and continued music-map development. Remaining PLANgates and broad accuracy requirements still apply.
+
+
+### Build 06 ongoing: referenced pitch and note foundations
+
+GuitarSet annotation archive verified and eight examples selected from filenames before scoring (six soloing performers plus two comping controls, same BN1 lead sheet). Audio archive acquisition remains in progress. Source annotations are unchanged. Parser supports both JAMS observation layouts and per-string metadata identities. Invalid voiced-with-zero-frequency reference points are recorded as issues; missing/contradictory reference frames remain unknown. Polyphonic frames are reported separately from monophonic pitch accuracy.
+
+Added a bounded32kHz pYIN worker (8-second cores with0.5-second context and10ms output hop), explicit unpitched frames and periodicity scores that do not imply human vocal presence. It is optional via pitch-track and does not replace existing analysis pitch defaults. Synthetic2-second tone completed in10.922seconds at277.453MiB RSS with200frames. Ten pitch mechanics tests and six evaluation tests passed; real musical accuracy is pending. GuitarSet evaluation compares YIN andpYIN in a shared65-1000Hz range, with native range scores reported separately. A correct technical pipeline alone does not establish musical understanding.
+
+
+### GuitarSet pitch development result
+
+All16 method/recording runs completed: eightYIN and eightpYIN. Eight-recording macro single-note accuracy within50cents over the shared65-1000Hzrange was0.70864YIN versus0.75233pYIN. pYIN improved six recordings and worsened two; this is one sharedlead-sheet development pilot, not held-out/style-general accuracy. Total workerelapsed37.953secondsYIN versus201.624seconds pYIN; maximum observedpYIN memory stayed below264MiB. Comping recordings remained particularly weak, including reference-monophonic frames embedded in those textures. No automatic defaultpromotion. Complete per-recording results: benchmarks/guitarset-pilot/evaluation-0017067b068c45a6bd298350671d0d4f/results.json.
+
+Timing review fixes now enforce finite controls, at least50ms quantized attack separation, eligible-level gating before peak suppression, and exactlytwo attacks for the two-attack pattern statistic. Attack/timing branches are integrated into the analyzer and recomputed against the selected beat method. They remain acoustic observations with explicit limits, not groove/genre/intent labels. Fresh integrated verification follows these changes.
+
+
+### Build 06 integrated checkpoint and next step
+
+Fresh integrated suite: **206 passed in58.54seconds, exit0**, before the subsequent BasicPitch/note-evaluation branch. Runtime metadata advanced to0.6.0; additive schema remains0.2.0. The overall task remains active. Nextadapter adds bounded polyphonicnote candidates using the small pinned BasicPitchONNX model; its GuitarSet trainingoverlap is explicit. Standard mir_eval noteevaluation now has six focusedtests for duplicates, pitch/onset/offset distinctions, continuous referencepitch, polyphony, negatives and invalidintervals. These tests establish metric behavior only.
+
+
+## Build 07 integrated checkpoint - continued work
+
+Optional BasicPitchONNX polyphonicnotes now run locally with bounded window inference and explicit globalpostprocessing budgets. Model230,444bytes at pinnedSpotifycommit; officialApache2.0 provenance and notices retained. BundledFFmpeg lacksSoXR, so the verifieddecoder path uses native-rateFFmpeg arithmeticmono followed by installedpython-soxrHQ streaming. No fullBasicPitch/TensorFlow package was installed.
+
+Fullworker resource cases before exactpostprocessingoptimization:266-second repeatedmusic17.218sec/324.59MiB;1200-second gateddyad38.359sec/912.48MiB, exact26,460,000canonical samples and103,896activationframes. These are testedresource/mechanics cases, notqualityclaims. Exactblock-maxoptimization retained all3214eventsandbends on saved266-second activations, reducing scannedcells9.143billionto58.656million and postprocessing6.296to0.829seconds. No thresholds changed.
+
+All8GuitarSetnote development evaluations completed. GuitarSet was used in BasicPitchtraining; these cannot establishheld-outaccuracy. Results at benchmarks/guitarset-pilot/notes-evaluation-fafd9dac28e14a9fadf87b5b53e96a5a/results.json retain onset/pitch andoffset-sensitive scores separately.
+
+The sixoptionalbranches completed together in56.9seconds on22.324-second guitar: soundevidence, lyrics(reusingPANN), stems, semanticsections, pYIN, polyphonicnotes. Report outputs/20260916-012146-755324-2a6057d048-24b029ff957d/analysis.json preserves95notecandidates and2233pitchframes. No invented lyrictext was accepted. Short-excerptsemanticintro label remains provisional. Optionalfailuresnowpreservevalidbranches andreturnpartialstatus/exit2; setupimportsareisolated. Publicationrechecksoriginalsourcehash andomitsplaybackifsourcechanged/unavailable.
+
+Freshintegratedverification: **240 passed in47.96seconds, exit0**. NewreportJavaScript syntaxchecked; browserinteraction remainsunverified because of the earlierbrowserpolicyblock. Overallmusicunderstanding/autonomousDJobjective is unfinished. Next independentwork is beat/downbeat evaluation and then the remaining roles, production, technique-selection and complete-setplanning gates; do not stop at thischeckpoint.
+
+
+### Build07 evidence provenance and timing follow-through
+
+GuitarSet timing pilot completed16runs: macrobeatF1 at70ms .342890baseline versus .663975BeatThis; BeatThisdownbeatF1 .504547. Exacttempo within4percent4/8 versus5/8; half/doubleallowed4/8 versus7/8. Knowntrainingdatasetoverlap and template reference grid limit interpretation; no defaultpromotion. GTZAN publisher CC-BY4.0 spectrogram-only pilot now being prepared separately, not an end-to-end audio test.
+
+Formal AdapterEvidence now records detailedpitch, notes and independent sound branches with source timeline, derived duration, configuration/fingerprint and applicable checkpoint. PANN label/ontology asset hashes retained in formal configuration. Nine focused fusion/isolation tests passed; replaying the existing six-branch real report validated all three adapters. First replay exposed PANN nested asset layout, corrected and regression-tested before success. Setup-Notes.ps1 existing-runtime/model path succeeded; clean-machine installation still untested.
+
+Next active implementation: bounded separated-stem activity measurements and report integration, as a B10/B11 observation foundation; no source identity, musical roles or perceived tension inferred from energy alone. Full-suite rerun and metadata revision follow integration and serial benchmark completion.
+
+
+## Build08 source activity, independent timing and rendering correctness
+
+Installedruntime0.7.0, schema0.2.0. Streaming source-activity measurements preserve stereoenergy (including opposite-polarity channels), 0.25second windows and exactshorttail. All four stem hashes, manifest/source identities and timelines checked before/after. Energyfractions are sums of estimatedstem energies, not originalmixture contribution. CLI source-activity and analyze --source-activity reuse/create separation and attach formalprovenance; viewer shows four levelcurves. Real22.324sec replay90windows0.433sec at outputs/20260916-013828-540862-2a6057d048-341be461c42d/analysis.json. StaticJS passed; browserinteraction stillunverified. Initialintegratedsuite261passed41.76sec.
+
+GTZAN publisherfeature-only pilot10/10completed: macrobeatF1.900019,downbeatF1.724620,exacttempo9/10 andhalf/double10/10. Maximumworker396.06MiB,total49.844sec. Verifiedarchive306944985bytes officialMD5 andlocalSHA, CC-BY4.0, deterministicselectionbeforeprediction andknownfaultscreen. Datasetexcludedfromsmall0training; underlyingrecordingoverlapunknown. No audiofrontend/defaultpromotionclaim.
+
+Subsequentpassagecomparison adds duration-weighted squaredRMS sourceactivity per selectedregion; partialquartersecondboundaryassumptionexplicit. Sevenfocusedpassagetests passed. Rendererreview found andfixed two concreteissues: finitefloat64input couldoverflowfloat32temporary (nowDOUBLEintermediate plus finitepublicationchecks), and pulseplanscouldrenderreplacedsourceaudio (now expectedanalysisidentities checked beforepreparation and againstprepareddecks before rendering, retainedinperformance/plan). Regressiontestscover1e40amplitude andsourcepreparationrace. DOUBLEintermediate doublesitstemporarydiskusage.
+
+Correctedrealpulsecommandcompletedwith originalCC-BYexamples, outputtransition-944eac1259f64ecfb9f02a661006e995:12.2179365sec, planresidual26.3666ms, bothanalysis/sourcehashesretained. Remains rendered_unvalidated_candidate; detectedpulsealignment is not musicalquality. Focusedcombinedrenderer/candidate/passagetests25passed1.53sec. Fullintegratedrerun active; synthetic renderedpulseindependentmeasurement inprogress separately. Arabic singing reference readiness research active; no fullcorpusdownload oruniversalaccuracyclaim.
+
+
+## Build 09: low-bass source pitch and singing failure investigation
+
+Added an optional pYIN low-bass profile (30–600 Hz, 4,096-sample frames) while retaining the general 65–1,800 Hz default. The controlled 41.2034 Hz case passed the declared 20-cent technical check. Twelve profile tests passed in3.50seconds. The bass-pitch command and analyze --bass-pitch validate an existing/generated separation, analyze the estimated bass stem in a bounded worker, preserve original and derived audio identities, and attach an estimated timeline. Fifteen wrapper tests passed in1.73seconds, including source/manifest/stem changes, worker identity/duration errors, deadlines, and malformed returned timestamps/frequencies. The two review issues (nonfinite duration and missing standalone timestamp checks) were fixed before publication.
+
+Real22.324-second bass-stem run produced2,233frames in17.734seconds at263.523MiB peakworkerRSS: outputs/job-4bd907b593124f2f9dd6ea80ebd64170/bass-pitch.json. The original/derived identity map and report viewer replay validated at outputs/20260916-015551-553354-2a6057d048-b7e8cc8bf454/. StaticJavaScript and compileall passed;83dependencies compatible. Full integrated suite is pending after this change; prior completed suite272passed42.59seconds. Runtime remains0.7.0/schema0.2.0.
+
+VocalSet original audio CC-BY4.0 verified independently from the paper license. Six protocol-positive isolated straight-vowel singing clips across six singer identities were selected before prediction; only7,978,383ZIP-range bytes acquired, selectedCRC/SHA verified, not fullarchiveMD5. All six Cnn6 workers completed, but0/6 had any voice score>=.5 or majority vocal_only. This is a clear development limitation, not evidence of instruments or absent singing. Reference is clip-level protocol, not hand-labeled activity timings; positive-only pilot cannot measure false positives.
+
+Inspection found a concrete ontology bug: Choir belonged to both human-voice and instrument descendants. Corrected instrument evidence excludes vocal overlap and vocal roots now include Vocal music. Policy development-2-disjoint-taxonomy has44voice and79instrument classes, thresholds unchanged. Regression verifies choir cannot count as its own accompaniment. Replaying saved527-class scores leaves the six VocalSet clips mostly uncertain; the taxonomy correction does not solve this model weakness. Publisher Cnn6/STFT/logmel architecture review found no numeric parity defect. A fixed2-versus10-second context experiment on six singing positives and eight GuitarSet negatives is now active, without threshold tuning/defaultpromotion.
+
+Arabic singing readiness: Arab-Andalusian audio/lyrics records are CC-BY-NC with repository annotation terms/edition mapping unresolved; an under50MB individual route exists, but no audio acquired. SingStyle111 is English/Mandarin/Italian, with no verified dataset-license/download route found. These are retained readiness findings, not Arabic singing accuracy. Remaining PLAN scope continues; next steps are context result review, fresh integrated verification, and closing demonstrated vocal and broader musical-understanding gaps.
+
+
+## Build 10 development: periodic pitch modulation and optional Cnn14
+
+Periodic pitch-modulation observations now run after pYIN and attach to detailed/bass pitch reports. They use two-second uniform windows with one-second step, linear detrending, one-sided Hann spectral energy in3–12Hz, a minimum20-cent fitted peak-to-peak extent and.6 band-energy guard. They do not establish performer intent or true vibrato. Review found inclusive floating-point boundary failures and off-bin amplitude underestimation; fixed with explicit tiny comparison tolerances, nearest-bin band-edge support and bounded continuous frequency refinement. Twenty focused tests pass0.96seconds, covering translated timestamps,3/12Hz boundaries,15ms sampling, gaps and5.25Hz off-bin extent. Saved realguitar pitch replay found0events in2eligibleoriginal windows and0eligiblebasswindows. A4-second controlled modulated-tone fixture is ready at benchmarks/pitch-modulation-fixture-c5edecf307594479aad331d0f4696346/; fullworker smoke is pending the heavy slot.
+
+Cnn6 fixed2/10second context study completed28jobs over6VocalSet positives and8GuitarSet negatives. Vocal-only majority remained0/6 at both contexts; voice-presence majority improved0/6to1/6, instrumental-only majority6/8to8/8. No defaults changed. Results: benchmarks/sound-context-development/evaluation-8adb455bdb614258a5fcc098cb00472a/results.json. HighestRSS322.93MiB,total93.47seconds. Primary architecture correspondence review retained in docs/PANNS-PARITY-REVIEW.md; it is inspection, not full numeric parity certification.
+
+Optional Cnn14 adapter is installed under models/panns-cnn14,327428481bytes, publisherMD5541141fa2ee191a88f24a3219fff024e, localSHA0dc499e40e9761ef5ea061ffc77697697f277f6a960894903df3ada000e34b31. Restricted load, exactlayout, no autoacquisition, independent checkpointCC-BY4/codeMIT notices and fullLICENSE.MIT asset retained. Eight adaptertests passed1.92seconds. CLI install-sound-model-cnn14 and analyze --sound-tags --sound-model cnn14 --sound-window-seconds10 are integrated; default remainsCnn6/2seconds. First real10second-context worker on11.82secondsinging completed4.672seconds/1007.39MiB,uncertain,maxvoice.4962, not an improvementclaim.
+
+The fourteen-case fixed-context comparison and controlled modulation worker subsequently completed. Their results and integrated verification are recorded below. Broader PLAN scope remains unfinished.
+
+
+### Build 10 verified checkpoint — installed 0.8.0
+
+Fresh integrated verification passed **321 tests in 44.68 seconds, exit 0**, saved in `.runtime/verification/build10-tests.txt`. The subsequent metadata-only update installed version **0.8.0** and verified CLI version output. Schema remains **0.2.0**. This is an implementation checkpoint, not completion of the music-understanding or autonomous DJ goal.
+
+The four-second full-waveform pitch-worker test produced 400 frames and three overlapping modulation observations in 6.984 seconds at 245.379 MiB peak worker RSS (`outputs/job-d741850262844fd7a2c16ca1eed66b80/pitch.json`). Known input modulation was 5 Hz and 80 cents peak-to-peak. Estimated rates were 4.9967–5.0022 Hz, while extents were 69.427–70.033 cents: approximately 10–11 cents too small. The method describes the estimated pitch trajectory and inherits its errors; rate agreement does not establish extent accuracy or intentional vibrato. Direct vocal workers also gained pre/post source-identity checks, with three focused tests passing in 0.39 seconds.
+
+The completed Cnn6/Cnn14 comparison used the same ten-second context, sources, taxonomy and thresholds (`benchmarks/sound-model-development/evaluation-86e5de853d514655bf76a2bc3791782a/results.json`). Both recognized majority voice in only 1 of 6 singing clips. Vocal-only recognition was 0 of 6 versus 1 of 6. Both had 0 of 8 guitar false-voice cases and 8 of 8 instrumental classifications. Cnn14 required 65.205 seconds total worker time versus 46.736 seconds for Cnn6, with maximum Cnn14 RSS 1,223.98 MiB. The larger model did not resolve the observed singing weakness; default Cnn6 and thresholds remain unchanged.
+
+
+### Estimated vocal-stem energy development pilot
+
+All fourteen fresh HDemucs separation jobs completed with two-second segments and 25% overlap. Frozen selection, identity checks, stem hashes, full quarter-second distributions and results are retained in `benchmarks/stem-vocal-development/evaluation-8145f3953f34427da1d1800a08e97ece/results.json`; the readable record is `benchmarks/stem-vocal-development/RESULTS.md`. No download, reused separation, threshold fitting or new content classifier was involved.
+
+The predeclared whole-clip metric divides duration/frame-weighted estimated vocal-stem energy by the sum of all four estimated stem energies. It is not an average of window fractions and not a contribution to original mixture energy, because leakage and cross terms prevent that interpretation. Whole-clip vocal fractions ranged from **0.99976244 to 0.99999304** for six VocalSet singing clips, versus **0.00000498 to 0.03164621** for eight GuitarSet recordings. Vocal RMS ranges were −39.29 to −19.15 dBFS and −89.43 to −48.26 dBFS respectively. All 48 positive-negative pairs ranked in the expected direction, giving threshold-free pairwise rank AUC **1.0 on this frozen development sample only**.
+
+Quarter-second fractions do not support the same separation. Guitar 01 solo had a duration-weighted 95th-percentile vocal fraction of **0.82785** despite a whole-clip value of **0.03165**; guitar 05 solo had **0.75953** at that percentile despite a whole-clip value of **0.000962**. Female1 singing had a 5th-percentile fraction of **0.38798** despite a whole-clip value above **0.99995**. These windows must not be relabeled as voice or non-voice from the fraction alone. Retained RMS trajectories expose low-energy behavior and separator leakage.
+
+Total worker time was **166.392 seconds**, with peak sampled process-tree RSS **826.56 MiB**. Each job used a 3,072 MiB ceiling, 600-second deadline and 256 MiB available-RAM floor. Independent analytic checks covered unequal-duration aggregation and all-zero input.
+
+These are recording-protocol labels, not annotated activity timings. The sample contains six narrow singing examples and eight related guitar recordings sharing one lead sheet; exact training overlap is unknown. The publisher reports MUSDB-HQ training. Estimated vocal stems are not ground-truth voice signals. No general classifier, mixed-music accuracy, safe threshold or default change follows from this result. Loop-region work is next and remains underway; the full engine is unfinished.
+
+## Build 11 active checkpoint: loop observations and filter execution
+
+The engine now exposes loop-regions AUDIO REPORT and analyze --loop-regions after optional note/text inference. It measures exact-sample seams, neighboring derivatives, levels, spectrum and recurrence against estimated pulse spans. Initial real GuitarSet CLI completed7.5seconds; subsequent review identified and corrected partial lyric coverage and persisted-metric consistency, with37focused cases passing18.94seconds before the final memory-projection revision. Root integration/fusion selection passed12tests4.06seconds. Current work bounds analysis-input hashing to consumed timing/provenance fields, excluding up to2million unused pitch-bend frames. Full integrated verification is pending that final freeze.
+
+Outgoing filter sweeps are integrated into actual transitions with preserved prefixes, exact deck lengths, a50ms smooth insertion and DOUBLE intermediate. Combined primitive/wrapper/transition identity selection passed24tests3.37seconds. Real two-recording explicit-cue smoke produced882000frames/exactly20seconds at outputs/transition-624bd172406045dd9ef7efa4642089df, four-second high-pass sweep80to4000Hz, measured-19.5LUFS/-4.4dBFS true peak. This is execution evidence, not a beatmatched/artistic benchmark. Later metadata additions record the explicit filter/cutoff policies. Static report JavaScript and compileall passed.
+
+Partial-label instrument evaluator now excludes unknown labels, handles tied-score AP and undefined metrics, and audits declared recording-group split overlap.21focused tests passed0.18seconds. No model fit/acquisition. OpenMIC metadata/subset acquisition research is active under build04_docs; no full audioarchive authorized by the agent task yet. Role understanding remains unimplemented; a separate primary-source readiness review identifies concrete data/model licensing and annotation gaps.
+
+Next: final loop freeze, fresh fullsuite, reviewed real loop+note/text replay, Build11 docs/runtime reconciliation, then continue the remaining PLAN understanding and performance gates. User's continuous execution preference remains active; do not treat this checkpoint as completion.
+
+### Build 11 verified checkpoint; continued development
+
+Final integrated suite: 411 passed in 68.84 seconds, exit 0 (.runtime/verification/build11-tests.txt). Final loop module has 39 focused cases including partial lyric coverage, persisted metric consistency and bounded input projection. A reviewed replay of the existing six-branch guitar report retained 64 of 146 loop proposals with estimated note crossings and unknown word coverage: outputs/20260916-023600-280916-2a6057d048-40f797541262/analysis.json. Static report JavaScript and compileall passed; current browser interaction remains unverified.
+
+Runtime metadata advanced to 0.9.0 after verification; editable installation succeeded. Schema remains 0.2.0. Broader music-understanding and autonomous-performance gates remain open. OpenMIC publisher archive acquisition is active in the documentation agent's session8592, bounded by a4GiB reservation and512MiB metadata extraction cap; audio extraction/inference have not begun. Next work continues reference evaluation and remaining timing/role/production understanding; this is not task completion.
+
+## Build 12 active: pulse cycles and broader instrument references
+
+Pulse-cycle observations are integrated after the selected rhythm branch. They retain interval variation, matched/unmatched downbeats, pulse counts between consecutive matched anchors and half/double rate ambiguity. These are arithmetic relative to estimated events; neither one-pulse nor four-pulse cycles establish a time signature. 45 focused tests passed in0.11seconds. Full integrated suite passed456tests in94.69seconds, exit0 (.runtime/verification/build12-tests.txt). Runtime remains0.9.0 during continued work.
+
+Replaying the stored GuitarSet BeatThis map produced24intervals,22matched downbeats and21cycles (18one-pulse,3two-pulse). This exposes the weak/mismatched reference hypotheses rather than asserting meter. Saved report outputs/20260916-024529-158218-2a6057d048-23db74fb0b6d/analysis.json and compact .runtime/verification/build12-cycle-replay.json. StaticJS passed. A read-only adapter/upstream parity review is active to distinguish model failure from implementation mismatch.
+
+OpenMIC archive2,623,376,754bytes verified officialMD5 and localSHA cb6831f7fb2bfc6653f187a5dc9255f147eda6e48f570d6f43382587888a0cc6. Frozen selection35tracks/35artists/350seconds covers all20classes with>=2known positives and>=1known negative each, retaining incidental labels. Licenses27CCBY4,4CCBY3,4CC0. Selectedaudio4,610,129bytes; totalmetadata+NPZ+audio250,902,014bytes (<512MiB), archive+extractionunder4GiB reservation. CSVduplicateannotations resolved using canonicalNPZ Y_true/Y_mask. Enrichedcasecontrol diagnostics do not estimatepopulationprecision; AudioSettrainingoverlap remainsunknown.
+
+Root serial Cnn6 ten-second-context evaluation is active in execsession79711; log.runtime/verification/openmic-panns-run.txt, script scripts/evaluate_openmic_pilot.py, frozenprotocol benchmarks/openmic-pilot/panns-protocol.json and selection.json. Most jobs are completing; rootmust collectfinalstatus/results before any heaviermodelwork. Protocol mapping/aggregation/threshold were frozen before predictions. No fitting/defaultpromotion.
+
+Arabic instrument readiness found a verifiedCC0original kanun recording but normallogin download requirement, and several dataset/audio-license gaps. No broad Arabic-instrument benchmark or acquisitionclaimed. FullPLAN remainsunfinished; continue from actual result review, not thischeckpoint.
+
+## Build 12 integrated checkpoint and continuing experiment
+
+Fresh suite passed 484 tests in 87.13 seconds, exit 0 (.runtime/verification/build12-integrated-tests.txt). Python compilation, report JavaScript syntax and uv compatibility checks for83packages passed. Runtime remains0.9.0/schema0.2.0. Detailed pitch distributions preserve fine cent positions; a full-worker A440+50cent synthetic check recovered a dominant50cent bin,92.10% of pitched support,7.141seconds/236.07MiB. Verified real replay and compact evidence are linked in BUILD-12.md.
+
+OpenMIC initial35-worker baseline completed:4TP/0FP/41FN at0.5threshold, macrorecall0.0875. High ranking AP from only3–7known cells/class is not recognition accuracy. A separate120-calibration/68-new-test experiment is now executing under renderer ownership, session68812, log.runtime/verification/openmic-calibration-run.txt. Cohorts are artist/track/sample/hash-disjoint; unknown labels are excluded and test support deficits remain explicit. No fitted model promotion is authorized by these diagnostics alone.
+
+Beat frontend experiment completed16/16workers. NativeSoXR did not repair the dense downbeat case, and downbeatF1 was slightly worse overall; no default changed. A separately frozen distance-limit postprocessor experiment is underway using retained logits, with no new inference or forced meter. GTZANdata have already been examined and are exploratory, not unseen promotion evidence. FullPLAN remainsunfinished; continue from the actual calibration result and remaining implementation work.
+
+### Continuing B01/B05/B12 checks
+
+After the484-test checkpoint, branch replacement was corrected to remove obsolete displayed/formal provenance while preserving unrelated branches. Ten focused fusion tests passed; a real stored pitch/note report could be reattached twice identically with full contract validation (.runtime/verification/fusion-replacement-real.json). Fresh integrated suite will follow current model calibration, which owns the heavy resource slot.
+
+A separate evaluation_uncertainty module adds two-sided exact binomial sensitivity/specificity intervals through scipy.stats.binomtest. Fifteen tests passed, including analytic zero/all-success bounds, missing-sign denominators and complement symmetry. These intervals assume independent Bernoulli observations of a fixed decision rule; enriched selection, annotation error, training overlap and simultaneous multiclass coverage are not addressed. They are not individual model confidence. Primary method/API: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html . Frozen calibration code/metrics remain unchanged.
+
+Detailed text scoring now records rawUnicodecodepointCER separately from explicit NFC/casefold/punctuation/space normalization. WER is omitted unless a caller explicitly selects whitespace segmentation. This avoids treating a complete Japanese sentence as one word. Repeated text and diacritics are retained; codepoints are not grapheme clusters. A4million comparison-cell/25000codepoint budget bounds the new method. Ten text tests, including the prior scorer, passed. An initial test expectation miscounted the Arabic fixture's single diacritic; correcting the expected deletion count from6to5 matched the actual seven-codepointreference versus two-codepointhypothesis.
+
+PJS archive acquisition is underway/completed withinagentownership; its per-sentence text was identified as metadata rather than orthographic lyric ground truth. Do not score Japanese ASR until independent sentence mappings are verified. See MULTILINGUAL-SINGING-READINESS.md and subsequent acquisition evidence.
+
+### Paired Japanese reference preparation
+
+The PJS archive contains 275,179,158 bytes and was acquired through the normal publisher download. SHA-256: 683c00253ee35a62d50de0375bb9d8e003a74338d4ce3495ac3f7ad096abc1ca. Six frozen song/speech pairs plus labels/scores initially occupied 18,865,402 bytes, within the 128 MiB extraction cap. Composition metadata was not used as lyrics. Publisher-linked Voice Actress Corpus source sentences mapped exact IDs in original script under CC BY-SA 4.0; its separately restricted audio was not acquired. Source sentences are not fresh human verification of every performed repetition or omission. The original pjs030 phoneme annotation extends to 15 seconds against 12-second audio; corrected labels fit structurally. There is no word-timing ground truth.
+
+The prepared paired ASR experiment uses a v2 protocol that supersedes the preserved v1 before any predictions. It adds checks of code, models, source, references and protocol before every case/backend and at completion, plus result-file hashes and progress. The plan uses 12 fresh default Cnn6 vocal jobs shared across 24 base/small-int8 transcriptions, automatic language, the unchanged vocal gate and no reference prompt. Raw and normalized codepoint CER are separate; no Japanese whitespace WER is asserted. Failures and gated windows remain explicit. Run only after the current OpenMIC test and root full suite. Driver: scripts/evaluate_pjs_lyrics.py --run. Protocol: benchmarks/pjs-pilot/lyrics-protocol-v2.json.
+
+The offline downbeat constraint experiment finalized 26/26 exact baseline replays. GuitarSet native F1 changed from 0.487569 to 0.484548, FFmpeg from 0.504547 to 0.501910, and GTZAN feature-only remained 0.724620. The candidate was not promoted. Thirty-five focused tests passed in 1.36 seconds; bounds and archive headers are checked before allocation. See docs/DOWNBEAT-CONSTRAINTS.md and benchmarks/downbeat-constraints/evaluation-d66cf04139db484988db79989b10fc7b/results.json.
+
+## Build 13 continuing checkpoint
+
+The paired PJS v2 run completed all36workers with final frozen identities verified. Six paired groups from one singer yielded raw/normalized mean CER: song base0.594805/0.583139, song small1/1, speech base0.253299/0.209245, speech small0.142615/0.120735. All windows rankedJapanesehighest; zero external low-vocal skips. Results: benchmarks/pjs-pilot/lyrics-evaluation-7a7fa8535d2b45d5b73278512e24bbb8/results.json. Separate decoder-rejection capture passed13focusedtests and six-song replay is running under build04_docs ownership, log.runtime/verification/pjs-rejections-run.txt. Do not run competing heavy jobs until it releases the slot.
+
+CLAPassets verified617,900,277bytes; Transformers5.17.0 plus7supportpackages installed without changing priorversions,91compatiblepackages. Frozen six-case world-instrument pilot completed6/6,91.703worker-seconds,maxRSS906.922MiB. Qanun ranked6behindney,darbuka2behinddoumbek,riq2behinddrums;guitarcontrols/silencerankedmatchingpromptfirst. All checkpoint load keys matched. This supports execution, not fine-instrument accuracy. See BUILD-13.md and WORLD-INSTRUMENT-SIMILARITY.md.
+
+Explicit OpenMIC20profile is available through instrument-profile CLI;68savedtestoutputs/1360decisions replay exactly,15focusedtests passed. Main defaults unchanged. Last integrated suite546/92.16sec predates currentadditions; freshsuite pending after lyric replay and currentcodefreeze. Runtime0.9.0/schema0.2.0. Renderer agent is preparing a bounded pure B15candidate-comparison module, with no heavy inference. FullPLANremainsunfinished; continue from actual agent results and remaining build steps.
+
+## Build 13 planner continuation
+
+search-transitions now compares source-bound pulse plans from two saved validated music maps without rerunning analysis. All alternatives carry both source identities and exact overlap passage evidence. Default Pareto dimensions are detected-pulse residual and absolute log tempo change; missing optional dimensions remain unknown, and no artistic winner is asserted. Actual Karissa/Vibe reference replay at8pulses produced80supportedplans and12Paretoalternatives: outputs/transition-search-63cc4276eca3497085b2e3efaccae767/search.json. Initial search/comparison tests passed22/1.33sec before new rendered-alternative integration.
+
+A separate renderer audit and bounded<=3candidate/<=60second output workflow are integrating. Current agent-owned files are render_audit.py/tests/docs (consolidated_capabilities) and candidate_comparison.py input-orderIDs (renderer). Lyrics policy diagnostic preparation is frozen,9focusedtests passed, no negative-control inference yet; root will run fresh integrated suite before releasing its heavy slot. Root registered djai.lyrics_policy_diagnostic_worker with lyrics-policy-diagnostic.json. Rejection replay completed6/6: all11returnedsegments were filtered solely by high no-speech score, zero captured internal skips, but one rejected transcript had severe insertion/repetition. No production policy change.
+
+### Build 13 integrated verification and real alternatives
+
+Integrated suite passed657tests in97.80seconds, exit0 (.runtime/verification/build13-integrated-tests.txt). Review correction afterward rejects individual out-of-source passage options while preserving earlier valid plans;56focusedplanner/comparison/auditchecks passed2.64seconds. TimeoutExpired is caught per render and the next candidate continues (regressioncovered).
+
+Actual3candidateKarissa/Vibe batch: outputs/transition-alternatives-bcd7abec7c484f4398bbde920f517455/alternatives.json. First/third render technical auditsconsistent,538811/547958frames44100stereo,peaks.570038/.603831. Second failed guard 'Passage unavailable or stretched duration differs by more than50ms'; aggregatepartial, successfuloutputs preserved. Rendereragentinvestigating one bounded deck reproduction; do not loosen50ms guard. Fullsuitepostreviewfix and negative-control lyric experiment await resource slot. Exact frozen diagnostic is prepared and registered; agentbuild04_docsidle untilrootrelease. Next: inspect actualdurationcause, fixifjustified, freshverification, executecontrols, continuePLAN. No artisticqualityclaim.
+
+### Latest verified Build 13 checkpoint
+
+Fresh integrated suite658passed90.86seconds,exit0 (.runtime/verification/build13-final-tests.txt),including individualpassage rejection and timeoutfailureisolation. All codefrozen atthatcheck. Actual failedstretchreproduced351888vs355035frames (-3147/-71.3605ms),FFmpeg9.0.1exit0,sourceunchanged/withinbounds. TaggedupstreamfilterEOFflush hypothesis recorded in DECK-EOF-INVESTIGATION.md; no guardrelaxation. Rendererpreparing boundedpaddingA/Bincludingmod1024=1023countercase, no executionyet.
+
+Heavy slot now released exclusivelyto build04_docs for frozen6negativecontrollyrics-policy diagnostic (.runtime/verification/lyrics-policy-run.txt). Do not run render/model/fullsuiteconcurrently. Oncecomplete: inspect false text and positiveCER, preserveproductionpolicyunlessindependentevidencesupportschange, thenreleaseboundeddeckexperiment. FullPLANunfinished; continue from results and proposed cut-boundary integration.
+
+### Forced-decoding lyric policy result
+
+Sixnegativecontrolworkerscompleted93.706seconds,max640.156MiB,finalfreezetrue: benchmarks/lyrics-policy-diagnostic/evaluation-a364491d5d124521b402161412cfd83d/results.json. Currentsegmentpolicy0/6nonempty; upstreamconfidenceoverride4/6with822/161guitarcharactersand77/142silencecharacters. Outer vocal/levelgates deliberatelybypassed, so notproductionFPrates. Fiveknownsingingcasesimprovedsource-sentenceCER,oneworsened5.076923. No productionchange; within-segmentrepetitionnotcapturedbyadjacentsegmentmetric.
+
+DeckA/Bcompleted8.54seconds: +1nativezerosample fixedfailedreal/exactblocksynthetic(-3147/-3085to+1frames) butBROKEpreviouslyvalidNmod1024=1023case(0to-3144). Unconditionalpaddingrejected. Rootauthorized rendereragentto assess/implement one boundedretry ONLYafterinitialnonemptyshort-outputguardfailure, unchanged50msguard/target, explicitattemptprovenance, sourcechecks; preservednormaloutputs. Ownsdeck.py/tests/investigationdoc, heavy slot. Capabilitiesagentextractingsharedcutboundaryhelpers preservinglegacyloopbehavior; rootcandidates.py integratedfouractualsourcecuts (incomingendnottempo-divided). Newcodeafter658suitependingverification. ASRagentread-onlynextmodelreadinesssurvey, no downloads/inference.
+
+## Build 14 verified checkpoint and next lyric trial
+
+All3realalternatives completed withconsistent technicalaudits: outputs/transition-alternatives-bb90a518f279405bb1e032511f8b7071/alternatives.json. Frames538811/534235/547958; secondrecoveredinitial-3147to+1rawframeandpublishedexacttarget. First/thirddecodedarraysidenticaltopriorsuccesses (maxdifference0),eventhoughcontainerhashesdiffer. Compact.runtime/verification/build14-real-verification.json. Final-codepulsecontrol15/15peaks,max6.802721msunderexisting20msgate. Fullsuite702passed92.08seconds exit0 (.runtime/verification/build14-tests.txt),runtime0.9.0/schema0.2.0.
+
+Optionalturboassets acquired underexistingauthorization; model.bin1,617,884,929bytespublisherSHAe76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da, smallGitblobpinsverified. Actualtokenaudit100languagesincludingar/ja/yue;own16k/128mel/160hop/400FFTfrontend.10installer/loaderfocusedtests passed. No newpackages or inferenceyet. Capabilitiesagentpreparing turbo_probe_worker/tests/doc; rootregisteredjob/CLI and scripts/probe_turbo_resources.py. Afterworkerfreeze, freezeprotocolthenrunknownPJS085songresourceprobe3GiB/600s/floor256. No defaultchange oraccuracyclaimfromresourceprobe.
+
+Rendereragentpreparing6newPJSpairedIDs excludingold6/duplicatetext, bothsong/speech<=30sec fromexistingverifiedarchive,64MiBextractioncap. Selectionbeforepredictions. Rootwillprepareseparatefrozenmatchedsmall/turbocomparison ifresourceprobe fits. FullPLANunfinished. Nextbuildcodeafter702suitependingverification.
+
+### Turbo resource failure, accurately bounded
+
+The first frozen turbo resource probe ended during model loading, before transcription. It hit the 256 MiB available-system-memory floor after 7.562 seconds, at sampled process RSS 1624.09 MiB; it did not hit the 3072 MiB worker ceiling. Final protocol/model/source/code checks passed. Results: benchmarks/turbo-resource-probe/evaluation-3a739fe748fd427baad24d4596a67f08/results.json. A later read-only snapshot found 1850 MiB available of 15869 MiB total. No unrelated processes were stopped and no guard was relaxed.
+
+The 36-job comparison remains unrun and unfrozen. build04_docs is checking pinned, already-quantized CT2 turbo checkpoints to avoid loading FP16 weights and quantizing them in memory. This is a distinct resource hypothesis, not an unchanged retry. New PJS cohort and driver remain preserved. Current new worker passed 27 mocked tests, installer/loader 10; latest full suite remains the preceding 702-test Build14 snapshot. Next: assess artifact provenance/size/quantization, then prepare a separate verified resource trial if justified; continue other PLAN work independently.
+
+
+## Build 15 — continuing integration checkpoint
+
+The prequantized resource probe completed with all frozen identities verified. The matched comparison remains in flight under exclusive serial inference; no accuracy conclusion is recorded yet. Its frozen source must be archived before changing production lyric-worker code.
+
+New source-overlap word observations are integrated into pulse candidate search and the selected performance record. Module checks passed 26 tests, candidate/comparison checks passed 26 tests in 5.24 seconds, and a real saved search preserved all 135 plans/13 Pareto candidates with missing lyric coverage remaining unknown. See `docs/WORD-OVERLAP.md` and `benchmarks/word-overlap/`. A new supplementary comparison summarizer passed nine tests; it preserves unknown truncated negative outcomes and uses common successful/scored positive intersections.
+
+The public API and CLI now recognize explicit `turbo-int8` while retaining default `base`; six mocked public-entry tests passed. **Production worker integration is pending the running experiment's final frozen source snapshot. Do not claim the new production backend is ready yet.** A model-free bounded CT2 output helper is implemented with 25 focused tests, ready for that integration. No package changes; all 91 packages remain compatible. Full integrated verification must follow the worker changes.
+
+A separate four-language Jam-ALT accompanied-song pilot is being acquired under a cumulative 40 MB cap. Source/line selection precedes predictions. One French file had conflicting embedded license evidence and was retained as excluded; a separately frozen deterministic replacement is being checked. No Jam-ALT decoding or model inference has run.
+
+
+## Build 15 — integrated production backend verified
+
+The formerly pending production worker integration is complete. The public `transcribe` and `analyze --lyrics` commands accept explicit `--lyric-model turbo-int8`, with default base, silence/vocal gates and segment acceptance unchanged. New guards reject malformed vocal evidence and changed source/model/derived audio. The exact prequantized manifest supplies its verified language vocabulary and checkpoint identity; actual runtime compute type is recorded separately from the requested setting.
+
+Fresh fullsuite: **852 passed in 105.66 seconds**, exit 0 (`.runtime/verification/build15-integrated-tests.txt`). `transcribe --help` verifies all three model choices; `compileall` passed. Runtime/schema remain0.9.0/0.2.0. A separate12case production-gate replay is running under frozen code/models/sources and unchanged3GiB/600second limits; results remain pending. Full B00–B16 is unfinished.
+
+
+## Build 15 — production replay complete; accompanied-song comparison next
+
+The twelve-case public-path replay completed with all frozen identities verified. Six Japanese songs kept the forced decoder's exact accepted output (33/187 normalized character errors). Four guitar controls were blocked by the existing low-vocal gate; two silence controls returned no text. This is 0/6 false-text outcomes for these reused controls, not a population rate or broad vocal recall. Peak lyric-worker RSS was 1639.773 MiB; vocal plus lyric workers summed 299.343 seconds. Artifacts: `benchmarks/turbo-production-gates/evaluation-51a631144bbe4e0e8b89eb66616d808a/results.json`, accompanying frozen source copies and `RESULTS.md`. A fresh analyzer report accepted the first saved production lyric result through contract-validated fusion and saved JSON/HTML successfully.
+
+The Jam-ALT pilot now contains eight exact PCM line excerpts, 27.55 seconds total, from four accompanied songs with verified CC BY/CC BY-SA 3.0 metadata. Three excerpts are vocables, including both French lines. The production comparison uses default base and optional turbo, one shared vocal analysis per clip, unchanged gates and accepted-output CER. Review caught and corrected experiment evidence collection that could mask a worker failure when a status JSON was malformed; the regression preserves the original failure and independent continuation. Missing integrity remains explicit. No default model promotion or general language/genre claim is warranted.
+
+
+## Build 15 — accompanied vocal-gate gap measured
+
+All eight shared vocal jobs and sixteen public transcription calls completed; final protocol/source/model checks and 168 artifact hash comparisons passed. Jam-ALT result: `benchmarks/jam-alt-production/evaluation-6a88b2a23fa247728f811cc5c69dfd83/results.json`. Six of eight known vocal clips were skipped by the existing .2 gate (maximum scores .0348–.1953), identically for both backends; none was silence-gated. English line 0 and Spanish line 1 reached decoding. Their normalized errors were base 11/11 and 5/38, turbo 0/11 and 4/38. Including gate-skipped empty outputs, base had 166/199 errors and turbo 154/199. This is a short-context development pilot, not broad language accuracy.
+
+Next: compare the already installed CNN6/CNN14 vocal classifiers with their supported two-/ten-second contexts on the same eight clips plus six fixed guitar/silence controls. Ten-second processing of these short files implies zero padding, not access to more music. Preserve this distinction and all failures; no threshold fitting or default promotion. Dedicated vocal-detector alternatives are being investigated separately.
+
+
+## Vocal comparison in flight; provenance qualification
+
+The installed CNN6/CNN14 by 2-/10-second context comparison is running under protocol `1e4925b9f0cd4d98ceb3b47c931ac92490b50522f5c28b6cfc882ef275d49a7f`, with 56 expected rows retained from initialization, unchanged memory/time guards and all source modules archived/rehash-checked. No source module is changed during this run.
+
+A supplementary audit of the completed Jam-ALT transcription experiment found that global project fingerprints varied while the unrelated cue helper was added/refined. The original protocol checked its listed inference modules, not the entire source inventory used by `cache.fingerprint`. All 24 result hashes and protocol-listed identities remain verified; exact per-job global-source replay is unavailable. Preserve original results and this qualification together: `benchmarks/jam-alt-production/evaluation-6a88b2a23fa247728f811cc5c69dfd83/provenance-audit.json`. No numerical effect is established by this audit. The full-source freeze in the new vocal experiment prevents that provenance gap from recurring.
+
+
+## Vocal comparison complete — dedicated detector next
+
+All 56 classifier jobs completed with full matched coverage and final source/model/output verification. At fixed .2, positive passes were CNN6/2s 2/8, CNN6/10s 4/8, CNN14/2s 0/8, CNN14/10s 1/8. No positive passed .5; all six guitar/silence controls stayed below both thresholds in all conditions. Cnn6/10s improves this narrow development cohort but still misses half of its known vocal clips. Cnn14 is not promoted. Report: `benchmarks/accompanied-vocal-gates/RESULTS.md`.
+
+All 14 CNN6/2s full interval arrays exactly match their earlier stored Jam-ALT and production-control values. `historical-parity.json` binds these source/result identities and distinguishes numerical parity from differing global code fingerprints. This is a vocal-classifier replay, not a new ASR replay.
+
+The published CPJKU/veracity detector is being acquired and audited under a 16 MiB cap, without package changes or checkpoint deserialization. It offers a compact music voice detector with explicit configuration, but needs a faithful frontend/network adapter, safe tensor loading and local resource/accuracy probes. Its author threshold is not PANNs' threshold or DJAI calibration. See `VOCAL-DETECTOR-OPTIONS.md`.
+
+
+## Dedicated voice detector resource probe and integration checks complete
+
+The Veracity prototype loaded the exact 54 expected tensor entries through restricted CPU loading and completed its first known 1.51-second source. Worker elapsed was 4.485 seconds and peak sampled RSS 233.051 MiB. All source/model/canonical identities and the entire frozen source inventory passed final verification. Raw logits/scores, author-smoothed scores, source-clock frame centers and 9–57 zero spectrum context frames per output are retained. Result/report: `benchmarks/veracity-resource-probe/RESULTS.md`. This is a resource probe, not accuracy evidence.
+
+Integrated changes add a resource-guarded experimental worker and 22.05 kHz canonical decode support, without changing production vocal/lyric defaults. The frontend/network match audited upstream operations on synthetic checks; actual restricted loading confirms 54 entries/1,853,833 tensor scalars. Fresh full suite: **879 passed in 102.42 seconds**, exit 0 (`.runtime/verification/build15-veracity-integrated-tests.txt`). No package changes.
+
+The next frozen detector diagnostic is expanded before predictions to 22 existing sources: eight accompanied Jam-ALT clips, six separate VocalSet singer recordings, two Arabic speech clips and six guitar/silence controls. Keep these strata separate. The existing fourteen-case PANN comparison supplies only its exact matched operating-policy baseline; no universal vocal/Arabic claim or production threshold change follows from this development evaluation.
+
+## Dedicated detector diagnostic complete; full-recording implementation
+
+All 22 dedicated-detector workers completed with final whole-source-inventory/model/output verification and 154 artifact hash comparisons, no integrity issues. The fixed author-smoothed strict >0.51 policy passed 6/8 mixed-song clips, 6/6 solo singers and 2/2 Arabic speech clips; it falsely passed 2/4 guitar controls and passed neither silence. The guitar false passes occur away from synthetic spectrum context, including their smoothing neighborhoods. Both missed French vocable clips have sparse raw responses removed by the fixed median. No default gate changed. See `docs/VERACITY-VOCAL-COMPARISON.md` and `benchmarks/veracity-vocals/evaluation-004ace9ea7d741d88376a959f9679f96/results.json`. Worker elapsed summed 121.515 seconds, maximum sampled RSS 244.613 MiB. These are reused development references, not broad language or full-song accuracy.
+
+After final freeze verification released the source inventory, a separate bounded complete-recording implementation was installed. `veracity_streaming.py` preserves global STFT reflection, spectrum context and median halos across internal chunks; `veracity_activity_worker.py` preserves source/canonical/model identities. The explicit experimental `voice-activity` command writes this separate evidence without changing lyric gating. Twenty-one focused checks passed in 9.98 seconds. Fresh integrated verification passed 901 tests in 111.20 seconds, exit 0 (`.runtime/verification/build15-streaming-integrated-tests.txt`); CLI help verified the new command. A frozen full-song resource probe follows it. Runtime/schema remain 0.9.0/0.2.0 and B00–B16 remains unfinished.
+
+## Complete-recording resource probe and passage queries
+
+The complete 216.55525-second English canonical processed without truncation in 27.015 seconds, peak sampled process-tree RSS 234.160 MiB. It produced 4,775,044 canonical samples and all 15,159 expected score frames. Final source/model/code checks and seven output/evidence rehashes passed. Frozen protocol `43d4ee7bed815a3f1f96518a8a6bec0564cdf7097f79bad03d2761a50e23d3d7`; result `benchmarks/veracity-streaming-probe/evaluation-8cb87ed5aec44c56a6c21e1e5d9c0a3b/results.json`. This establishes local execution on that source, not broad full-song voice accuracy.
+
+The source-bound `voice_activity_query.py` helper is installed; 15 focused tests passed in 0.39 seconds. It independently verifies score/smoothing arithmetic and uses explicit half-open display bins, excluding terminal zero-length bins from durations/maxima and preserving any uncovered canonical/header tail. Query policy and consumed-input identities are separate from detector provenance. A saved-result replay queried both English line intervals and the complete source without new inference. Both line intervals have above-threshold smoothed display-bin coverage throughout; this is not word or voice timing accuracy. See `docs/VOICE-PASSAGE-OBSERVATIONS.md` and `benchmarks/voice-activity-queries/replay-e6cf53d275a9461d9dde649b1972fe37/results.json`.
+
+An explicit analyzer integration is being added under the separate `dedicated_voice_activity` branch with contract validation and optional-worker failure isolation. CLI routing for `analyze --voice-activity` passed two focused dispatch tests; engine/fusion integration and fresh integrated verification are pending. The production lyric gate remains unchanged.
+
+## Build 16 — connected automatic technical path, 7 October 2026
+
+The plan is revised around integrated R0–R7 releases while retaining every B00–B16 domain and every requested feature. Product acceptance now separates deterministic execution, music/instruction coverage and independent artistic judgments. Full target acceptance remains open.
+
+New request, bounded instruction syntax, regular-pulse automatic planner, global scheduled renderer and durable mix job are connected by the public `create-mix` command. No customer-authored cue/order/passage manifest is required. Automatic planning includes every uploaded identity, chooses a common supported tempo and pulse exits jointly with exact duration, and rejects unresolved instructions. A single global renderer performs overlapping two-deck bass exchange and applies one final sample-peak gain. Read [AUTONOMOUS-MIX-BUILD.md](AUTONOMOUS-MIX-BUILD.md) for verified behavior and limits. The current automatic path does not establish chorus compliance, general genres/languages, all effects or professional artistic quality.
+
+Fresh integrated verification: **1,062 passed in 213.38 seconds**, exit 0 (`.runtime/verification/build16-autonomous-integrated-tests.txt`). This includes voice query/fusion/report changes and the new request/planner/renderer/job/CLI checks. A real keyword-only CLI/job integration defect and three independent planner schedule defects were reproduced and fixed before this gate. No dependencies changed.
+
+The first frozen real two-/three-/twenty-source experiment stopped before analysis at the unchanged available-memory floor. Retained result: `benchmarks/autonomous-mix/evaluation-ad640869fcfe47578394b3c639a6881d/results.json`, elapsed 0.5 seconds, worker-tree peak 36.527 MiB. Subsequent read-only samples showed about 245–412 MiB available on the 16 GB system. No unrelated applications were terminated or guards weakened. Whole-set public execution, frozen complete-recording voice report replay and R6 local interface remain active work; passing the software gate does not complete the user's target.
+
+### Later Build 16 development and verification boundary
+
+Oversampled true-peak publication is now installed in the global renderer. It scans raw and published audio with FFmpeg EBU R128, applies one constant gain against a −1.15 dBFS measurement target and requires final reported peak ≤−1.1 dBFS. Summary precision is0.1dB and finite oversampling remains explicit. Twenty-one pure focused checks passed; one real intersample-overshoot waveform passed through the actual scanner under guard: `guarded-d920d173a5b9424a83f7264da8bf43cc`, elapsed6.313s, worker-tree125.555MiB, minimum available394.133MiB. This does not establish every music/export case. A completion-callback WAV mutation regression was also reproduced and fixed; its one focused check passed, while fresh combined verification remains pending.
+
+Reviewed finite scratch resampling and native interface/controller/launcher were integrated as **development code**. Staged scratch checks had38passes before the production copy; the final42controller/presenter cases remain unrun after their last fixes (earlier39green covers an older stage). These verify bounded signal/lifecycle behavior when executed, not artistic expertise. No actual native visual interaction or completed public2/3/20request has been verified. [GUI guide](GUI-USER-GUIDE.md) and [full-target audit](FINAL-TARGET-GAP-AUDIT.md) explain current scope.
+
+A later real autonomous attempt failed9.891s/231.211MiB/minimum available223.430MiB (`evaluation-c62b3a95d2f44d2c9c18c4bcd0bdaac4/results.json`), with no completed cases. A focused production80-check guard stopped before pytest output after0.953s, tree35.848MiB/minimum available236.191MiB (`guarded-7d7ade2620cf4813b661b624a35b6874`). These are resource failures, not passed gates or assertion-failure results. An actual guarded job is waiting for1536MiB launch headroom, with a bounded1800s wait, fixed3GiB/256MiB/600s execution guards; its evolving receipt is `guarded-80d594f68b5e469380afb632dea32286/result.json`. Check current state before any running/completion claim.
+
+Independent follow-up found a further R6 lifecycle gap: successful publication could precede cleanup of tracked descendants, and cleanup waited only for the root. The fix and deterministic regressions are being staged while production remains frozen for the queued check. Source review of the separate v2 cut/echo/scratch branch also found effect-region boundary/provenance gaps; current-stage verification and installation remain pending. No discovered gap is counted as closed by a prior test count.
+
+The next automatic-analysis bridge is staged and disconnected: it admits installed optional branches serially under a shared collection budget, retains partial/deferred/failed coverage, reuses actual gate/stem evidence and preserves baseline rhythm authority. Its tests, source review, actual local workers and production planning integration remain required. A recurrence/lyric/voice fusion proposal is still an **unimplemented stub** with15unrun tests; it cannot satisfy chorus instructions. Shared ASR voice-gate dependence is retained explicitly.
+
+[Assessment candidate research](ARTISTIC-JUDGE-CANDIDATES.md) identifies a provisional local aesthetics model and domain/reference limits; no model was installed/promoted. [Evaluation sample design](EVALUATION-SAMPLE-DESIGN.md) adds conditional exact-binomial examples and independence rules without claiming a universal training requirement or completed release sample. Full music/instruction/artistic acceptance remains unfinished.
+
+### Resource admission and staged integrity closure, 7 October 2026
+
+The bounded1800-second wait in `guarded-80d594f68b5e469380afb632dea32286` ended exit1 for insufficient launch headroom. No check process started and worker RSS was zero. One different narrow job-integrity RED attempt, `guarded-e675b9b7fd5f4e70a4bc722671c52fb1`, also failed prelaunch at512MiB admission. It retained the same3072MiB tree/256MiB available floor/600-second execution limits. Neither receipt contains an assertion result. The production freeze from the waiting job has released; no verification job is currently running at this recorded checkpoint.
+
+Later R6 fixes in `.runtime/staged-r6` defer success until observed matching-owned processes stop, retain busy cleanup failures, monitor remembered children after root exit and preserve cleanup through manifest I/O errors. Independent source reread found no remaining blocker within that scope;52 prepared cases remain unrun. The v2 technique stage now has49 defined cases (46 pure/mock,3 actual FFmpeg opt-in), with final publication/actual effect-region fixes reviewed but unexecuted. Neither stage is promoted by an older green count.
+
+Root staged core request→planning→complete-plan→render identity regressions, saved request/planning/map/manifest mutation tests and valid canonical mocked fixtures before implementing fixes. A second cheap isolation harness executes the same real cloned orchestrator with explicit fake expensive modules and actual fixture bytes/hashes; it excludes NumPy, decoder, model and actual WAV behavior. No RED execution has occurred yet. The real preflight suite remains required after the cheap gate.
+
+`scripts/verify_native_mix.py` was statically repaired to wait for explicit cleanup, normalize Tk state objects, retain primary failures and exercise cancellation followed by a new generation. No syntax/GUI/decoder run has occurred. The final driver SHA is `44e8fc13891bff86df3c4b3a4c72607f6407d47727da3177f17a52d3aad25d5e`. Hidden-widget verification cannot establish visual layout, OS dialogs/player, broad interruption recovery or music quality.
+
+The frozen-stage wrapper binds explicit stage/test/helper files, its own bytes and copied recursive production inventory before and after the test command. The corrected staged resource guard also addresses observed child lifecycle and stable admission; neither tool has an executed gate yet. A separate ownership audit tracks the gap between polling observed PID+birth identities and kernel containment of every possible descendant. Legacy optional workers and standalone public CLI supervision remain integration dependencies before comprehensive automatic analysis can be promoted.
+
+### Latest actual isolated evidence and external blocker
+
+The cheap real orchestrator isolation harness subsequently ran under frozen stage/source identity. `guarded-14ea9e72be264c0ca412bf48e1238369` reproduced5 failures with1 valid control pass in0.44s, peak85.832MiB/minimum available512.859MiB. After fixing those five, `guarded-3eb7ae70fd7a4f308d78147eaf748382` reproduced3 additional failures with6passes in1.32s, peak87.824MiB/minimum312.648MiB. These executions used the staged guard/wrapper and verified unchanged copied identities plus sampled-owned cleanup. Current fixes for single-buffer authority snapshots, expected manifest objects and locked-output failure persistence remain staged with static review; no complete passing current-stage gate exists.
+
+Two further failure-journal/callback cases were added before fixes. Their11-case gate, `guarded-00dce63f40764b6cbc369441cbb43750`, failed PRELAUNCH after120s. Available RAM observations ranged22.180–836.707MiB; qualifying512MiB headroom lasted at most3.047s, below5required. No RED/GREEN assertion result exists for those new cases; no retry or production promotion follows unchanged pressure.
+
+Read-only Windows counters independently found about9.24GiB nonpaged kernel pool at06:51:35UTC on15.50GiB visible RAM, with351MiB available. Cause remains unknown; no specific driver/app is blamed. No system restart or unrelated process termination occurred. [The execution blocker](LOCAL-EXECUTION-BLOCKER.md) records exact counters, guarded receipts and recovery order. No verification/render/inference job or automation remains running. All required music/instruction/artistic features and full product acceptance remain open.
