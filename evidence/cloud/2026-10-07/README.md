@@ -682,3 +682,113 @@ selector uses the explicit runtime-file scope as well; a passing publication
 scope does not establish that pending backend or a production stem route.
 No actual TensorFlow inference, long-recording resource gate, stem-aware
 customer mix, musical accuracy or full-product acceptance is claimed.
+
+## Manual CI at b996: Windows native recovery failed
+
+[GitHub run 37673226828](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37673226828) completed with **failure** at source commit `b996fc7296135b7c74cffacb7d992c6dbfb1c80a`. The original [run metadata](ci-b996/metadata/run.json) and [artifact metadata](ci-b996/metadata/artifacts.json) bind this run separately from earlier successful commits. Only selected metadata files were copied from the retained artifacts; models, WAV files and nested expected-failure fixtures were excluded.
+
+| Actual scope | Outcome | JUnit time |
+| --- | --- | --- |
+| [Windows base](ci-b996/windows/base-tests.xml) | 1,391 passed, 6 skipped, zero failures/errors | 161.031 s |
+| [Linux base](ci-b996/linux/base-tests.xml) | 1,391 passed, 6 skipped, zero failures/errors | 90.386 s |
+| [Candidate contracts](ci-b996/candidates/candidate-tests.xml) | 588 passed, zero failures/errors/skips | 73.376 s |
+| [CPU Torch software](ci-b996/cpu/torch-tests.xml) | 33 passed, 1 skipped, zero failures/errors | 1.929 s |
+
+The base-suite skips remain recorded in each XML: unavailable optional structure dependencies, explicitly installed-model/activation cases and Torch cases covered separately where selected. The CPU source-operation comparison still skipped for lack of audited source. The container smoke and unfinished staged jobs were skipped; this run establishes no new container gate.
+
+The [Windows native result](ci-b996/windows/native-result.json) records successful generate/export, unresolved-instruction and observed-cancellation cases. Its fourth recovery case (`generate_after_verified_cancellation`) failed before being appended to the completed-case list. The retained [recovery worker result](ci-b996/windows/recovery-worker-result.json), [controller result](ci-b996/windows/recovery-controller-result.json) and [stderr](ci-b996/windows/native-stderr.txt) identify `PermissionError: [WinError 5]` while replacing a `.write-*.tmp` file with the core mix-job `result.json`. This is a worker terminal-result replacement failure. The [native guard](ci-b996/windows/native-guard.json) exited one after 55.078 seconds, with 591.340 MiB sampled peak process-tree RSS and 5,419.402 MiB minimum available memory. All four recorded final-cleanup entries report completed cleanup and stopped supervisor threads. The failed guard does not contain a successful final source-inventory-unchanged result. No Windows recovery success or overall green run is claimed.
+
+The [Linux native result](ci-b996/linux/native-result.json) completed all four cases, including recovery after cancellation. Its [guard](ci-b996/linux/native-guard.json) exited zero in 40.7855 seconds with unchanged source inventory, 691.777 MiB sampled peak tree RSS and 6,591.199 MiB minimum available memory. Both native result protocol hashes match their selected original protocol bytes, and both report frozen inputs unchanged.
+
+The Linux [public CLI results](ci-b996/linux/public-results.json), [protocol](ci-b996/linux/public-protocol.json) and [worker results](ci-b996/linux/public-worker-results.json) retain three complete 44,100 Hz stereo synthetic cases. Requested/actual frame pairs are 534,624/534,624, 807,956/807,956 and 5,312,110/5,312,110. Planned/prepared source counts and positive, distinct source-carrier checks are 2/2/2, 3/3/3 and 20/20/20; each case records exactly one final gain application. Case elapsed times are 18.7921, 26.7826 and 131.7419 seconds; driver elapsed time is 178.2867 seconds. Protocol and worker-result hashes match the retained original bytes. The driver reports frozen inputs unchanged and cleanup complete, with none of 125 observed PID/birth pairs remaining alive. No separate public outer guard was included in this artifact selection.
+
+These checks establish the named software and synthetic customer-flow outcomes only. They do not establish music quality, actual TensorFlow stem inference, Arabic ASR accuracy, arbitrary genre/language coverage, reliable chorus instructions or the full expert-DJ target. A later source repair requires its own fresh receipts.
+
+## Post-b996 repairs: distinct failures, passes and Arabic read-speech diagnostic
+
+The following original XML/guard receipts are preserved independently of the failed b996 GitHub run. Source authority is each guard's recorded launch inventory; receipt transfer time does not establish a new published Git commit. Guards for successful scopes exited zero and report unchanged source inventory. Failed guards do not report successful final unchanged-source verification.
+
+| Original scope and receipt | Actual JUnit outcome | JUnit time |
+| --- | --- | --- |
+| [Direct isolated supervisor RED](post-b996/direct-supervisor-red.xml) | 23 failures, zero passes/errors/skips | 1.104 s |
+| [Arabic driver integration RED](post-b996/arabic-driver-integration-red.xml) | 28 failures, 24 passes, zero errors/skips | 2.091 s |
+| [Isolated backend/entry first GREEN](post-b996/spleeter-backend-entry-green-first.xml) | 26 passes, zero failures/errors/skips | 2.164 s |
+| [Windows atomic replacement RED](post-b996/windows-atomic-replace-red.xml) | 4 failures, 5 passes, zero errors/skips | 0.202 s |
+| [Windows atomic replacement GREEN](post-b996/windows-atomic-replace-green.xml) | 9 passes, zero failures/errors/skips | 0.130 s |
+| [Full Linux core after replacement repair](post-b996/windows-atomic-full-green.xml) | 1,536 passes, 4 skips, zero failures/errors | 169.978 s |
+| [Direct supervisor GREEN / isolated main RED](post-b996/direct-supervisor-green-main-red.xml) | 23 passes, 12 failures, zero errors/skips | 4.061 s |
+| [Combined isolated contracts GREEN](post-b996/spleeter-isolated-all-green.xml) | 197 passes, zero failures/errors/skips | 10.764 s |
+| [Arabic driver integration GREEN](post-b996/arabic-driver-integration-green.xml) | 52 passes, zero failures/errors/skips | 2.124 s |
+| [Arabic production-route contracts GREEN](post-b996/arabic-production-green.xml) | 82 passes, zero failures/errors/skips | 4.142 s |
+
+Each XML has a same-named `-guard.json` copy in this selected receipt folder. The [earlier incorrect Arabic test filename guard](post-b996/arabic-first-filename-setup-failure-guard.json) exited **4** during setup; it is preserved separately and is **not** the subsequent 28-failure integration RED. The direct-supervisor mixed result likewise retains its 12 main-entry failures rather than being relabelled fully green.
+
+The [full Linux guard](post-b996/windows-atomic-full-green-guard.json) completed in 172.4504 seconds with 660.594 MiB sampled peak tree RSS and unchanged source inventory. The [isolated contract guard](post-b996/spleeter-isolated-all-green-guard.json) completed in 11.0551 seconds with 58.664 MiB sampled peak tree RSS and unchanged source inventory. These isolated backend/entry/main and provider tests use bounded test seams; they establish no actual TensorFlow separation inference. The nine atomic replacement tests inject Windows contention on the Codespace Linux host. They verify four bounded attempts, at most 70 ms added sleep, the same flushed temporary file, unchanged destination on persistent denial, and no retry for excluded errors. A fresh actual Windows native recovery run is still required to close the b996 Windows failure.
+
+### Actual Arabic diagnostic: one full original read-speech recording
+
+The [metadata-only diagnostic receipt](post-b996/arabic-actual-metadata.json) and [original outer guard](post-b996/arabic-actual-guard.json) bind evaluation `253ffaa21c644a468195a794783819a4`. The original FLEURS ar_eg recording contains **130,560 samples at 16,000 Hz, mono, 8.16 seconds**, with full source interval `[0, 130560]` and unchanged source SHA `40d979a6239fc08951f387c671fb5fc46fffdc5df823ed1dbdb809bc75e26620`. Actual sound, lyrics and notes branches completed; dedicated voice, pitch, sections and stems remain outside this selected profile. Actual Whisper decoding was attempted and its accepted text was scored.
+
+| Development score | Exact errors / reference units | Rate |
+| --- | --- | --- |
+| Raw character error rate | 13 / 101 Unicode codepoints | 12.8713% |
+| Normalized character error rate | 9 / 85 Unicode codepoints | 10.5882% |
+| Normalized word error rate | 7 / 15 whitespace-separated tokens | 46.6667% |
+
+Scoring uses the existing detailed text scorer: normalization applies NFC, casefold, punctuation-to-spaces and whitespace collapse; CER removes spaces. Arabic letter forms, diacritics and repetitions are retained. These are results on one reused **development read-speech** recording, with unknown training overlap and no word-timing reference. They establish no Arabic singing/music, dialect-wide, general-language, timing or artistic accuracy. Production abstention remains uncertainty rather than vocal absence.
+
+The original driver elapsed time was **22.01675 seconds**; its [outer guard](post-b996/arabic-actual-guard.json) completed in **22.9298 seconds**, with **1,064.992 MiB** sampled peak process-tree RSS, **12,834.316 MiB** minimum available memory, original 600-second/3,072-MiB/256-MiB-floor limits and unchanged source inventory.
+
+A read-only, stdlib-only cloud collector verified protocol/result hash binding, the original source hash chain, saved automatic manifest/map bytes, dependency-closure bytes, all three selected complete branch artifacts, original same-row source/reference file hashes and original reference-string hashes. It rehashed 16 bounded closure dependencies; the installed 23.7-MB CNN6 checkpoint and 145.3-MB Whisper checkpoint were explicitly outside this metadata rehash. Their unchanged identity is not newly claimed by this collector. The retained local original result hash matches the collector's remote result identity. No inference, source mutation, score recomputation, model download or package installation occurred in the collector.
+
+Raw gold/reference text, publisher protocol, generated text, audio, acquired reference files and signed source URLs were **not copied into Git**. The summary is a derived metadata receipt, not a replacement for the privately retained original protocol/result. This addition contributes 23 unique records, bringing the cloud manifest from 230 to **253**.
+
+## Expanded publication candidates: 718 passed; fresh production gate pending
+
+The [expanded original candidate XML](post-b996/publication-expanded-candidates-green.xml) records **718 passed, zero failures/errors/skips, in 105.851 seconds**. Its [original guard](post-b996/publication-expanded-candidates-green-guard.json), `d884169e51cc49c0b0e321e386b66dab`, completed with exit zero and unchanged source inventory in **107.8985 seconds**, with **198.855 MiB** sampled peak process-tree RSS and **13,490.168 MiB** minimum available memory. The original limits remain 600 seconds, 3,072 MiB tree RSS, 256 MiB available-memory floor and 1,536 MiB launch minimum. Both files are exact copies with individual size/SHA manifest records, bringing the cloud manifest from 253 to **255**.
+
+The command explicitly selected integrity/lifecycle, GUI, automatic-analysis, recurrence/technique, parent/public-driver, optional-startup, acquisition, environment, isolated runtime/backend/entry/main/supervisor, Arabic diagnostic/integration and Windows replacement candidates. The original guard retains the complete path selector. This expands the earlier publication candidate scope; it is not a full production-suite result for subsequently promoted production jobs. That fresh production gate was still pending at this receipt checkpoint. Actual TensorFlow inference, fresh Windows native recovery, music/Arabic timing accuracy and expert-DJ acceptance remain separate.
+
+## Fresh production jobs core passed; authentic environment inventory failed
+
+After exact production jobs promotion, the [fresh core XML](post-b996/production-jobs-core-green.xml) collected **1,463: 1,459 passed, four skipped, zero failures/errors, in 99.880 seconds**. Its [guard](post-b996/production-jobs-core-guard.json), `4e32fb3d7c75495a8822b3cb0cf79dfa`, completed with exit zero and unchanged source inventory in **101.9123 seconds**, sampled **626.414 MiB** peak tree RSS and **13,256.777 MiB** minimum available memory under the original limits. The actual command selected `tests` only; development candidate directories are separately covered by their own receipts. This fresh scope closes the pending production core-gate status recorded above. It does not retroactively alter earlier failures or expand its exact selector.
+
+The guard's production `jobs.py` launch SHA is `039c471d56682e2c0ca1f728546c5ae6582e9b10d792706565669a16e611d2fc`, independently matching the current local promoted source. This establishes the recorded production-core test outcome at that launch snapshot. No fresh GitHub CI run or source publication is inferred from the receipt transfer.
+
+The separate [authentic environment inventory guard](post-b996/spleeter-inventory-first-guard.json), `a87330c83d3f463095752efcb58ef894`, **failed with exit one** in **6.0267 seconds**, sampled **39.566 MiB** peak tree RSS. Its retained [original stderr](post-b996/spleeter-inventory-first-stderr.txt) identifies unresolved native dependency `libtensorflow_framework.so.2` for TensorFlow's GCS filesystem plugin `libtensorflow_io_gcs_filesystem.so`. The preparation stopped at native dependency validation; no successful inventory seal or inference is established. The failed guard provides neither successful final source-inventory-unchanged verification nor a terminal stderr hash. The selected stderr has its own exact copy size/SHA record.
+
+Four exact metadata copies were added, bringing the cloud manifest from 255 to **259**. The successful core test gate and failed authentic inventory preparation are distinct. Actual TensorFlow separation, fresh Windows native recovery, model/music/timing accuracy and expert-DJ acceptance remain outside these receipts.
+
+### Arabic backend-selection RED: 27 failures, seven controls passed
+
+The separate [original backend-selection XML](post-b996/arabic-backend-selection-red.xml) collected **34: 27 failed, seven passed, zero errors/skips, in 0.853 seconds**. Its [guard](post-b996/arabic-backend-selection-red-guard.json) exited one after **1.4064 seconds**, sampled **50.660 MiB** peak tree RSS. It is a candidate selection/preparation contract RED before the authorized repair, not an actual ASR backend comparison or accuracy result. The failed guard lacks a successful final source-inventory-unchanged assertion. Two exact copies increase the manifest from 259 to **261**. The broader production-plus-integration gate planned after the 1,463-case production-only pass remains separate and pending at this receipt checkpoint.
+
+## Broader promoted-production/integration gate passed; loader-context RED retained
+
+The fresh [expanded core XML](post-b996/production-jobs-expanded-core-green.xml) collected **1,563: 1,559 passed, four skipped, zero failures/errors, in 174.875 seconds**. The actual command selected production `tests` plus four explicit development directories: recurrence integration, technique integration, recurrence parent and optional startup. It is distinct from the earlier 1,463-case production-only selector.
+
+Its [original guard](post-b996/production-jobs-expanded-core-guard.json), `838ad6719259430c8b47cd1d6f26fe92`, completed exit zero with unchanged source inventory in **178.2703 seconds**, with **667.699 MiB** sampled peak tree RSS and **13,052.609 MiB** minimum available memory. This closes the pending broader production/integration test gate recorded above for its exact launch snapshot. Actual source publication and a fresh GitHub CI/native Windows run remain separate.
+
+The separate [loader-context contract RED](post-b996/spleeter-loader-context-red.xml) collected **nine: eight failed, one passed, zero errors/skips, in 0.099 seconds**. Its [guard](post-b996/spleeter-loader-context-red-guard.json) exited one in **0.8044 seconds**, sampled **35.688 MiB** peak tree RSS; it lacks successful final source-inventory-unchanged verification. These are pre-repair native-loader policy contract failures, not an actual TensorFlow inference result or a successful authentic environment inventory. The previous unresolved GCS-plugin dependency failure remains preserved separately.
+
+Four exact original metadata copies increase the cloud manifest from 261 to **265**. Model inference, full-song resources, native Windows recovery, musical/Arabic timing accuracy and expert-DJ acceptance remain outside these test receipts.
+
+## Second authentic inventory failure and Arabic backend-profile contract GREEN
+
+The [second inventory guard](post-b996/spleeter-inventory-second-guard.json), `e98ead288dab490889b91ee3dcd484a5`, failed with exit one in **15.4783 seconds**, sampled **39.883 MiB** peak tree RSS. Its [original stderr](post-b996/spleeter-inventory-second-stderr.txt) reports `libquadmath-96973f99.so.0.0.0 => not found` while independently querying the selected SciPy wheel's `scipy.libs/libgfortran-040039e1.so.5.0.0`. This is a native loader-context inventory failure, not evidence of library absence or actual inference failure. No successful inventory seal or inference is established. The framework-only preparation script is preserved separately with SHA `5ec3b316d417564a0820f4a022e09247a3007a2ded62c28278f61e953d515866`.
+
+A [new frozen regression packet](../../../development/spleeter-environment-candidate/BUNDLED-LOADER-RED.md) proposes a separately bounded, target-derived context containing every physical ELF sibling in the selected wheel's own immediate `.libs` directory, with original file/tool checks before and after `ldd`. Ambient/global paths and inference environments remain excluded. The original nine framework-context cases and live script bytes were unchanged when the 26-case new packet was frozen. Actual new RED and an authorized repair were still pending at this receipt checkpoint. The final connected inventory must retain every context DSO and target-specific tool context; no missing library or closed asset may be suppressed to force success.
+
+Separately, the repaired [Arabic backend-profile contract XML](post-b996/arabic-backend-selection-green.xml) records **34 passed, zero failures/errors/skips, in 0.829 seconds**. Its [guard](post-b996/arabic-backend-selection-green-guard.json) completed zero with unchanged production source inventory in **1.2095 seconds**, sampled **48.418 MiB** peak tree RSS. This is the repaired counterpart of the preserved 27-failure/seven-control RED. It verifies explicit profile selection and genuine bridge contracts with expensive model calls replaced; it establishes no actual fixed-six-source ASR comparison or accuracy. The future comparison driver must separately bind its development code, full-source/header/reference eligibility and package/model closure under the existing guard.
+
+Four exact metadata copies increase the cloud manifest from 265 to **269**. Successful profile contracts do not close the authentic native inventory failure or establish separation/model/music acceptance.
+
+## 761 candidate contracts passed; bundled loader RED authorized a separate repair
+
+The [original 761-case candidate XML](post-b996/publication-candidates-761-green.xml) records **761 passed, zero failures/errors/skips, in 106.896 seconds**. Its [guard](post-b996/publication-candidates-761-green-guard.json) completed zero with unchanged production source inventory in **108.1135 seconds**, sampled **199.379 MiB** peak tree RSS and **13,473.734 MiB** minimum available memory. The complete original command is retained in that guard. This gate preceded the new bundled-loader repair; it cannot be cited as the repair's GREEN or as authentic environment readiness/inference.
+
+The later [bundled-loader RED XML](post-b996/spleeter-bundled-loader-red.xml) collected **35: nine original TensorFlow context cases passed, all 26 new bundled-context cases failed, zero errors/skips, in 0.550 seconds**. Its [guard](post-b996/spleeter-bundled-loader-red-guard.json), `3fabce387d404323910cf22026a071db`, exited one after **1.0088 seconds**, sampled **35.496 MiB** peak tree RSS. The observed RED authorized a separate source repair while both frozen test files and archived framework-only script remained byte-unchanged.
+
+The released inventory script SHA `04dac8a830f2506c05d29a89d874f8e9047a9b712b232889f4c5341339288d1a` derives a bounded physical context from the queried selected wheel's immediate `.libs` directory; retains every ELF sibling; admits only the original target `ldd` query; and rechecks original target/library/tool identities, physical ancestors and immutable context before/after observation. The tool-only context may coexist with the independently validated framework directory, without ambient/global or inference-environment changes. It preserves 64-ELF/256-MiB/256-member context bounds and all prior deadline/output/native-target limits. Final inventory explicitly retains every context library and each target's tool context. No `not found` suppression, library omission or closed-asset relaxation was added.
+
+The unchanged 35-case GREEN and a third actual authentic inventory attempt were **pending** at this source-release checkpoint. Four exact receipts increase the cloud manifest from 269 to **273**. Actual model inference and broader music/timing/expert-DJ acceptance remain separate.

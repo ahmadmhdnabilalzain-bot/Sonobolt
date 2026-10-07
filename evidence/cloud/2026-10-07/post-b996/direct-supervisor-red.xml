@@ -1,0 +1,849 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="23" skipped="0" tests="23" time="1.104" timestamp="2026-10-07T19:18:15.602796+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_direct_selected_interpreter_has_one_supervised_launch_and_bound_final_closure" time="0.031"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41cb2b50&gt;
+
+    def test_direct_selected_interpreter_has_one_supervised_launch_and_bound_final_closure(harness):
+&gt;       h = harness; result = run(h)
+                              ^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_direct_selected_interpret0/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_direct_selected_interpret0/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_direct_selected_interpret0/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_isolated_policy_rejects_resource_widening_before_launch[601-3072]" time="0.027"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41b92110&gt;
+timeout = 601, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory',[(601,3072),(7,3073),(True,3072),(float('nan'),3072)])
+    def test_isolated_policy_rejects_resource_widening_before_launch(harness,timeout,memory):
+&gt;       with pytest.raises(ValueError): run(harness,timeout_seconds=timeout,memory_mib=memory)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r0/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r0/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r0/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_isolated_policy_rejects_resource_widening_before_launch[7-3073]" time="0.027"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41d24190&gt;
+timeout = 7, memory = 3073
+
+    @pytest.mark.parametrize('timeout,memory',[(601,3072),(7,3073),(True,3072),(float('nan'),3072)])
+    def test_isolated_policy_rejects_resource_widening_before_launch(harness,timeout,memory):
+&gt;       with pytest.raises(ValueError): run(harness,timeout_seconds=timeout,memory_mib=memory)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r1/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r1/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r1/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_isolated_policy_rejects_resource_widening_before_launch[True-3072]" time="0.028"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41e4fc90&gt;
+timeout = True, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory',[(601,3072),(7,3073),(True,3072),(float('nan'),3072)])
+    def test_isolated_policy_rejects_resource_widening_before_launch(harness,timeout,memory):
+&gt;       with pytest.raises(ValueError): run(harness,timeout_seconds=timeout,memory_mib=memory)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r2/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r2/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r2/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_isolated_policy_rejects_resource_widening_before_launch[nan-3072]" time="0.027"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41e26e50&gt;
+timeout = nan, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory',[(601,3072),(7,3073),(True,3072),(float('nan'),3072)])
+    def test_isolated_policy_rejects_resource_widening_before_launch(harness,timeout,memory):
+&gt;       with pytest.raises(ValueError): run(harness,timeout_seconds=timeout,memory_mib=memory)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r3/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r3/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_policy_rejects_r3/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_stale_installed_dependency_cannot_launch" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_70ae429517514667a8fe9bfb10e1727a.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca1dd0&gt;
+
+    def test_stale_installed_dependency_cannot_launch(harness):
+        path = Path(harness.selection['runtime_root'])/'package-code.py'
+        path.write_bytes(b'changed before supervised isolated launch')
+        with pytest.raises(Exception) as caught: run(harness)
+&gt;       harness.assert_fault_identity(caught.value,'WorkerIntegrityError')
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca1dd0&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_70ae429517514667a8fe9bfb10e1727a.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_same_supervisor_fatal_failures_cannot_publish_isolated_success[descendant-rss]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_f9203dc000b541f88843b83e232f262e.WorkerResourceError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41f93950&gt;
+fault = 'descendant-rss'
+
+    @pytest.mark.parametrize('fault',['descendant-rss','floor','timeout','nonzero','cleanup'])
+    def test_same_supervisor_fatal_failures_cannot_publish_isolated_success(harness,fault):
+        h = harness
+        kind = 'WorkerResourceError'
+        if fault == 'descendant-rss': h.on_sleep = lambda:setattr(h.child,'rss',4096*1024**2)
+        elif fault == 'floor': h.available_mib = 100
+        elif fault == 'timeout': h.elapsed_step = 8
+        elif fault == 'nonzero': h.exit_code = 1; kind = 'WorkerFatalError'
+        else: h.refuse_child_exit = True; kind = 'WorkerCleanupError'
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       h.assert_fault_identity(caught.value,kind)
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41f93950&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerResourceError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_f9203dc000b541f88843b83e232f262e.WorkerResourceError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_same_supervisor_fatal_failures_cannot_publish_isolated_success[floor]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_9a033f5e48894f19b120330f899d83ea.WorkerResourceError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41f9b410&gt;
+fault = 'floor'
+
+    @pytest.mark.parametrize('fault',['descendant-rss','floor','timeout','nonzero','cleanup'])
+    def test_same_supervisor_fatal_failures_cannot_publish_isolated_success(harness,fault):
+        h = harness
+        kind = 'WorkerResourceError'
+        if fault == 'descendant-rss': h.on_sleep = lambda:setattr(h.child,'rss',4096*1024**2)
+        elif fault == 'floor': h.available_mib = 100
+        elif fault == 'timeout': h.elapsed_step = 8
+        elif fault == 'nonzero': h.exit_code = 1; kind = 'WorkerFatalError'
+        else: h.refuse_child_exit = True; kind = 'WorkerCleanupError'
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       h.assert_fault_identity(caught.value,kind)
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41f9b410&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerResourceError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_9a033f5e48894f19b120330f899d83ea.WorkerResourceError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_same_supervisor_fatal_failures_cannot_publish_isolated_success[timeout]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_986405f9415d42e59d6431254bc2b52c.WorkerResourceError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41fae950&gt;
+fault = 'timeout'
+
+    @pytest.mark.parametrize('fault',['descendant-rss','floor','timeout','nonzero','cleanup'])
+    def test_same_supervisor_fatal_failures_cannot_publish_isolated_success(harness,fault):
+        h = harness
+        kind = 'WorkerResourceError'
+        if fault == 'descendant-rss': h.on_sleep = lambda:setattr(h.child,'rss',4096*1024**2)
+        elif fault == 'floor': h.available_mib = 100
+        elif fault == 'timeout': h.elapsed_step = 8
+        elif fault == 'nonzero': h.exit_code = 1; kind = 'WorkerFatalError'
+        else: h.refuse_child_exit = True; kind = 'WorkerCleanupError'
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       h.assert_fault_identity(caught.value,kind)
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41fae950&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerResourceError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_986405f9415d42e59d6431254bc2b52c.WorkerResourceError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_same_supervisor_fatal_failures_cannot_publish_isolated_success[nonzero]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_30ce41ad57a04734a3d64271d63a0061.WorkerFatalError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41cb1f10&gt;
+fault = 'nonzero'
+
+    @pytest.mark.parametrize('fault',['descendant-rss','floor','timeout','nonzero','cleanup'])
+    def test_same_supervisor_fatal_failures_cannot_publish_isolated_success(harness,fault):
+        h = harness
+        kind = 'WorkerResourceError'
+        if fault == 'descendant-rss': h.on_sleep = lambda:setattr(h.child,'rss',4096*1024**2)
+        elif fault == 'floor': h.available_mib = 100
+        elif fault == 'timeout': h.elapsed_step = 8
+        elif fault == 'nonzero': h.exit_code = 1; kind = 'WorkerFatalError'
+        else: h.refuse_child_exit = True; kind = 'WorkerCleanupError'
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       h.assert_fault_identity(caught.value,kind)
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41cb1f10&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerFatalError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_30ce41ad57a04734a3d64271d63a0061.WorkerFatalError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_same_supervisor_fatal_failures_cannot_publish_isolated_success[cleanup]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_73d34dd7060b4b07a4794c9ba5708ab9.WorkerCleanupError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed42154550&gt;
+fault = 'cleanup'
+
+    @pytest.mark.parametrize('fault',['descendant-rss','floor','timeout','nonzero','cleanup'])
+    def test_same_supervisor_fatal_failures_cannot_publish_isolated_success(harness,fault):
+        h = harness
+        kind = 'WorkerResourceError'
+        if fault == 'descendant-rss': h.on_sleep = lambda:setattr(h.child,'rss',4096*1024**2)
+        elif fault == 'floor': h.available_mib = 100
+        elif fault == 'timeout': h.elapsed_step = 8
+        elif fault == 'nonzero': h.exit_code = 1; kind = 'WorkerFatalError'
+        else: h.refuse_child_exit = True; kind = 'WorkerCleanupError'
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       h.assert_fault_identity(caught.value,kind)
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed42154550&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerCleanupError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_73d34dd7060b4b07a4794c9ba5708ab9.WorkerCleanupError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_failed_journal_does_not_bypass_isolated_owned_process_cleanup" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_295963be08ec49baa5ba972a009491c4.WorkerResourceError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41d263d0&gt;
+
+    def test_failed_journal_does_not_bypass_isolated_owned_process_cleanup(harness):
+        h = harness; h.available_mib = 100
+        def rejected(path,value):
+            if path.name == 'job-status.json' and value['status'] == 'failed': raise OSError('failed journal')
+        h.before_write = rejected
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       assert_failed_clean(h,caught.value,'WorkerResourceError')
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41d263d0&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerResourceError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_295963be08ec49baa5ba972a009491c4.WorkerResourceError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_isolated_root_pid_reuse_keeps_known_child_and_never_kills_unrelated" time="0.026"><failure message="NotImplementedError: Awaiting actual direct-isolated-supervisor RED">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41c82bd0&gt;
+
+    def test_isolated_root_pid_reuse_keeps_known_child_and_never_kills_unrelated(harness):
+        h = harness
+        def replacement():
+            foreign = lifecycle.ProcessIdentity(h,10,999.)
+            foreign.child_pids = [12]
+            h.registry[10] = foreign
+        h.on_sleep = replacement
+&gt;       result = run(h)
+                 ^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:80: in run
+    return h.module.run_isolated_worker(h.source,h.tmp_path/'outputs',selection=h.selection,**controls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_root_pid_reuse_k0/installation/original.wav')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_root_pid_reuse_k0/outputs')
+
+    def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                            timeout_seconds: float = 600, memory_mib: int = 3072,
+                            scan_audio=None) -&gt; dict:
+        """RED seam for direct selected-interpreter launch in this same supervisor.
+    
+    Derive approved executable/worker/request arguments only from the frozen
+    installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+    Require&lt;=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+    one owned job request/hash, exact original full-source geometry, complete stems
+    and original selection/implementation/output closure through terminal callback.
+    Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+    optional scan_audio is an explicit internal test observer, not hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+E       NotImplementedError: Awaiting actual direct-isolated-supervisor RED
+
+.runtime/temp/pytest-of-vscode/pytest-45/test_isolated_root_pid_reuse_k0/private-implementation/jobs.py:413: NotImplementedError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[source]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_5084eb86540e473b9204376ffc893398.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca10d0&gt;
+target = 'source'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+&gt;           h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:190: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca10d0&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_5084eb86540e473b9204376ffc893398.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[model]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_89f363b522194b55b7810837d3fd6feb.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41db6c50&gt;
+target = 'model'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41db6c50&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_89f363b522194b55b7810837d3fd6feb.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[runtime]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_e1f3d17d37a743969e494f60632ea885.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41beba10&gt;
+target = 'runtime'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41beba10&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_e1f3d17d37a743969e494f60632ea885.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[implementation]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_643bd28834d44ae8a15a2a38434daeb2.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41d84090&gt;
+target = 'implementation'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41d84090&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_643bd28834d44ae8a15a2a38434daeb2.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[request]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_04c0bb5a7ff24ba3b804e545ab9b3b24.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca2350&gt;
+target = 'request'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca2350&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_04c0bb5a7ff24ba3b804e545ab9b3b24.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[result]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_69f4563c844f4354a63959fd9fba7660.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed415bd450&gt;
+target = 'result'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed415bd450&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_69f4563c844f4354a63959fd9fba7660.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[stem]" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_5ddc057af4464684940d287a6a2307d0.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41bcb210&gt;
+target = 'stem'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41bcb210&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_5ddc057af4464684940d287a6a2307d0.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs[status]" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_543b37fb891349839793d67584f5b8eb.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41bcb390&gt;
+target = 'status'
+
+    @pytest.mark.parametrize('target',['source','model','runtime','implementation','request','result','stem','status'])
+    def test_terminal_writer_cannot_hide_changed_isolated_dependencies_or_outputs(harness,target):
+        h = harness
+        def mutate(path,value):
+            if path.name != 'job-status.json' or value['status'] != 'complete': return
+            if target == 'source': changed = h.source
+            elif target == 'model': changed = Path(h.selection['model_root'])/'model.index'
+            elif target == 'runtime': changed = Path(h.selection['runtime_root'])/'package-code.py'
+            elif target == 'implementation': changed = h.implementation
+            elif target == 'request': changed = h.destination/'job.json'
+            elif target == 'result': changed = h.destination/'separation.json'
+            elif target == 'stem': changed = h.destination/'vocals.wav'
+            else: changed = path
+            changed.write_bytes(b'late terminal publication mutation')
+        h.on_write = mutate
+        with pytest.raises(Exception) as caught: run(h)
+        if target == 'source':
+            h.assert_fault_identity(caught.value,'WorkerIntegrityError')
+            assert not h.child.is_running() and h.unrelated.kill_calls == 0
+            assert not (h.destination/'separation.json').exists()
+            assert h.source.read_bytes() != h.original_source
+&gt;       else: assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41bcb390&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_543b37fb891349839793d67584f5b8eb.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_last_audio_observer_cannot_hide_rebased_model_receipt" time="0.026"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_85a415649fde4385b16dde80a0df2525.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41db50d0&gt;
+
+    def test_last_audio_observer_cannot_hide_rebased_model_receipt(harness):
+        h = harness; scan = h.scan_audio; seen = []
+        def mutating(path):
+            seen.append(path); answer = scan(path)
+            if len(seen) == 5:
+                model = Path(h.selection['model_root']); changed = model/'model.index'
+                changed.write_bytes(b'rebased model after output scans')
+                receipt = json.loads((model/'install-manifest.json').read_text())
+                receipt['files']['model.index'] = audio.runtime_tests.identity(changed)
+                audio.runtime_tests.write(model/'install-manifest.json',receipt)
+            return answer
+        with pytest.raises(Exception) as caught: run(h,scan_audio=mutating)
+&gt;       assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:209: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41db50d0&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_85a415649fde4385b16dde80a0df2525.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase><testcase classname="development.jobs-supervisor-isolated-candidate.test_direct_isolated" name="test_consistently_short_all_derivatives_cannot_match_original_full_source" time="0.027"><failure message="AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_454a4e5961c64d4ca063c8e9740ec176.WorkerIntegrityError'&gt;)">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca2290&gt;
+
+    def test_consistently_short_all_derivatives_cannot_match_original_full_source(harness):
+        h = harness; launch = h.module.subprocess.Popen
+        def truncated(command,**kwargs):
+            process = launch(command,**kwargs)
+            for name in ['canonical',*audio.worker.NAMES]:
+                path = h.destination/(name+'.wav')
+                values = audio.read_float(path)[:-1]
+                audio.wav(path,values,bits=32,floating=True,mode='r+b')
+            h.record['canonical_frames'] = 31; h.record['duration_seconds'] = 31/44100
+            h.record['canonical_sha256'] = audio.digest(h.destination/'canonical.wav')
+            for row in h.record['stems']:
+                row['frames'] = 31; row['sha256'] = audio.digest(Path(row['path']))
+            h.original_write(h.destination/'separation.json',h.record)
+            return process
+        h.module.subprocess.Popen = truncated
+        with pytest.raises(Exception) as caught: run(h)
+&gt;       assert_failed_clean(h,caught.value,'WorkerIntegrityError')
+
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:228: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jobs-supervisor-isolated-candidate/test_direct_isolated.py:84: in assert_failed_clean
+    h.assert_fault_identity(exception,kind)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;_direct_supervisor_production_fixture.Harness object at 0x73ed41ca2290&gt;
+error = NotImplementedError('Awaiting actual direct-isolated-supervisor RED')
+subclass = 'WorkerIntegrityError'
+
+    def assert_fault_identity(self, error, subclass):
+        fatal = getattr(self.module, 'WorkerFatalError', None)
+        expected = getattr(self.module, subclass, None)
+        assert isinstance(fatal, type), 'The shared fatal supervisor exception contract is missing.'
+        assert isinstance(expected, type) and issubclass(expected, fatal)
+&gt;       assert isinstance(error, expected), (type(error), expected)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: (&lt;class 'NotImplementedError'&gt;, &lt;class 'djai.jobs_lifecycle_trial_454a4e5961c64d4ca063c8e9740ec176.WorkerIntegrityError'&gt;)
+
+tests/test_worker_lifecycle.py:193: AssertionError</failure></testcase></testsuite></testsuites>

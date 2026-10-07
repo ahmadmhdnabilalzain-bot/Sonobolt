@@ -1,0 +1,447 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="27" skipped="0" tests="34" time="0.853" timestamp="2026-10-07T20:14:50.734941+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_ordinary_adapter_keeps_genuine_base_first_discovery" time="0.117" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_explicit_inventory_binds_full_source_and_all_seven_turbo_authorities" time="0.005"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_explicit_inventory_b...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbb92d40&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbb92de0&gt;)
+
+    def test_explicit_inventory_binds_full_source_and_all_seven_turbo_authorities(case):
+&gt;       profile = subject.prepare_profile(case.source, backend='turbo-int8')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_explicit_inventory_binds_0/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_explicit_base_inventory_uses_same_source_and_original_base_checkpoint" time="0.005"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_explicit_base_invent...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbb93e20&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbb93ec0&gt;)
+
+    def test_explicit_base_inventory_uses_same_source_and_original_base_checkpoint(case):
+&gt;       profile = subject.prepare_profile(case.source, backend='base')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_explicit_base_inventory_u0/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_preparation_rejects_unregistered_comparison_backend[small-int8]" time="0.004"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf47c0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf4860&gt;)
+backend = 'small-int8'
+
+    @pytest.mark.parametrize('backend', ['small-int8','turbo','auto',None])
+    def test_preparation_rejects_unregistered_comparison_backend(case, backend):
+&gt;       with pytest.raises(ValueError):subject.prepare_profile(case.source, backend=backend)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_unreg0/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_preparation_rejects_unregistered_comparison_backend[turbo]" time="0.004"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf4ea0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf4f40&gt;)
+backend = 'turbo'
+
+    @pytest.mark.parametrize('backend', ['small-int8','turbo','auto',None])
+    def test_preparation_rejects_unregistered_comparison_backend(case, backend):
+&gt;       with pytest.raises(ValueError):subject.prepare_profile(case.source, backend=backend)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_unreg1/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_preparation_rejects_unregistered_comparison_backend[auto]" time="0.004"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf56c0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf5760&gt;)
+backend = 'auto'
+
+    @pytest.mark.parametrize('backend', ['small-int8','turbo','auto',None])
+    def test_preparation_rejects_unregistered_comparison_backend(case, backend):
+&gt;       with pytest.raises(ValueError):subject.prepare_profile(case.source, backend=backend)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_unreg2/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_preparation_rejects_unregistered_comparison_backend[None]" time="0.004"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf59e0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf5a80&gt;)
+backend = None
+
+    @pytest.mark.parametrize('backend', ['small-int8','turbo','auto',None])
+    def test_preparation_rejects_unregistered_comparison_backend(case, backend):
+&gt;       with pytest.raises(ValueError):subject.prepare_profile(case.source, backend=backend)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_preparation_rejects_unreg3/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_selected_turbo_missing_does_not_fall_back_to_installed_base" time="0.004"><failure message="NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selected_turbo_missi...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf60c0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf6160&gt;)
+
+    def test_selected_turbo_missing_does_not_fall_back_to_installed_base(case):
+        case.unavailable.add('turbo-int8')
+&gt;       with pytest.raises(ValueError):subject.prepare_profile(case.source, backend='turbo-int8')
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selected_turbo_missing_do0/full-source.wav')
+
+    def prepare_profile(source_path, *, backend):
+        """Bind a physical source and exactly one verified pinned installed backend.
+    
+        Intended return: schema_version, profile, backend, source {path,bytes,sha256},
+        selection {selection,model,local_assets}, and configuration. No remaining
+        time or private resource budget is created. No install/download/fallback.
+        """
+&gt;       raise NotImplementedError('Explicit source-bound comparison inventory is pending actual RED.')
+E       NotImplementedError: Explicit source-bound comparison inventory is pending actual RED.
+
+development/arabic-backend-comparison-candidate/backend_candidate.py:47: NotImplementedError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_real_connected_route_selects_turbo_even_while_base_is_installed" time="0.032"><failure message="AssertionError: assert 'base' == 'turbo-int8'&#10;  &#10;  - turbo-int8&#10;  + base">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_real_connected_route...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf6660&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bba79510&gt;)
+
+    def test_real_connected_route_selects_turbo_even_while_base_is_installed(case):
+        case.run()
+        assert len(case.worker_calls) == 1
+&gt;       assert case.worker_calls[0]['backend'] == 'turbo-int8'
+E       AssertionError: assert 'base' == 'turbo-int8'
+E         
+E         - turbo-int8
+E         + base
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:207: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_ordinary_connected_route_remains_base" time="0.028" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_selected_profile_is_copied_not_mutable_caller_authority" time="0.005"><failure message="AssertionError: assert {'local_asset...tion': 'base'} == {'local_asset... 'turbo-int8'}&#10;  &#10;  Differing items:&#10;  {'model': {'bytes': 37, 'name': 'Whisper base', 'sha256': 'b6864f43a32631d6d40c34f9b9c21a2a35e2c7144ee14a191df10ee5a449ee08'}} != {'model': {'assets': {'README.md': {'bytes': 45, 'sha256': 'f05297c3496e23b4a5dde881050b89d20ac5cf71d16bfe221e9d5a7166..., 'repository': 'Kernicterus/whisper-large-v3-turbo-ct2-int8', 'revision': '13adbbd86e0ad62c910282db9cfbc49c1378239d'}}&#10;  {'local_assets': [{'bytes': 37, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selecte...e_is_copie0/models/base/manifest.json', 'sha256': '2b8c40c15c995a3d0c...&#10;  &#10;  ...Full output truncated (3 lines hidden), use '-vv' to show">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selected_profile_is_...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe2f20&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe2de0&gt;)
+
+    def test_selected_profile_is_copied_not_mutable_caller_authority(case):
+        profile = deepcopy(case.profile)
+        adapter = subject.adapters_for_profile(profile)
+        profile['backend'] = 'base'
+        profile['selection']['selection'] = 'base'
+        selected = adapter.discover(case.lyric_branch)
+&gt;       assert selected == case.profile['selection']
+E       AssertionError: assert {'local_asset...tion': 'base'} == {'local_asset... 'turbo-int8'}
+E         
+E         Differing items:
+E         {'model': {'bytes': 37, 'name': 'Whisper base', 'sha256': 'b6864f43a32631d6d40c34f9b9c21a2a35e2c7144ee14a191df10ee5a449ee08'}} != {'model': {'assets': {'README.md': {'bytes': 45, 'sha256': 'f05297c3496e23b4a5dde881050b89d20ac5cf71d16bfe221e9d5a7166..., 'repository': 'Kernicterus/whisper-large-v3-turbo-ct2-int8', 'revision': '13adbbd86e0ad62c910282db9cfbc49c1378239d'}}
+E         {'local_assets': [{'bytes': 37, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selecte...e_is_copie0/models/base/manifest.json', 'sha256': '2b8c40c15c995a3d0c...
+E         
+E         ...Full output truncated (3 lines hidden), use '-vv' to show
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:224: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[profile]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf6840&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf67a0&gt;)
+damage = 'profile'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[schema]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe13a0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe0cc0&gt;)
+damage = 'schema'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[source]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe34c0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe28e0&gt;)
+damage = 'source'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[backend]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe2340&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe32e0&gt;)
+damage = 'backend'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[revision]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe2e80&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe2fc0&gt;)
+damage = 'revision'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[asset-set]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe1c60&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe1da0&gt;)
+damage = 'asset-set'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_forged_explicit_profile_is_denied_before_any_worker[configuration]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_forged_explicit_prof...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe3380&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe1b20&gt;)
+damage = 'configuration'
+
+    @pytest.mark.parametrize('damage', ['profile','schema','source','backend','revision','asset-set','configuration'])
+    def test_forged_explicit_profile_is_denied_before_any_worker(case, damage):
+        profile = deepcopy(case.profile)
+        if damage=='profile':profile['profile']='different-untrusted-purpose'
+        if damage=='schema':profile['schema_version']='future-schema'
+        if damage=='source':profile['source']['sha256']='f'*64
+        if damage=='backend':profile['backend']='base'
+        if damage=='revision':profile['selection']['model']['revision']='f'*40
+        if damage=='asset-set':profile['selection']['local_assets'].pop()
+        if damage=='configuration':profile['configuration']['language']='ar'
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:237: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_original_profile_bytes_are_checked_before_selected_discovery[checkpoint]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_original_profile_byt...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe05e0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe0680&gt;)
+role = 'checkpoint'
+
+    @pytest.mark.parametrize('role', ['checkpoint','manifest','source'])
+    def test_original_profile_bytes_are_checked_before_selected_discovery(case, role):
+        target = {'checkpoint':case.modules['turbo-int8'].MODEL_ROOT/'model.bin',
+                  'manifest':case.modules['turbo-int8'].MODEL_ROOT/'manifest.json',
+                  'source':case.source}[role]
+        target.write_bytes(target.read_bytes()+b'changed after freeze')
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:249: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_original_profile_bytes_are_checked_before_selected_discovery[manifest]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_original_profile_byt...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbe19e0&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe07c0&gt;)
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['checkpoint','manifest','source'])
+    def test_original_profile_bytes_are_checked_before_selected_discovery(case, role):
+        target = {'checkpoint':case.modules['turbo-int8'].MODEL_ROOT/'model.bin',
+                  'manifest':case.modules['turbo-int8'].MODEL_ROOT/'manifest.json',
+                  'source':case.source}[role]
+        target.write_bytes(target.read_bytes()+b'changed after freeze')
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:249: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_original_profile_bytes_are_checked_before_selected_discovery[source]" time="0.005"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_original_profile_byt...3ed82'}]}, run=&lt;function case.&lt;locals&gt;.run at 0x7978bbbf4400&gt;, row=&lt;function case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf6160&gt;)
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['checkpoint','manifest','source'])
+    def test_original_profile_bytes_are_checked_before_selected_discovery(case, role):
+        target = {'checkpoint':case.modules['turbo-int8'].MODEL_ROOT/'model.bin',
+                  'manifest':case.modules['turbo-int8'].MODEL_ROOT/'manifest.json',
+                  'source':case.source}[role]
+        target.write_bytes(target.read_bytes()+b'changed after freeze')
+&gt;       with pytest.raises((ValueError, case.bridge.FatalAnalysisError)):
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'djai.automatic_analysis.FatalAnalysisError'&gt;)
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:249: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_actual_completed_worker_policy_change_is_denied_without_retry[language]" time="0.024"><failure message="AssertionError: altered decoder policy cannot become accepted evidence&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_actual_completed_wor...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf5bc0&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbb89b90&gt;)
+damage = 'language'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','gate','beam','task'])
+    def test_actual_completed_worker_policy_change_is_denied_without_retry(case, damage):
+        case.damage=damage
+        case.run()
+        assert len(case.worker_calls)==1, 'must reach genuine lyrics call once, not fail at discovery'
+&gt;       assert case.row()['status']=='failed', 'altered decoder policy cannot become accepted evidence'
+E       AssertionError: altered decoder policy cannot become accepted evidence
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:258: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_actual_completed_worker_policy_change_is_denied_without_retry[prompt]" time="0.024"><failure message="AssertionError: altered decoder policy cannot become accepted evidence&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_actual_completed_wor...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbb93e20&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbb8b450&gt;)
+damage = 'prompt'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','gate','beam','task'])
+    def test_actual_completed_worker_policy_change_is_denied_without_retry(case, damage):
+        case.damage=damage
+        case.run()
+        assert len(case.worker_calls)==1, 'must reach genuine lyrics call once, not fail at discovery'
+&gt;       assert case.row()['status']=='failed', 'altered decoder policy cannot become accepted evidence'
+E       AssertionError: altered decoder policy cannot become accepted evidence
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:258: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_actual_completed_worker_policy_change_is_denied_without_retry[gate]" time="0.024"><failure message="AssertionError: altered decoder policy cannot become accepted evidence&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_actual_completed_wor...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbf4b80&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bba90090&gt;)
+damage = 'gate'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','gate','beam','task'])
+    def test_actual_completed_worker_policy_change_is_denied_without_retry(case, damage):
+        case.damage=damage
+        case.run()
+        assert len(case.worker_calls)==1, 'must reach genuine lyrics call once, not fail at discovery'
+&gt;       assert case.row()['status']=='failed', 'altered decoder policy cannot become accepted evidence'
+E       AssertionError: altered decoder policy cannot become accepted evidence
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:258: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_actual_completed_worker_policy_change_is_denied_without_retry[beam]" time="0.025"><failure message="AssertionError: altered decoder policy cannot become accepted evidence&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_actual_completed_wor...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe3920&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbac3d10&gt;)
+damage = 'beam'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','gate','beam','task'])
+    def test_actual_completed_worker_policy_change_is_denied_without_retry(case, damage):
+        case.damage=damage
+        case.run()
+        assert len(case.worker_calls)==1, 'must reach genuine lyrics call once, not fail at discovery'
+&gt;       assert case.row()['status']=='failed', 'altered decoder policy cannot become accepted evidence'
+E       AssertionError: altered decoder policy cannot become accepted evidence
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:258: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_actual_completed_worker_policy_change_is_denied_without_retry[task]" time="0.025"><failure message="AssertionError: altered decoder policy cannot become accepted evidence&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_actual_completed_wor...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe2fc0&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbac0990&gt;)
+damage = 'task'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','gate','beam','task'])
+    def test_actual_completed_worker_policy_change_is_denied_without_retry(case, damage):
+        case.damage=damage
+        case.run()
+        assert len(case.worker_calls)==1, 'must reach genuine lyrics call once, not fail at discovery'
+&gt;       assert case.row()['status']=='failed', 'altered decoder policy cannot become accepted evidence'
+E       AssertionError: altered decoder policy cannot become accepted evidence
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:258: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_same_saved_vocal_dependency_and_actual_shared_allowance_reach_public_api" time="0.025" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_abstention_remains_unknown_without_reference_or_forced_language" time="0.025" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_source_changed_during_real_worker_aborts_whole_job" time="0.010" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_last_real_worker_cannot_reset_whole_job_deadline" time="0.010" /><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_profile_verification_consumes_existing_deadline_before_model_launch" time="0.025"><failure message="Failed: DID NOT RAISE &lt;class 'djai.automatic_analysis.BudgetExceeded'&gt;">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_profile_verification...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbb92840&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbbf9f50&gt;)
+
+    def test_profile_verification_consumes_existing_deadline_before_model_launch(case):
+        def spend(backend):
+            if backend=='turbo-int8':case.now=701.
+        case.registry_hook=spend
+&gt;       with pytest.raises(case.bridge.BudgetExceeded):case.run()
+E       Failed: DID NOT RAISE &lt;class 'djai.automatic_analysis.BudgetExceeded'&gt;
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:302: Failed</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_selected_turbo_mutation_in_worker_does_not_publish_completed_lyrics" time="0.025"><failure message="AssertionError: assert 'complete' != 'complete'">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_selected_turbo_mutat...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe11c0&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bbb8b590&gt;)
+
+    def test_selected_turbo_mutation_in_worker_does_not_publish_completed_lyrics(case):
+        asset=case.modules['turbo-int8'].MODEL_ROOT/'model.bin'
+        case.lyric_hook=lambda:asset.write_bytes(asset.read_bytes()+b'changed')
+        try:case.run()
+        except case.bridge.FatalAnalysisError:pass
+&gt;       else:assert case.row()['status']!='complete'
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'complete' != 'complete'
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:313: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_completed_turbo_authorities_are_in_genuine_dependency_closure" time="0.029"><failure message="assert 'f05297c3496e23b4a5dde881050b89d20ac5cf71d16bfe221e9d5a7166933a52' in '{&quot;dependencies&quot;: [{&quot;bytes&quot;: 6571, &quot;path&quot;: &quot;/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_comp...: &quot;automatic-evidence-bridge-v1&quot;, &quot;source_sha256&quot;: &quot;1b856b69d67ae652a722d31d4fe50b7f2ba44ec1c7169910c2a0e4e0542ea3c1&quot;}'">case = namespace(source=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_completed_turbo_auth...n case.&lt;locals&gt;.&lt;lambda&gt; at 0x7978bbbe2980&gt;, budget=&lt;djai.automatic_analysis.SharedJobBudget object at 0x7978bba86a90&gt;)
+
+    def test_completed_turbo_authorities_are_in_genuine_dependency_closure(case):
+        report=case.run()
+        closure=case.bridge.capture_dependency_closure(report, source_path=case.source,
+                                                     owned_root=case.root/'runs')
+        text=json.dumps(closure,sort_keys=True)
+        values=[]
+        def strings(value):
+            if isinstance(value,dict):
+                for item in value.values():strings(item)
+            elif isinstance(value,list):
+                for item in value:strings(item)
+            elif isinstance(value,str):values.append(value)
+        strings(closure)
+        for item in case.profile['selection']['local_assets']:
+&gt;           assert item['sha256'] in text
+E           assert 'f05297c3496e23b4a5dde881050b89d20ac5cf71d16bfe221e9d5a7166933a52' in '{"dependencies": [{"bytes": 6571, "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-57/test_comp...: "automatic-evidence-bridge-v1", "source_sha256": "1b856b69d67ae652a722d31d4fe50b7f2ba44ec1c7169910c2a0e4e0542ea3c1"}'
+
+development/arabic-backend-comparison-candidate/test_backend_selection.py:331: AssertionError</failure></testcase><testcase classname="development.arabic-backend-comparison-candidate.test_backend_selection" name="test_selected_memory_floor_remains_1536_mib" time="0.018" /></testsuite></testsuites>

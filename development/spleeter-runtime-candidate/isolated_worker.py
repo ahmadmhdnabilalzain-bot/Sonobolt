@@ -375,3 +375,11 @@ def work(job: dict, *, backend_loader):
         for name,value in environment_before.items():
             if value is None: os.environ.pop(name,None)
             else: os.environ[name] = value
+
+
+if __name__ == '__main__':
+    main_spec = importlib.util.spec_from_file_location('_djai_isolated_main',
+        Path(__file__).with_name('isolated_main.py'))
+    main_module = importlib.util.module_from_spec(main_spec)
+    main_spec.loader.exec_module(main_module)
+    main_module.main()

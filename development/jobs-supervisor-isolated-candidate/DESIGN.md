@@ -2,8 +2,9 @@
 
 The new jobs.py is an exact copy of production src/djai/jobs.py, original SHA
 7614a7f07d76b9c4d9066305444052dea16412353b05a61d0338e0bb2e849e14,
-with only a new run_isolated_worker NotImplementedError stub appended. Existing
-job functions/classes and behavior remain unchanged. Production is not edited.
+with only a new run_isolated_worker NotImplementedError stub appended for RED.
+Production is not edited. The implementation described below follows actual
+RED; legacy calls still use their original module launch route.
 
 ## API and approved launch
 
@@ -16,7 +17,7 @@ optional test observer does not establish supervision or actual audio truth.
 
 After actual RED, refactor minimally within the same jobs supervisor to derive:
 
-`[selected_interpreter, '-B', selected_worker, '--request-sha256', original_sha,
+`[selected_interpreter, '-I', '-B', selected_worker, '--request-sha256', original_sha,
   original_request_path]`
 
 from the frozen selection. Use one Popen and the existing observed PID/birth
@@ -67,3 +68,35 @@ This retains the existing observed-process ownership limitation: a descendant
 never seen during sampling is outside this cleanup proof. It adds no Windows
 Job Object/pre-execution containment claim. Actual installed PJS inference and
 resource measurements are separate acceptance gates.
+
+## Actual RED and candidate implementation
+
+The parent inspected23test/23fail, zero errors/skips,1.104s; guard
+a50ce50503cd40229fd466f500d0e017. Original RED XML and guard receipt are retained
+at .runtime/cloud-reports/direct-supervisor-red.xml and its -guard.json sibling.
+The unchanged test file SHA remains
+515e4fa842af69c06572591d71f332a3d1edc8a07ebd0e4737d89b38f9f6bd48.
+
+After that RED, run_isolated_worker now prepares original selection/helper-code/
+full-source geometry authorities and routes into the existing run_worker body.
+Only an internal fixed Spleeter route uses the selected interpreter and script;
+all legacy calls retain their existing module argv, limits and owner. -I excludes
+user site/PYTHONPATH script import changes; sibling helpers load by fixed file
+paths and are inventoried. All supervision/cleanup remains in one Popen owner.
+
+The wrapper starts the allowance before helper imports and original decoding;
+the shared supervisor retains that start, checks it again immediately before
+launch, and reuses its existing final deadline check. The shared authority pass
+also retains original selected assets, helper source hashes, caller selection
+JSON and the measured derivative closure after observers and terminal writers.
+Full-source geometry is compared before the reviewed publication helper scans
+the five actual files. Its raw JSON hash is kept separate from the final decorated
+result publication; the remaining original dependencies are immutable.
+
+Only this candidate jobs.py was changed. No production integration, local tests,
+process execution or numerical imports occurred. The default audio observer
+uses the existing original WAV inspector and therefore allocates source arrays;
+actual cold-run parent/child resource costs require the later bounded PJS gate.
+The selected worker still requires reviewed __main__ activation after its own
+backend/entry GREEN. A fake-process pass cannot establish real interpreter or
+TensorFlow execution, process containment or separation quality.

@@ -1,16 +1,51 @@
 # Active DJAI execution checkpoint
 
-7 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
+8 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
 
 ## Current cloud continuation
 
-### Verified integration snapshot prepared for publication
+### Current state before the next publication
 
-The separately preserved direct isolated-supervisor candidate contains 23 new
-cases and a deliberately unimplemented launch stub. It has received static
-review only; it is excluded from the 588-case passing publication gate. Its
-next step is actual guarded RED before implementation. Source publication
-preserves this pending work without promoting it to production.
+Private GitHub main remains `b996fc7296135b7c74cffacb7d992c6dbfb1c80a`.
+Later repairs and receipts are local development changes until the next explicit
+verified commit. The expanded candidate gate passed all 761 cases in 106.896
+seconds, guard `49b1798c89c74db8afb472bb03e650ee`. The reviewed direct supervisor
+is now promoted byte-for-byte to production (`039c471d...`), with 23 unchanged
+production-import cases. Fresh production plus four integration directories
+collected 1,563: 1,559 passed, four skipped, no failures/errors, in 174.875 seconds
+under guard `838ad6719259430c8b47cd1d6f26fe92`. The Linux passing repair does not yet verify actual Windows native
+recovery of the earlier WinError 5 publication failure.
+
+Actual isolated environment inventory preparation failed before publication:
+guard `a87330c83d3f463095752efcb58ef894` retained an unresolved
+`libtensorflow_framework.so.2` observation from the TensorFlow GCS plugin.
+The interpreter/packages are installed, but no complete authentic runtime
+manifest or actual stem inference is accepted. The second attempt
+`e98ead288dab490889b91ee3dcd484a5` retained an unresolved vendored SciPy
+`libquadmath` sibling. Scoped repairs passed the original nine and 26 new loader
+contracts. The third authentic inventory attempt
+`a159326f3635484d94f2ba3f6794284e` passed native traversal but failed when the
+producer treated setuptools' nested vendored METADATA as misplaced installed
+distributions. A bounded original-wheel-backed compatibility regression is next;
+no manifest or inference is accepted. Do not omit unresolved libraries or invent
+an OS closure. The separate full-recording diagnostic's ten
+publication cases passed after six reproduced defects; actual separation remains
+pending installed selection and genuine execution.
+
+Cleanup is complete and recorded separately: 564 redundant files in 23 fixed
+locations, 166,294,318 logical bytes. The working source, models, environments,
+original media and preserved history remain. The actual Arabic pilot completed
+technically with 46.667% WER, providing no reliable Arabic-music acceptance.
+Six further read-speech families are acquired under a frozen pre-prediction
+selection rule. Explicit base/turbo profile selection passed all 34 contracts;
+the connected comparison reproduced 46 failures and three controls, with its
+repair in progress. The copied turbo files passed actual cloud publisher/manifest
+byte verification, guard `f0ac3789a22047a583dd502dc78a7c39`. The primary cloud
+environment lacks faster-whisper/CTranslate2; package installation and actual
+paired decoding remain pending. Gold annotations, audio and weights stay outside
+Git. No decoder improvement or singing accuracy is claimed.
+
+### Earlier integration history
 
 The verified selector is now copied to `src/djai/technique_selection.py` with its
 28 unchanged production-import tests. `mix_job.create_mix` invokes it only for a
@@ -159,21 +194,55 @@ real effect checks and the bounded reference/scoring contracts. Its guard exited
 zero with unchanged production source inventory. Backend/entrypoint stubs remain
 explicitly excluded from this passing scope and the current CI selector.
 
-All current released source, candidate and evidence files are being prepared for
-an explicit Git publication. The evidence manifest preserves 204 metadata/receipt
-records; model weights, wheels, recordings and environment remain outside Git.
+The released integration snapshot was published privately as
+`b996fc7296135b7c74cffacb7d992c6dbfb1c80a`; local and remote main identities matched.
+Its index check covered 1,458 files / 19,064,526 bytes, 1,001 Python syntax files,
+eight documents / 74 local links, and all 769 historical preservation identities,
+with no errors. The Codespace retained its previous dirty work in a stash and
+received the exact commit via a Git bundle after direct private pull authentication
+failed. Model weights, wheels, recordings and environment remain outside Git.
 
-The user additionally authorizes removal of useless laptop files after the whole
-GitHub transfer is verified. A read-only inventory identified approximately
-156 MiB of generated test fixtures, preserved stages and transfer bundles as
-potential cleanup. No deletion has occurred. Exact paths, preservation hashes,
-remote commit reachability and active-process use must be checked first. Models,
-original audio, benchmark media, rendered publications, environment and credentials
-are not preserved by Git source transfer and remain excluded from this cleanup.
+Fresh manual Actions run 37673226828 concluded failure: both base OS gates passed
+1,391 with six skips, candidates passed 588, CPU passed 33 with one skip, and Linux
+native/public checks completed. Windows native recovery failed when atomic
+replacement of the core `result.json` raised WinError 5. The new bounded contention
+candidate reproduced four failures among nine cases, then passed all nine. Its
+production integration passed the full affected gate: 1,536 passed, four skipped,
+zero failures/errors in 169.978 seconds, guard
+`guarded-0a86d1d7a85044b3b41a707064b97621`. A new Windows native run remains required.
 
-Next: preserve the full repeat and fresh installed-model customer results;
-verify the candidate CI scope, documentation and publication index; publish only
-scoped, evidenced changes. The isolated Spleeter acquisition stub reproduced
+The subsequent isolated backend/entry gate passed 26 cases. The direct supervisor
+passed all 23 after its actual 23-case RED; the script dispatcher reproduced 12
+failures before activation. The complete isolated environment/runtime/worker/
+backend/entry/main/supervisor candidate gate passed 197 with no errors or skips in
+10.764 seconds. Actual installed TensorFlow model inference remains unverified.
+
+The Arabic evaluator repair passed all 52 reference/candidate cases, and explicit
+production-import checks then passed all 82 in 4.142 seconds. The genuine full
+FLEURS Arabic read-speech experiment completed under guard
+`guarded-c52dc23a79e54fe8a2c631fd6a93c988` in 22.9298 seconds / 1,064.992 MiB sampled
+peak RSS. Accepted text had 13/101 raw character errors, 9/85 normalized character
+errors and 7/15 word errors (46.667% WER). The original reference was not supplied
+as a prompt or language hint. This single reused speech recording, with unknown
+training overlap, does not establish Arabic singing, timing or reliable general
+transcription. No acceptance claim follows from successful execution.
+
+The user-authorized cleanup completed after the remote snapshot and exact
+preservation checks: 564 files / 166,294,318 logical bytes (158.591 MiB), in 23
+fixed locations. Individual native PowerShell removals and empty-directory
+removals used no recursive delete. All 264 preserved counterparts remained
+unchanged; all 23 targets were absent. A separate original transfer check verified
+all 769 preserved hashes and 718 remaining original copies; 51 staged originals
+were removed after exact Git preservation. Actual disk free-space change was not
+measured. [The cleanup receipts](../evidence/local-cleanup/2026-10-07/README.md)
+retain the exact scope and outcomes. Models, original music, benchmark media,
+rendered publications, environment, credentials and ongoing development remain
+outside this cleanup.
+
+Next: finish the atomic-write full/native verification; verify and connect the
+isolated supervisor and actual licensed stem execution; promote the tested Arabic
+diagnostic only after integrated verification. Publish only scoped, evidenced
+changes. The isolated Spleeter acquisition stub reproduced
 47 failures and one control pass in 0.578 seconds before implementation. Its
 repaired acquisition implementation passed its scoped tests; actual checkpoint
 acquisition and inference remain separate pending gates. Full

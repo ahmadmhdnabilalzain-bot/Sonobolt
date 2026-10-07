@@ -1,0 +1,58 @@
+{
+  "schema": "djai.local-cleanup-evidence.v1",
+  "snapshot_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+  "scope": "Root-executed fixed 23-path cleanup; selected exact local receipts. No new execution by evidence copier.",
+  "files": [
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-allowlist-20261007.json",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-allowlist-20261007.json",
+      "bytes": 320473,
+      "sha256": "518b2f7709618ed2d5e29b31827b57ecbabd65ce9e150eb9860cb56ebbc95d61"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-readonly-validate.py",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-readonly-validate.py",
+      "bytes": 11387,
+      "sha256": "70f132fa2647b402f457ce854aac26e7b97892776068fd892157d714ceab4a42"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-verified-snapshot.ps1",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-verified-snapshot.ps1",
+      "bytes": 13101,
+      "sha256": "4a7eade7012c9e53ec18ce031490f5d1c8cbbbc1f18ddf4e5598825805f46ecc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-result-e1c150f3ee484b388580ba59f85eae70.json",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-result-e1c150f3ee484b388580ba59f85eae70.json",
+      "bytes": 1042,
+      "sha256": "ef9cb896a2ca50848f881372d19e92727a59e891757bd7d143703fab89d630fc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-result-621d011518fa416a817be14103ad7ad0.json",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-result-621d011518fa416a817be14103ad7ad0.json",
+      "bytes": 158050,
+      "sha256": "cd933ce882707836f4f2b440592f83a737ad72dff7becb009b5f9af84a3c0183"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-preservation-postcheck.json",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/cleanup-preservation-postcheck.json",
+      "bytes": 784,
+      "sha256": "0f75d77a44d19b2e8f912555310cbe9c06c65b1b733eccbab4bc524e0222defe"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\verify_cleanup_preservation.py",
+      "tracked_path": "evidence/local-cleanup/2026-10-07/verify_cleanup_preservation.py",
+      "bytes": 2312,
+      "sha256": "0b7920dbfb96c412ffe0b9e8b877d1a86f22a924fb5226954c5eea9d78d8f369"
+    }
+  ],
+  "original_preservation_postcheck": {
+    "status": "complete",
+    "preserved_records_checked": 769,
+    "remaining_originals_checked": 718,
+    "removed_original_paths": 51,
+    "absent_candidates_checked": 23,
+    "protected_directory_count": 12,
+    "receipt": "evidence/local-cleanup/2026-10-07/cleanup-preservation-postcheck.json"
+  }
+}

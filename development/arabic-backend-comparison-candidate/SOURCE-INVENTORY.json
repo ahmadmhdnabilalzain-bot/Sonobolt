@@ -1,0 +1,162 @@
+{
+  "schema_version": "arabic-six-source-inventory-v1",
+  "status": "acquired_verified_not_transcribed",
+  "reference_freeze": {
+    "path": "development/arabic-backend-comparison-candidate/REFERENCE-FREEZE.json",
+    "bytes": 9685,
+    "sha256": "0ed11046e44b19f27e8efc8c93bd4154578d90abeebdf56e2b6092001ad57106"
+  },
+  "acquisition_receipt": {
+    "path": ".runtime/arabic-backend-comparison-reference/acquisition-receipt.json",
+    "bytes": 4526,
+    "sha256": "3a29e45c038eaf7434d238dcb8b88bf6d7df99397eef5519188b049c02937626"
+  },
+  "publisher_metadata": [
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-tree.json",
+      "bytes": 394,
+      "sha256": "1fb8aa9ab027f492b6a23939427b5245a87648c0c6991fbb91cc4f8acbdd7756"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-data-tree.json",
+      "bytes": 10421,
+      "sha256": "81e25ccee8c9bf8d6259f9059bf7baa1436d756d57224f66d525b198a3deae91"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-arabic-tree.json",
+      "bytes": 431,
+      "sha256": "43e0321209f78bc9c3d5da7d7e09255ac800fcd74885e1d745e673480ef597ce"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-audio-tree.json",
+      "bytes": 942,
+      "sha256": "242daccced728eb7a31c3dd1045ceffb5d34fffb0cabe1157767f55a7ca7b424"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-test.tsv",
+      "bytes": 324236,
+      "sha256": "af9b9aa3f99c39f90e7f8417f10f2f45a7f783441c6a27abfc2c1bededed4af1"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-first-rows.json",
+      "bytes": 133839,
+      "sha256": "d5473f2283ce99a2f596bd9520ccf5b3c395826442901c04c5cdad84ecb3c2a9"
+    },
+    {
+      "path": ".runtime/arabic-backend-comparison-reference/publisher-README.md",
+      "bytes": 385614,
+      "sha256": "688f79f2a5c731af3796e9f683eb02f9b3f09d040decd8c5625d0f37098e71c6",
+      "publisher_git_blob_sha1": "dcc0872174e54ad416dee938651d777378d4ba4f"
+    }
+  ],
+  "sources": [
+    {
+      "row_index": 2,
+      "item_id": 1995,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-2.wav",
+      "bytes": 1025338,
+      "sha256": "cca59df14be2fc8fd0f064dd7ad524878db5e976b03634db7833f0268e18a058",
+      "frames": 256320,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 16.02,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "f74403460f6463420cac94c072b5db4b8577cd6e928f9e7d85a21835529ef872",
+      "publisher_text_sha256": "70831a1f06b4ebe6debe1a10ebef14cc5591327b0cfba378f214ab334dc65ce3"
+    },
+    {
+      "row_index": 3,
+      "item_id": 1942,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-3.wav",
+      "bytes": 684858,
+      "sha256": "4290bcfb2743b45c4979244cb2c960b3c64c90ce6c1a443d76ca41d24de9a77b",
+      "frames": 171200,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 10.7,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "4402dae923349d3d083a75f76e28c154a4937b71db8a1438ee84959891d2458b",
+      "publisher_text_sha256": "c95ba10f44d07f16a6ad4c83db54145b031b538ed609b0bb2735ec5fb8d904b6"
+    },
+    {
+      "row_index": 4,
+      "item_id": 1740,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-4.wav",
+      "bytes": 533818,
+      "sha256": "efe924f7d50f237bf376a7d4a37113dfd993443c652ac81f8fb8af676365f121",
+      "frames": 133440,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 8.34,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "be7422dcd3dd4e4a948a649d835609bc13b4258dedcb43ab60e151a32b289ce1",
+      "publisher_text_sha256": "c6bf0c1bdb1d3e2eab37f85cc21f22722ce2c600456c6343bbca8ef3c6dbbaed"
+    },
+    {
+      "row_index": 5,
+      "item_id": 1771,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-5.wav",
+      "bytes": 944698,
+      "sha256": "d39101a09481c7f037891768dc0892d7f433b9860de52ddd678fc1d6a02296e7",
+      "frames": 236160,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 14.76,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "a52b81c325fa96b79588f8dd63287a16b99262f83fd48e5aa5e28e551533cc81",
+      "publisher_text_sha256": "8241081219a49e1a26c3cd90faeda53fc7cf3d88b6c891607534158f358cdbdb"
+    },
+    {
+      "row_index": 6,
+      "item_id": 1976,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-6.wav",
+      "bytes": 798778,
+      "sha256": "48eadc24269c1acbeb2385f125b74e9c6f59f5e19c3aed6e224faf3e647ed06a",
+      "frames": 199680,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 12.48,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "827eff166dc174a7400eccd42bd43d1884c352f239212bbab27ed7713bcf8867",
+      "publisher_text_sha256": "3f33d41cfbd22f53f20c24c4bc527e2f6d3cc62ff079b8a091e7d0d423ad901c"
+    },
+    {
+      "row_index": 8,
+      "item_id": 1947,
+      "path": ".runtime/arabic-backend-comparison-reference/ar_eg-8.wav",
+      "bytes": 407098,
+      "sha256": "0f610a5cfa0049daaaaae69ed7e9d218badbe83a85013d491313255acca890a9",
+      "frames": 101760,
+      "sample_rate": 16000,
+      "channels": 1,
+      "format_tag": 3,
+      "bits_per_sample": 32,
+      "duration_seconds": 6.36,
+      "finite_samples": true,
+      "publisher_endpoint_host": "datasets-server.huggingface.co",
+      "raw_text_sha256": "eb34e906091f2620bb6fd34fc0bf4086ebb2c233f9a105797a2eabdf5dbb4547",
+      "publisher_text_sha256": "58c9ef2b9af3702a7d77bed59946e6000d3df2ba5dbae3df8baab984e0d9d21a"
+    }
+  ],
+  "total_audio_bytes": 4394588,
+  "total_duration_seconds": 68.66,
+  "inference_performed": false,
+  "source_recordings_unchanged": true,
+  "project_prior_family_exclusion_audit": "rg over benchmark manifest.json/protocol.json returned only1993/1730; raw and publisher-normalized prior-reference hashes excluded in frozen plan. No claim of model-training disjointness.",
+  "total_retained_publisher_metadata_bytes": 855877
+}

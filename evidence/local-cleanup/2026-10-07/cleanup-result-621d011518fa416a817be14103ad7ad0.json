@@ -1,0 +1,4219 @@
+{
+  "schema": "djai.cleanup-result.v1",
+  "started_utc": "2026-10-07T19:31:40.6239349Z",
+  "snapshot": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+  "manifest_sha256": "518b2f7709618ed2d5e29b31827b57ecbabd65ce9e150eb9860cb56ebbc95d61",
+  "helper_sha256": "70f132fa2647b402f457ce854aac26e7b97892776068fd892157d714ceab4a42",
+  "execute_requested": true,
+  "status": "complete",
+  "logical_deleted_bytes": 166294318,
+  "deleted_paths": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\.gitignore",
+      "kind": "file",
+      "bytes": 39
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\CACHEDIR.TAG",
+      "kind": "file",
+      "bytes": 191
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\README.md",
+      "kind": "file",
+      "bytes": 310
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\v\\cache\\lastfailed",
+      "kind": "file",
+      "bytes": 9060
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\v\\cache\\nodeids",
+      "kind": "file",
+      "bytes": 157272
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\v\\cache",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache\\v",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.pytest_cache",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_activity_contract.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 5285
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_audio.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 25076
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_audio_text_similarity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8782
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_basic_pitch.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 45336
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_batch.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 4850
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_cache.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 5604
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_candidate_comparison.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 21166
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_candidates.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 37826
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_chunks.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 4379
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_clap_model.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 23265
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_contracts.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3739
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_create_mix_cli.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 44524
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_create_mix_cli.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 11396
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_ct2_lyric_output.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 20025
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_cue_observations.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 16524
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_cut_boundaries.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 50403
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_deck.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 35890
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_deck_filter.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 24101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_deck_timing.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 5418
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_decode_48k.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7685
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_dedicated_voice_activity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 9386
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_demo.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 2027
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_downbeat_constraints.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 39530
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_duration.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 5399
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_effects.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8624
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_engine.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 6995
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_engine_voice_activity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12558
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7151
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_evaluation_uncertainty.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 13357
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_features.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 27629
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_filter_sweep.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 21721
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_fusion.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 21257
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_harmony.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3536
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_htdemucs_model.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12618
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_htdemucs_worker.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8778
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_instrument_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 28457
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_instrument_profile.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12431
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_instrument_thresholds.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 17852
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_loop_integration.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7190
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_loop_regions.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 51009
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyric_comparison_summary.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 11847
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyrics.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 4481
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyrics_entrypoint.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 11096
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyrics_policy_diagnostic.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 10517
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyrics_rejections.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 27439
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_lyrics_worker_backends.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 23453
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_mix_instructions.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 26461
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_mix_job.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 77084
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_mix_request.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 14086
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_models.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3543
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_note_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8058
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_optional_branches.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12034
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_passage_activity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8689
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_passages.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 4453
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pitch.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3328
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pitch_distribution.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 22098
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pitch_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 15076
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pitch_expression.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 18687
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pitch_tracking.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19634
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_pulse_cycles.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 48801
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_quality.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 6810
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_render.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 30442
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_render_audit.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 57683
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_repetition.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3112
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_report.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7920
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_report.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7785
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_report_source_identity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 6754
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_scheduled_render.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 42440
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_semantic.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 2935
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_semantic_chunks.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 10626
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_separation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7078
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_set_planner.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 37539
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_set_render.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 21878
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_sound_tags.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12553
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_source_activity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 17203
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_source_pitch.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19886
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_structure_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3789
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_structure_features.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8250
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_structure_orchestration.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7437
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_tag_model_cnn14.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 11240
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_text_detailed.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 12893
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_text_evaluation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 3498
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_timing.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 15852
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_transition_identity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 8920
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_true_peak_publication.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 43941
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_turbo_int8_model.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 24587
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_turbo_lyric_model.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19668
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_turbo_probe_worker.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 78398
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_turbo_probe_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 36541
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_veracity_activity_worker.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 14463
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_veracity_network.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 11758
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_veracity_probe.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 22616
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_veracity_streaming.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 16137
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_vocal_worker_identity.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 7994
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_voice_activity_cli.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 9814
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_voice_activity_query.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19185
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_voice_activity_report.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 26363
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__\\test_word_overlap.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19774
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\tests\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\__init__.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 267
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\__main__.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 265
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\activation_max.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3766
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\audio.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 21005
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\audio_text_similarity.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4149
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\basic_pitch_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7261
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\basic_pitch_notes.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 13712
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\basic_pitch_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 19310
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\batch.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3199
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\beat_frontend_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 17442
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\cache.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8029
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\candidate_comparison.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 18900
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\candidates.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 19966
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\chunks.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 2884
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\clap_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 12312
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\clap_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10768
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\cli.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 52845
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\contracts.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 22584
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\ct2_lyric_output.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7008
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\cue_observations.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15975
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\cut_boundaries.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 20883
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\deck.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9049
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\deck_filter.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7495
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\dedicated_voice_activity.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4127
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\demo.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 2791
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\downbeat_constraints.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 12269
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\duration.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4435
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\effects.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9106
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\engine.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 16441
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 17567
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\evaluation_uncertainty.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4186
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\fast_lyric_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5873
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\features.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 19801
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\filter_sweep.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9397
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\fusion.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 11579
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\harmony.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3915
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\htdemucs_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10037
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\htdemucs_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 14800
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\instrument_evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10573
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\instrument_profile.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 11860
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\instrument_thresholds.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 13167
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\jobs.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8919
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\loop_regions.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 30481
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\lyric_comparison_summary.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8557
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\lyric_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5715
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\lyrics.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3263
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\lyrics_policy_diagnostic_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8534
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\lyrics_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 24996
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\mix_instructions.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4181
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\mix_job.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 12007
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\mix_request.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5294
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\models.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9224
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\music_reference.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9454
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\note_evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4485
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\optional_branches.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3958
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\passage_activity.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5931
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\passages.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 6339
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 2713
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch_distribution.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7183
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch_evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7056
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch_expression.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8515
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch_tracking.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5498
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pitch_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5317
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\pulse_cycles.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 16001
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\quality.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3833
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\render.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 11336
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\render_audit.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 26505
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\repetition.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5054
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\report.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 41487
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\resources.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 2664
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\scheduled_render.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 28622
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\semantic.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4311
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\semantic_chunks.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5624
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\separation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 1816
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\set_planner.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 21583
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\set_render.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10250
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\sound_tags.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8884
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\source_activity.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9472
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\source_pitch.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5769
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\stem_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 6048
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\stems_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10407
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\structure.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 3018
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\structure_evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5920
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\structure_features.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 5707
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\structure_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 13793
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\structure_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9624
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\tag_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 11212
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\tag_model_cnn14.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 17305
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\text_evaluation.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 6311
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\timing.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 8610
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\transition.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 4949
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\turbo_int8_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15524
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\turbo_lyric_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15469
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\turbo_probe_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 14530
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\veracity_activity_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 7593
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\veracity_model.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 6236
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\veracity_network.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15257
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\veracity_probe_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 9740
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\veracity_streaming.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 10485
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\vocal_worker.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 2589
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\voice_activity_query.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15243
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__\\word_overlap.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 15464
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_candidate_cap_spans_timel0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 2116888
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_exact_periodic_loop_stere0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters0_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters1_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters2_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters3_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters4_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters5_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef6\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_missing_note_field_is_not0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_no_pulses_and_empty_lyric0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_nonfinite_boundary_reject0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_note_word_crossings_and_i0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_partial_lyrics_do_not_cov0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 3528088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_post_decode_mutation_and_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_shifted_endpoints_change_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_source_and_derived_identi0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_candidate_cap_spans_timel0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 2116888
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_exact_periodic_loop_stere0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters0_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters1_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters2_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters3_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters4_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters5_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef6\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_missing_note_field_is_not0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_no_pulses_and_empty_lyric0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_nonfinite_boundary_reject0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_note_word_crossings_and_i0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_partial_lyrics_do_not_cov0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 3528088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_post_decode_mutation_and_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_shifted_endpoints_change_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_source_and_derived_identi0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_shifted_endpoints_change_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_low_information_and_no_sa0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters5_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters4_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters3_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters2_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters1_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_invalid_caps_parameters0_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_exact_periodic_loop_stere0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_candidate_cap_spans_timel0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_source_and_derived_identi0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_missing_note_field_is_not0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_post_decode_mutation_and_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_validation_reje0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_persisted_metric_consiste0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_partial_lyrics_do_not_cov0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_note_word_crossings_and_i0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_nonfinite_boundary_reject0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_no_pulses_and_empty_lyric0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_malformed_pulses_fail_bef6",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_shifted_endpoints_change_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1\\test_source_and_derived_identi0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_low_information_and_no_sa0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters5_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters3_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters2_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters1_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters0_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_exact_periodic_loop_stere0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_candidate_cap_spans_timel0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_invalid_caps_parameters4_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_post_decode_mutation_and_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef6",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_validation_reje0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_malformed_pulses_fail_bef5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_partial_lyrics_do_not_cov0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_note_word_crossings_and_i0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_nonfinite_boundary_reject0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_no_pulses_and_empty_lyric0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_missing_note_field_is_not0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0\\test_persisted_metric_consiste1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera\\pytest-0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp\\pytest-of-Opera",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\loop-test-temp",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pulse-test-temp",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_candidate_cap_spans_timel0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 2116888
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_exact_periodic_loop_stere0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters0_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters1_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters2_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters3_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters4_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters5_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 705688
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef6\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_missing_note_field_is_not0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_no_pulses_and_empty_lyric0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_nonfinite_boundary_reject0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_note_word_crossings_and_i0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_partial_lyrics_do_not_cov0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 3528088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste4\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste5\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje1\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje2\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje3\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_post_decode_mutation_and_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_shifted_endpoints_change_0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_source_and_derived_identi0\\مصدر.wav",
+      "kind": "file",
+      "bytes": 1411288
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef6",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_no_pulses_and_empty_lyric0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_nonfinite_boundary_reject0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_note_word_crossings_and_i0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_partial_lyrics_do_not_cov0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_metric_consiste5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_persisted_validation_reje3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_post_decode_mutation_and_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_missing_note_field_is_not0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_shifted_endpoints_change_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_source_and_derived_identi0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_candidate_cap_spans_timel0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_exact_periodic_loop_stere0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters0_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters1_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters2_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters3_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters4_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_invalid_caps_parameters5_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_low_information_and_no_sa2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries\\test_malformed_pulses_fail_bef5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-cut-boundaries",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_actual_small_renderer_out0\\a.wav",
+      "kind": "file",
+      "bytes": 64088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_actual_small_renderer_out0\\b.wav",
+      "kind": "file",
+      "bytes": 64088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_actual_small_renderer_out0\\output.wav",
+      "kind": "file",
+      "bytes": 112088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_changed_file_invalidates_0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_digest_tracks_consumed_in0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_entire_input_overlap_mark0\\render.wav",
+      "kind": "file",
+      "bytes": 888
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r0\\render.wav",
+      "kind": "file",
+      "bytes": 1376
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r1\\render.wav",
+      "kind": "file",
+      "bytes": 720
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r2\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_expected_hash_mismatch_ke0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_file_and_time_budgets0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_frame_duration_overlap_ac0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_full_scale_counts_and_dec0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_large_finite_samples_keep0\\render.wav",
+      "kind": "file",
+      "bytes": 2648
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_linear_ramp_seam_matches_0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte1\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte2\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte3\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte4\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte5\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte6\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_nonfinite_audio_is_contra0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_opposite_phase_step_does_0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_outgoing_end_uses_first_s0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte1\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte2\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte3\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_shifted_declared_start_is0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_silence_reports_zero_ampl0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_stream_block_size_does_no0\\render.wav",
+      "kind": "file",
+      "bytes": 1368
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_tiny_double_boundary_rms_0\\render.wav",
+      "kind": "file",
+      "bytes": 2648
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_silence_reports_zero_ampl0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_shifted_declared_start_is0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_processing_bounds_rejecte0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_outgoing_end_uses_first_s0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_opposite_phase_step_does_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_nonfinite_audio_is_contra0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte6",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_tiny_double_boundary_rms_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_malformed_records_rejecte0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_linear_ramp_seam_matches_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_large_finite_samples_keep0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_full_scale_counts_and_dec0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_frame_duration_overlap_ac0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_file_and_time_budgets0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_expected_hash_mismatch_ke0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_exact_output_dimensions_r0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_entire_input_overlap_mark0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_digest_tracks_consumed_in0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_changed_file_invalidates_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_actual_small_renderer_out0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit\\test_stream_block_size_does_no0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-render-audit",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 6537
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_canonical_changed_during_0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_canonical_changed_during_0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 133
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_canonical_changed_during_0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_changed_expected_source_f0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_existing_result_is_not_ov0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 8
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_existing_result_is_not_ov0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 4795
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 1920084
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 113
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p1\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p1\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p1\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p2\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 32088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p2\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 114
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p2\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p3\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p3\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p3\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p4\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p4\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p4\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p5\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 4080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p5\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 114
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p5\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 5080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_decoder_failure_rest0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_decoder_failure_rest0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 120
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_decoder_failure_rest0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 37219
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 123
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_model_manifest_changed_af0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_model_manifest_changed_af0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 133
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_model_manifest_changed_af0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_prompt_or_language_overri0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 99548
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 126
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_laz0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_laz0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 133
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_laz0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_pre0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_pre0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_pre0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre1\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre2\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre3\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre4\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre5\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 5979
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_decoder_failure_rest0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p5\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_model_manifest_changed_af0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_prompt_or_language_overri0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p4\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_laz0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre1\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre2\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre3\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre4\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre5\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_pre0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p3\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p2\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_changed_expected_source_f0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_canonical_changed_during_0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_existing_result_is_not_ov0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p1\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_canonical_changed_during_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_pre0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_changed_expected_source_f0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_accepted_and_rejected_dec0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_existing_result_is_not_ov0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_duration_bound_pre2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_source_changed_during_laz0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_fixed_small_diagnostic_pa0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_raw_diagnostic_caps_do_no0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_prompt_or_language_overri0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_model_manifest_changed_af0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_upstream_skips_are_b0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_word_dataclasses_and_inva0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_lazy_decoder_failure_rest0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_language_hypotheses_prese0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker\\test_invalid_canonical_audio_p3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 6548
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 123
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_canonical_changed_during_0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_canonical_changed_during_0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 134
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_canonical_changed_during_0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_changed_expected_source_f0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_existing_result_is_not_ov0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 8
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_existing_result_is_not_ov0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 4806
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 1920084
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 114
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p1\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p1\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 114
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p1\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p2\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 32088
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p2\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p2\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p3\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p3\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p3\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p4\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p4\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p4\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p5\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 4080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p5\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p5\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 5093
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 123
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_decoder_failure_rest0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_decoder_failure_rest0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 119
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_decoder_failure_rest0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 37231
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_model_manifest_changed_af0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_model_manifest_changed_af0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 133
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_model_manifest_changed_af0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_prompt_or_language_overri0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 99559
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 127
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_laz0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_laz0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 133
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_laz0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_pre0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_pre0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 115
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_pre0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre1\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre2\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre3\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre4\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre5\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0\\job\\canonical.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0\\job\\turbo-probe.json",
+      "kind": "file",
+      "bytes": 5989
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0\\job\\worker-progress.json",
+      "kind": "file",
+      "bytes": 124
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0\\source.wav",
+      "kind": "file",
+      "bytes": 16080
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_decoder_failure_rest0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p5\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_model_manifest_changed_af0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_prompt_or_language_overri0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p4\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_laz0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre1\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre2\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre3\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre4\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre5\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_pre0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p3\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p2\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_changed_expected_source_f0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_canonical_changed_during_0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_existing_result_is_not_ov0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p1\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0\\job",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_canonical_changed_during_0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_pre0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_changed_expected_source_f0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_accepted_and_rejected_dec0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_existing_result_is_not_ov0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_duration_bound_pre2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_source_changed_during_laz0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_fixed_small_diagnostic_pa0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_raw_diagnostic_caps_do_no0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_prompt_or_language_overri0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_model_manifest_changed_af0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_upstream_skips_are_b0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_word_dataclasses_and_inva0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_lazy_decoder_failure_rest0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p1",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_language_hypotheses_prese0",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p5",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p2",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p4",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final\\test_invalid_canonical_audio_p3",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\pytest-turbo-probe-worker-final",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-auto-analysis\\DESIGN.md",
+      "kind": "file",
+      "bytes": 9616
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-auto-analysis\\automatic_analysis.py",
+      "kind": "file",
+      "bytes": 27709
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-auto-analysis\\test_automatic_analysis.py",
+      "kind": "file",
+      "bytes": 19608
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-auto-analysis",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\DESIGN.md",
+      "kind": "file",
+      "bytes": 3432
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\__pycache__\\mix_job.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 16091
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\__pycache__\\test_integrity_light.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 19705
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\mix_job.py",
+      "kind": "file",
+      "bytes": 11246
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\test_integrity_light.py",
+      "kind": "file",
+      "bytes": 10037
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\test_mix_job.py",
+      "kind": "file",
+      "bytes": 19939
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-job-integrity",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\Start-DJAI-Mix.ps1",
+      "kind": "file",
+      "bytes": 516
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\__pycache__\\mix_controller.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 39624
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\__pycache__\\mix_gui.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 26077
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\__pycache__\\test_mix_controller.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 77548
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\__pycache__\\test_mix_gui.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 38394
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\mix_controller.py",
+      "kind": "file",
+      "bytes": 29589
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\mix_gui.py",
+      "kind": "file",
+      "bytes": 15626
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\test_mix_controller.py",
+      "kind": "file",
+      "bytes": 30184
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\test_mix_gui.py",
+      "kind": "file",
+      "bytes": 9824
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-r6",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\README.md",
+      "kind": "file",
+      "bytes": 3769
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\__pycache__\\effects.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 17495
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\__pycache__\\test_bandlimited_trajectory.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 22252
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\alias-red.txt",
+      "kind": "file",
+      "bytes": 3571
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\effects.py",
+      "kind": "file",
+      "bytes": 10556
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\focused.txt",
+      "kind": "file",
+      "bytes": 101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\green.txt",
+      "kind": "file",
+      "bytes": 101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\integer-red.txt",
+      "kind": "file",
+      "bytes": 4914
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\measure_signal.py",
+      "kind": "file",
+      "bytes": 2572
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\red.txt",
+      "kind": "file",
+      "bytes": 39238
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\signal-receipt.json",
+      "kind": "file",
+      "bytes": 1699
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\test_bandlimited_trajectory.py",
+      "kind": "file",
+      "bytes": 6684
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-scratch",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-structure\\README.md",
+      "kind": "file",
+      "bytes": 14339
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-structure\\lyric_recurrence.py",
+      "kind": "file",
+      "bytes": 211
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-structure\\test_lyric_recurrence.py",
+      "kind": "file",
+      "bytes": 12045
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-structure",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\INTEGRATION-CONTRACT.md",
+      "kind": "file",
+      "bytes": 6758
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\README.md",
+      "kind": "file",
+      "bytes": 8291
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\__pycache__\\effects.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 17498
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\__pycache__\\scheduled_render.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 34962
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\__pycache__\\technique_controls.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 16458
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\__pycache__\\test_technique_automation.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 29493
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\candidate_proposals.py",
+      "kind": "file",
+      "bytes": 21087
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\effects.py",
+      "kind": "file",
+      "bytes": 10556
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\green.txt",
+      "kind": "file",
+      "bytes": 101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\red.txt",
+      "kind": "file",
+      "bytes": 10620
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\scheduled_render.py",
+      "kind": "file",
+      "bytes": 23599
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\technique_controls.py",
+      "kind": "file",
+      "bytes": 10042
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\test_candidate_proposals.py",
+      "kind": "file",
+      "bytes": 11125
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\test_technique_automation.py",
+      "kind": "file",
+      "bytes": 17660
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-techniques",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\README.md",
+      "kind": "file",
+      "bytes": 2959
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\__pycache__\\scheduled_render.cpython-311.pyc",
+      "kind": "file",
+      "bytes": 28638
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\__pycache__\\test_true_peak_publication.cpython-311-pytest-8.4.2.pyc",
+      "kind": "file",
+      "bytes": 44925
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\focused.txt",
+      "kind": "file",
+      "bytes": 324
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\green.txt",
+      "kind": "file",
+      "bytes": 101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\red.txt",
+      "kind": "file",
+      "bytes": 20176
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\scheduled_render.py",
+      "kind": "file",
+      "bytes": 18570
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\test_true_peak_publication.py",
+      "kind": "file",
+      "bytes": 11214
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak\\__pycache__",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-truepeak",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-verification\\run_frozen_stage.py",
+      "kind": "file",
+      "bytes": 11818
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-verification\\run_guarded_check.py",
+      "kind": "file",
+      "bytes": 19927
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-verification",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\REVIEW.md",
+      "kind": "file",
+      "bytes": 9294
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference\\test_engine_voice_activity.py",
+      "kind": "file",
+      "bytes": 2175
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference\\test_lyrics_entrypoint.py",
+      "kind": "file",
+      "bytes": 2355
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference\\test_source_pitch.py",
+      "kind": "file",
+      "bytes": 5101
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference\\test_structure_orchestration.py",
+      "kind": "file",
+      "bytes": 1783
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference\\test_voice_activity_cli.py",
+      "kind": "file",
+      "bytes": 2469
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\jobs.py",
+      "kind": "file",
+      "bytes": 5293
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\test_worker_lifecycle.py",
+      "kind": "file",
+      "bytes": 14491
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle\\caller-tests-reference",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-worker-lifecycle",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\TRANSFER.json",
+      "kind": "file",
+      "bytes": 4379
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-19ceaccf90004f288556ed358c81feb2.json",
+      "kind": "file",
+      "bytes": 14898
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-1e359c1ef5dd4686ba16420ecd199c5c.json",
+      "kind": "file",
+      "bytes": 15074
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-35cb937c216d49b6852f559b554f2a62.json",
+      "kind": "file",
+      "bytes": 15192
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-39e9f1c7b6c74b72a030fbebc73e3a34.json",
+      "kind": "file",
+      "bytes": 15062
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-4024be14fe374437aaae745a6a52c919.json",
+      "kind": "file",
+      "bytes": 14915
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-88e860ca6baf4ef48d88d3cc9d1c0029.json",
+      "kind": "file",
+      "bytes": 15076
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-a07de8679f1a4e629df6b036d0c60ccc.json",
+      "kind": "file",
+      "bytes": 15050
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-c8737313238e47398f5834099dbcb87f.json",
+      "kind": "file",
+      "bytes": 14932
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-f8aa0a18def445a1ab0abe6ec11f5c2b.json",
+      "kind": "file",
+      "bytes": 15063
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\guarded-fd777550d30d440a8f770a517935c5ec.json",
+      "kind": "file",
+      "bytes": 14794
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\public-cli-first-protocol.json",
+      "kind": "file",
+      "bytes": 37015
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\public-cli-first-results.json",
+      "kind": "file",
+      "bytes": 792
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\public-cli-first-worker-results.json",
+      "kind": "file",
+      "bytes": 10437
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle\\public-cli-first-worker.log",
+      "kind": "file",
+      "bytes": 574
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-receipts-bundle",
+      "kind": "empty_directory",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-sync-2b1af5f.bundle",
+      "kind": "file",
+      "bytes": 228447
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-sync-4cc3dc1.bundle",
+      "kind": "file",
+      "bytes": 1204323
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-sync-b735c7b.bundle",
+      "kind": "file",
+      "bytes": 212001
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-sync-dd17461.bundle",
+      "kind": "file",
+      "bytes": 66894
+    }
+  ],
+  "preflight": {
+    "status": "complete",
+    "snapshot": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+    "remote_verified": true,
+    "candidates": 23,
+    "files": 564,
+    "logical_bytes": 166294318,
+    "committed_counterparts": 264,
+    "mutation_performed": false
+  },
+  "postflight": {
+    "status": "complete",
+    "snapshot": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+    "committed_counterparts": 264,
+    "mutation_performed": false
+  },
+  "process_matches": [],
+  "error": null,
+  "failed_path": null,
+  "remaining_candidates": [],
+  "limits": "Fixed 23-path scope; no recursive removal. Command-line checks exclude unobserved CWD/open-handle users.",
+  "finished_utc": "2026-10-07T19:36:29.8576357Z"
+}

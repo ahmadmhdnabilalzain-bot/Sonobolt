@@ -1360,6 +1360,522 @@
       "tracked_path": "evidence/cloud/2026-10-07/stem-setup/arabic-diagnostic-green-guard.json",
       "sha256": "6739bd1ca8fb46721489073289647b7af286374feaafc55f4b4d85fe84427bd6",
       "bytes": 15053
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\run.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/metadata/run.json",
+      "sha256": "a8b8f70e3ffd9192a2a76b07956f09438d702b44564d73fbcb8150a8abb03a74",
+      "bytes": 13200,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\artifacts.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/metadata/artifacts.json",
+      "sha256": "0e8eb902f6305e482d295b5e09810cf8bf009a0477514dae014b4086acb8154a",
+      "bytes": 2936,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/base-tests.xml",
+      "sha256": "a66e193ebcd47aa9657bd4255bc494c8ab76f7cdfd6f00c1850dcbf3d584a163",
+      "bytes": 215462,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "verification/base-tests.xml"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/runtime.json",
+      "sha256": "878016789de6f2a6890ddcd0f03612f54baf9c9f324b32afaa41bb164e9c4856",
+      "bytes": 1745,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "verification/runtime.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\verification\\ffmpeg-acquisition.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/ffmpeg-acquisition.json",
+      "sha256": "23657a99679b35a680e0740c54c1773010c8fb0903140c8e6e42ec6b9a547e6b",
+      "bytes": 172,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "verification/ffmpeg-acquisition.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\.runtime\\verification\\guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/native-guard.json",
+      "sha256": "955946b3f6deb726d3064a51bb5e0c767d71ef15c496bf838c7cd65a1cbaf174",
+      "bytes": 16179,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": ".runtime/verification/guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7/result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\.runtime\\verification\\guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/native-stderr.txt",
+      "sha256": "4f93f7259217c0578fe925c68c6f2d65a2f33072c875bc901a70e3a25407cba2",
+      "bytes": 48073,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": ".runtime/verification/guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7/stderr.txt"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\.runtime\\verification\\guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/native-stdout.txt",
+      "sha256": "d5229df536e5e4fc28d5447e56b2b0d6ce00adf2f01165e61f1c80493fb84c83",
+      "bytes": 108,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": ".runtime/verification/guarded-ff1edeffa58d4e9bb9f331a4cdb4fad7/stdout.txt"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\benchmarks\\native-mix\\evaluation-ec8ff7095faf4b11a4263f80f7dcf95f\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/native-protocol.json",
+      "sha256": "bfca00c102a6db1db0ba56b3f219c5a488c1c6d5c111605fed8af4bc715d4ca0",
+      "bytes": 17802,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "benchmarks/native-mix/evaluation-ec8ff7095faf4b11a4263f80f7dcf95f/protocol.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\benchmarks\\native-mix\\evaluation-ec8ff7095faf4b11a4263f80f7dcf95f\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/native-result.json",
+      "sha256": "99b0b1fb01f1b68187a4f8a11b216a155ad0b6c4e7e0a0d1f818a35e2fe7709f",
+      "bytes": 236025,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "benchmarks/native-mix/evaluation-ec8ff7095faf4b11a4263f80f7dcf95f/result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\benchmarks\\native-mix\\evaluation-ec8ff7095faf4b11a4263f80f7dcf95f\\ui-jobs\\ui-job-a692f76694ea437eb861d180b23452ff\\controller-result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/recovery-controller-result.json",
+      "sha256": "0ecf807c0ccc0d93c1c6be5a79e4594d5d8194080c1b37c9bb1f01fd3ce61967",
+      "bytes": 53748,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "benchmarks/native-mix/evaluation-ec8ff7095faf4b11a4263f80f7dcf95f/ui-jobs/ui-job-a692f76694ea437eb861d180b23452ff/controller-result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\windows\\benchmarks\\native-mix\\evaluation-ec8ff7095faf4b11a4263f80f7dcf95f\\ui-jobs\\ui-job-a692f76694ea437eb861d180b23452ff\\worker\\mix-job-34be6185e4284d7eb630d845ea842e8a\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/windows/recovery-worker-result.json",
+      "sha256": "fef4445723027a8a76ab0873166d2e776e2923a19a5f3834ce153eb9400403a7",
+      "bytes": 2475,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11507120237,
+      "artifact_member": "benchmarks/native-mix/evaluation-ec8ff7095faf4b11a4263f80f7dcf95f/ui-jobs/ui-job-a692f76694ea437eb861d180b23452ff/worker/mix-job-34be6185e4284d7eb630d845ea842e8a/result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/base-tests.xml",
+      "sha256": "e454c1b9ade5fe53e0af10bd3204c640f220d3f3c0a083e5ce5a2236e138e30c",
+      "bytes": 215534,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "verification/base-tests.xml"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/runtime.json",
+      "sha256": "8255a3b09d606f9629cd2b99726264c050c128dc0321ba97742dbf9546f67f14",
+      "bytes": 1428,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "verification/runtime.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\.runtime\\verification\\guarded-d9fb2a20353048b198b2c82c6899c456\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/native-guard.json",
+      "sha256": "b3a155101860e8720d8d0b383374c8bf7c5081927b3be3dce76e20ea486a7857",
+      "bytes": 16958,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": ".runtime/verification/guarded-d9fb2a20353048b198b2c82c6899c456/result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\.runtime\\verification\\guarded-d9fb2a20353048b198b2c82c6899c456\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/native-stdout.txt",
+      "sha256": "4dfa92c9e575440aead055563364972caff20992e06133cdc60bfecd65cb40e2",
+      "bytes": 120,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": ".runtime/verification/guarded-d9fb2a20353048b198b2c82c6899c456/stdout.txt"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\.runtime\\verification\\guarded-d9fb2a20353048b198b2c82c6899c456\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/native-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": ".runtime/verification/guarded-d9fb2a20353048b198b2c82c6899c456/stderr.txt"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\native-mix\\evaluation-e5a5de0679ae44ee9fc9a254bda6ecd4\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/native-protocol.json",
+      "sha256": "4750dd4f8c31c51011660241057c0eeed3a4e190fabc492c08b482dfcc7aa231",
+      "bytes": 18385,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/native-mix/evaluation-e5a5de0679ae44ee9fc9a254bda6ecd4/protocol.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\native-mix\\evaluation-e5a5de0679ae44ee9fc9a254bda6ecd4\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/native-result.json",
+      "sha256": "e6f4ba277411b11efa67bef352103c95237a21d872aedae1a8792fe04e32e105",
+      "bytes": 244782,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/native-mix/evaluation-e5a5de0679ae44ee9fc9a254bda6ecd4/result.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\autonomous-mix\\evaluation-fbbb1898277e489f8cb91962733be5b3\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/public-protocol.json",
+      "sha256": "a20f84f8c94146368a01964efb91847a84bcba4587dbfa6c150b1f3be2e043b8",
+      "bytes": 41929,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/autonomous-mix/evaluation-fbbb1898277e489f8cb91962733be5b3/protocol.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\autonomous-mix\\evaluation-fbbb1898277e489f8cb91962733be5b3\\results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/public-results.json",
+      "sha256": "3e9d5f66f510429fb27baf0ce0db4001419433f4f1d7271371de572a68a35f23",
+      "bytes": 97385,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/autonomous-mix/evaluation-fbbb1898277e489f8cb91962733be5b3/results.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\autonomous-mix\\evaluation-fbbb1898277e489f8cb91962733be5b3\\worker-results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/public-worker-results.json",
+      "sha256": "c62d7367efe395b7d04039417bcce59c1c85f6c8ec3c1fac1ef10edbaffaa65f",
+      "bytes": 96621,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/autonomous-mix/evaluation-fbbb1898277e489f8cb91962733be5b3/worker-results.json"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\linux\\benchmarks\\autonomous-mix\\evaluation-fbbb1898277e489f8cb91962733be5b3\\worker.log",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/linux/public-worker.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506715841,
+      "artifact_member": "benchmarks/autonomous-mix/evaluation-fbbb1898277e489f8cb91962733be5b3/worker.log"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\candidates\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/candidates/candidate-tests.xml",
+      "sha256": "6aec242a7e65c4e1151611e6692371129b3018ebb8717c9905ddc571818a51e3",
+      "bytes": 148205,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506056159,
+      "artifact_member": "candidate-tests.xml"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\cpu\\torch-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/cpu/torch-tests.xml",
+      "sha256": "37f7a09b6200efba10f1e6b6aa4823978e7c0d3f072e5e8f42cc45991900ca28",
+      "bytes": 4437,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506900076,
+      "artifact_member": "torch-tests.xml"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-b996\\cpu\\torch-packages.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/ci-b996/cpu/torch-packages.txt",
+      "sha256": "af5a4a221cdd246f5be0b2e5c937f48eccefc3aafa92a57546e04dff657af06d",
+      "bytes": 811,
+      "github_run_id": 37673226828,
+      "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+      "github_artifact_id": 11506900076,
+      "artifact_member": "torch-packages.txt"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\direct-supervisor-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/direct-supervisor-red.xml",
+      "bytes": 62791,
+      "sha256": "0a414a1b0bc3ccb14ed66369c3ff0aad5c8520f33f72f182fbd876449650e185"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\direct-supervisor-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/direct-supervisor-red-guard.json",
+      "bytes": 14930,
+      "sha256": "514d41455d634215182cb7e6de64dcdb7701918bbeafaf44ba78d14ed22505b3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-driver-integration-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-driver-integration-red.xml",
+      "bytes": 68164,
+      "sha256": "1926c6f8e95004e82d350aa4e60226747ca44228029949bec33092ae48b4b119"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-driver-integration-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-driver-integration-red-guard.json",
+      "bytes": 15044,
+      "sha256": "ca7d9d3ac23335758f1a5bb1d818d0f770ad8f34f3c45ea89798a4858691c3fc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-backend-entry-green-first.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-backend-entry-green-first.xml",
+      "bytes": 4917,
+      "sha256": "cf91c761ba47adb1aec5d960fbfa05d1ae9b9c8311c2a204063beb6391d3b938"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-backend-entry-green-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-backend-entry-green-first-guard.json",
+      "bytes": 15159,
+      "sha256": "46effb7446fbb8f4cbdb185178a23e4348b2c03b13a04a0877dad9e26a23a636"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-replace-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-replace-red.xml",
+      "bytes": 9563,
+      "sha256": "1bc2ae97fbc8c8faa896f4d9ea8961e1f21ad474e2fd119d2d52aa15dccf86ef"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-replace-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-replace-red-guard.json",
+      "bytes": 14972,
+      "sha256": "d08b1bd3bd05ab2ab77da2f5e730219621a8e8163c7a9c78481c3291937ab720"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-replace-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-replace-green.xml",
+      "bytes": 1915,
+      "sha256": "bca1040af7b53cd4eedfc00d24a15614bfbc9eafe472b6a9cd017b3ebf031871"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-replace-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-replace-green-guard.json",
+      "bytes": 15097,
+      "sha256": "38495fc404056e75687f75d4ee6d7aefa6b52e4ba29e07de56967d23d17f725d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-full-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-full-green.xml",
+      "bytes": 240936,
+      "sha256": "aa7959fffe66621dd3bc93a08b11c3abed4f66a45aa0e099648a3f645a049caf"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\windows-atomic-full-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/windows-atomic-full-green-guard.json",
+      "bytes": 15187,
+      "sha256": "7bdf33b345c3ddca642bbcc2f2b4516b90c8db76c8ab1c85c81a62caf3dae994"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\direct-supervisor-green-main-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/direct-supervisor-green-main-red.xml",
+      "bytes": 30522,
+      "sha256": "069fec1f25f5f8ab729f44772e5c6b163fb6c0577b2715a09072f9d6ee8b6dd3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\direct-supervisor-green-main-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/direct-supervisor-green-main-red-guard.json",
+      "bytes": 15041,
+      "sha256": "5113547bf92457bde88e229fa17544826b5224617ddc823763fd55b35b503b19"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-isolated-all-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-isolated-all-green.xml",
+      "bytes": 35997,
+      "sha256": "d9a2e55a9a8a0eb1b186e0d0da7acc0953c82eeffad119a1d342b09fc9e534d5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-isolated-all-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-isolated-all-green-guard.json",
+      "bytes": 15667,
+      "sha256": "1d3a830a016bec91dffa03c5ffd4620a4057238961cc8af16ecaf33694fb2f04"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-driver-integration-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-driver-integration-green.xml",
+      "bytes": 10526,
+      "sha256": "3d0a42dfe7bfbf0643067f390ff06b127d60bf61836c027d04c12172a9018cc4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-driver-integration-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-driver-integration-green-guard.json",
+      "bytes": 15170,
+      "sha256": "98b0508552dd841509cee506c4c910896784bd0612936bc3944c24cbd3e499e3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-production-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-production-green.xml",
+      "bytes": 16853,
+      "sha256": "01cd7a81bea9a31f9ac27d99add48e6d2dae2d57b73fc6e92edf59121c551877"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-production-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-production-green-guard.json",
+      "bytes": 15133,
+      "sha256": "981b212d759c272756cb6baef92f0270a64c204502ddbcf75058c81bdca9d9d6"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-first-filename-setup-failure-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-first-filename-setup-failure-guard.json",
+      "bytes": 15039,
+      "sha256": "787d3edd20f4478d59d069a5eac9a774c2bd10d588c4439292e9425e7c35962a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-actual-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-actual-guard.json",
+      "bytes": 15039,
+      "sha256": "bc922ad981e73315d4b3c4e7cdfb0139eed5e1ad3f7092170bc2b5af859b7f3c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-actual-metadata.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-actual-metadata.json",
+      "bytes": 13715,
+      "sha256": "894cfbd6806ddcc63f1d21838fa23a1ba599701699083c1f63be7629795c2712",
+      "derived_metadata_only": true,
+      "scope": "Read-only cloud collector verified saved map/manifest/closure metadata and selected artifacts; original result/reference/protocol/audio not copied into Git."
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-expanded-candidates-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/publication-expanded-candidates-green.xml",
+      "bytes": 173286,
+      "sha256": "9b243a265e00b5ed93c8d0c5a04f313c6d3f5f440bd59f19d015d9dd7c7e5bcd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-expanded-candidates-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/publication-expanded-candidates-green-guard.json",
+      "bytes": 16377,
+      "sha256": "4b3dafe883b496f6725b3b8f9a0994a5d329163e92bd5d4c5f867f9f30e613ed"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\production-jobs-core-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/production-jobs-core-green.xml",
+      "bytes": 223992,
+      "sha256": "424f243d700aecfdd0e80141536c8e7f3c2c68e0a5a99822b24eec5c62a5f909"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\production-jobs-core-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/production-jobs-core-guard.json",
+      "bytes": 14994,
+      "sha256": "244849e735c7e3c7e72db24fa946c3cb8b719cd49107f4cf7ed432a07f94f16c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-first-guard.json",
+      "bytes": 14805,
+      "sha256": "21a813ddf6fb047406710fac28b3e246c0affebfb647ac5855bd6a25d57d5a47"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-first-stderr.txt",
+      "bytes": 1226,
+      "sha256": "4e9d90acd0f20918edfddbe9be7c16fda82f2192391b48bc33ee86676bcfc5f8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-backend-selection-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-backend-selection-red.xml",
+      "bytes": 45031,
+      "sha256": "a35f6241bfb236f0c8cf3019e74624c13f2b30f3ee73c2f70c57c6dafc804857"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-backend-selection-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-backend-selection-red-guard.json",
+      "bytes": 14940,
+      "sha256": "38d07575d6a3ffbd83bc53a77ecd4f9141c2217fa1e3bd333d26bf1fd1c81177"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\production-jobs-expanded-core-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/production-jobs-expanded-core-green.xml",
+      "bytes": 244560,
+      "sha256": "b2703d1710dd9e1d1d75147c704f4e343da184db30939340d8599513c47419cf"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\production-jobs-expanded-core-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/production-jobs-expanded-core-guard.json",
+      "bytes": 15198,
+      "sha256": "b7651d309bf2872c7150f23bd1415e1377cab82ad98669f52d94b6d671a09fee"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-loader-context-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-loader-context-red.xml",
+      "bytes": 10675,
+      "sha256": "99e41b576bb3ff0e5c7e6633f69f56f5ef54f1dae6ebe31ab9f16ef892a8cfa5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-loader-context-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-loader-context-red-guard.json",
+      "bytes": 14958,
+      "sha256": "8d1bf35ca4b1e5b57da9095cc1e583e019451e4df8f585e611aba6857f469a8d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-second-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-second-guard.json",
+      "bytes": 14803,
+      "sha256": "cf8f9be311b3c4215e46a72975be0c6d40eae388b6b4a3d2ba4c9e51ada3cf0e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-second-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-second-stderr.txt",
+      "bytes": 1030,
+      "sha256": "818d884cd21e70e683f3828b9dc2ae5389291dcc224b6854a531ccf5e4b14aff"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-backend-selection-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-backend-selection-green.xml",
+      "bytes": 6449,
+      "sha256": "6e8e642bb4673d2b26b42ff5dc68f47ca6d77d9955607fd8d063fb48f2c33067"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-backend-selection-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/arabic-backend-selection-green-guard.json",
+      "bytes": 15063,
+      "sha256": "c3228acae4fa615a74f57e643c81544c72b8b155181582a7ae8f1e3f93cd9fd9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-bundled-loader-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-bundled-loader-red.xml",
+      "bytes": 61170,
+      "sha256": "81028918c3da2778f323e5b651e3d949637ffd2d4694ef8b16041cc78611eee2"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-bundled-loader-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-bundled-loader-red-guard.json",
+      "bytes": 15043,
+      "sha256": "9a5063b7a11fd6e556f060ab85f70ae83936d022ae64a52363edafeea6d5b865"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-candidates-761-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/publication-candidates-761-green.xml",
+      "bytes": 181093,
+      "sha256": "44fa7bd64001ca7a594378a31260bb7f89fec2b20b0706057f4c5b76749f3cea"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\publication-candidates-761-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/publication-candidates-761-green-guard.json",
+      "bytes": 16523,
+      "sha256": "c6cb0f34eecc3b26443eb48eb5746001b3f4c7cbf105dc026b47bf98747a3035"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -1437,5 +1953,142 @@
     "pending_at_receipt": "Final588candidate scope and Arabic22 diagnostic contracts pass. Backend/entry26 remain separate RED stubs excluded from this gate and CI selector; no actual inference or production route.",
     "source_authority": "Original guard launch inventories; no Git commit inferred from receipt transfer time.",
     "scope": "Actual pinned checkpoint installation and isolated package setup plus synthetic contract gates. No actual TensorFlow separation, whole-song resources, musical accuracy or full-target acceptance. Remote model/wheels/media not rehashed locally."
+  },
+  "ci_37673226828": {
+    "source_commit": "b996fc7296135b7c74cffacb7d992c6dbfb1c80a",
+    "conclusion": "failure",
+    "scope": "Windows base succeeded; Windows native recovery failed on worker result.json atomic replacement. Linux base/native/public, candidates and CPU jobs succeeded. Container and unfinished staged jobs skipped. Selected metadata only; no model/media copies.",
+    "selected_files": 26,
+    "metadata": "evidence/cloud/2026-10-07/ci-b996/metadata/run.json"
+  },
+  "post_b996_repairs": {
+    "selected_receipts": 23,
+    "folder": "evidence/cloud/2026-10-07/post-b996",
+    "source_authority": "Each original guard launch inventory; no fresh Git publication commit inferred.",
+    "full_linux_core": {
+      "collected": 1540,
+      "passed": 1536,
+      "skipped": 4,
+      "failures": 0,
+      "errors": 0,
+      "junit_seconds": 169.978
+    },
+    "isolated_contracts": {
+      "passed": 197,
+      "junit_seconds": 10.764
+    },
+    "arabic_diagnostic": {
+      "evaluation_id": "evaluation-253ffaa21c644a468195a794783819a4",
+      "status": "scored_accepted_text",
+      "raw_cer_errors": 13,
+      "raw_reference_codepoints": 101,
+      "normalized_cer_errors": 9,
+      "normalized_reference_codepoints": 85,
+      "normalized_wer_errors": 7,
+      "normalized_reference_tokens": 15,
+      "domain": "read_speech",
+      "training_overlap": "unknown",
+      "music_accuracy_measured": false,
+      "raw_reference_and_protocol_published": false
+    },
+    "limits": "Synthetic isolated backend/software contracts do not prove actual TensorFlow inference. Windows injected-error repair tests and Linux suite do not replace a fresh Windows native recovery gate."
+  },
+  "publication_expanded_candidates": {
+    "collected": 718,
+    "passed": 718,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 105.851,
+    "guard_id": "d884169e51cc49c0b0e321e386b66dab",
+    "guard_elapsed_seconds": 107.89850542200111,
+    "source_inventory_unchanged": true,
+    "scope": "Explicit candidate and isolated contract paths in original guard command. Not the fresh full production gate after jobs promotion; no actual backend inference or Windows native recovery inferred."
+  },
+  "production_jobs_core": {
+    "collected": 1463,
+    "passed": 1459,
+    "skipped": 4,
+    "failures": 0,
+    "errors": 0,
+    "junit_seconds": 99.88,
+    "guard_id": "4e32fb3d7c75495a8822b3cb0cf79dfa",
+    "source_jobs_sha256": "039c471d56682e2c0ca1f728546c5ae6582e9b10d792706565669a16e611d2fc",
+    "source_inventory_unchanged": true,
+    "command_scope": "python -m pytest -q --junitxml=.runtime/cloud-reports/production-jobs-core-green.xml tests",
+    "limits": "Exact production tests scope at guard launch; no subsequent CI publication or actual backend inference inferred."
+  },
+  "authentic_inventory_first_failure": {
+    "guard_id": "a87330c83d3f463095752efcb58ef894",
+    "status": "failed",
+    "returncode": 1,
+    "elapsed_seconds": 6.026741835999928,
+    "cause": "TF GCS plugin libtensorflow_io_gcs_filesystem.so could not resolve libtensorflow_framework.so.2 during native dependency inventory.",
+    "limits": "No successful inventory seal or inference established; failed guard lacks final source-inventory-unchanged assertion and stderr hash."
+  },
+  "arabic_backend_selection_red": {
+    "collected": 34,
+    "failed": 27,
+    "passed": 7,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.853,
+    "guard_elapsed_seconds": 1.406377851999423,
+    "scope": "Unrepaired candidate backend selection/reference preparation contract gate; no ASR comparison or accuracy execution."
+  },
+  "production_jobs_expanded_core": {
+    "collected": 1563,
+    "passed": 1559,
+    "skipped": 4,
+    "failures": 0,
+    "errors": 0,
+    "junit_seconds": 174.875,
+    "guard_id": "838ad6719259430c8b47cd1d6f26fe92",
+    "source_inventory_unchanged": true,
+    "scope": "tests plus recurrence-integration, technique-integration, recurrence-parent and optional-startup development directories. No actual backend inference or fresh GitHub CI claim."
+  },
+  "spleeter_loader_context_red": {
+    "collected": 9,
+    "failed": 8,
+    "passed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.099,
+    "scope": "Loader context contract RED before repair; no native environment seal or actual inference."
+  },
+  "authentic_inventory_second_failure": {
+    "guard_id": "e98ead288dab490889b91ee3dcd484a5",
+    "status": "failed",
+    "returncode": 1,
+    "cause": "Standalone ldd of selected scipy.libs/libgfortran could not resolve wheel-bundled libquadmath sibling under framework-only tool context.",
+    "limits": "No successful inventory seal or inference; bundled context regression packet frozen before implementation."
+  },
+  "arabic_backend_selection_green": {
+    "collected": 34,
+    "passed": 34,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.829,
+    "scope": "Selected-backend profile/bridge contracts with expensive model boundaries fake; not the fixed-six-source actual ASR comparison."
+  },
+  "bundled_loader_context_red": {
+    "collected": 35,
+    "passed": 9,
+    "failed": 26,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.55,
+    "scope": "Nine original framework cases passed; all26 new bundled-context cases failed against unchanged5ec source. Subsequent authorized repair awaits unchanged35GREEN."
+  },
+  "publication_candidates_761_green": {
+    "collected": 761,
+    "passed": 761,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 106.896,
+    "guard_id": "49b1798c89c74db8afb472bb03e650ee",
+    "scope": "Original explicit candidate selector recorded by guard; prior to new bundled-loader source repair, not its GREEN or actual environment/inference proof."
   }
 }

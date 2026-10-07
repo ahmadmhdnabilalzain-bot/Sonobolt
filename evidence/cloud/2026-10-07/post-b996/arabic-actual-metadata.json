@@ -1,0 +1,287 @@
+{
+  "schema": "djai.arabic-development-diagnostic-metadata.v1",
+  "status": "complete",
+  "evaluation_id": "evaluation-253ffaa21c644a468195a794783819a4",
+  "original_identities": [
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/results.json",
+      "bytes": 23664,
+      "sha256": "6688aa89371b71ee3c8c8cc7d080c626db395bb1c16fd24263128fdb4902d4ba",
+      "role": "evaluation_result"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/protocol.json",
+      "bytes": 27390,
+      "sha256": "037c508115e55ae233c30a698daee34ddbf179af7efac4ef4e3f81a4dd7f4e38",
+      "role": "publisher_protocol_withheld"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/result.json",
+      "bytes": 14288,
+      "sha256": "bab6a04549917867cccd23e62a7799a031eaee88a3cb91b2cd20e483e09f939c",
+      "role": "automatic_manifest"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/dependency-closure.json",
+      "bytes": 5714,
+      "sha256": "ef9109e6d3ce0eed93a10a6a9d8cda3bcac041b79c394e539e432ff6645e8680",
+      "role": "dependency_closure"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/analysis.json",
+      "bytes": 264392,
+      "sha256": "4821891e8fb8a58fa823c640b04ecd26224f9973c4014429815d68f917fa3576",
+      "role": "automatic_map"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/fleurs-pilot/ar_eg-0.wav",
+      "bytes": 522298,
+      "sha256": "40d979a6239fc08951f387c671fb5fc46fffdc5df823ed1dbdb809bc75e26620",
+      "role": "original_source_audio_withheld"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/fleurs-pilot/ar_eg-0.wav",
+      "bytes": 522298,
+      "sha256": "40d979a6239fc08951f387c671fb5fc46fffdc5df823ed1dbdb809bc75e26620",
+      "role": "original_reference_source_withheld"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/fleurs-pilot/manifest.json",
+      "bytes": 2544,
+      "sha256": "6a66973feb814f35dab2af8dab718538386ff212c0080322b19d19b66d397e42",
+      "role": "original_reference_manifest_withheld"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/fleurs-pilot/arabic-metadata.json",
+      "bytes": 7222,
+      "sha256": "cf77c5fd21d021aec9eb7eca288169661fa90b8a9a710813d43cca794de5f39a",
+      "role": "original_reference_metadata_withheld"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-650cf74cdba147c18808fcc6cdb9bb04/sound-evidence.json",
+      "bytes": 153145,
+      "sha256": "37e7d7bba627f4a0220067f3e2dc0b89cdce66d44024f009292ad8ba1dcd3e88",
+      "role": "selected_sound_candidates_artifact"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-c35b2d310bb549bf850c9c9d8c966a13/pipeline-1ecfd3b92eb04add90d7aa26cd0e6a02.json",
+      "bytes": 27976,
+      "sha256": "c149f9e8e13594b135c8954ffd816fb1bea5f6a98cf5540c957bca80c760a70b",
+      "role": "selected_lyrics_artifact"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-7c98bee52def4c49814d4e37be6dfa65/polyphonic-notes.json",
+      "bytes": 26768,
+      "sha256": "2b6589b5df6a38c3aeca914bdadbd77bf8d0558def1322fc24e9f30b367a7d25",
+      "role": "selected_notes_artifact"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/result.json",
+      "bytes": 14288,
+      "sha256": "bab6a04549917867cccd23e62a7799a031eaee88a3cb91b2cd20e483e09f939c",
+      "role": "closure_automatic_manifest"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/analysis.json",
+      "bytes": 264392,
+      "sha256": "4821891e8fb8a58fa823c640b04ecd26224f9973c4014429815d68f917fa3576",
+      "role": "closure_automatic_map"
+    },
+    {
+      "path": "/workspaces/djai-engine/src/djai/lyric_recurrence.py",
+      "bytes": 20566,
+      "sha256": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250",
+      "role": "closure_recurrence_implementation"
+    },
+    {
+      "path": "/workspaces/djai-engine/src/djai/fusion.py",
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34",
+      "role": "closure_recurrence_implementation"
+    },
+    {
+      "path": "/workspaces/djai-engine/src/djai/voice_activity_query.py",
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5",
+      "role": "closure_recurrence_implementation"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-650cf74cdba147c18808fcc6cdb9bb04/sound-evidence.json",
+      "bytes": 153145,
+      "sha256": "37e7d7bba627f4a0220067f3e2dc0b89cdce66d44024f009292ad8ba1dcd3e88",
+      "role": "closure_branch_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/labels.csv",
+      "bytes": 14675,
+      "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+      "role": "closure_model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/ontology.json",
+      "bytes": 342780,
+      "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+      "role": "closure_model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/manifest.json",
+      "bytes": 1190,
+      "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67",
+      "role": "closure_model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-c35b2d310bb549bf850c9c9d8c966a13/pipeline-1ecfd3b92eb04add90d7aa26cd0e6a02.json",
+      "bytes": 27976,
+      "sha256": "c149f9e8e13594b135c8954ffd816fb1bea5f6a98cf5540c957bca80c760a70b",
+      "role": "closure_branch_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-c35b2d310bb549bf850c9c9d8c966a13/lyrics.json",
+      "bytes": 27132,
+      "sha256": "867c25ea574ba084deeaff572969c7c26acbddff06d765569158ccd7de151e47",
+      "role": "closure_original_worker_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-c35b2d310bb549bf850c9c9d8c966a13/job-status.json",
+      "bytes": 15397,
+      "sha256": "7eb187c3c89e0da6e19f496f9935062456c6890b18db365b06b414a1d0dc204b",
+      "role": "closure_worker_journal_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/whisper-base/manifest.json",
+      "bytes": 2833,
+      "sha256": "f04cf3594e466d309d13fa52b744b4e9152d62db6005e330955504186d53555f",
+      "role": "closure_model_asset_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-253ffaa21c644a468195a794783819a4/automatic-map-2c3cac8ae46849bb81c94d3c5e08383a/job-7c98bee52def4c49814d4e37be6dfa65/polyphonic-notes.json",
+      "bytes": 26768,
+      "sha256": "2b6589b5df6a38c3aeca914bdadbd77bf8d0558def1322fc24e9f30b367a7d25",
+      "role": "closure_branch_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+      "bytes": 230444,
+      "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "role": "closure_model_asset_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+      "bytes": 635,
+      "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69",
+      "role": "closure_model_asset_notes"
+    }
+  ],
+  "source": {
+    "path": "/workspaces/djai-engine/benchmarks/fleurs-pilot/ar_eg-0.wav",
+    "bytes": 522298,
+    "sha256": "40d979a6239fc08951f387c671fb5fc46fffdc5df823ed1dbdb809bc75e26620",
+    "frames": 130560,
+    "sample_rate": 16000,
+    "channels": 1,
+    "bits_per_sample": 32,
+    "format_tag": 3,
+    "data_bytes": 522240,
+    "duration_seconds": 8.16,
+    "source_interval_frames": [
+      0,
+      130560
+    ]
+  },
+  "reference_hashes": {
+    "raw_text_sha256": "4ced92cdb3b94486c8af8d778f5bf6567774a35780c10f5fb47ba4cb41a6af2d",
+    "publisher_text_sha256": "ddbb180d071b3292e528e81a131aa79b80cdef27950740fbb33540740934a740"
+  },
+  "checks": {
+    "protocol_hash_matches": true,
+    "source_hash_chain_matches": true,
+    "saved_manifest_and_map_hashes_verified": true,
+    "selected_complete_artifacts_verified": true,
+    "same_row_reference_file_hashes_verified": true,
+    "original_reference_text_hashes_verified": true,
+    "reference_strings_absent_from_result": true,
+    "decoder_reference_prompt_absent": true,
+    "bounded_closure_dependencies_verified": 16,
+    "large_installed_assets_not_rehashed": [
+      {
+        "path": "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth",
+        "bytes": 23698321,
+        "role": "model_asset_sound_candidates",
+        "reason": "Large installed asset omitted from bounded metadata rehash"
+      },
+      {
+        "path": "/workspaces/djai-engine/models/whisper-base/base.pt",
+        "bytes": 145262807,
+        "role": "model_asset_lyrics",
+        "reason": "Large installed asset omitted from bounded metadata rehash"
+      }
+    ]
+  },
+  "selected_branch_status": {
+    "sound_candidates": "complete",
+    "lyrics": "complete",
+    "notes": "complete"
+  },
+  "diagnostic": {
+    "status": "scored_accepted_text",
+    "metrics": {
+      "raw_characters": {
+        "errors": 13,
+        "reference_codepoints": 101,
+        "cer": 0.12871287128712872,
+        "negative_case_pass": null
+      },
+      "normalized_characters": {
+        "errors": 9,
+        "reference_codepoints": 85,
+        "cer": 0.10588235294117647,
+        "negative_case_pass": null
+      },
+      "normalized_words": {
+        "errors": 7,
+        "reference_tokens": 15,
+        "wer": 0.4666666666666667,
+        "negative_case_pass": null
+      },
+      "policy": {
+        "version": "text-evaluation-detailed-1",
+        "character_unit": "Unicode codepoints, not grapheme clusters",
+        "raw": "Exact strings including case, whitespace, punctuation and combining marks.",
+        "normalized": "NFC, Unicode casefold, punctuation to spaces, collapse whitespace; remove spaces for CER.",
+        "word_segmentation": "whitespace",
+        "repetitions": "Retained; no collapse of repeated sung text.",
+        "diacritics": "Retained; no script-specific transliteration or pronunciation equivalence."
+      },
+      "limits": [
+        "Character scoring does not assess timing, language identity or translation.",
+        "Reference spelling and transcription conventions affect errors.",
+        "Codepoint errors can exceed reference length through insertions.",
+        "Whitespace WER, when explicitly selected, is not valid segmentation for every language."
+      ]
+    },
+    "decoding_attempted": true,
+    "window_status_counts": {
+      "transcribed_candidate": 1
+    },
+    "scope": {
+      "domain": "read_speech",
+      "local_split": "development",
+      "development_reuse": true,
+      "training_overlap": "unknown",
+      "word_timing_reference": false,
+      "arabic_music_accuracy_measured": false
+    },
+    "scoring_policy": {
+      "method": "djai.text_evaluation.score_text_detailed",
+      "word_policy": "whitespace",
+      "reference": "Original raw publisher sentence; preserve supplied normalized sentence separately.",
+      "hypothesis": "Join accepted segment text with one ASCII space; retain each segment text verbatim.",
+      "normalization": "NFC, casefold, punctuation to spaces, collapse whitespace; remove spaces for CER.",
+      "diacritics_and_letter_forms": "Retain; no Arabic equivalences, transliteration or repetition removal.",
+      "empty_accepted_text": "No score; report production abstention or rejected decoding separately."
+    }
+  },
+  "result_elapsed_seconds": 22.01674690300024,
+  "interpretation": "Single-recording development CER/WER is diagnostic only; training overlap is unknown. Music and timing accuracy remain unmeasured; abstention is not vocal absence.",
+  "publication_policy": "Raw reference, publisher protocol, generated text, audio and signed source URLs withheld; summary only. No score recomputation or runtime inference in collector."
+}

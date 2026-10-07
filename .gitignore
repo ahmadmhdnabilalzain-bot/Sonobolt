@@ -31,3 +31,5 @@ input/
 models/
 .runtime/
 *.pyc
+# Acquired gold annotations stay with ignored evaluation media, outside Git.
+/development/arabic-backend-comparison-candidate/REFERENCE-FREEZE.json

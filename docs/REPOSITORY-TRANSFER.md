@@ -6,7 +6,7 @@ The user authorized transfer to `ahmadmhdnabilalzain-bot/djai-engine` on 7 Octob
 
 The initial commit contains 1,119 files, approximately 8.1 MB. It includes production source, tests, project documentation, setup scripts, the experimental profile, all 51 unfinished staging files, selected project-authored benchmark history, and required imported-source notices. [The manifest](../evidence/TRANSFER-MANIFEST.json) binds 769 copied files to their original paths, sizes and SHA-256 values. Historical code and receipts retain their exact bytes; they are distinct from production source and current execution evidence.
 
-Models, recordings, acquired annotations/lyrics, runtime binaries, installed environments, caches and generated outputs remain outside Git. They were not deleted or silently redacted. The existing no-API/no-audio-upload analysis boundary remains in force. Source transfer supersedes the earlier no-GitHub constraint in [the plan](../PLAN.md) and [project instructions](../AGENTS.md).
+Models, recordings, acquired annotations/lyrics, runtime binaries, installed environments, caches and generated outputs remain outside Git. The initial transfer retained these assets. The later authorized cleanup of proven redundant files is recorded below. The existing no-API/no-audio-upload analysis boundary remains in force. Source transfer supersedes the earlier no-GitHub constraint in [the plan](../PLAN.md) and [project instructions](../AGENTS.md).
 
 Fresh initial publication checks passed: all 769 copied/original identities matched, 923 tracked Python files parsed, 63 local links across seven selected documents resolved, the Git index matched checked working bytes, configuration parsing passed, and `git diff --cached --check` exited 0. Two independent credential-pattern scans found no matching paths; this is not exhaustive secret detection. Original formatting in historical logs and upstream notices is retained through explicit Git whitespace attributes.
 
@@ -36,11 +36,19 @@ DJAI has not moved jobs to Ubicloud. Source publication does not establish the
 full musical target or preservation of assets excluded from Git.
 
 The user authorizes deleting useless laptop files once the GitHub transfer is
-verified. Cleanup will use an exact allowlist of generated test fixtures, caches,
-preserved staging duplicates and obsolete transfer bundles. Before deletion,
-verify the remote commit, original-to-preserved hashes, bundled commit
-reachability, physical path confinement and absence of active users of each path.
+verified. After publication of private snapshot `b996fc7296135b7c74cffacb7d992c6dbfb1c80a`,
+the exact 23-location allowlist was checked against current remote identity,
+committed preservation, bundled commit ancestry, physical confinement and a
+sanitized process observation. Cleanup removed 564 files and 166,294,318 logical
+bytes of generated test fixtures, bytecode/caches, preserved staging duplicates
+and obsolete transfer bundles. All 264 preservation counterparts passed the final
+check and all selected paths were absent. The separate original transfer
+postcheck passed all 769 preserved records and 718 remaining originals. See
+[exact cleanup receipts and limits](../evidence/local-cleanup/2026-10-07/README.md).
+
 Keep the working repository, uncommitted work, original plan ZIP, owned inputs,
 models, benchmark recordings, installed environment, credentials and publications
-whose redundancy has not been established. Record exact removed paths, bytes and
-post-deletion checks. A source transfer alone cannot justify deleting those assets.
+whose redundancy has not been established. Actual disk free-space change and
+unobserved process open handles were not measured. Future cleanup must use a
+fresh exact allowlist and preservation check; this snapshot's script cannot be
+replayed after its selected paths have been removed.

@@ -9,9 +9,32 @@ import os
 from pathlib import Path
 import tempfile
 from functools import lru_cache
+from time import sleep as _replace_sleep
 
 from .audio import ROOT, executable
 from .contracts import validate_report
+
+
+_WINDOWS_REPLACE = os.name == 'nt'
+
+
+def _replace_json(temporary, path):
+    """Retain atomic replacement while briefly allowing Windows readers to close.
+
+    Four attempts share the same already flushed temporary file. Persistent
+    denial and other filesystem errors propagate; the destination is never
+    deleted or rewritten in place. The maximum added sleep is 70 milliseconds.
+    """
+    delays = (.01, .02, .04)
+    for attempt in range(4):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError as error:
+            if (not _WINDOWS_REPLACE or getattr(error, 'winerror', None) not in {5, 32, 33}
+                    or attempt == 3):
+                raise
+            _replace_sleep(delays[attempt])
 
 
 def file_hash(path: Path) -> str:
@@ -57,7 +80,7 @@ def atomic_json(path: Path, data: dict) -> None:
             json.dump(data, stream, ensure_ascii=False, allow_nan=False, indent=2)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        _replace_json(temporary, path)
     finally:
         if temporary is not None and temporary.exists():
             temporary.unlink()

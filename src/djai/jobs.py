@@ -4,6 +4,7 @@ Remembered identity cleanup does not cover unseen descendants. Pre-execution
 Windows Job Object containment remains a separate required capability.
 """
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -182,7 +183,7 @@ class _ObservedTree:
 
 
 def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, parameters: dict,
-               timeout_seconds: float = 1800, memory_mib: int = 3072) -> dict:
+               timeout_seconds: float = 1800, memory_mib: int = 3072, _isolated=None) -> dict:
     expected = {'djai.stems_worker': 'separation.json', 'djai.htdemucs_worker': 'separation.json',
                 'djai.lyrics_worker': 'lyrics.json', 'djai.basic_pitch_worker': 'polyphonic-notes.json',
                 'djai.pitch_worker': 'pitch.json', 'djai.vocal_worker': 'sound-evidence.json',
@@ -190,6 +191,11 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 'djai.clap_worker': 'similarity.json', 'djai.lyrics_policy_diagnostic_worker': 'lyrics-policy-diagnostic.json',
                 'djai.turbo_probe_worker': 'turbo-probe.json', 'djai.veracity_probe_worker': 'veracity-probe.json',
                 'djai.veracity_activity_worker': 'voice-activity.json'}
+    if _isolated is not None:
+        if (not isinstance(_isolated,dict) or _isolated.get('policy') != 'direct-installed-spleeter-v1'
+                or module != 'djai.spleeter_worker' or result_name != 'separation.json'):
+            raise WorkerIntegrityError('Invalid internal isolated launch authority.')
+        expected[module] = result_name
     if expected.get(module) != result_name:
         raise ValueError('Unsupported local worker.')
     if (isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float))
@@ -215,6 +221,8 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
         implementation = {str(p): file_hash(p) for p in _implementation_paths()}
     except OSError as error:
         raise WorkerIntegrityError('Cannot freeze source/implementation before launch.') from error
+    if _isolated is not None:
+        implementation.update(_isolated['implementation_hashes'])
     destination = output_root.resolve()/('job-'+uuid.uuid4().hex)
     try:
         destination.mkdir(parents=True, exist_ok=False)
@@ -233,7 +241,10 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                          'available_memory_floor_mib': 256, 'cleanup_seconds': CLEANUP_SECONDS}}
     _write_bound(status_path, status)
     environment = dict(os.environ, OMP_NUM_THREADS='2', MKL_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2', PYTHONUTF8='1')
-    started = time.monotonic()
+    if _isolated is not None:
+        environment.update(CUDA_VISIBLE_DEVICES='-1',TF_NUM_INTRAOP_THREADS='2',TF_NUM_INTEROP_THREADS='2',
+                           PYTHONDONTWRITEBYTECODE='1')
+    started = time.monotonic() if _isolated is None else _isolated['started']
     peak = 0
     process = None
     owner = None
@@ -251,7 +262,9 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
             if ((before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)
                     or file_hash(path) != identity):
                 raise WorkerIntegrityError('Original source changed during inference/publication.')
-            if [str(p) for p in _implementation_paths()] != list(implementation):
+            wanted = dict.fromkeys(str(p) for p in _implementation_paths())
+            if _isolated is not None: wanted.update(dict.fromkeys(_isolated['implementation_hashes']))
+            if list(wanted) != list(implementation):
                 raise WorkerIntegrityError('Worker implementation inventory changed.')
             if any(file_hash(Path(name)) != value for name, value in implementation.items()):
                 raise WorkerIntegrityError('Worker implementation changed during inference/publication.')
@@ -264,7 +277,18 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 terminal, current = _read_bound(status_path)
                 if current != terminal_status_hash or terminal != status:
                     raise WorkerIntegrityError('Terminal worker status changed after publication/observation.')
-        except OSError as error:
+            if _isolated is not None:
+                contract = _isolated['contract']
+                if (contract._json(_isolated['selection']) != _isolated['selection_json']
+                        or contract._json(_isolated['caller_selection']) != _isolated['selection_json']):
+                    raise WorkerIntegrityError('Original isolated selection expectations changed.')
+                contract.assert_frozen(_isolated['selection'])
+                for dependency in _isolated.get('dependencies',[]):
+                    contract._file(dependency['path'],dependency)
+                if _isolated.get('execution') is not None:
+                    if result.get('isolated_execution') != _isolated['execution']:
+                        raise WorkerIntegrityError('Isolated execution closure changed after validation.')
+        except (OSError,ValueError,KeyError,TypeError) as error:
             raise WorkerIntegrityError('Cannot verify worker input/code/result bindings.') from error
 
     def sample_and_guard():
@@ -283,9 +307,17 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
 
     try:
         verify_authorities()
+        if _isolated is not None and time.monotonic()-started > timeout_seconds:
+            raise WorkerResourceError('Isolated allowance exhausted before the selected process launch.')
         with (destination/'worker.log').open('w', encoding='utf-8') as log:
             try:
-                process = subprocess.Popen([sys.executable, '-m', module, str(request_path)],
+                command = [sys.executable,'-m',module,str(request_path)]
+                if _isolated is not None:
+                    root = Path(_isolated['selection']['runtime_root'])
+                    runtime = _isolated['selection']['runtime']
+                    command = [str(root/runtime['interpreter']),'-I','-B',str(root/runtime['worker']),
+                               '--request-sha256',request_hash,str(request_path)]
+                process = subprocess.Popen(command,
                             cwd=ROOT, env=environment, stdout=log, stderr=log, **_hidden())
             except OSError as error:
                 raise WorkerFatalError('Cannot launch the approved local inference worker.') from error
@@ -309,6 +341,27 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
         result, raw_result_hash = _read_bound(result_path)
         if result.get('source_sha256') != identity or result.get('status') != 'complete':
             raise WorkerIntegrityError('Worker returned incomplete or mismatched results.')
+        if _isolated is not None:
+            try:
+                geometry = _isolated['source_geometry']
+                if (result.get('source_geometry') != geometry
+                        or result.get('canonical_frames') != geometry['expected_canonical_frames']):
+                    raise WorkerIntegrityError('Isolated derivatives differ from the independent full original source.')
+                closure = _isolated['contract'].validate_publication(result,source_path=path,
+                    selection=_isolated['selection'],output_root=destination,scan_audio=_isolated['scan_audio'])
+                # The raw result is subsequently decorated by this supervisor.
+                # Its raw hash is retained separately; never call it the final
+                # physical JSON hash in the immutable derivative closure.
+                dependencies = [row for row in closure['dependencies'] if Path(row['path']) != result_path]
+                _isolated['dependencies'] = deepcopy_dependencies = json.loads(json.dumps(dependencies))
+                execution = {'policy_version':_isolated['policy'],
+                    'selection_sha256':_isolated['selection_sha256'],
+                    'dependencies':deepcopy_dependencies,'source_geometry':geometry,
+                    'outside_model_band':'unknown','separation_accuracy_verified':False}
+                _isolated['execution'] = json.loads(json.dumps(execution))
+                result['isolated_execution'] = execution
+            except (OSError,ValueError,KeyError,TypeError) as error:
+                raise WorkerIntegrityError('Cannot bind full isolated separation publication: '+str(error)) from error
     except BaseException as error:
         if isinstance(error, Exception) and not isinstance(error, WorkerFatalError):
             primary = WorkerFatalError('Worker supervision failed: '+str(error))
@@ -395,3 +448,71 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
         primary.cleanup_complete = status['cleanup_complete']
         primary.secondary_errors = list(secondary)
     raise primary.with_traceback(primary_traceback)
+
+
+def run_isolated_worker(path: Path, output_root: Path, *, selection: dict,
+                        timeout_seconds: float = 600, memory_mib: int = 3072,
+                        scan_audio=None) -> dict:
+    """RED seam for direct selected-interpreter launch in this same supervisor.
+
+Derive approved executable/worker/request arguments only from the frozen
+installed Spleeter selection. No secondary forwarding Popen or parallel owner.
+Require<=600s/3072MiB caller remaining allowance, fixedCPU2 before model imports,
+one owned job request/hash, exact original full-source geometry, complete stems
+and original selection/implementation/output closure through terminal callback.
+Reuse run_worker resource/observedPIDbirth cleanup/journal independence. The
+optional scan_audio is an explicit internal test observer, not hard supervision.
+"""
+    if (isinstance(timeout_seconds,bool) or not isinstance(timeout_seconds,(int,float))
+            or not math.isfinite(timeout_seconds) or not 1 <= timeout_seconds <= 600
+            or isinstance(memory_mib,bool) or not isinstance(memory_mib,(int,float))
+            or not math.isfinite(memory_mib) or not 512 <= memory_mib <= 3072
+            or (scan_audio is not None and not callable(scan_audio))):
+        raise ValueError('Invalid fixed isolated supervisor allowance.')
+    started = time.monotonic()
+    try:
+        directory = Path(ROOT)/'development/spleeter-runtime-candidate'
+        code = {str(directory/name):file_hash(directory/name) for name in
+                ('runtime_candidate.py','external_contract.py','isolated_worker.py',
+                 'isolated_backend.py','isolated_entry.py')}
+        def load(name,filename):
+            location = directory/filename
+            spec = importlib.util.spec_from_file_location(name,location)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+        contract = load('_djai_direct_isolated_contract','runtime_candidate.py')
+        worker = load('_djai_direct_source_geometry','isolated_worker.py')
+        original = contract._json(selection)
+        selected = json.loads(original)
+        contract.assert_frozen(selected)
+        if (selected['runtime']['worker'] != 'isolated_worker.py'
+                or selected['runtime']['configuration'] != '4stems.json'):
+            raise WorkerIntegrityError('Isolated launch does not name the reviewed worker/configuration.')
+        authority = worker.inspect_original_wav(contract._path(path))
+        authority.pop('samples')
+        if any(file_hash(Path(name)) != digest for name,digest in code.items()):
+            raise WorkerIntegrityError('Isolated helper implementation changed during loading/source inspection.')
+        if contract._json(selection) != original:
+            raise WorkerIntegrityError('Caller selection changed during original source inspection.')
+        contract.assert_frozen(selected)
+        if time.monotonic()-started > timeout_seconds:
+            raise WorkerResourceError('Isolated allowance exhausted during source/dependency preflight.')
+        def actual_scan(location):
+            observed = worker.inspect_original_wav(location)
+            if observed['format_tag'] != 3 or observed['bits_per_sample'] != 32:
+                raise WorkerIntegrityError('Isolated derivative is not actual FLOAT audio.')
+            return {'frames':observed['frames'],'sample_rate_hz':observed['sample_rate_hz'],
+                    'channels':observed['channels'],'subtype':'FLOAT','finite':True,
+                    'sample_peak':max(abs(v) for row in observed['samples'] for v in row)}
+        state = {'policy':'direct-installed-spleeter-v1','selection':selected,
+                 'selection_json':original,'selection_sha256':hashlib.sha256(original).hexdigest(),
+                 'caller_selection':selection,'contract':contract,'source_geometry':authority,
+                 'implementation_hashes':code,'started':started,'scan_audio':scan_audio or actual_scan}
+    except WorkerFatalError:
+        raise
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as error:
+        raise WorkerIntegrityError('Cannot bind the approved installed isolated launch: '+str(error)) from error
+    return run_worker(path,output_root,module='djai.spleeter_worker',result_name='separation.json',
+        parameters={'selection':json.loads(original),'configuration':json.loads(contract._json(contract.CONFIGURATION))},
+        timeout_seconds=timeout_seconds,memory_mib=memory_mib,_isolated=state)

@@ -1,0 +1,824 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="28" skipped="0" tests="52" time="2.091" timestamp="2026-10-07T19:24:39.756038+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_selected_actual_recording_is_full_original_fleurs_speech" time="0.001" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_reference_protocol_preserves_matched_original_script_and_development_limits" time="0.009" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[source]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[manifest]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[metadata]" time="0.004" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[header]" time="0.004" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[row]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[text]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[edition]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[source]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[manifest]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[metadata]" time="0.003" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_only_accepted_text_uses_existing_original_script_cer_and_whitespace_wer" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[not_attempted_low_vocal_evidence]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[unintelligible_or_uncertain]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[failed]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[language]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[vocal-gate]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[prompt]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[source]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors[\u0623\u063a\u0646\u064a\u0629 \u0645\u0633\u0645\u0627\u0629 \u0627\u0644\u064a\u0648\u0645]" time="0.002" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors[\u0627\u063a\u0646\u064a\u0629 \u0645\u064f\u0633\u0645\u0627\u0629 \u0627\u0644\u064a\u0648\u0645]" time="0.002" /><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_existing_profiles_retain_genuine_orchestration_and_dependency_closure[synthetic]" time="0.138" /><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_existing_profiles_retain_genuine_orchestration_and_dependency_closure[pjs100]" time="0.050" /><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_new_recording_choice_is_accepted_by_actual_cli_parser" time="0.008"><failure message="SystemExit: 2">self = ArgumentParser(prog='evaluate_candidate.py', usage=None, description='Guard-required execution of selected real offlin...sic or singing accuracy.\n', formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+args = ['--run', '--profile', 'notes-sound-lyrics', '--recording-profile', 'fleurs-ar-eg-0']
+namespace = Namespace(run=True, profile='notes-sound-lyrics', recording_profile='synthetic')
+
+    def parse_known_args(self, args=None, namespace=None):
+        if args is None:
+            # args default to the system args
+            args = _sys.argv[1:]
+        else:
+            # make sure that args are mutable
+            args = list(args)
+    
+        # default Namespace built from parser defaults
+        if namespace is None:
+            namespace = Namespace()
+    
+        # add any action defaults that aren't present
+        for action in self._actions:
+            if action.dest is not SUPPRESS:
+                if not hasattr(namespace, action.dest):
+                    if action.default is not SUPPRESS:
+                        setattr(namespace, action.dest, action.default)
+    
+        # add any parser defaults that aren't present
+        for dest in self._defaults:
+            if not hasattr(namespace, dest):
+                setattr(namespace, dest, self._defaults[dest])
+    
+        # parse the arguments and exit if there are any errors
+        if self.exit_on_error:
+            try:
+&gt;               namespace, args = self._parse_known_args(args, namespace)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/usr/local/lib/python3.11/argparse.py:1907: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.11/argparse.py:2128: in _parse_known_args
+    start_index = consume_optional(start_index)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:2068: in consume_optional
+    take_action(action, args, option_string)
+/usr/local/lib/python3.11/argparse.py:1967: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:2507: in _get_values
+    self._check_value(action, value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ArgumentParser(prog='evaluate_candidate.py', usage=None, description='Guard-required execution of selected real offlin...sic or singing accuracy.\n', formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+action = _StoreAction(option_strings=['--recording-profile'], dest='recording_profile', nargs=None, const=None, default='synthe...s100'), required=False, help='Owned recording choice; does not override production vocal/language gates', metavar=None)
+value = 'fleurs-ar-eg-0'
+
+    def _check_value(self, action, value):
+        # converted value must be one of the choices (if specified)
+        if action.choices is not None and value not in action.choices:
+            args = {'value': value,
+                    'choices': ', '.join(map(repr, action.choices))}
+            msg = _('invalid choice: %(value)r (choose from %(choices)s)')
+&gt;           raise ArgumentError(action, msg % args)
+E           argparse.ArgumentError: argument --recording-profile: invalid choice: 'fleurs-ar-eg-0' (choose from 'synthetic', 'pjs100')
+
+/usr/local/lib/python3.11/argparse.py:2563: ArgumentError
+
+During handling of the above exception, another exception occurred:
+
+harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_new_recording_choice_i...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def test_new_recording_choice_is_accepted_by_actual_cli_parser(harness):
+&gt;       assert harness.run(actual_parser=True) == 0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/arabic-driver-integration-candidate/test_driver_integration.py:224: in run
+    return driver.main()
+           ^^^^^^^^^^^^^
+.runtime/temp/pytest-of-vscode/pytest-46/test_new_recording_choice_is_a0/project/development/arabic-driver-integration-candidate/evaluate_candidate.py:95: in main
+    args = parser.parse_args()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:1874: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:1909: in parse_known_args
+    self.error(str(err))
+/usr/local/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ArgumentParser(prog='evaluate_candidate.py', usage=None, description='Guard-required execution of selected real offlin...sic or singing accuracy.\n', formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+status = 2
+message = "evaluate_candidate.py: error: argument --recording-profile: invalid choice: 'fleurs-ar-eg-0' (choose from 'synthetic', 'pjs100')\n"
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+&gt;       _sys.exit(status)
+E       SystemExit: 2
+
+/usr/local/lib/python3.11/argparse.py:2627: SystemExit</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_full_original_arabic_route_scores_accepted_text_with_one_shared_budget" time="0.041"><failure message="AssertionError: Arabic choice fell through to a generated synthetic source.&#10;assert PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/optional-adapter-evaluation/evaluation-5a8aaf9168c74d2eb9e404840348a6fc/موسيقى اصطناعية.wav') == PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/fleurs-pilot/ar_eg-0.wav')&#10; +  where PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/fleurs-pilot/ar_eg-0.wav') = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_r...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).source">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_r...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def test_full_original_arabic_route_scores_accepted_text_with_one_shared_budget(harness):
+        state = harness
+        result = assert_complete(state)
+        assert len(state.calls) == len(state.budgets) == 1
+        source, kwargs = state.calls[0]
+&gt;       assert source == state.source, 'Arabic choice fell through to a generated synthetic source.'
+E       AssertionError: Arabic choice fell through to a generated synthetic source.
+E       assert PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/optional-adapter-evaluation/evaluation-5a8aaf9168c74d2eb9e404840348a6fc/موسيقى اصطناعية.wav') == PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/fleurs-pilot/ar_eg-0.wav')
+E        +  where PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_rout0/project/benchmarks/fleurs-pilot/ar_eg-0.wav') = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_full_original_arabic_r...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).source
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:279: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_reference_protocol_and_helper_are_frozen_before_inference_and_verified_after_publication" time="0.042"><failure message="AssertionError: assert {'forced_lang...عية.wav', ...} == {'decoder': {...d', ...}, ...}&#10;  &#10;  Left contains 6 more items:&#10;  {'forced_language': None,&#10;   'human_vocal_recording': False,&#10;   'reference_used_as_prompt': False,&#10;   'source_path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_reference_protocol_and_he0/project/benchmarks/optional-adapter-evaluation/evaluation-de1e5a7876634644a1e443f5844e16ac/موسيقى '&#10;                  'اصطناعية.wav',...&#10;  &#10;  ...Full output truncated (65 lines hidden), use '-vv' to show">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_reference_protocol_and...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def test_reference_protocol_and_helper_are_frozen_before_inference_and_verified_after_publication(harness):
+        state = harness
+        assert_complete(state)
+        protocol = document(state.folder/'protocol.json')
+&gt;       assert protocol['recording'] == state.reference
+E       AssertionError: assert {'forced_lang...عية.wav', ...} == {'decoder': {...d', ...}, ...}
+E         
+E         Left contains 6 more items:
+E         {'forced_language': None,
+E          'human_vocal_recording': False,
+E          'reference_used_as_prompt': False,
+E          'source_path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_reference_protocol_and_he0/project/benchmarks/optional-adapter-evaluation/evaluation-de1e5a7876634644a1e443f5844e16ac/موسيقى '
+E                         'اصطناعية.wav',...
+E         
+E         ...Full output truncated (65 lines hidden), use '-vv' to show
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:300: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_connected_abstention_and_rejected_decoding_keep_empty_text_without_fabricated_scores[not_attempted_low_vocal_evidence]" time="0.041"><failure message="KeyError: 'arabic_read_speech_diagnostic'">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_abstention_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+state_name = 'not_attempted_low_vocal_evidence'
+
+    @pytest.mark.parametrize('state_name', ['not_attempted_low_vocal_evidence','unintelligible_or_uncertain'])
+    def test_connected_abstention_and_rejected_decoding_keep_empty_text_without_fabricated_scores(harness, state_name):
+        harness.lyric_state = state_name
+        result = assert_complete(harness)
+&gt;       diagnostic = result['arabic_read_speech_diagnostic']
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'arabic_read_speech_diagnostic'
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:312: KeyError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_connected_abstention_and_rejected_decoding_keep_empty_text_without_fabricated_scores[unintelligible_or_uncertain]" time="0.042"><failure message="KeyError: 'arabic_read_speech_diagnostic'">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_abstention_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+state_name = 'unintelligible_or_uncertain'
+
+    @pytest.mark.parametrize('state_name', ['not_attempted_low_vocal_evidence','unintelligible_or_uncertain'])
+    def test_connected_abstention_and_rejected_decoding_keep_empty_text_without_fabricated_scores(harness, state_name):
+        harness.lyric_state = state_name
+        result = assert_complete(harness)
+&gt;       diagnostic = result['arabic_read_speech_diagnostic']
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'arabic_read_speech_diagnostic'
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:312: KeyError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_arabic_diagnostic_requires_existing_lyrics_profile_without_silent_scope_expansion" time="0.028"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_arabic_diagnostic_requ...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def test_arabic_diagnostic_requires_existing_lyrics_profile_without_silent_scope_expansion(harness):
+        harness.profile = 'notes'
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:321: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_arabic_diagnostic_requ...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_source_or_reference_damage_prevents_any_analysis[source]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_source_or_reference_damage_prevents_any_analysis(harness, role):
+        (harness.root/harness.spec[role]['relative_path']).write_bytes(b'changed before preflight')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:328: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_source_or_reference_damage_prevents_any_analysis[manifest]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_source_or_reference_damage_prevents_any_analysis(harness, role):
+        (harness.root/harness.spec[role]['relative_path']).write_bytes(b'changed before preflight')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:328: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_source_or_reference_damage_prevents_any_analysis[metadata]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'metadata'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_source_or_reference_damage_prevents_any_analysis(harness, role):
+        (harness.root/harness.spec[role]['relative_path']).write_bytes(b'changed before preflight')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:328: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_source_or_ref...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_authorities_are_rechecked_after_genuine_analysis_returns[source]" time="0.040"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_authorities_are_rechecked_after_genuine_analysis_returns(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_analysis = lambda: path.write_bytes(b'changed after real orchestration')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_authorities_are_rechecked_after_genuine_analysis_returns[manifest]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_authorities_are_rechecked_after_genuine_analysis_returns(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_analysis = lambda: path.write_bytes(b'changed after real orchestration')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_original_authorities_are_rechecked_after_genuine_analysis_returns[metadata]" time="0.042"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'metadata'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_original_authorities_are_rechecked_after_genuine_analysis_returns(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_analysis = lambda: path.write_bytes(b'changed after real orchestration')
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_original_authorities_a...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_scoring_observer_cannot_change_an_original_authority_unnoticed[source]" time="0.042"><failure message="AssertionError: Connected scoring observer was never reached.&#10;assert False&#10; +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_scoring_observer_cannot_change_an_original_authority_unnoticed(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_score = lambda: path.write_bytes(b'changed after genuine scoring')
+        error = None
+        try:
+            harness.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert harness.hook_fired, 'Connected scoring observer was never reached.'
+E       AssertionError: Connected scoring observer was never reached.
+E       assert False
+E        +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:349: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_scoring_observer_cannot_change_an_original_authority_unnoticed[manifest]" time="0.046"><failure message="AssertionError: Connected scoring observer was never reached.&#10;assert False&#10; +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_scoring_observer_cannot_change_an_original_authority_unnoticed(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_score = lambda: path.write_bytes(b'changed after genuine scoring')
+        error = None
+        try:
+            harness.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert harness.hook_fired, 'Connected scoring observer was never reached.'
+E       AssertionError: Connected scoring observer was never reached.
+E       assert False
+E        +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:349: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_scoring_observer_cannot_change_an_original_authority_unnoticed[metadata]" time="0.041"><failure message="AssertionError: Connected scoring observer was never reached.&#10;assert False&#10; +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'metadata'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata'])
+    def test_scoring_observer_cannot_change_an_original_authority_unnoticed(harness, role):
+        path = harness.root/harness.spec[role]['relative_path']
+        harness.after_score = lambda: path.write_bytes(b'changed after genuine scoring')
+        error = None
+        try:
+            harness.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert harness.hook_fired, 'Connected scoring observer was never reached.'
+E       AssertionError: Connected scoring observer was never reached.
+E       assert False
+E        +  where False = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_scoring_observer_canno...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}}).hook_fired
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:349: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_connected_scoring_refuses_changed_production_decoding_policy[language]" time="0.045"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+damage = 'language'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','vocal-gate'])
+    def test_connected_scoring_refuses_changed_production_decoding_policy(harness, damage):
+        harness.policy_damage = damage
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_connected_scoring_refuses_changed_production_decoding_policy[prompt]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+damage = 'prompt'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','vocal-gate'])
+    def test_connected_scoring_refuses_changed_production_decoding_policy(harness, damage):
+        harness.policy_damage = damage
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_connected_scoring_refuses_changed_production_decoding_policy[vocal-gate]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+damage = 'vocal-gate'
+
+    @pytest.mark.parametrize('damage', ['language','prompt','vocal-gate'])
+    def test_connected_scoring_refuses_changed_production_decoding_policy(harness, damage):
+        harness.policy_damage = damage
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_connected_scoring_refu...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_lyrics_metrics_cannot_use_payload_different_from_the_retained_artifact" time="0.040"><failure message="assert (None is not None)">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_lyrics_metrics_cannot_...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x70edec7a2490&gt;
+
+    def test_lyrics_metrics_cannot_use_payload_different_from_the_retained_artifact(harness, monkeypatch):
+        original_open = Path.open
+    
+        def substituted_open(path, mode='r', *args, **kwargs):
+            cursor = stack_inspect.currentframe().f_back
+            # Path.read_text/read_bytes frames belong to pathlib, while direct
+            # driver/helper reads belong to the candidate. Core closure reads stay
+            # unchanged and see the authentic original bytes on disk.
+            while cursor and cursor.f_globals.get('__name__') == 'pathlib':
+                cursor = cursor.f_back
+            from_driver = cursor is not None and cursor.f_code.co_filename == harness.driver.__file__
+            if (harness.after_analysis_done and from_driver and Path(path) == harness.artifacts.get('lyrics')
+                    and 'r' in mode and not harness.hook_fired):
+                harness.hook_fired = True
+                with original_open(path, 'rb') as stream:
+                    payload = json.loads(stream.read())
+                payload['windows'][0]['segments'][0]['text'] = 'نص لم ينتجه العامل'
+                raw = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+                return io.BytesIO(raw) if 'b' in mode else io.StringIO(raw.decode('utf-8'))
+            return original_open(path, mode, *args, **kwargs)
+    
+        monkeypatch.setattr(Path, 'open', substituted_open)
+        error = None
+        try:
+            harness.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+        assert harness.hook_fired, 'The direct driver artifact read was never exercised.'
+&gt;       assert error is not None and harness.result()['status'] == 'failed'
+E       assert (None is not None)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:390: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[source]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[manifest]" time="0.042"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[metadata]" time="0.062"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'metadata'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[lyrics]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'lyrics'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[automatic-map]" time="0.042"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'automatic-map'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[protocol]" time="0.042"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'protocol'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[dependency-closure]" time="0.039"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'dependency-closure'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion[terminal-result]" time="0.041"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+role = 'terminal-result'
+
+    @pytest.mark.parametrize('role', ['source','manifest','metadata','lyrics','automatic-map',
+                                      'protocol','dependency-closure','terminal-result'])
+    def test_terminal_writer_cannot_mutate_retained_authorities_and_publish_completion(harness, role):
+        def mutate(result_path):
+            if role in {'source','manifest','metadata'}:
+                path = harness.root/harness.spec[role]['relative_path']
+            elif role == 'lyrics':
+                path = harness.artifacts['lyrics']
+            elif role == 'automatic-map':
+                path = Path(harness.report['processing']['automatic_manifest_path']).with_name('analysis.json')
+            elif role == 'terminal-result':
+                path = result_path
+            else:
+                path = harness.folder/(role+'.json')
+            if role == 'source':
+                path.write_bytes(b'changed at terminal publication')
+            else:
+                value = document(path)
+                value['terminal_observer_mutation'] = True
+                harness.bridge.write_json(path, value)
+    
+        harness.terminal_hook = mutate
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:415: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_writer_cannot...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase><testcase classname="development.arabic-driver-integration-candidate.test_driver_integration" name="test_terminal_publication_must_not_overrun_the_original_deadline" time="0.039"><failure message="AssertionError: Changed or ineligible evidence was published as a completed diagnostic.&#10;assert None is not None">harness = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_publication_m...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def test_terminal_publication_must_not_overrun_the_original_deadline(harness):
+        harness.terminal_hook = lambda path: setattr(harness, 'now', 701.)
+&gt;       assert_failed(harness)
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:421: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+state = namespace(root=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-46/test_terminal_publication_m...models/notes/fixture.bin', 'bytes': 29, 'sha256': 'ab73bd7f584313191104be7d077e0a23b5411391caff74b3e100655a893dba49'}})
+
+    def assert_failed(state):
+        error = None
+        try:
+            state.run()
+        except (ValueError, RuntimeError, OSError) as observed:
+            error = observed
+&gt;       assert error is not None, 'Changed or ineligible evidence was published as a completed diagnostic.'
+E       AssertionError: Changed or ineligible evidence was published as a completed diagnostic.
+E       assert None is not None
+
+development/arabic-driver-integration-candidate/test_driver_integration.py:245: AssertionError</failure></testcase></testsuite></testsuites>
