@@ -2,6 +2,7 @@ from copy import deepcopy
 from djai.report import voice_display_envelope,write_html
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 import pytest
@@ -41,7 +42,8 @@ def test_terminal_score_is_a_point_not_duration_and_source_tail_unknown():
 
 @pytest.mark.parametrize('attached',[True,False])
 def test_node_display_source_clock_keyboard_and_escaping(tmp_path,attached):
-    node=Path('C:/Program Files/nodejs/node.exe')
+    configured=shutil.which('node')
+    node=Path(configured) if configured else Path('C:/Program Files/nodejs/node.exe')
     if not node.exists():pytest.skip('Node runtime unavailable')
     malicious='</script><script>throw Error("injected")</script>'
     a={'canonical':{'duration_seconds':1},'frame_centers_seconds':[0,.5,1], 'raw_scores':[.2,.3,1], 'author_smoothed_scores':[.2,.3,.9]}

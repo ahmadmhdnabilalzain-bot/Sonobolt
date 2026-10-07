@@ -56,12 +56,16 @@ def finished_worker(module, monkeypatch, *, bad_hash=False, status='complete', b
 
     def spawn(args, **kwargs):
         calls.append((args, kwargs))
-        output_root = Path(args[args.index('--output')+1])
+        assert args[1:3] == ['-m', 'djai.mix_job_worker']
+        launch_path = Path(args[args.index('--launch')+1])
+        assert module.file_hash(launch_path) == args[args.index('--sha256')+1]
+        launch = json.loads(launch_path.read_text(encoding='utf-8'))
+        output_root = Path(launch['output_root'])
         folder = output_root/'mix-job-fixture'
         folder.mkdir(parents=True)
-        duration = float(args[args.index('--duration')+1])
-        paths = args[4:args.index('--duration')]
-        text = next((value.split('=', 1)[1] for value in args if value.startswith('--instructions=')), '')
+        duration = float(launch['duration_seconds'])
+        paths = launch['paths']
+        text = launch['instructions'] or ''
         request = {'request_schema_version': '1.0', 'status': 'prepared_requires_planning',
                    'sample_rate_hz': 44100, 'target_frames': round(duration*44100),
                    'requested_duration_seconds': duration,
@@ -88,7 +92,7 @@ def finished_worker(module, monkeypatch, *, bad_hash=False, status='complete', b
         if status == 'complete':
             path = folder/'render'/'mix.wav'
             path.parent.mkdir()
-            frames = round(float(args[args.index('--duration')+1])*44100)
+            frames = round(duration*44100)
             sf.write(path, np.zeros((frames, 2), dtype=np.float32), 44100, subtype='FLOAT')
             result['render'] = {'path': str(path), 'output_sha256': '0'*64 if bad_hash else module.file_hash(path),
                                 'frames': frames, 'sample_rate_hz': 44100}
@@ -143,11 +147,12 @@ def test_complete_cli_job_checks_output_and_records_provenance(module, sources, 
     assert Path(result['manifest_path']).is_file()
     assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == result
     argv, kwargs = calls[0]
-    assert argv[1:4] == ['-m', 'djai', 'create-mix']
-    assert '--instructions='+text in argv
+    assert argv[1:3] == ['-m', 'djai.mix_job_worker']
+    launch = json.loads(Path(argv[argv.index('--launch')+1]).read_text(encoding='utf-8'))
+    assert launch['instructions'] == text
     assert kwargs.get('shell', False) is False
     assert kwargs['env']['PYTHONUTF8'] == '1'
-    assert all(str(path.resolve()) in argv for path in sources)
+    assert launch['paths'] == [str(path.resolve()) for path in sources]
 
 
 @pytest.mark.parametrize('request_error', ['instructions', 'source', 'target', 'outside'])
@@ -167,7 +172,8 @@ def test_unicode_instruction_is_preserved_when_worker_reports_unsupported(module
     controller = module.MixController(sources, duration_seconds=1, instructions=text, output_root=tmp_path/'out')
     controller.start();controller.join(10)
     assert controller.snapshot()['status'] == 'unsupported'
-    assert '--instructions='+text in calls[0][0]
+    launch = json.loads(Path(calls[0][0][calls[0][0].index('--launch')+1]).read_text(encoding='utf-8'))
+    assert launch['instructions'] == text
     request = json.loads((Path(controller.snapshot()['worker_manifest_path']).parent/'request.json').read_text(encoding='utf-8'))
     assert request['instructions']['text'] == text
 
@@ -221,13 +227,16 @@ def test_cancel_before_start_retains_cancelled_record(module, sources, tmp_path,
 
 
 def monitored_worker(module, monkeypatch, *, rss=100*1024**2):
+    original_process = module.psutil.Process
     state = {'returncode': None, 'kills': [], 'birth': {700001: 1.0, 700002: 2.0, 700003: 3.0},
              'alive': {700001: True, 700002: True, 700003: True}}
 
     class Process:
         def __init__(self, pid):
             self.pid = pid
+            self.actual = original_process(pid) if pid == module.os.getpid() else None
         def create_time(self):
+            if self.actual is not None: return self.actual.create_time()
             return state['birth'][self.pid]
         def children(self, recursive=True):
             return [Process(700002)] if self.pid == 700001 else []
@@ -450,12 +459,16 @@ def test_cancel_is_nonterminal_until_owned_cleanup_finishes(module, sources, tmp
 def successful_root_with_child(module, monkeypatch, *, block_cleanup=False, child_survives=False):
     finished_worker(module, monkeypatch)
     original_spawn = module.subprocess.Popen
+    original_process = module.psutil.Process
     state = {'root_done': threading.Event(), 'kill_entered': threading.Event(),
              'release_kill': threading.Event(), 'child_alive': True, 'child_birth': 2.,
              'child_rss': 20*1024**2, 'kills': [], 'child_survives': child_survives}
     class Process:
-        def __init__(self, pid): self.pid = pid
+        def __init__(self, pid):
+            self.pid = pid
+            self.actual = original_process(pid) if pid == module.os.getpid() else None
         def create_time(self):
+            if self.actual is not None: return self.actual.create_time()
             if self.pid == 700001 and state['root_done'].is_set():
                 raise module.psutil.NoSuchProcess(self.pid)
             return 1. if self.pid == 700001 else state['child_birth']
@@ -685,3 +698,72 @@ def test_terminal_controller_write_observer_mutation_retracts_success(module, so
     assert 'output_path' not in result and 'output_sha256' not in result
     assert result['cleanup_complete'] is True
     assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == result
+
+
+def context_core_worker(module, sources, tmp_path, monkeypatch):
+    """Publish through the actual context core, then substitute process launch.
+
+    This retains genuine canonical maps, automatic closures and persisted
+    planning. No hand-invented marker can make the parent success test pass.
+    Header reads finish before substituting Popen, so its fake only represents
+    the controller's private worker launch, not an audio probe subprocess.
+    """
+    from test_mix_automatic_job import automatic_boundary, execution_context
+    core, calls, automatic_calls, publications, now = automatic_boundary(monkeypatch)
+    controller = module.MixController(sources, duration_seconds=1.5, output_root=tmp_path/'out')
+    value = core.create_mix(sources, duration_seconds=1.5, output_root=controller.worker_root,
+                            execution_context=execution_context(now))
+    assert value['status'] == 'complete', value.get('error')
+    assert len(automatic_calls) == 2 and len(value['automatic_analysis']) == 2
+    assert all(Path(path).is_file() for path in value['map_paths'])
+    assert json.loads(Path(value['planning_path']).read_text(encoding='utf-8')) == value['planning']
+    launches = []
+    def spawn(args, **kwargs):
+        launches.append(args)
+        assert args[1:3] == ['-m', 'djai.mix_job_worker']
+        assert module.file_hash(Path(args[args.index('--launch')+1])) == args[args.index('--sha256')+1]
+        kwargs['stdout'].write(json.dumps(value, ensure_ascii=False, allow_nan=False).encode('utf-8'))
+        return SimpleNamespace(pid=999999999, poll=lambda: 0, wait=lambda timeout=None: 0)
+    monkeypatch.setattr(module.subprocess, 'Popen', spawn)
+    return controller, value, launches
+
+
+def test_actual_context_core_parent_retains_bound_maps_and_planning(module, sources, tmp_path, monkeypatch):
+    controller, value, launches = context_core_worker(module, sources, tmp_path, monkeypatch)
+    controller.start(); controller.join(10)
+    assert not controller._thread.is_alive() and len(launches) == 1
+    assert controller.snapshot()['status'] == 'complete', controller.snapshot().get('error')
+    assert controller.public_result() == value
+
+
+@pytest.mark.parametrize('changed', ['copied_map', 'saved_planning'])
+@pytest.mark.parametrize('when', ['before_parent_acceptance', 'terminal_write'])
+def test_actual_context_parent_binds_canonical_copies_through_terminal_publication(
+        module, sources, tmp_path, monkeypatch, changed, when):
+    controller, core, launches = context_core_worker(module, sources, tmp_path, monkeypatch)
+    mutated = []
+    def damage():
+        target = Path(core['map_paths'][0] if changed == 'copied_map' else core['planning_path'])
+        payload = json.loads(target.read_text(encoding='utf-8'))
+        payload['late_parent_mutation'] = changed
+        target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+        mutated.append(changed)
+    if when == 'before_parent_acceptance':
+        damage()
+    else:
+        original_write = module.atomic_json
+        def write_then_damage(path, value):
+            original_write(path, value)
+            if (Path(path) == Path(controller.snapshot()['manifest_path'])
+                    and value.get('status') == 'complete' and not mutated):
+                damage()
+        monkeypatch.setattr(module, 'atomic_json', write_then_damage)
+    controller.start(); controller.join(10)
+    assert not controller._thread.is_alive() and len(launches) == 1
+    assert mutated == [changed], 'Damage must run at the specified real parent publication seam.'
+    result = controller.snapshot()
+    assert result['status'] == 'failed', 'Canonical map/planning changes must retract parent success.'
+    assert result['cleanup_complete'] is True
+    assert 'output_path' not in result and 'output_sha256' not in result
+    assert controller.public_result()['status'] == 'failed'
+    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == controller.snapshot()

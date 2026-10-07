@@ -22,6 +22,8 @@ from .cache import atomic_json, file_hash, fingerprint
 from .deck import prepare_deck
 from .quality import loudness
 from .render import BLOCK, CEILING, CROSSOVER_HZ
+from .technique_controls import (SCHEMA as AUTOMATION_SCHEMA, POLICY as AUTOMATION_POLICY,
+    validate_controls, prepare_returns, interpolate, implementation_sha256, effects_implementation_sha256)
 
 RATE = 44100
 MAX_FRAMES = 1200 * RATE
@@ -29,6 +31,12 @@ SCHEMA = 'scheduled-performance-plan-v1'
 TRUE_PEAK_GAIN_TARGET_DBFS = -1.15
 TRUE_PEAK_POST_CEILING_DBFS = -1.1
 TRUE_PEAK_POLICY = 'ffmpeg-ebur128-pre-post-single-gain-v1'
+
+
+def _implementation_identity():
+    return {'renderer_sha256': file_hash(Path(__file__)),
+            'technique_controls_sha256': implementation_sha256(),
+            'effects_sha256': effects_implementation_sha256()}
 
 
 def _scan_true_peak(path, duration, sample_peak):
@@ -76,7 +84,7 @@ def _digest(value):
                                     separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
 
 
-def _validate_plan(plan):
+def _validate_base_plan(plan):
     if not isinstance(plan, dict) or plan.get('plan_schema_version') != SCHEMA or plan.get('sample_rate_hz') != RATE:
         raise ValueError('A scheduled-performance-plan-v1 at 44100 Hz is required.')
     try:
@@ -155,18 +163,44 @@ def _validate_plan(plan):
     return target, normalized, deepcopy(transitions), fades
 
 
+def _validate_plan(plan):
+    if not isinstance(plan, dict):
+        raise ValueError('Scheduled plan must be an object.')
+    if plan.get('plan_schema_version') == SCHEMA:
+        if 'effect_automation' in plan:
+            raise ValueError('Effect controls require scheduled-performance-plan-v2.')
+        target, tracks, transitions, fades = _validate_base_plan(plan)
+        return target, tracks, transitions, fades, []
+    if plan.get('plan_schema_version') != AUTOMATION_SCHEMA:
+        raise ValueError('Unsupported scheduled performance schema.')
+    base = deepcopy(plan)
+    base['plan_schema_version'] = SCHEMA
+    if not isinstance(base.get('transitions'), list) or any(not isinstance(edge, dict) for edge in base['transitions']):
+        raise ValueError('Invalid transition controls.')
+    base['transitions'] = [{key: edge.get(key) for key in
+        ('outgoing_track_id', 'incoming_track_id', 'start_frame', 'frames')} | {'technique': 'bass_exchange'}
+        for edge in base['transitions']]
+    target, tracks, _, fades = _validate_base_plan(base)
+    transitions, controls = validate_controls(plan, tracks, target)
+    return target, tracks, transitions, fades, controls
+
+
 def _verify_sources(tracks):
     if any(file_hash(Path(track['source_path'])) != track['source_sha256'] for track in tracks):
         raise ValueError('Scheduled source changed during rendering.')
 
 
-def _render_unscaled(tracks, transitions, deck_paths, destination, target, fades):
+def _render_unscaled(tracks, transitions, deck_paths, destination, target, fades, sidecars=()):
     """Two active readers, bounded blocks and continuous per-deck filter states."""
     sos = butter(2, CROSSOVER_HZ, fs=RATE, output='sos')
     states = [np.zeros((len(sos), 2, 2), dtype=np.float64) for _ in tracks]
     peak = 0.
     with ExitStack() as stack:
         readers = [stack.enter_context(sf.SoundFile(path)) for path in deck_paths]
+        effect_readers = [stack.enter_context(sf.SoundFile(item['path'])) for item in sidecars]
+        for reader, item in zip(effect_readers, sidecars):
+            if reader.frames != item['control']['frames'] or reader.samplerate != RATE or reader.channels != 2:
+                raise ValueError('Effect return violates its declared timeline.')
         for reader, track in zip(readers, tracks):
             if reader.samplerate != RATE or reader.channels != 2 or reader.frames != track['frames']:
                 raise ValueError('Prepared deck does not match the planned sample timeline.')
@@ -192,12 +226,33 @@ def _render_unscaled(tracks, transitions, deck_paths, destination, target, fades
                     if not 0 <= edge_index < len(transitions):
                         continue
                     edge = transitions[edge_index]
-                    progress = np.clip((frames-edge['start_frame'])/(edge['frames']-1), 0, 1)
-                    bass = np.clip((progress-.25)/.5, 0, 1)
-                    bass = bass*bass*(3-2*bass)
+                    if edge['technique'] == 'cut_exchange':
+                        progress = np.clip((frames-edge['cut_start_frame'])/(edge['cut_frames']-1), 0, 1)
+                        bass = progress
+                    else:
+                        progress = np.clip((frames-edge['start_frame'])/(edge['frames']-1), 0, 1)
+                        bass = np.clip((progress-.25)/.5, 0, 1)
+                        bass = bass*bass*(3-2*bass)
                     high_gain *= progress if incoming else 1-progress
                     bass_gain *= bass if incoming else 1-bass
-                mixed[lo-start:hi-start] += (audio-low)*high_gain[:, None]+low*bass_gain[:, None]
+                dry_gain = np.ones(len(frames))
+                for item in sidecars:
+                    control = item['control']
+                    if control['kind'] != 'scratch' or control['transition_index'] != index:
+                        continue
+                    mask = (frames >= control['start_frame']) & (frames < control['output_end_frame'])
+                    dry_gain[mask] *= interpolate(control['dry_gain_knots'], frames[mask]-control['start_frame'])
+                mixed[lo-start:hi-start] += ((audio-low)*high_gain[:, None]+low*bass_gain[:, None])*dry_gain[:, None]
+            for item, reader in zip(sidecars, effect_readers):
+                control = item['control']
+                lo = max(start, control['start_frame'])
+                hi = min(start+count, control['output_end_frame'])
+                if lo >= hi:
+                    continue
+                wet = reader.read(hi-lo, dtype='float64', always_2d=True)
+                if len(wet) != hi-lo or not np.isfinite(wet).all():
+                    raise ValueError('Effect return changed or contains nonfinite samples.')
+                mixed[lo-start:hi-start] += wet
             edge_gain = np.ones(count)
             if fades[0]:
                 edge_gain *= np.clip(timeline/(fades[0]-1), 0, 1)
@@ -222,7 +277,8 @@ def render_scheduled_plan(plan, output_root):
     atomic_json(status, result)
     published = False
     try:
-        target, tracks, transitions, fades = _validate_plan(plan)
+        implementation = _implementation_identity()
+        target, tracks, transitions, fades, controls = _validate_plan(plan)
         result.update(plan_sha256=_digest(plan), target_frames=target, transitions=transitions,
                       master_edge_controls={'fade_in_frames': fades[0], 'fade_out_frames': fades[1],
                                             'shape': 'endpoint-inclusive linear amplitude'})
@@ -243,17 +299,24 @@ def render_scheduled_plan(plan, output_root):
                 result['completed_preparations'] = index+1
                 atomic_json(status, result)
             _verify_sources(tracks)
+            sidecars = prepare_returns(controls, tracks, deck_paths, scratch)
+            result['effect_automation'] = [{**item['control'], 'prepared_return_sha256': file_hash(item['path'])}
+                                           for item in sidecars]
+            result['effect_execution_policy'] = AUTOMATION_POLICY
             raw = scratch/'unscaled.wav'
-            peak = _render_unscaled(tracks, transitions, deck_paths, raw, target, fades)
+            peak = (_render_unscaled(tracks, transitions, deck_paths, raw, target, fades, sidecars=sidecars)
+                    if sidecars else _render_unscaled(tracks, transitions, deck_paths, raw, target, fades))
             if not math.isfinite(peak) or peak < 0:
                 raise ValueError('Invalid unscaled sample peak.')
             if [file_hash(path) for path in deck_paths] != [t['prepared_sha256'] for t in result['tracks']]:
                 raise ValueError('Prepared deck changed during mixing.')
+            if [file_hash(item['path']) for item in sidecars] != [item['prepared_return_sha256'] for item in result['effect_automation']]:
+                raise ValueError('Effect return changed during mixing.')
             _verify_sources(tracks)
             info = sf.info(raw)
             if info.frames != target or info.channels != 2 or info.samplerate != RATE:
                 raise ValueError('Global render does not match the exact target timeline.')
-            raw_measurement, _ = _scan_true_peak(raw, target/RATE, peak)
+            raw_measurement, raw_identity = _scan_true_peak(raw, target/RATE, peak)
             gain = min(1., CEILING/peak) if peak else 1.
             if peak and raw_measurement['true_peak_dbfs'] > TRUE_PEAK_GAIN_TARGET_DBFS:
                 gain = min(gain, 10**((TRUE_PEAK_GAIN_TARGET_DBFS-raw_measurement['true_peak_dbfs'])/20))
@@ -284,6 +347,8 @@ def render_scheduled_plan(plan, output_root):
                         output.write(scaled)
                 handle.flush()
                 os.fsync(handle.fileno())
+            if file_hash(raw) != raw_identity:
+                raise ValueError('Scanned unscaled audio changed during publication reading.')
             _verify_sources(tracks)
             output_info = sf.info(final)
             if output_info.frames != target or output_info.channels != 2 or output_info.samplerate != RATE:
@@ -296,19 +361,29 @@ def render_scheduled_plan(plan, output_root):
             result.update(status='complete', path=str(final), frames=target, duration_seconds=target/RATE,
                           output_sha256=final_identity, gain=gain, gain_application_count=1,
                           unscaled_sample_peak=peak, sample_peak_upper_estimate=peak*gain,
-                          method='global-complementary-residual-two-band-bass-exchange-v1',
+                          method=('global-source-bound-two-deck-effect-automation-v2' if plan['plan_schema_version'] == AUTOMATION_SCHEMA
+                                  else 'global-complementary-residual-two-band-bass-exchange-v1'),
                           crossover_hz=CROSSOVER_HZ,
                           implementation_fingerprint=fingerprint({
-                              'schema': SCHEMA, 'plan_sha256': result['plan_sha256'],
-                              'renderer_sha256': file_hash(Path(__file__)),
+                              'schema': plan['plan_schema_version'], 'plan_sha256': result['plan_sha256'],
+                              **implementation,
                               'true_peak_policy': TRUE_PEAK_POLICY,
                               'true_peak_gain_target_dbfs': TRUE_PEAK_GAIN_TARGET_DBFS,
                               'true_peak_post_ceiling_dbfs': TRUE_PEAK_POST_CEILING_DBFS}),
                           limits=['Executed constant-tempo source passages and exact adjacent overlaps; musical selection is separate.',
-                                  'At most two active dry decks; bass_exchange is the only scheduled technique currently supported.',
+                                  'At most two dry song identities plus one nonoverlapping effect return of a participating outgoing source.',
+                                  'Bounded cut ramps, wet-only echo and finite scratch/duck controls execute caller selections; suitability remains uncalibrated.',
                                   'One final attenuation constrained by sample and measured oversampled true peak; no loudness optimization or dynamic true-peak limiting.',
                                   'Causal low-pass residual split can color the overlap; no musical-quality certification.'])
+        _verify_sources(tracks)
+        if _implementation_identity() != implementation:
+            raise ValueError('Renderer/control implementation changed during publication.')
+        if file_hash(final) != final_identity:
+            raise ValueError('Published output changed during provenance or cleanup.')
         atomic_json(status, result)
+        _verify_sources(tracks)
+        if _implementation_identity() != implementation or file_hash(final) != final_identity:
+            raise ValueError('Published output or implementation changed during completion recording.')
         return result
     except BaseException as error:
         if published:

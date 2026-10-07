@@ -13,6 +13,8 @@ from .mix_instructions import parse_mix_instructions
 from .mix_request import prepare_mix_request
 from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
+from .automatic_analysis import analyze_automatic
+from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
 
 
 def _digest(value):
@@ -20,18 +22,25 @@ def _digest(value):
         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
 
 
-def create_mix(paths, *, duration_seconds, instructions=None, output_root, progress=None):
+def create_mix(paths, *, duration_seconds, instructions=None, output_root, progress=None, execution_context=None):
     """Return a durable final manifest; caller owns wall-time/resource supervision.
 
     The automatic planner currently supports a technical pilot. Its limitations
     are retained alongside the renderer's controls rather than converted to a
-    claim of professional DJ quality. No optional model branch is selected here.
+    claim of professional DJ quality. Public callers provide a supervised context
+    for automatic evidence; context-free library callers retain baseline behavior.
     """
     folder = Path(output_root).resolve()/('mix-job-'+uuid.uuid4().hex)
     folder.mkdir(parents=True, exist_ok=False)
     result = {'job_schema_version': '1.0', 'status': 'running', 'stage': 'preparing',
               'manifest_path': str(folder/'result.json'), 'output_directory': str(folder), 'map_paths': []}
     authorities = {}
+    def execution_guard():
+        if execution_context is not None:
+            execution_context.guard()
+    def verify_execution():
+        if execution_context is not None:
+            execution_context.verify_dependencies()
     def saved_identity(path, value):
         if path.resolve() != path or not path.is_relative_to(folder):
             raise ValueError('Saved job authority is outside its owned folder.')
@@ -49,6 +58,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             if path.resolve() != path or file_hash(path) != identity:
                 raise ValueError('Saved request, map or planning authority changed during the job.')
     def stage(name):
+        execution_guard()
         result['stage'] = name
         atomic_json(folder/'result.json', result)
         manifest_identity = saved_identity(folder/'result.json', result)
@@ -56,7 +66,9 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             progress(deepcopy(result))
         if file_hash(folder/'result.json') != manifest_identity:
             raise ValueError('Saved job manifest changed during the progress callback.')
+        execution_guard()
         verify_saved()
+        verify_execution()
     def verify_sources(request):
         if any(file_hash(Path(track['source_path'])) != track['source_sha256'] for track in request['tracks']):
             raise ValueError('Uploaded source changed during the mix job.')
@@ -69,6 +81,12 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         bind_saved(folder/'planning.json', planning)
     published = None
     try:
+        if execution_context is not None:
+            from .mix_execution import ExecutionContext
+            if not isinstance(execution_context, ExecutionContext):
+                raise ValueError('Automatic mixing requires the enclosing whole-job execution context.')
+            budget = execution_context.analysis_budget()
+            result['automatic_analysis'] = []
         if progress is not None and not callable(progress):
             raise ValueError('Progress callback must be callable.')
         stage('preparing')
@@ -89,15 +107,24 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             return result
         stage('analyzing')
         reports = []
-        for track in request['tracks']:
+        for index, track in enumerate(request['tracks']):
+            execution_guard()
             verify_sources(request)
-            report = analyze(Path(track['source_path']), rhythm_method='baseline', sound_tags=False,
-                             pitch=False, voice_activity=False, cache_root=folder/'cache')
+            if execution_context is None:
+                report = analyze(Path(track['source_path']), rhythm_method='baseline', sound_tags=False,
+                                 pitch=False, voice_activity=False, cache_root=folder/'cache')
+            else:
+                report = analyze_automatic(Path(track['source_path']), output_root=folder/'analysis',
+                    budget=budget, remaining_tracks=len(request['tracks'])-index-1)
+            execution_guard()
             verify_sources(request)
             validate_report(report)
             if (report['source']['sha256'] != track['source_sha256']
                     or abs(report['source']['duration_seconds']-track['source_header']['duration_seconds']) > .1):
                 raise ValueError('Analysis map does not match the uploaded source identity/timeline.')
+            if execution_context is not None:
+                closure = execution_context.retain_analysis(report, source_path=Path(track['source_path']), owned_root=folder)
+                result['automatic_analysis'].append({'track_id': track['track_id'], 'closure': closure})
             path = folder/'maps'/(track['track_id']+'.json')
             atomic_json(path, report)
             bind_saved(path, report)
@@ -117,7 +144,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             result['status'] = planning['status'];stage(result['status'])
             return result
         plan = planning.get('plan')
-        if (not isinstance(plan, dict) or plan.get('plan_schema_version') != 'scheduled-performance-plan-v1'
+        if (not isinstance(plan, dict) or plan.get('plan_schema_version') not in SUPPORTED_SCHEMAS
                 or plan.get('sample_rate_hz') != 44100 or plan.get('target_frames') != request['target_frames']):
             raise ValueError('Scheduled plan does not match the requested output timeline.')
         if plan.get('request_sha256') != request['request_sha256']:
@@ -147,6 +174,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if len(json.dumps(rendered, ensure_ascii=False, allow_nan=False).encode('utf-8')) > 2*1024**2:
             raise ValueError('Render result exceeds the 2 MiB contract budget.')
         result['render'] = rendered
+        verify_performance_execution(plan, rendered)
         if (not isinstance(rendered, dict) or _digest(plan) != chosen_digest
                 or rendered.get('plan_sha256') != chosen_digest):
             raise ValueError('Rendered output is not bound to the unchanged complete chosen plan.')
@@ -161,6 +189,8 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             raise ValueError('Rendered file violates the requested stereo output timeline.')
         verify_sources(request)
         verify_saved()
+        execution_guard()
+        verify_execution()
         result['status'] = 'complete';stage('complete')
         # Callbacks can perform unrelated UI work; still leave the published
         # result bound to sources as they exist when this operation returns.
@@ -170,6 +200,10 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             raise ValueError('Chosen performance plan changed during completion.')
         if file_hash(published) != rendered['output_sha256']:
             raise ValueError('Rendered output changed during the completion callback.')
+        verify_performance_execution(plan, rendered)
+        verify_execution()
+        if execution_context is not None:
+            execution_context.check_deadline()
         return result
     except BaseException as error:
         result.update(status='failed', failed_at_stage=result['stage'], stage='failed',

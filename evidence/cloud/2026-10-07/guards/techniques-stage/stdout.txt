@@ -1,0 +1,3 @@
+.................................................                        [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-verification/techniques-real.xml -
+49 passed in 4.41s

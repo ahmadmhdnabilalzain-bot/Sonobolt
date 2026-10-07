@@ -21,6 +21,7 @@ import soundfile as sf
 from . import __version__
 from .audio import ROOT, _hidden, executable
 from .cache import atomic_json, file_hash
+from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
 
 TIMEOUT_SECONDS = 600
 MEMORY_MIB = 3072
@@ -87,6 +88,7 @@ class MixController:
         self._cleanup_clock = time.monotonic
         self._pending_completion = None
         self._pending_authorities = {}
+        self._core_receipt = None
         self._started = None
         self._sources = []
         self._inventory = []
@@ -273,6 +275,9 @@ class MixController:
         for key in ('python', 'supervisor_python', 'ffmpeg', 'ffprobe'):
             if file_hash(Path(own[key+'_path'])) != own[key+'_sha256']:
                 raise ValueError('Local runtime changed during the mix job.')
+        if ('worker_launch_path' in self._state and
+                file_hash(Path(self._state['worker_launch_path'])) != self._state['worker_launch_sha256']):
+            raise ValueError('Private worker launch authority changed during the mix job.')
 
     def _discover_owned(self, *, strict=False):
         """Remember identities only beneath the still-identical launched root."""
@@ -415,6 +420,7 @@ class MixController:
         manifest_identity = file_hash(manifest)
         if _read_json(manifest) != value or file_hash(manifest) != manifest_identity:
             raise ValueError('CLI final manifest differs from stdout or changed while being read.')
+        self._core_receipt = (deepcopy(value), manifest_identity, stdout_identity)
         self._set(worker_manifest_path=str(manifest), returncode=returncode)
         if value['status'] != 'complete':
             if returncode == 0:
@@ -453,6 +459,22 @@ class MixController:
         self._guard()
         self._pending_authorities = {manifest: manifest_identity, stdout_path: stdout_identity,
                                      request_path: request_identity, path: identity}
+        from .automatic_analysis import verify_dependency_closure
+        automatic = value.get('automatic_analysis', [])
+        if not isinstance(automatic, list) or len(automatic) > len(self.paths):
+            raise ValueError('Invalid automatic evidence closure collection.')
+        for row in automatic:
+            closure = row['closure']
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                dependency_path = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not dependency_path.is_relative_to(manifest.parent)):
+                    raise ValueError('Automatic evidence dependency escaped its owned core job.')
+                previous = self._pending_authorities.get(dependency_path)
+                if previous is not None and previous != dependency['sha256']:
+                    raise ValueError('Contradictory whole-job dependency identities.')
+                self._pending_authorities[dependency_path] = dependency['sha256']
         self._pending_completion = {'output_path': str(path), 'output_sha256': identity,
                                     'frames': target, 'sample_rate_hz': 44100}
         return 'complete'
@@ -506,7 +528,7 @@ class MixController:
         rendered = value.get('render')
         if (planning.get('request_sha256') != digest or not isinstance(plan, dict)
                 or plan.get('request_sha256') != digest
-                or plan.get('plan_schema_version') != 'scheduled-performance-plan-v1'
+                or plan.get('plan_schema_version') not in SUPPORTED_SCHEMAS
                 or plan.get('sample_rate_hz') != 44100 or plan.get('target_frames') != target):
             raise ValueError('Completed performance plan is not bound to the customer request.')
         plan_digest = hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':'),
@@ -514,6 +536,7 @@ class MixController:
         if (planning.get('plan_sha256') != plan_digest or not isinstance(rendered, dict)
                 or rendered.get('plan_sha256') != plan_digest):
             raise ValueError('Completed audio is not bound to the verified performance plan.')
+        verify_performance_execution(plan, rendered)
         self._set(worker_request_path=str(path), worker_request_sha256=digest)
         if file_hash(path) != request_identity:
             raise ValueError('Customer request changed during its final verification.')
@@ -560,10 +583,22 @@ class MixController:
             python = Path(sys.executable)
             if python.name.lower() == 'pythonw.exe':
                 python = python.with_name('python.exe')
-            args = [str(python), '-m', 'djai', 'create-mix', *[str(p) for p in self.paths],
-                    '--duration', str(self.duration_seconds), '--output', str(self.worker_root)]
-            if self.instructions is not None:
-                args.append('--instructions='+self.instructions)
+            parent = psutil.Process(os.getpid())
+            launch = {'launch_schema_version': '1.0', 'paths': [str(p) for p in self.paths],
+                'duration_seconds': self.duration_seconds, 'instructions': self.instructions,
+                'output_root': str(self.worker_root), 'execution': {
+                'started_monotonic': self._started, 'deadline_monotonic': self._started+TIMEOUT_SECONDS,
+                'memory_mib': MEMORY_MIB, 'available_floor_mib': AVAILABLE_FLOOR_MIB,
+                'worker_root': str(self.worker_root), 'supervisor_pid': parent.pid,
+                'supervisor_birth': parent.create_time(), 'source_identities': deepcopy(self._sources),
+                'implementation': deepcopy(self._state['implementation'])}}
+            launch_path = self.folder/'worker-launch.json'
+            atomic_json(launch_path, launch)
+            if _read_json(launch_path) != launch:
+                raise ValueError('Private worker launch changed during publication.')
+            launch_identity = file_hash(launch_path)
+            self._set(worker_launch_path=str(launch_path), worker_launch_sha256=launch_identity)
+            args = [str(python), '-m', 'djai.mix_job_worker', '--launch', str(launch_path), '--sha256', launch_identity]
             environment = dict(os.environ, PYTHONUTF8='1', PYTHONIOENCODING='utf-8',
                                OMP_NUM_THREADS='2', MKL_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2')
             self._guard()
@@ -593,7 +628,8 @@ class MixController:
             final_status = self._result(returncode)
         except BaseException as error:
             final_status = 'cancelled' if isinstance(error, (_Cancelled, KeyboardInterrupt)) else 'failed'
-            self._set_safe(stage='stopping', error={'type': type(error).__name__, 'message': str(error)[:2000]})
+            self._set_safe(failed_at_stage=self._state['stage'], stage='stopping',
+                           error={'type': type(error).__name__, 'message': str(error)[:2000]})
         finally:
             self._set_safe(stage='stopping')
             if self._process is not None:
@@ -631,3 +667,57 @@ class MixController:
                     self._set_safe(status=final_status, stage=final_status)
             else:
                 self._set_safe()
+
+    def public_result(self):
+        """Return an exact verified core receipt or an owned failed envelope."""
+        state = self.snapshot()
+        if state['status'] not in TERMINAL:
+            raise RuntimeError('The supervised mix has not reached a terminal state.')
+        if (state.get('cleanup_complete') is True and self._core_receipt is not None
+                and not any(state.get(key) for key in ('error', 'cleanup_error', 'persistence_error'))):
+            value, manifest_identity, stdout_identity = self._core_receipt
+            manifest = Path(value['manifest_path'])
+            try:
+                if (value['status'] != state['status'] or file_hash(manifest) != manifest_identity
+                        or file_hash(Path(state['stdout_path'])) != stdout_identity or _read_json(manifest) != value):
+                    raise ValueError('Verified worker receipt changed before public return.')
+                self._verify_provenance_files()
+                for path, expected in self._pending_authorities.items():
+                    if file_hash(path) != expected:
+                        raise ValueError('Verified worker dependency changed before public return.')
+                if value['status'] == 'complete': self._check_cancellation_deadline()
+                return deepcopy(value)
+            except (OSError, ValueError, RuntimeError) as error:
+                with self._lock:
+                    for name in ('output_path', 'output_sha256', 'frames', 'sample_rate_hz'):
+                        self._state.pop(name, None)
+                self._set_safe(status='failed', stage='failed',
+                    error={'type': type(error).__name__, 'message': str(error)[:2000]})
+                state = self.snapshot()
+        failure_path = self.folder/'public-failure.json'
+        value = {'job_schema_version': '1.0', 'status': 'failed', 'stage': 'failed',
+            'failed_at_stage': state.get('failed_at_stage', state.get('stage', 'preparing')),
+            'manifest_path': str(failure_path), 'output_directory': str(self.folder), 'map_paths': [],
+            'error': state.get('error') or state.get('cleanup_error') or state.get('persistence_error')
+                     or {'type': 'SupervisorStopped', 'message': 'Mix output could not be verified.'},
+            'supervision': {'controller_manifest_path': state['manifest_path'],
+                'cleanup_complete': state.get('cleanup_complete') is True,
+                'containment_mode': 'observed_pid_birth', 'unobserved_descendants_excluded': True}}
+        atomic_json(failure_path, value)
+        if _read_json(failure_path) != value:
+            raise ValueError('Public failed envelope changed during publication.')
+        return value
+
+
+def run_supervised_mix(paths, *, duration_seconds, instructions=None, output_root):
+    """Shared public CLI process owner; GUI uses the same controller directly."""
+    controller = MixController(paths, duration_seconds=duration_seconds,
+                               instructions=instructions, output_root=output_root)
+    controller.start()
+    try:
+        while controller._thread is not None and controller._thread.is_alive():
+            controller.join(.1)
+    except KeyboardInterrupt:
+        controller.cancel()
+        controller.join(6)
+    return controller.public_result()

@@ -193,15 +193,15 @@ def main(argv: list[str] | None = None) -> int:
         create_mix_parser.error('Supply 2-20 local audio files.')
     try:
         if args.command == 'create-mix':
-            from .mix_job import create_mix
-            result = create_mix(args.audio, duration_seconds=args.duration, instructions=args.instructions,
-                                output_root=args.output)
+            from .mix_controller import run_supervised_mix
             # JSON may contain Arabic paths/instructions on a Windows console
             # whose initial encoding cannot represent them. Capture streams
             # such as StringIO already support Unicode and need no reconfigure.
             reconfigure = getattr(sys.stdout, 'reconfigure', None)
             if callable(reconfigure):
                 reconfigure(encoding='utf-8')
+            result = run_supervised_mix(args.audio, duration_seconds=args.duration, instructions=args.instructions,
+                                        output_root=args.output)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result['status'] == 'complete' else 2
         if args.command == 'voice-activity':

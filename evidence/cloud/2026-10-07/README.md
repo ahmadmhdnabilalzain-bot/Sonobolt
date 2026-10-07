@@ -18,6 +18,21 @@ Read the [frozen protocol](public-path/protocol.json), [final results](public-pa
 
 ## Software regressions
 
+Fresh [integrated run 37640284541](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37640284541), source `dd17461c897b421a689b88ad340fcce8487017e0`, completed successfully:
+
+| Gate | Passed | Skipped | Failures/errors | Seconds |
+|---|---:|---:|---:|---:|
+| Linux base | 1,216 | 8 | 0 | 66.244 |
+| Windows base | 1,218 | 6 | 0 | 98.742 |
+| CPU PyTorch software | 33 | 1 | 0 | 4.250 |
+| Repair candidates | 157 | 0 | 0 | 11.463 |
+
+Both OS runs completed the hidden native four-case generation/export, unresolved instruction, cancellation and recovery driver with unchanged frozen inputs and verified observed-process cleanup. Linux also completed its synthetic 2-/3-/20-source public driver. Separate Codespace native execution passed all four cases under guard in 15.3467 seconds, sampled peak tree RSS 370.930 MiB and minimum available memory 13,250.180 MiB. The native driver creates actual Tk widgets and real mix processes; file dialogs use predetermined fixture responses, the window stays hidden and OS playback is not exercised.
+
+Base skips cover uninstalled optional source/model/package comparisons; Linux additionally skipped two Node cases because their old test lookup used a Windows path. That lookup has subsequently been changed to discover the configured Node executable, with fresh execution pending. CPU PyTorch's one skip requires the separately audited author source for operation comparison. Model accuracy and full installed-model coverage are not established by these software gates.
+
+The guarded preserved technique stage passed all 49 cases in 4.41 seconds, with actual FFmpeg/EBU echo, cut and scratch cases enabled. Its production import adaptation, the automatic-analysis bridge and existing scheduled renderer tests subsequently passed 107 cases in 13.61 seconds, zero skips/errors. That guard took 14.1171 seconds, sampled 165.441 MiB peak tree RSS and 13,364.613 MiB minimum available memory, with unchanged source inventory. Whole-job automatic-analysis routing and v2 request/controller execution agreement are separate later integration gates.
+
 The verification XML files retain exact pytest outcomes, including deliberate RED cases and the first incomplete GUI repair attempt. A filename containing `green` records an attempted gate; its JUnit contents determine whether it actually passed. The [active checkpoint](../../../docs/ACTIVE-CHECKPOINT.md) records later results and production integration status.
 
 Candidate tests substitute expensive model/process or GUI-view boundaries. The production integration gate exercises actual adapter and orchestration functions with real temporary publications. These tests do not establish real model accuracy, Windows kernel containment, visible GUI usability, Arabic singing accuracy, reliable second-chorus instructions or artistic acceptance.

@@ -36,6 +36,11 @@ on:
         required: false
         default: false
         type: boolean
+      check_effects:
+        description: Enable real FFmpeg and EBU cut, echo and scratch checks
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -75,6 +80,8 @@ jobs:
           development/job-integrity-candidate
           development/worker-lifecycle-candidate/test_worker_lifecycle.py
           development/gui-lifecycle-candidate
+          development/automatic-analysis-candidate
+          development/structure-recurrence-candidate
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -153,6 +160,8 @@ jobs:
         run: python -m compileall -q src
       - name: Base dependency test gate
         # Explicit dependency boundaries, not a complete optional-model gate.
+        env:
+          DJAI_TECHNIQUES_REAL: ${{ github.event_name == 'workflow_dispatch' && inputs.check_effects && '1' || '0' }}
         run: >-
           python -m pytest -q --junitxml=verification/base-tests.xml
           --ignore=tests/test_tag_model_cnn14.py

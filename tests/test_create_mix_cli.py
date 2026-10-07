@@ -14,7 +14,7 @@ from djai.cli import main
 @pytest.fixture
 def mix_boundary(monkeypatch):
     calls = []
-    module = types.ModuleType('djai.mix_job')
+    module = types.ModuleType('djai.mix_controller')
 
     def create_mix(paths, *, duration_seconds, instructions=None, output_root, progress=None):
         calls.append({'paths': paths, 'duration_seconds': duration_seconds,
@@ -22,8 +22,8 @@ def mix_boundary(monkeypatch):
                       'progress': progress})
         return {'status': 'complete', 'manifest_path': str(Path(output_root)/'result.json')}
 
-    module.create_mix = create_mix
-    monkeypatch.setitem(sys.modules, 'djai.mix_job', module)
+    module.run_supervised_mix = create_mix
+    monkeypatch.setitem(sys.modules, 'djai.mix_controller', module)
     return module, calls
 
 
@@ -59,7 +59,7 @@ def test_incomplete_job_never_exits_success(status, mix_boundary, capsys):
     module, _ = mix_boundary
     result = {'status': status, 'manifest_path': 'job/result.json',
               'reason': '\u062a\u0639\u0644\u064a\u0645\u0627\u062a \u063a\u064a\u0631 \u0645\u062f\u0639\u0648\u0645\u0629'}
-    module.create_mix = lambda *args, **kwargs: result
+    module.run_supervised_mix = lambda *args, **kwargs: result
     assert main(['create-mix', 'a.wav', 'b.wav', '--duration', '60']) != 0
     captured = capsys.readouterr()
     assert json.loads(captured.out) == result
@@ -117,7 +117,7 @@ def test_job_exception_is_actionable_failure(mix_boundary, capsys):
     def fail(*args, **kwargs):
         raise RuntimeError('Output disk is unavailable')
 
-    module.create_mix = fail
+    module.run_supervised_mix = fail
     assert main(['create-mix', 'a.wav', 'b.wav', '--duration', '60']) == 2
     captured = capsys.readouterr()
     assert captured.out == ''
@@ -127,7 +127,7 @@ def test_job_exception_is_actionable_failure(mix_boundary, capsys):
 def test_unicode_manifest_is_utf8_on_a_legacy_windows_stdout(mix_boundary, monkeypatch):
     module, _ = mix_boundary
     result = {'status': 'complete', 'manifest_path': '\u0645\u0648\u0633\u064a\u0642\u0649/result.json'}
-    module.create_mix = lambda *args, **kwargs: result
+    module.run_supervised_mix = lambda *args, **kwargs: result
     buffer = io.BytesIO()
     stream = io.TextIOWrapper(buffer, encoding='ascii')
     monkeypatch.setattr(sys, 'stdout', stream)
