@@ -6,6 +6,8 @@ This private repository preserves the production source, tests, development plan
 
 Unfinished code is retained in `development/staged-*`, with original-path and SHA-256 provenance in [the transfer manifest](evidence/TRANSFER-MANIFEST.json). [Historical receipts](evidence/README.md) describe earlier checks. Required imported-source notices are retained in [third_party](third_party/README.md). Recordings, models, acquired datasets, installed environments and generated outputs remain outside Git.
 
+[The transfer record and first cloud results](docs/REPOSITORY-TRANSFER.md) distinguish preservation checks, the actual Linux base pass and the actual staged failures. A persistent Codespace still requires account access and a confirmed spending boundary.
+
 ## Current development — Build 16: automatic technical mix path
 
 The public request now accepts local recordings and one total duration. It prepares source identities, runs baseline analysis, chooses a bounded regular-pulse schedule and renders overlapping decks with bass exchange through one global timeline. It saves request, maps, plan, status and output in a unique local job folder. No API key or audio upload is involved.

@@ -4,7 +4,9 @@ The repository contains setup instructions for GitHub Actions and a Linux develo
 
 ## Automated source checks
 
-The [workflow](../.github/workflows/verify.yml) runs base software checks on Ubuntu 24.04 and Windows Server 2022. It installs Python 3.11, Node 22, the project's base and development dependencies, and FFmpeg with its Rubber Band filter. The Windows full-build archive must match the publisher's SHA-256; Linux uses distribution packages. Runtime versions, package versions and JUnit test outcomes are uploaded for seven days. No recording, model checkpoint, optional model package, API key, or paid service is required.
+The [workflow](../.github/workflows/verify.yml) runs base software checks on Ubuntu 24.04 and Windows Server 2022. It installs Python 3.11, Node 22, the project's base and development dependencies, and FFmpeg with its Rubber Band filter. The Windows essentials-build ZIP must match the publisher's SHA-256; Linux uses distribution packages. Runtime versions, package versions and JUnit test outcomes are uploaded for seven days. No recording, model checkpoint, optional model package, API key, or paid service is required.
+
+The first actual Windows run failed before tests because the requested full-build ZIP returned HTTP 404. The publisher provides full builds as 7z and essentials builds as ZIP; its essentials library list includes Rubber Band. The corrected workflow uses that ZIP with native PowerShell extraction and retains the checksum and runtime-filter checks. A fresh Windows run must establish the fix. [Publisher formats and library list](https://www.gyan.dev/ffmpeg/builds/).
 
 The jobs have read-only repository permissions, disabled persisted checkout credentials, bounded timeouts and cancellation of superseded runs. Official Actions are pinned to full commit identities, verified against their publisher repositories on 7 October 2026. [GitHub explains immutable action pinning and minimum token permissions](https://docs.github.com/en/actions/reference/security/secure-use).
 
@@ -19,6 +21,8 @@ The manual `check_staged` input runs preserved `development/staged-*` tests inde
 ## Development container
 
 The [configuration](../.devcontainer/devcontainer.json) builds the [Dockerfile](../.devcontainer/Dockerfile), creates `.venv`, and installs only base plus development Python dependencies. FFmpeg resolves through `PATH`, supported by the existing `djai.audio.executable` lookup. Container setup requires internet access for software packages. Hugging Face offline flags prevent automatic hub access by compatible libraries; they are not an operating-system network sandbox. No model acquisition or external API call is part of this configuration.
+
+The manual `check_container` workflow input builds the same Dockerfile and exercises equivalent base setup in a temporary virtual environment. It checks the installed package, Tk library import, FFmpeg, FFprobe, Rubber Band and Node, preserving build logs and actual runtime versions. It downloads ordinary software packages during setup; it does not acquire model assets or recordings. A successful result verifies this bounded Linux environment, not a running Codespace, visible GUI, musical accuracy or unattended agent execution.
 
 The requested host resources are four CPU cores, 8 GiB RAM and 32 GiB storage for base development. They do not establish adequate resources for every optional model. Check actual free RAM before heavy work and keep model/resource admission guards enabled. The image tag and distribution packages can change; installation is repeatable in structure but has no immutable transitive dependency or binary lock yet.
 

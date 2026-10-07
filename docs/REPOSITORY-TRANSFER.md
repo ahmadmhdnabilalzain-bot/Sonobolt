@@ -1,0 +1,28 @@
+# Private repository transfer and first cloud evidence
+
+The user authorized transfer to `ahmadmhdnabilalzain-bot/djai-engine` on 7 October 2026. The private repository's first source commit is `95bf6b9b6fc0f70d8a87250a16ae7e021a16c3f3`; local and remote `main` identities matched after push. The original Windows workspace remains at `C:\Users\Opera\Projects\DJAI` outside OneDrive.
+
+## Preserved work
+
+The initial commit contains 1,119 files, approximately 8.1 MB. It includes production source, tests, project documentation, setup scripts, the experimental profile, all 51 unfinished staging files, selected project-authored benchmark history, and required imported-source notices. [The manifest](../evidence/TRANSFER-MANIFEST.json) binds 769 copied files to their original paths, sizes and SHA-256 values. Historical code and receipts retain their exact bytes; they are distinct from production source and current execution evidence.
+
+Models, recordings, acquired annotations/lyrics, runtime binaries, installed environments, caches and generated outputs remain outside Git. They were not deleted or silently redacted. The existing no-API/no-audio-upload analysis boundary remains in force. Source transfer supersedes the earlier no-GitHub constraint in [the plan](../PLAN.md) and [project instructions](../AGENTS.md).
+
+Fresh initial publication checks passed: all 769 copied/original identities matched, 923 tracked Python files parsed, 63 local links across seven selected documents resolved, the Git index matched checked working bytes, configuration parsing passed, and `git diff --cached --check` exited 0. Two independent credential-pattern scans found no matching paths; this is not exhaustive secret detection. Original formatting in historical logs and upstream notices is retained through explicit Git whitespace attributes.
+
+## Actual first cloud runs
+
+At the original source commit:
+
+- [Initial cloud run](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37628858405): Ubuntu base gate **1,118 passed, 8 skipped, 2 deselected in 44.03 seconds**. Windows failed before test installation because the original FFmpeg full ZIP URL returned HTTP 404.
+- [Staging run](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37629210017): preserved staging **225 passed, 39 failed, 3 skipped in 11.07 seconds**. The 39 failures consist of 22 worker-lifecycle expectations, 15 unimplemented structure expectations and two job-integrity journal/callback regressions. Scratch passed 38, controller/presenter passed 58, automatic-analysis software passed 34, techniques passed 46 with three real-audio cases skipped, and job integrity passed 49 with two failures.
+
+These are software outcomes with explicit dependency and test boundaries. Optional-model tests are excluded as listed in [cloud development](CLOUD-DEVELOPMENT.md). Passing mocked orchestration does not establish real model execution, native visual behavior, complete public 2/3/20-song export or expert musical quality.
+
+The Windows setup correction uses the publisher's actually available essentials ZIP, retaining checksum verification and an actual Rubber Band runtime check. A separate opt-in container build/smoke gate is configured. Their fresh outcomes must be read from subsequent Actions runs; this document records the first runs above without claiming later results.
+
+## Execution access
+
+GitHub Actions is running source verification on cloud machines. A persistent Codespace has not been created. The current local GitHub authentication lacks `codespace` scope; the Codespaces API returned HTTP 403 and explicitly requested that scope. Codespace creation also awaits the user's spending boundary. Configuration files do not grant account authorization or prove available included quota.
+
+The full B00–B16 / R0–R7 objective remains required and unfinished. Candidate fixes must retain actual failure evidence, pass fresh cloud gates and receive integrated verification before production promotion. Preserved snapshots and their transfer hashes must not be overwritten during that work.

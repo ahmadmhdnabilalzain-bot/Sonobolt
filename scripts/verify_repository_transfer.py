@@ -56,7 +56,8 @@ def main():
             ast.parse(data, filename=name)
             python_count += 1
     documents = ['AGENTS.md', 'PLAN.md', 'README.md', 'docs/ACTIVE-CHECKPOINT.md',
-                 'docs/CLOUD-DEVELOPMENT.md', 'evidence/README.md', 'third_party/README.md']
+                 'docs/CLOUD-DEVELOPMENT.md', 'docs/REPOSITORY-TRANSFER.md',
+                 'evidence/README.md', 'third_party/README.md']
     links = 0
     for name in documents:
         path = ROOT / name

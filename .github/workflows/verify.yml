@@ -11,6 +11,11 @@ on:
         required: false
         default: false
         type: boolean
+      check_container:
+        description: Build development container and smoke-test base setup
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -51,7 +56,7 @@ jobs:
       - name: Linux audio and Tk runtime
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
-      - name: Windows verified FFmpeg full build
+      - name: Windows verified FFmpeg essentials build
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -59,7 +64,7 @@ jobs:
           $downloadPath = Join-Path $env:RUNNER_TEMP 'djai-ffmpeg-download'
           New-Item -ItemType Directory -Path $downloadPath -Force | Out-Null
           $archivePath = Join-Path $downloadPath 'ffmpeg.zip'
-          $publisherUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.zip'
+          $publisherUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
           Invoke-WebRequest -Uri $publisherUrl -OutFile $archivePath
           $checksumText = (Invoke-WebRequest -Uri ($publisherUrl + '.sha256')).Content
           $checksumMatch = [regex]::Match([string]$checksumText, '\b[0-9a-fA-F]{64}\b')
@@ -146,6 +151,55 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: unfinished-staged-verification
+          path: verification/
+          retention-days: 7
+          if-no-files-found: warn
+
+  container:
+    name: Development container smoke check (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build the configured Dockerfile
+        shell: bash
+        run: |
+          mkdir -p verification
+          docker build --tag djai-base-development .devcontainer 2>&1 | tee verification/container-build.log
+      - name: Exercise base environment setup and runtime
+        shell: bash
+        run: |
+          cat > verification/container-smoke.py <<'PY'
+          import importlib.metadata, json, pathlib, shutil, subprocess, sys, tkinter
+          import djai.audio
+          records = {'python': sys.version, 'tk_version': tkinter.TkVersion,
+                     'packages': {d.metadata['Name']: d.version for d in importlib.metadata.distributions()}}
+          for name in ('ffmpeg', 'ffprobe', 'node'):
+              path = shutil.which(name)
+              if not path: raise RuntimeError(f'{name} missing')
+              version = subprocess.run([path, '-version' if name != 'node' else '--version'],
+                                       capture_output=True, text=True, timeout=30, check=True)
+              records[name] = {'path': path, 'version': version.stdout.splitlines()[0]}
+          filters = subprocess.run([djai.audio.executable('ffmpeg'), '-hide_banner', '-filters'],
+                                   capture_output=True, text=True, timeout=30, check=True)
+          if 'rubberband' not in filters.stdout: raise RuntimeError('FFmpeg Rubber Band filter missing')
+          records['rubberband_filter'] = True
+          pathlib.Path('/workspace/verification/container-runtime.json').write_text(json.dumps(records, indent=2), encoding='utf-8')
+          print('PASS: base package imports, Tk library, FFmpeg, FFprobe, Rubber Band and Node')
+          PY
+          docker run --rm --env PYTHONUTF8=1 --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
+            --env HF_HUB_DISABLE_TELEMETRY=1 --env DO_NOT_TRACK=1 \
+            --volume "${PWD}:/workspace" --workdir /workspace djai-base-development \
+            bash -c "python -m venv /tmp/djai-venv && /tmp/djai-venv/bin/python -m pip install --disable-pip-version-check -e '.[dev]' && /tmp/djai-venv/bin/python verification/container-smoke.py" \
+            2>&1 | tee verification/container-smoke.log
+      - name: Preserve container build and smoke receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: development-container-verification
           path: verification/
           retention-days: 7
           if-no-files-found: warn
