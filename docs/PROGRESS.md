@@ -1,6 +1,12 @@
 # Implementation and verification record
 
-## Current checkpoint — Build 15 development, 16 September 2026
+## Current cloud checkpoint — 7 October 2026
+
+Source is maintained at `C:\Users\Opera\Projects\DJAI` and the private [djai-engine repository](https://github.com/ahmadmhdnabilalzain-bot/djai-engine). Cloud execution uses the existing included allowance and zero paid spending cap. Runtime 0.9.0 and map schema 0.2.0 remain unchanged. The full B00–B16/R0–R7 target is unfinished.
+
+The actual production 2-/3-/20-source synthetic experiment completed exact target frames and every source-carrier check in 56.4703 seconds, with sampled peak process-tree RSS 468.918 MiB. The focused production orchestration gate passed 120 cases. Later GUI candidate and pipeline-deadline gates passed 72 and ten cases respectively; their source is copied into production and awaits fresh combined/native verification. Full Linux verification at source `4cc3dc1` passed 1,189 cases, skipped eight and failed one outdated separation exception expectation; that expectation is corrected and its two-case gate passes. These facts do not establish real-song transitions, universal music understanding or artistic acceptance. See [active checkpoint](ACTIVE-CHECKPOINT.md) and [preserved cloud receipts](../evidence/cloud/2026-10-07/README.md).
+
+## Historical checkpoint — Build 15 development, 16 September 2026
 
 The project remains at `C:\Users\Opera\Projects\DJAI`, outside OneDrive, with no GitHub remote. Runtime is 0.9.0 and music-map schema is 0.2.0. The full B00–B16 objective is unfinished; continue implementation and independent evaluation without treating this checkpoint as completion.
 

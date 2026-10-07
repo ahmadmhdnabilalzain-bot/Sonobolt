@@ -1,0 +1,233 @@
+{
+  "cases": [
+    {
+      "case": "2-source",
+      "requested_frames": 534624,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-d51a5a8379924e57b78ff3552ff70522/jobs/mix-job-c1a82601a58247638b411ab9ad5dbc4d/result.json",
+      "status": "complete",
+      "elapsed_seconds": 28.423447303999865,
+      "actual_frames": 534624,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "actual_sample_peak": 0.30267325043678284,
+      "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+      "planned_source_count": 2,
+      "prepared_source_count": 2,
+      "gain_application_count": 1,
+      "output_sha256": "d086e9a7012c7d788c72851bfade633f3a2137edcda4173a08721fc44d5b5eed",
+      "actual_source_carrier_checks": [
+        {
+          "track_id": "track-001",
+          "expected_carrier_hz": 220,
+          "output_start_frame": 66048,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 3521779120.9000983
+        },
+        {
+          "track_id": "track-002",
+          "expected_carrier_hz": 252,
+          "output_start_frame": 397848,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1455498674.5748944
+        }
+      ]
+    },
+    {
+      "case": "3-source",
+      "requested_frames": 807956,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-d51a5a8379924e57b78ff3552ff70522/jobs/mix-job-a2ab6cf75405473b9fcbb5d861140611/result.json",
+      "status": "complete",
+      "elapsed_seconds": 3.4100148869999884,
+      "actual_frames": 807956,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "actual_sample_peak": 0.327705442905426,
+      "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+      "planned_source_count": 3,
+      "prepared_source_count": 3,
+      "gain_application_count": 1,
+      "output_sha256": "979d0fb92bbeec2af88e8f4995514fbce94e743e5d840e2f7ed0d050014a53bb",
+      "actual_source_carrier_checks": [
+        {
+          "track_id": "track-001",
+          "expected_carrier_hz": 220,
+          "output_start_frame": 66048,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 3521779120.9000983
+        },
+        {
+          "track_id": "track-002",
+          "expected_carrier_hz": 252,
+          "output_start_frame": 396288,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966957775.4760616
+        },
+        {
+          "track_id": "track-003",
+          "expected_carrier_hz": 284,
+          "output_start_frame": 664325,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 7688795.841538985
+        }
+      ]
+    },
+    {
+      "case": "20-source",
+      "requested_frames": 5312110,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-d51a5a8379924e57b78ff3552ff70522/jobs/mix-job-331184b0b28748d388c3e244429788b9/result.json",
+      "status": "complete",
+      "elapsed_seconds": 23.00732551399983,
+      "actual_frames": 5312110,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "actual_sample_peak": 0.35892894864082336,
+      "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+      "planned_source_count": 20,
+      "prepared_source_count": 20,
+      "gain_application_count": 1,
+      "output_sha256": "0c3295ea197a3137af66ea5ad6f93ca2115107b04da591808de27c3974af98fa",
+      "actual_source_carrier_checks": [
+        {
+          "track_id": "track-001",
+          "expected_carrier_hz": 220,
+          "output_start_frame": 66048,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 3521779120.9000983
+        },
+        {
+          "track_id": "track-002",
+          "expected_carrier_hz": 252,
+          "output_start_frame": 396288,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966957775.4760616
+        },
+        {
+          "track_id": "track-003",
+          "expected_carrier_hz": 284,
+          "output_start_frame": 660480,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967470515.3669748
+        },
+        {
+          "track_id": "track-004",
+          "expected_carrier_hz": 316,
+          "output_start_frame": 924672,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966799281.131522
+        },
+        {
+          "track_id": "track-005",
+          "expected_carrier_hz": 348,
+          "output_start_frame": 1188864,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967701939.2662625
+        },
+        {
+          "track_id": "track-006",
+          "expected_carrier_hz": 380,
+          "output_start_frame": 1453056,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966562422.3377516
+        },
+        {
+          "track_id": "track-007",
+          "expected_carrier_hz": 412,
+          "output_start_frame": 1717248,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967963844.412918
+        },
+        {
+          "track_id": "track-008",
+          "expected_carrier_hz": 444,
+          "output_start_frame": 1981440,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966406077.4085402
+        },
+        {
+          "track_id": "track-009",
+          "expected_carrier_hz": 476,
+          "output_start_frame": 2245632,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1968046991.2733653
+        },
+        {
+          "track_id": "track-010",
+          "expected_carrier_hz": 508,
+          "output_start_frame": 2509824,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966733827.482892
+        },
+        {
+          "track_id": "track-011",
+          "expected_carrier_hz": 540,
+          "output_start_frame": 2774016,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1965689729.1472244
+        },
+        {
+          "track_id": "track-012",
+          "expected_carrier_hz": 572,
+          "output_start_frame": 3038208,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 2021181458.2042842
+        },
+        {
+          "track_id": "track-013",
+          "expected_carrier_hz": 604,
+          "output_start_frame": 3302400,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1711776340.0386732
+        },
+        {
+          "track_id": "track-014",
+          "expected_carrier_hz": 636,
+          "output_start_frame": 3566592,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1793210255.9128008
+        },
+        {
+          "track_id": "track-015",
+          "expected_carrier_hz": 668,
+          "output_start_frame": 3830784,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1785844186.7950847
+        },
+        {
+          "track_id": "track-016",
+          "expected_carrier_hz": 700,
+          "output_start_frame": 4094976,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1787400317.0033565
+        },
+        {
+          "track_id": "track-017",
+          "expected_carrier_hz": 732,
+          "output_start_frame": 4359168,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1787387167.204103
+        },
+        {
+          "track_id": "track-018",
+          "expected_carrier_hz": 764,
+          "output_start_frame": 4623360,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1786837627.097521
+        },
+        {
+          "track_id": "track-019",
+          "expected_carrier_hz": 796,
+          "output_start_frame": 4893184,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1373766.287561757
+        },
+        {
+          "track_id": "track-020",
+          "expected_carrier_hz": 828,
+          "output_start_frame": 5175707,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 2579572980.3921485
+        }
+      ]
+    }
+  ]
+}

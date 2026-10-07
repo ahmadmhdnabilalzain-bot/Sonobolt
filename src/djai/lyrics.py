@@ -37,4 +37,4 @@ def transcribe(path, output_root, *, language=None, timeout_seconds=1800, memory
     from .worker_publication import publish_pipeline_result
     return publish_pipeline_result(result, path, {
         'vocal_stage_resources': vocals.get('resources'),
-        'vocal_stage_reused': vocal_evidence_path is not None})
+        'vocal_stage_reused': vocal_evidence_path is not None}, deadline=started+timeout_seconds)

@@ -31,7 +31,8 @@ def main():
         parser.error('Supply a command and bounded resource settings.')
     root = Path(__file__).resolve().parents[1]
     folder = root/'.runtime/verification'/('guarded-'+uuid.uuid4().hex)
-    folder.mkdir()
+    folder.mkdir(parents=True, exist_ok=False)
+    (root/'.runtime/temp').mkdir(parents=True, exist_ok=True)
     result = {'status': 'preparing', 'command': command, 'output_directory': str(folder),
               'limits': {'process_tree_mib': 3072, 'available_floor_mib': 256,
                          'deadline_seconds': 600, 'minimum_launch_mib': args.minimum_launch_mib}}
@@ -53,11 +54,16 @@ def main():
         result['status'] = 'running';save()
         environment = dict(os.environ, OMP_NUM_THREADS='2', MKL_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2',
                            PYTHONUTF8='1', TEMP=str(root/'.runtime/temp'), TMP=str(root/'.runtime/temp'))
-        startup = subprocess.STARTUPINFO();startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow = 0
+        launch_options = {}
+        if os.name == 'nt':
+            startup = subprocess.STARTUPINFO()
+            startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startup.wShowWindow = 0
+            launch_options = {'startupinfo': startup, 'creationflags': subprocess.CREATE_NO_WINDOW}
         started = time.monotonic()
         with (folder/'stdout.txt').open('wb') as output, (folder/'stderr.txt').open('wb') as error:
             process = subprocess.Popen(command, cwd=root, env=environment, stdin=subprocess.DEVNULL,
-                stdout=output, stderr=error, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
+                stdout=output, stderr=error, **launch_options)
             monitored = psutil.Process(process.pid);birth = monitored.create_time()
             while process.poll() is None:
                 try:

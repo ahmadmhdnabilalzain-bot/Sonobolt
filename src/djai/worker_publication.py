@@ -6,11 +6,13 @@ system lock or a guarantee against an unobserved concurrent filesystem writer.
 from copy import deepcopy
 import hashlib
 import json
+import math
 from pathlib import Path
+import time
 import uuid
 
 from .cache import atomic_json, file_hash
-from .jobs import WorkerIntegrityError
+from .jobs import WorkerFatalError, WorkerIntegrityError, WorkerResourceError
 
 
 MAX_JSON_BYTES = 32 * 1024**2
@@ -45,15 +47,27 @@ def _read_bound(path):
     return value, identity
 
 
-def publish_pipeline_result(worker_result, source, metadata):
+def publish_pipeline_result(worker_result, source, metadata, *, deadline):
     """Return a separate JSON artifact linked to unchanged worker/journal bytes.
 
     ``worker_result`` must exactly match the completed artifact returned by the
     supervisor. Pipeline metadata cannot replace supervision or source fields.
+    The original adapter's monotonic deadline includes publication and final
+    identity reads. It is an observed deadline check, not I/O preemption.
     """
     derived_path = None
     derived_owned = False
     try:
+        if (isinstance(deadline, bool) or not isinstance(deadline, (int, float))
+                or not math.isfinite(deadline) or deadline <= 0):
+            raise ValueError('Pipeline publication requires a finite positive monotonic deadline.')
+
+        def guard_deadline():
+            now = time.monotonic()
+            if not math.isfinite(now) or now >= deadline:
+                raise WorkerResourceError('Pipeline publication exceeded the original adapter deadline.')
+
+        guard_deadline()
         if not isinstance(worker_result, dict) or not isinstance(metadata, dict):
             raise ValueError('Pipeline publication requires result and metadata objects.')
         reserved = {'result_path', 'supervised_worker_artifact', 'status',
@@ -92,6 +106,7 @@ def publish_pipeline_result(worker_result, source, metadata):
                 raise ValueError('Worker, journal or source changed during pipeline publication.')
 
         verify_originals()
+        guard_deadline()
         result = deepcopy(actual)
         result.update(deepcopy(metadata))
         derived_path = worker_path.parent/('pipeline-'+uuid.uuid4().hex+'.json')
@@ -111,9 +126,10 @@ def publish_pipeline_result(worker_result, source, metadata):
         verify_originals()
         if file_hash(derived_path) != derived_identity:
             raise ValueError('Derived pipeline publication changed before return.')
+        guard_deadline()
         return result
     except BaseException as error:
-        fatal = (error if not isinstance(error, Exception) or isinstance(error, WorkerIntegrityError)
+        fatal = (error if not isinstance(error, Exception) or isinstance(error, WorkerFatalError)
                  else WorkerIntegrityError('Cannot bind pipeline publication: '+str(error)))
         if derived_owned:
             try:

@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="14" skipped="0" tests="72" time="2.454" timestamp="2026-10-07T14:22:09.336323+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_complete_cli_job_checks_output_and_records_provenance" time="0.052" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_wrong_child_request_cannot_publish_same_length_success[instructions]" time="0.026" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_wrong_child_request_cannot_publish_same_length_success[source]" time="0.025" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_wrong_child_request_cannot_publish_same_length_success[target]" time="0.024" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_wrong_child_request_cannot_publish_same_length_success[outside]" time="0.024" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_unicode_instruction_is_preserved_when_worker_reports_unsupported" time="0.026" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_worker_noncomplete_is_preserved_with_logs[unsupported]" time="0.023" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_worker_noncomplete_is_preserved_with_logs[infeasible]" time="0.024" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_worker_noncomplete_is_preserved_with_logs[failed]" time="0.022" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_successful_exit_does_not_hide_invalid_output[True-False]" time="0.025" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_successful_exit_does_not_hide_invalid_output[False-True]" time="0.024" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_missing_source_is_durable_failure_before_subprocess" time="0.007" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_cancel_before_start_retains_cancelled_record" time="0.011" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_cancel_kills_only_created_processes_and_skips_reused_pid" time="0.022" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_process_memory_budget_ends_failed_with_owned_cleanup" time="0.018" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_system_floor_prevents_launch_without_killing_apps" time="0.011" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_deadline_is_fixed_and_checked_before_launch" time="0.010" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_changed_source_blocks_complete_publish" time="0.021" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_changed_inventory_blocks_complete_without_editing_source" time="0.022" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_thread_start_failure_is_durable_terminal_and_join_safe" time="0.008" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_changed_controller_archive_is_not_accepted" time="0.022" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_changed_ffprobe_identity_is_not_accepted" time="0.023" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_request_plan_render_identity_chain_is_required[planning_request]" time="0.025" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_request_plan_render_identity_chain_is_required[plan_request]" time="0.026" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_request_plan_render_identity_chain_is_required[render_plan]" time="0.024" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_mutation_during_final_provenance_check_blocks_complete[output]" time="0.028" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_mutation_during_final_provenance_check_blocks_complete[manifest]" time="0.031" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_cancel_is_nonterminal_until_owned_cleanup_finishes" time="0.021" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_success_waits_for_observed_descendant_cleanup_before_complete" time="0.236" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_successful_root_with_surviving_child_fails_durably" time="0.232" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_owned_child_memory_remains_monitored_after_successful_root_exit" time="0.009" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_success_ignores_reused_child_pid_without_kill_or_wait" time="0.236" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_failed_cleanup_can_retry_only_owned_processes_and_keeps_failed_outcome" time="0.236" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_manifest_write_failure_after_launch_cannot_skip_owned_cleanup" time="0.015" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_cleanup_retry_runs_even_when_manifest_remains_unwritable" time="0.235" /><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_root_replaced_during_child_enumeration_cannot_adopt_or_kill_unrelated_child" time="0.009"><failure message="AssertionError: Cleanup must retain genuine ownership and exclude replacement children.&#10;assert [700003, 700002] == [700002]&#10;  &#10;  At index 0 diff: 700003 != 700002&#10;  Left contains one more item: 700002&#10;  Use -v to get more diff">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_root_replaced_during_chil0/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_root_replaced_during_chil0/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_root_replaced_during_chil0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551f18cf090&gt;
+
+    def test_root_replaced_during_child_enumeration_cannot_adopt_or_kill_unrelated_child(module, sources, tmp_path, monkeypatch):
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        state = {'birth': {700001: 1., 700002: 2., 700003: 3.},
+                 'alive': {700001: False, 700002: True, 700003: True}, 'kills': [], 'enumerations': 0}
+    
+        class Process:
+            def __init__(self, pid): self.pid = pid
+            def create_time(self): return state['birth'][self.pid]
+            def is_running(self): return state['alive'][self.pid]
+            def children(self, recursive=True):
+                assert self.pid == 700001 and recursive
+                state['enumerations'] += 1
+                if state['enumerations'] == 1:
+                    return [Process(700002)]
+                state['birth'][700001] = 99.
+                return [Process(700003)]
+            def kill(self):
+                state['kills'].append(self.pid)
+                state['alive'][self.pid] = False
+    
+        monkeypatch.setattr(module.psutil, 'Process', Process)
+        controller._process = SimpleNamespace(pid=700001, poll=lambda: 0, wait=lambda timeout=None: 0)
+        controller._root_birth = 1.
+        controller._owned = {700001: 1.}
+        # First observation establishes the genuine child's identity. The next
+        # enumeration races root replacement and returns the replacement's child.
+        state['alive'][700001] = True
+        controller._discover_owned()
+        controller._discover_owned()
+        controller._stop_owned()
+&gt;       assert state['kills'] == [700002], 'Cleanup must retain genuine ownership and exclude replacement children.'
+E       AssertionError: Cleanup must retain genuine ownership and exclude replacement children.
+E       assert [700003, 700002] == [700002]
+E         
+E         At index 0 diff: 700003 != 700002
+E         Left contains one more item: 700002
+E         Use -v to get more diff
+
+development/gui-lifecycle-candidate/test_mix_controller.py:644: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_terminal_controller_write_observer_mutation_retracts_success[source]" time="0.034"><failure message="AssertionError: Late authority changes cannot leave a successful controller snapshot.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write0/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write0/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551f176ac90&gt;
+changed = 'source'
+
+    @pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+    def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+        finished_worker(module, monkeypatch)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        original_write = module.atomic_json
+        mutated = []
+    
+        def write_then_mutate(path, value):
+            original_write(path, value)
+            if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+                return
+            mutated.append(changed)
+            core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+            core = json.loads(core_path.read_text(encoding='utf-8'))
+            if changed in {'source', 'output'}:
+                target = sources[0] if changed == 'source' else Path(core['render']['path'])
+                with target.open('ab') as stream:
+                    stream.write(b'late terminal observer mutation')
+            else:
+                target = (Path(core['request_path']) if changed == 'request' else
+                          core_path if changed == 'core_result' else Path(path))
+                payload = json.loads(target.read_text(encoding='utf-8'))
+                if changed == 'controller_status':
+                    payload['status'] = 'forged_terminal_status'
+                else:
+                    payload['late_observer_control'] = changed
+                target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+    
+        monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+        controller.start()
+        controller.join(10)
+        assert not controller._thread.is_alive()
+        assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+        result = controller.snapshot()
+&gt;       assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+E       AssertionError: Late authority changes cannot leave a successful controller snapshot.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/gui-lifecycle-candidate/test_mix_controller.py:684: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_terminal_controller_write_observer_mutation_retracts_success[request]" time="0.037"><failure message="AssertionError: Late authority changes cannot leave a successful controller snapshot.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write1/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write1/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551f1526c90&gt;
+changed = 'request'
+
+    @pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+    def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+        finished_worker(module, monkeypatch)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        original_write = module.atomic_json
+        mutated = []
+    
+        def write_then_mutate(path, value):
+            original_write(path, value)
+            if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+                return
+            mutated.append(changed)
+            core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+            core = json.loads(core_path.read_text(encoding='utf-8'))
+            if changed in {'source', 'output'}:
+                target = sources[0] if changed == 'source' else Path(core['render']['path'])
+                with target.open('ab') as stream:
+                    stream.write(b'late terminal observer mutation')
+            else:
+                target = (Path(core['request_path']) if changed == 'request' else
+                          core_path if changed == 'core_result' else Path(path))
+                payload = json.loads(target.read_text(encoding='utf-8'))
+                if changed == 'controller_status':
+                    payload['status'] = 'forged_terminal_status'
+                else:
+                    payload['late_observer_control'] = changed
+                target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+    
+        monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+        controller.start()
+        controller.join(10)
+        assert not controller._thread.is_alive()
+        assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+        result = controller.snapshot()
+&gt;       assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+E       AssertionError: Late authority changes cannot leave a successful controller snapshot.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/gui-lifecycle-candidate/test_mix_controller.py:684: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_terminal_controller_write_observer_mutation_retracts_success[core_result]" time="0.042"><failure message="AssertionError: Late authority changes cannot leave a successful controller snapshot.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write2/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write2/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551f1917e50&gt;
+changed = 'core_result'
+
+    @pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+    def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+        finished_worker(module, monkeypatch)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        original_write = module.atomic_json
+        mutated = []
+    
+        def write_then_mutate(path, value):
+            original_write(path, value)
+            if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+                return
+            mutated.append(changed)
+            core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+            core = json.loads(core_path.read_text(encoding='utf-8'))
+            if changed in {'source', 'output'}:
+                target = sources[0] if changed == 'source' else Path(core['render']['path'])
+                with target.open('ab') as stream:
+                    stream.write(b'late terminal observer mutation')
+            else:
+                target = (Path(core['request_path']) if changed == 'request' else
+                          core_path if changed == 'core_result' else Path(path))
+                payload = json.loads(target.read_text(encoding='utf-8'))
+                if changed == 'controller_status':
+                    payload['status'] = 'forged_terminal_status'
+                else:
+                    payload['late_observer_control'] = changed
+                target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+    
+        monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+        controller.start()
+        controller.join(10)
+        assert not controller._thread.is_alive()
+        assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+        result = controller.snapshot()
+&gt;       assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+E       AssertionError: Late authority changes cannot leave a successful controller snapshot.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/gui-lifecycle-candidate/test_mix_controller.py:684: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_terminal_controller_write_observer_mutation_retracts_success[output]" time="0.034"><failure message="AssertionError: Late authority changes cannot leave a successful controller snapshot.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write3/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write3/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551ee5f0510&gt;
+changed = 'output'
+
+    @pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+    def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+        finished_worker(module, monkeypatch)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        original_write = module.atomic_json
+        mutated = []
+    
+        def write_then_mutate(path, value):
+            original_write(path, value)
+            if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+                return
+            mutated.append(changed)
+            core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+            core = json.loads(core_path.read_text(encoding='utf-8'))
+            if changed in {'source', 'output'}:
+                target = sources[0] if changed == 'source' else Path(core['render']['path'])
+                with target.open('ab') as stream:
+                    stream.write(b'late terminal observer mutation')
+            else:
+                target = (Path(core['request_path']) if changed == 'request' else
+                          core_path if changed == 'core_result' else Path(path))
+                payload = json.loads(target.read_text(encoding='utf-8'))
+                if changed == 'controller_status':
+                    payload['status'] = 'forged_terminal_status'
+                else:
+                    payload['late_observer_control'] = changed
+                target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+    
+        monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+        controller.start()
+        controller.join(10)
+        assert not controller._thread.is_alive()
+        assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+        result = controller.snapshot()
+&gt;       assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+E       AssertionError: Late authority changes cannot leave a successful controller snapshot.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/gui-lifecycle-candidate/test_mix_controller.py:684: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_controller" name="test_terminal_controller_write_observer_mutation_retracts_success[controller_status]" time="0.033"><failure message="AssertionError: Late authority changes cannot leave a successful controller snapshot.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">module = &lt;module 'djai.mix_controller' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_controller.py'&gt;
+sources = [PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write4/أغنية أولى.wav'), PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write4/second.wav')]
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_terminal_controller_write4')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7551f177b2d0&gt;
+changed = 'controller_status'
+
+    @pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+    def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+        finished_worker(module, monkeypatch)
+        controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+        original_write = module.atomic_json
+        mutated = []
+    
+        def write_then_mutate(path, value):
+            original_write(path, value)
+            if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+                return
+            mutated.append(changed)
+            core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+            core = json.loads(core_path.read_text(encoding='utf-8'))
+            if changed in {'source', 'output'}:
+                target = sources[0] if changed == 'source' else Path(core['render']['path'])
+                with target.open('ab') as stream:
+                    stream.write(b'late terminal observer mutation')
+            else:
+                target = (Path(core['request_path']) if changed == 'request' else
+                          core_path if changed == 'core_result' else Path(path))
+                payload = json.loads(target.read_text(encoding='utf-8'))
+                if changed == 'controller_status':
+                    payload['status'] = 'forged_terminal_status'
+                else:
+                    payload['late_observer_control'] = changed
+                target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+    
+        monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+        controller.start()
+        controller.join(10)
+        assert not controller._thread.is_alive()
+        assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+        result = controller.snapshot()
+&gt;       assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+E       AssertionError: Late authority changes cannot leave a successful controller snapshot.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/gui-lifecycle-candidate/test_mix_controller.py:684: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_files_duration_and_exact_optional_text_start_without_cues" time="0.023" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_file_collection_preserves_order_deduplicates_and_enforces_max" time="0.003" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[nan]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[inf]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[-1]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[0]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[1201]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[.000001]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_invalid_duration_never_starts_a_job[one minute]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_unfinished_controller_cannot_start_second_job_or_edit_sources" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_cancel_changes_status_then_reports_terminal_without_success" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_noncomplete_outcomes_disable_output_actions[unsupported]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_noncomplete_outcomes_disable_output_actions[infeasible]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_noncomplete_outcomes_disable_output_actions[failed]" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_optional_instruction_limit_matches_core_request" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_failed_thread_start_does_not_lock_retry_or_close" time="0.003" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_disappearing_source_does_not_leave_empty_saved_copy" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_unresolved_instruction_reason_is_readable_customer_language" time="0.001" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_completed_poll_does_not_erase_save_feedback_or_errors" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_partial_copy_cleanup_failure_is_reported_without_callback_exception" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_failed_cleanup_keeps_generate_and_close_busy_until_owned_exit" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_poll_refreshes_owned_exit_without_changing_failed_outcome" time="0.002" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_manifest_persistence_failure_is_visible_in_status" time="0.001" /><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible" time="0.002"><failure message="AssertionError: Cleanup failure must leave the Cancel retry accessible.&#10;assert (not False and False)&#10; +  where False = &lt;development.gui-lifecycle-candidate.test_mix_gui.test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible.&lt;locals&gt;.Root object at 0x7551e8c5b250&gt;.destroyed&#10; +  and   False = &lt;development.gui-lifecycle-candidate.test_mix_gui.test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible.&lt;locals&gt;.Root object at 0x7551e8c5b250&gt;.visible">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_actual_window_close_keeps0')
+
+    def test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible(module, tmp_path):
+        class RetryController(Controller):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.cancels = 0
+            def cancel(self):
+                self.cancels += 1
+                if self.cancels == 1:
+                    self.value = {'status': 'failed', 'stage': 'failed', 'cleanup_complete': False,
+                                  'cleanup_error': {'message': 'Observed child is still alive'}}
+                else:
+                    self.value['cleanup_complete'] = True
+            def refresh_cleanup(self): return self.value.get('cleanup_complete') is True
+    
+        class Root:
+            def __init__(self): self.visible = True; self.destroyed = False; self.scheduled = []
+            def withdraw(self): self.visible = False
+            def deiconify(self): self.visible = True
+            def destroy(self): self.destroyed = True
+            def after(self, delay, callback): self.scheduled.append((delay, callback))
+    
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=RetryController)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        root = Root()
+        # Invoke the actual window methods without constructing widgets or Tk.
+        window = SimpleNamespace(root=root, presenter=presenter, closing=False)
+        window.tick = lambda: module.MixWindow.tick(window)
+        module.MixWindow.close(window)
+        module.MixWindow.tick(window)
+&gt;       assert not root.destroyed and root.visible, 'Cleanup failure must leave the Cancel retry accessible.'
+E       AssertionError: Cleanup failure must leave the Cancel retry accessible.
+E       assert (not False and False)
+E        +  where False = &lt;development.gui-lifecycle-candidate.test_mix_gui.test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible.&lt;locals&gt;.Root object at 0x7551e8c5b250&gt;.destroyed
+E        +  and   False = &lt;development.gui-lifecycle-candidate.test_mix_gui.test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible.&lt;locals&gt;.Root object at 0x7551e8c5b250&gt;.visible
+
+development/gui-lifecycle-candidate/test_mix_gui.py:261: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[missing-None]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f18d4450&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e0')
+kind = 'missing', cleanup = None
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f18d4450&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[null-None]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e8c1ea50&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e1')
+kind = 'null', cleanup = None
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e8c1ea50&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[integer_zero-0]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f18cced0&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e2')
+kind = 'integer_zero', cleanup = 0
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f18cced0&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[integer_one-1]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e957fd90&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e3')
+kind = 'integer_one', cleanup = 1
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e957fd90&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[string-true]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f1825590&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e4')
+kind = 'string', cleanup = 'true'
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551f1825590&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[list-cleanup5]" time="0.002"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551ee509890&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e5')
+kind = 'list', cleanup = []
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551ee509890&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase><testcase classname="development.gui-lifecycle-candidate.test_mix_gui" name="test_output_controls_require_explicit_true_cleanup_evidence[object-cleanup6]" time="0.003"><failure message="AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.&#10;assert not True&#10; +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e959ae10&gt;.outputs">module = &lt;module 'djai.mix_gui' from '/workspaces/djai-engine/development/gui-lifecycle-candidate/mix_gui.py'&gt;
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-2/test_output_controls_require_e6')
+kind = 'object', cleanup = {}
+
+    @pytest.mark.parametrize('kind, cleanup', [
+        ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+        ('string', 'true'), ('list', []), ('object', {}),
+    ])
+    def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+        view = View()
+        presenter = module.MixPresenter(view, controller_factory=Controller)
+        presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+        assert presenter.generate()
+        output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+        output.parent.mkdir(parents=True)
+        output.write_bytes(b'completed output identity fixture')
+        result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+                  'output_path': str(output), 'output_sha256': module.file_hash(output)}
+        if kind != 'missing':
+            result['cleanup_complete'] = cleanup
+        presenter.controller.value = result
+        presenter.poll()
+&gt;       assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+E       AssertionError: Missing or non-Boolean cleanup evidence must never enable output actions.
+E       assert not True
+E        +  where True = &lt;development.gui-lifecycle-candidate.test_mix_gui.View object at 0x7551e959ae10&gt;.outputs
+
+development/gui-lifecycle-candidate/test_mix_gui.py:290: AssertionError</failure></testcase></testsuite></testsuites>

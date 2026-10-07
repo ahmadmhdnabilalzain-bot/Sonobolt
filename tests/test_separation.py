@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from djai import separation
+from djai.jobs import WorkerResourceError
 
 
 def test_worker_timeout_is_failed_not_empty_success(tmp_path, monkeypatch):
@@ -22,8 +23,9 @@ def test_worker_timeout_is_failed_not_empty_success(tmp_path, monkeypatch):
             return process
         return original_popen(command, **kwargs)
     monkeypatch.setattr(subprocess, 'Popen', substitute)
-    with pytest.raises(ValueError, match='time budget|memory'):
+    with pytest.raises(WorkerResourceError, match='time budget|memory') as stopped:
         separation.separate(audio, tmp_path/'outputs', timeout_seconds=1)
+    assert stopped.value.cleanup_complete is True
     assert len(processes) == 1 and processes[0].poll() is not None
     ledger = next((tmp_path/'outputs').glob('*/job-status.json'))
     assert json.loads(ledger.read_text())['status'] == 'failed'

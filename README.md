@@ -6,7 +6,7 @@ This private repository preserves the production source, tests, development plan
 
 Unfinished code is retained in `development/staged-*`, with original-path and SHA-256 provenance in [the transfer manifest](evidence/TRANSFER-MANIFEST.json). [Historical receipts](evidence/README.md) describe earlier checks. Required imported-source notices are retained in [third_party](third_party/README.md). Recordings, models, acquired datasets, installed environments and generated outputs remain outside Git.
 
-[The transfer record and first cloud results](docs/REPOSITORY-TRANSFER.md) distinguish preservation checks and actual cloud outcomes. A persistent Codespace is now available under the account's existing zero-dollar paid-usage cap; remote command access is being repaired. Read the [active checkpoint](docs/ACTIVE-CHECKPOINT.md) for the current integration state.
+[The transfer record and first cloud results](docs/REPOSITORY-TRANSFER.md) distinguish preservation checks and actual cloud outcomes. The development Codespace now runs remote commands under the account's existing zero-dollar paid-usage cap. [Cloud execution evidence](evidence/cloud/2026-10-07/README.md) records the completed synthetic 2-/3-/20-source generation experiment; the [active checkpoint](docs/ACTIVE-CHECKPOINT.md) records ongoing integration and remaining acceptance work.
 
 ## Current development — Build 16: automatic technical mix path
 
@@ -19,7 +19,7 @@ The public request now accepts local recordings and one total duration. It prepa
 
 This is an experimental technical path. It supports 2–20 sources, a requested output up to 1,200 seconds and regular estimated pulse grids that share a supported output tempo. General instructions and reliable chorus boundaries are unfinished; an unresolved mandatory instruction produces an explicit incomplete result. Exact duration, EQ execution and source integrity do not establish expert artistic quality. Read [the connected build and its limits](docs/AUTONOMOUS-MIX-BUILD.md), [the revised plan](PLAN.md) and [full product acceptance](docs/PRODUCT-ACCEPTANCE.md).
 
-The last combined checkpoint passed **1,062 tests in 213.38 seconds**, exit 0. Later true-peak publication passed 21 focused checks and one real intersample-overshoot scanner check. The native interface and finite scratch resampler are now installed as development code; their latest combined verification is pending. Both frozen real two-/three-/twenty-source attempts stopped at the unchanged available-memory floor. Complete public-path execution and scale evidence remain pending. Installed runtime remains **0.9.0**, map schema **0.2.0**. The full B00–B16 / R0–R7 target is unfinished.
+The earlier combined local checkpoint passed **1,062 tests in 213.38 seconds**, exit 0. Later true-peak publication passed 21 focused checks and one real intersample-overshoot scanner check. After moving verification to cloud compute, the connected production job completed **2-, 3- and 20-source synthetic cases** with exact requested frame counts, unchanged frozen inputs and measurable contribution from each source. The experiment took 56.47 seconds with 468.92 MiB peak process-tree RSS. This verifies technical execution on regular synthetic pulses; real-song coverage and artistic acceptance remain pending. Worker/job integrity repairs and cleanup-aware GUI code are installed, with fresh combined/native verification in progress. Installed runtime remains **0.9.0**, map schema **0.2.0**. The full B00–B16 / R0–R7 target is unfinished.
 
 ### Local interface
 
@@ -27,7 +27,7 @@ The last combined checkpoint passed **1,062 tests in 213.38 seconds**, exit 0. L
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Start-DJAI-Mix.ps1
 ```
 
-The reviewed native interface accepts songs, total seconds and optional instructions, then supervises Generate, progress, cancellation and verified local export. It runs locally with no API key. Its latest regression run and actual native visual interaction remain unverified; read [the user guide](docs/GUI-USER-GUIDE.md) and [the full-target gap audit](docs/FINAL-TARGET-GAP-AUDIT.md) for current limits and remaining acceptance.
+The native interface accepts songs, total seconds and optional instructions, then supervises Generate, progress, cancellation and verified local export. It runs locally with no API key. The latest candidate passed 72 headless regression cases before integration; fresh combined production and actual native widget/job execution remain in progress. Visible layout and OS dialog/player interaction remain unverified. Read [the user guide](docs/GUI-USER-GUIDE.md) and [the full-target gap audit](docs/FINAL-TARGET-GAP-AUDIT.md) for current limits and remaining acceptance.
 
 ## Build 15: multilingual transcription and dedicated voice evidence
 

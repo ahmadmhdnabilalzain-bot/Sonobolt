@@ -1,0 +1,97 @@
+{
+  "source_commit_public_path": "4cc3dc14b989e91db6a88f07980dc8f90539b921",
+  "codespace": "djai-development-6v9g59vpxqjj25jg9",
+  "files": [
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\evaluation-d51a5a8379924e57b78ff3552ff70522\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/public-path/protocol.json",
+      "sha256": "209ba18076843738880973dc6e50eabf16471c0e2a47c1701a0d6e0f6664eea1",
+      "bytes": 34516
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\evaluation-d51a5a8379924e57b78ff3552ff70522\\results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/public-path/results.json",
+      "sha256": "3df4bdad83d30b716a65106e510ff13c05f645ebbef800a835481cfad484104e",
+      "bytes": 8726
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\evaluation-d51a5a8379924e57b78ff3552ff70522\\worker-results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/public-path/worker-results.json",
+      "sha256": "906c6123ce40c02c6188e44b640dddb71dab6a3af6c5c980f478f29ce33486c8",
+      "bytes": 8228
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\evaluation-d51a5a8379924e57b78ff3552ff70522\\worker.log",
+      "tracked_path": "evidence/cloud/2026-10-07/public-path/worker.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/candidate-tests.xml",
+      "sha256": "28981393fb2cb1af50689de379e8fe643caaad578c89f63207f0e2af78497dda",
+      "bytes": 14263
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\final-read-deadline-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/final-read-deadline-red.xml",
+      "sha256": "5a8d3e3fd0897dfdbf7934f3b18bcd2eae0a96c7d09e65eba172a6c989368f72",
+      "bytes": 2014
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\gui-lifecycle-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/gui-lifecycle-green.xml",
+      "sha256": "4c2d6f9a78ffbe7ed18afbd88e200c8a4de91e3be6a1007c31a225896d03f305",
+      "bytes": 14899
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\gui-lifecycle-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/gui-lifecycle-red.xml",
+      "sha256": "28b977a2c6a965d1e9e636b66ae6e459bd033eaac8406572192d854a6abf0a21",
+      "bytes": 46792
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\production-integration.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/production-integration.xml",
+      "sha256": "629ed5b4583cf2f8f601521183a5379494919bee8cdde4220ab0a400717bba62",
+      "bytes": 16531
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\worker-deadline-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/worker-deadline-green.xml",
+      "sha256": "4f1215c8723518abf4a5455924623f36e13af0b075d243a41bd1c4c70c314aa3",
+      "bytes": 6082
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\gui-lifecycle-green-final.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/gui-lifecycle-green-final.xml",
+      "sha256": "577de36ded5a8b4535aa4af705f143475942dba86ee390ad0261514b8ded96be",
+      "bytes": 11768
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\separation-fatal-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/separation-fatal-green.xml",
+      "sha256": "d30830e06971e64eac8082d84be2f4e64aa4204923f02338df512bcabfe74a90",
+      "bytes": 477
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\pipeline-deadline-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/pipeline-deadline-red.xml",
+      "sha256": "8f13dca8086edb602fb94b57a5b269e24fc459ee15a6bd15707e987eebad8bfc",
+      "bytes": 4949
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\pipeline-deadline-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/pipeline-deadline-green.xml",
+      "sha256": "9611fccfe8e1cd17fa6beedc6211ee4b6cb29ee0c7b4454313686d4f509dcf72",
+      "bytes": 1919
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\cloud-verification\\automatic-analysis-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/checks/automatic-analysis-red.xml",
+      "sha256": "9bafd3675cf6f5768ecfb3c01067cdc4c3ac04ea97ba0e385dd6302d71998c96",
+      "bytes": 22676
+    }
+  ],
+  "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs."
+}

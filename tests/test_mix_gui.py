@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -9,7 +10,7 @@ import pytest
 @pytest.fixture
 def module(monkeypatch):
     for name in ('mix_controller', 'mix_gui'):
-        path = Path(__file__).resolve().parents[1]/'src'/'djai'/(name+'.py')
+        path = Path(__file__).resolve().parents[1]/'src/djai'/(name+'.py')
         spec = importlib.util.spec_from_file_location('djai.'+name, path)
         instance = importlib.util.module_from_spec(spec)
         monkeypatch.setitem(sys.modules, 'djai.'+name, instance)
@@ -104,7 +105,7 @@ def test_cancel_changes_status_then_reports_terminal_without_success(module, tmp
     assert presenter.controller.cancelled
     presenter.poll()
     assert 'Stopping' in view.states[-1][0]
-    presenter.controller.value = {'status': 'cancelled', 'stage': 'cancelled'}
+    presenter.controller.value = {'status': 'cancelled', 'stage': 'cancelled', 'cleanup_complete': True}
     presenter.poll()
     assert not view.busy and not view.outputs
     assert 'cancelled' in view.states[-1][0].lower()
@@ -116,6 +117,7 @@ def test_noncomplete_outcomes_disable_output_actions(module, tmp_path, status):
     presenter = module.MixPresenter(view, controller_factory=Controller)
     presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav']);presenter.generate()
     presenter.controller.value = {'status': status, 'stage': status,
+                                  'cleanup_complete': True,
                                   'planning_reason': 'Requested chorus timing is unavailable.'}
     presenter.poll()
     assert not view.busy and not view.outputs
@@ -157,7 +159,8 @@ def test_disappearing_source_does_not_leave_empty_saved_copy(module, tmp_path, m
 
 
 def test_unresolved_instruction_reason_is_readable_customer_language(module):
-    message = module.describe_status({'status': 'unsupported', 'planning_reason': 'unresolved_instruction_syntax'}, 2)
+    message = module.describe_status({'status': 'unsupported', 'cleanup_complete': True,
+        'planning_reason': 'unresolved_instruction_syntax'}, 2)
     assert 'unresolved_instruction_syntax' not in message
     assert 'instructions' in message.lower()
 
@@ -166,7 +169,7 @@ def test_completed_poll_does_not_erase_save_feedback_or_errors(module, tmp_path)
     view = View()
     presenter = module.MixPresenter(view, controller_factory=Controller)
     presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav']);presenter.generate()
-    presenter.controller.value = {'status': 'complete', 'stage': 'complete'}
+    presenter.controller.value = {'status': 'complete', 'stage': 'complete', 'cleanup_complete': True}
     presenter.poll()
     view.set_state('Choose a new destination; this file already exists.')
     presenter.poll()
@@ -190,3 +193,102 @@ def test_partial_copy_cleanup_failure_is_reported_without_callback_exception(mod
     assert target.exists()
     assert 'partial' in view.errors[-1].lower()
     assert str(target) in view.errors[-1]
+
+
+def test_failed_cleanup_keeps_generate_and_close_busy_until_owned_exit(module, tmp_path):
+    view = View()
+    presenter = module.MixPresenter(view, controller_factory=Controller)
+    presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav']);presenter.generate()
+    presenter.controller.value = {'status': 'failed', 'stage': 'failed', 'cleanup_complete': False}
+    presenter.poll()
+    assert presenter.running() and view.busy and not view.outputs
+    assert not presenter.generate()
+    presenter.cancel()
+    assert presenter.controller.cancelled
+    presenter.controller.value['cleanup_complete'] = True
+    presenter.poll()
+    assert not presenter.running() and not view.busy
+
+
+def test_poll_refreshes_owned_exit_without_changing_failed_outcome(module, tmp_path):
+    class RefreshController(Controller):
+        def refresh_cleanup(self):
+            self.value['cleanup_complete'] = True
+    view = View()
+    presenter = module.MixPresenter(view, controller_factory=RefreshController)
+    presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav']);presenter.generate()
+    presenter.controller.value = {'status': 'failed', 'stage': 'failed', 'cleanup_complete': False}
+    presenter.poll()
+    assert not presenter.running() and not view.busy
+    assert presenter.last_result['status'] == 'failed'
+
+
+def test_manifest_persistence_failure_is_visible_in_status(module):
+    message = module.describe_status({'status': 'failed', 'cleanup_complete': True,
+        'persistence_error': {'message': 'Supervisor manifest is unwritable'}}, 2)
+    assert 'manifest is unwritable' in message
+
+
+def test_actual_window_close_keeps_failed_cleanup_retry_visible_and_accessible(module, tmp_path):
+    class RetryController(Controller):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.cancels = 0
+        def cancel(self):
+            self.cancels += 1
+            if self.cancels == 1:
+                self.value = {'status': 'failed', 'stage': 'failed', 'cleanup_complete': False,
+                              'cleanup_error': {'message': 'Observed child is still alive'}}
+            else:
+                self.value['cleanup_complete'] = True
+        def refresh_cleanup(self): return self.value.get('cleanup_complete') is True
+
+    class Root:
+        def __init__(self): self.visible = True; self.destroyed = False; self.scheduled = []
+        def withdraw(self): self.visible = False
+        def deiconify(self): self.visible = True
+        def destroy(self): self.destroyed = True
+        def after(self, delay, callback): self.scheduled.append((delay, callback))
+
+    view = View()
+    presenter = module.MixPresenter(view, controller_factory=RetryController)
+    presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+    assert presenter.generate()
+    root = Root()
+    # Invoke the actual window methods without constructing widgets or Tk.
+    window = SimpleNamespace(root=root, presenter=presenter, closing=False)
+    window.tick = lambda: module.MixWindow.tick(window)
+    module.MixWindow.close(window)
+    module.MixWindow.tick(window)
+    assert not root.destroyed and root.visible, 'Cleanup failure must leave the Cancel retry accessible.'
+    assert view.busy and not view.outputs and presenter.running()
+    assert 'retry' in view.states[-1][0].lower()
+    assert presenter.controller.cancels == 1
+    presenter.cancel()  # Represents the still-accessible Cancel button command.
+    assert presenter.controller.cancels == 2
+    module.MixWindow.tick(window)
+    assert root.destroyed and not presenter.running()
+    assert presenter.last_result['status'] == 'failed'
+
+
+@pytest.mark.parametrize('kind, cleanup', [
+    ('missing', None), ('null', None), ('integer_zero', 0), ('integer_one', 1),
+    ('string', 'true'), ('list', []), ('object', {}),
+])
+def test_output_controls_require_explicit_true_cleanup_evidence(module, tmp_path, kind, cleanup):
+    view = View()
+    presenter = module.MixPresenter(view, controller_factory=Controller)
+    presenter.add_files([tmp_path/'a.wav', tmp_path/'b.wav'])
+    assert presenter.generate()
+    output = tmp_path/'owned'/'worker'/'render'/'mix.wav'
+    output.parent.mkdir(parents=True)
+    output.write_bytes(b'completed output identity fixture')
+    result = {'status': 'complete', 'stage': 'complete', 'output_directory': str(tmp_path/'owned'),
+              'output_path': str(output), 'output_sha256': module.file_hash(output)}
+    if kind != 'missing':
+        result['cleanup_complete'] = cleanup
+    presenter.controller.value = result
+    presenter.poll()
+    assert not view.outputs, 'Missing or non-Boolean cleanup evidence must never enable output actions.'
+    with pytest.raises(ValueError, match='completed|cleanup|verified'):
+        presenter._verified_output()

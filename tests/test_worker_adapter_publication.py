@@ -149,3 +149,37 @@ def test_adapter_rejects_unbound_worker_publication_as_fatal(pipeline, adapter, 
     for record in publications:
         assert record['path'].read_bytes() == record['bytes']
         assert record['status_path'].read_bytes() == record['status_bytes']
+
+
+@pytest.mark.parametrize('adapter', ['lyrics', 'structure'])
+def test_pipeline_publication_time_cannot_escape_original_adapter_deadline(pipeline, adapter, tmp_path, monkeypatch):
+    from djai import lyrics, structure, worker_publication
+    from djai.jobs import WorkerResourceError
+
+    invoke, publications, calls, _ = pipeline
+    clock = {'now': 100.}
+    # Both actual wrappers and the publication helper use this same monotonic
+    # time module. No sleeps, real workers or source mutations are introduced.
+    monkeypatch.setattr(lyrics.time, 'monotonic', lambda: clock['now'])
+    monkeypatch.setattr(structure.time, 'monotonic', lambda: clock['now'])
+    original_write = worker_publication.atomic_json
+    derived_paths = []
+    source = tmp_path/'source.wav'
+    original_source_identity = digest(source)
+    def publish_then_consume_allowance(path, value):
+        original_write(path, value)
+        path = Path(path)
+        if path.name.startswith('pipeline-') and path.suffix == '.json' and not derived_paths:
+            derived_paths.append(path)
+            # Fixture invocation grants 60 seconds. Only the new derived
+            # publication consumes 61; the completed worker was within budget.
+            clock['now'] += 61.
+    monkeypatch.setattr(worker_publication, 'atomic_json', publish_then_consume_allowance)
+    with pytest.raises(WorkerResourceError) as caught:
+        invoke(adapter, True)
+    assert type(caught.value) is WorkerResourceError
+    assert len(derived_paths) == 1, 'The intended pipeline publication phase was not reached.'
+    assert calls[-1]['timeout_seconds'] == 60
+    assert not derived_paths[0].exists(), 'Timed-out derived publication must be retracted.'
+    assert digest(source) == original_source_identity
+    assert_original_publications_intact(publications)

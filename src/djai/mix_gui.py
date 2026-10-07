@@ -15,13 +15,15 @@ from .mix_controller import MixController, TERMINAL
 
 def describe_status(snapshot, track_count):
     status = snapshot.get('status', 'queued')
+    if status in TERMINAL and snapshot.get('cleanup_complete') is not True:
+        return 'Mix generation stopped; process cleanup is not yet verified. Use Cancel to retry cleanup.'
     if status == 'complete':
         return 'Your mix is ready. Open it or save a copy.'
     if status == 'cancelled':
         return 'Mix generation cancelled. Your original songs are unchanged.'
     if status in {'failed', 'unsupported', 'infeasible'}:
         reason = snapshot.get('planning_reason')
-        error = snapshot.get('error') or snapshot.get('worker_error')
+        error = snapshot.get('persistence_error') or snapshot.get('error') or snapshot.get('worker_error')
         if not reason and isinstance(error, dict):
             reason = error.get('message')
         if reason == 'unresolved_instruction_syntax':
@@ -70,7 +72,10 @@ class MixPresenter:
         self.cancel_requested = False
 
     def running(self):
-        return self.controller is not None and self.controller.snapshot()['status'] not in TERMINAL
+        if self.controller is None:
+            return False
+        result = self.controller.snapshot()
+        return result['status'] not in TERMINAL or result.get('cleanup_complete') is not True
 
     def add_files(self, paths):
         if self.running():
@@ -129,6 +134,11 @@ class MixPresenter:
         if self.controller is None:
             return None
         result = self.controller.snapshot()
+        if result['status'] in TERMINAL and result.get('cleanup_complete') is False:
+            refresh = getattr(self.controller, 'refresh_cleanup', None)
+            if callable(refresh):
+                refresh()
+                result = self.controller.snapshot()
         if result['status'] in TERMINAL and result == self.last_result:
             return result
         message = ('Stopping the mix...' if self.cancel_requested and result['status'] not in TERMINAL
@@ -136,12 +146,14 @@ class MixPresenter:
         self.view.set_state(message, result)
         if result['status'] in TERMINAL:
             self.last_result = result
-            self.view.set_busy(False)
-            self.view.set_outputs(result['status'] == 'complete')
+            cleanup_verified = result.get('cleanup_complete') is True
+            self.view.set_busy(not cleanup_verified)
+            self.view.set_outputs(result['status'] == 'complete' and cleanup_verified)
         return result
 
     def _verified_output(self):
-        if self.last_result is None or self.last_result.get('status') != 'complete':
+        if (self.last_result is None or self.last_result.get('status') != 'complete'
+                or self.last_result.get('cleanup_complete') is not True):
             raise ValueError('A completed mix is needed before opening or saving audio.')
         result = self.last_result
         path = Path(result['output_path']).resolve()
@@ -305,7 +317,7 @@ class MixWindow:
         if self.presenter.running():
             self.closing = True
             self.presenter.cancel()
-            self.root.withdraw()
+            # Keep Cancel accessible if the initial cleanup attempt fails.
         else:
             self.root.destroy()
 

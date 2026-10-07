@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="0.257" timestamp="2026-10-07T14:35:47.162584+00:00" hostname="codespaces-9bbbbb"><testcase classname="tests.test_worker_adapter_publication" name="test_pipeline_publication_time_cannot_escape_original_adapter_deadline[lyrics]" time="0.163"><failure message="Failed: DID NOT RAISE &lt;class 'djai.jobs.WorkerResourceError'&gt;">pipeline = (&lt;function pipeline.&lt;locals&gt;.invoke at 0x78ad13108f40&gt;, [{'bytes': b'{"duration_seconds": 30.0, "resources": {"elapsed...code/pytest-8/test_pipeline_publication_time0/reused-voice.json'}, 'result_name': 'lyrics.json', ...}], {'kind': None})
+adapter = 'lyrics'
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-8/test_pipeline_publication_time0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x78ad1b54ec10&gt;
+
+    @pytest.mark.parametrize('adapter', ['lyrics', 'structure'])
+    def test_pipeline_publication_time_cannot_escape_original_adapter_deadline(pipeline, adapter, tmp_path, monkeypatch):
+        from djai import lyrics, structure, worker_publication
+        from djai.jobs import WorkerResourceError
+    
+        invoke, publications, calls, _ = pipeline
+        clock = {'now': 100.}
+        # Both actual wrappers and the publication helper use this same monotonic
+        # time module. No sleeps, real workers or source mutations are introduced.
+        monkeypatch.setattr(lyrics.time, 'monotonic', lambda: clock['now'])
+        monkeypatch.setattr(structure.time, 'monotonic', lambda: clock['now'])
+        original_write = worker_publication.atomic_json
+        derived_paths = []
+        source = tmp_path/'source.wav'
+        original_source_identity = digest(source)
+        def publish_then_consume_allowance(path, value):
+            original_write(path, value)
+            path = Path(path)
+            if path.name.startswith('pipeline-') and path.suffix == '.json' and not derived_paths:
+                derived_paths.append(path)
+                # Fixture invocation grants 60 seconds. Only the new derived
+                # publication consumes 61; the completed worker was within budget.
+                clock['now'] += 61.
+        monkeypatch.setattr(worker_publication, 'atomic_json', publish_then_consume_allowance)
+&gt;       with pytest.raises(WorkerResourceError) as caught:
+E       Failed: DID NOT RAISE &lt;class 'djai.jobs.WorkerResourceError'&gt;
+
+tests/test_worker_adapter_publication.py:178: Failed</failure></testcase><testcase classname="tests.test_worker_adapter_publication" name="test_pipeline_publication_time_cannot_escape_original_adapter_deadline[structure]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'djai.jobs.WorkerResourceError'&gt;">pipeline = (&lt;function pipeline.&lt;locals&gt;.invoke at 0x78ad131091c0&gt;, [{'bytes': b'{"duration_seconds": 30.0, "resources": {"elapsed...ed-separation.json', 'window_seconds': 60}, 'result_name': 'structure.json', 'timeout_seconds': 60.0}], {'kind': None})
+adapter = 'structure'
+tmp_path = PosixPath('/tmp/pytest-of-vscode/pytest-8/test_pipeline_publication_time1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x78ad1b805710&gt;
+
+    @pytest.mark.parametrize('adapter', ['lyrics', 'structure'])
+    def test_pipeline_publication_time_cannot_escape_original_adapter_deadline(pipeline, adapter, tmp_path, monkeypatch):
+        from djai import lyrics, structure, worker_publication
+        from djai.jobs import WorkerResourceError
+    
+        invoke, publications, calls, _ = pipeline
+        clock = {'now': 100.}
+        # Both actual wrappers and the publication helper use this same monotonic
+        # time module. No sleeps, real workers or source mutations are introduced.
+        monkeypatch.setattr(lyrics.time, 'monotonic', lambda: clock['now'])
+        monkeypatch.setattr(structure.time, 'monotonic', lambda: clock['now'])
+        original_write = worker_publication.atomic_json
+        derived_paths = []
+        source = tmp_path/'source.wav'
+        original_source_identity = digest(source)
+        def publish_then_consume_allowance(path, value):
+            original_write(path, value)
+            path = Path(path)
+            if path.name.startswith('pipeline-') and path.suffix == '.json' and not derived_paths:
+                derived_paths.append(path)
+                # Fixture invocation grants 60 seconds. Only the new derived
+                # publication consumes 61; the completed worker was within budget.
+                clock['now'] += 61.
+        monkeypatch.setattr(worker_publication, 'atomic_json', publish_then_consume_allowance)
+&gt;       with pytest.raises(WorkerResourceError) as caught:
+E       Failed: DID NOT RAISE &lt;class 'djai.jobs.WorkerResourceError'&gt;
+
+tests/test_worker_adapter_publication.py:178: Failed</failure></testcase></testsuite></testsuites>

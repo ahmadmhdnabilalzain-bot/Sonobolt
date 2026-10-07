@@ -12,11 +12,21 @@ The jobs have read-only repository permissions, disabled persisted checkout cred
 
 ### Exact coverage boundary
 
-The base gate explicitly excludes four files that require PyTorch: `test_tag_model_cnn14.py`, `test_veracity_network.py`, `test_veracity_streaming.py`, and `test_veracity_activity_worker.py`. It also deselects the two PyTorch deserialization cases in `test_veracity_probe.py`: `test_restricted_loading_has_no_unsafe_fallback` and `test_restricted_loading_rejects_nonfinite_tensor`. Their absence is a dependency boundary, not a successful test result. A separate optional-dependency gate remains to be configured before claiming complete software coverage.
+The base gate explicitly excludes four files that require PyTorch: `test_tag_model_cnn14.py`, `test_veracity_network.py`, `test_veracity_streaming.py`, and `test_veracity_activity_worker.py`. It also deselects the two PyTorch deserialization cases in `test_veracity_probe.py`: `test_restricted_loading_has_no_unsafe_fallback` and `test_restricted_loading_rejects_nonfinite_tensor`. Their absence is a dependency boundary, not a successful test result. The default-off `check_torch` input runs exactly those files and cases on Ubuntu using PyTorch 2.8.0 and torchaudio 2.8.0 CPU packages from the [official package index documented by PyTorch](https://pytorch.org/get-started/previous-versions/). It preserves installed versions and JUnit outcomes, including missing audited-source skips. No model checkpoint is acquired, and this selected software gate does not cover every optional analysis dependency or model accuracy.
 
 Existing `importorskip` cases for structure and HTDemucs dependencies remain visible in JUnit and pytest output. The Node report cases currently use a fixed Windows executable path; Windows CI supplies that location, while the existing cases skip on Linux. Headless presenter tests substitute views and do not require a visible Tk window. Neither matrix job establishes actual native dialog behavior, audible quality, expert DJ acceptance, or multilingual model accuracy.
 
 The manual `check_staged` input runs preserved `development/staged-*` tests independently of the base job, including worker lifecycle cases. The structure stage contains an unfinished implementation and known failing expectations. This job reports failure normally; it does not mask failure with `continue-on-error`. Staged real-audio opt-in tests remain off by default. A passing staging test would still require reviewed integration and a fresh production gate.
+
+The independent `check_candidates` input selects reviewed job-integrity, worker-lifecycle and GUI-lifecycle repair candidate tests under `development/`. This selection requires a fresh cloud result for the published commit; it does not accept older staged copies or prove integration by itself.
+
+### Opt-in execution gates
+
+All execution inputs default to off. After the base test step succeeds, `check_native` runs the hidden real Tk/customer-flow driver through the resource supervisor on each operating system. Linux installs signed distribution `xvfb` and `xauth` packages and runs the driver in a virtual display. Windows runs it without Xvfb. These checks exercise actual widgets, controller, analysis, planning, rendering and save/export while substituting file-picker responses and external-player boundaries; they are not visual or artistic acceptance.
+
+The default-off `check_public_path` input runs the actual synthetic two-, three- and twenty-track request driver on Linux after successful preceding steps. That driver has its own launch headroom, memory, deadline and source-identity checks. Native and public checks run sequentially within the selected base job, with a 45-minute job limit; they retain the existing per-experiment resource limits. No model assets or customer recordings are downloaded.
+
+The base artifact includes guard result JSON and stdout/stderr logs, native and public experiment JSON, and public worker logs, including failure receipts. Artifact selectors exclude WAV recordings, model assets and source archives. Passing these gates establishes the exercised synthetic and hidden-interface behavior only. Actual enabled run outcomes must be inspected before claiming that a gate passed.
 
 ## Development container
 

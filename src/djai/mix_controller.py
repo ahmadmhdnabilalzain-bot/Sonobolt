@@ -84,6 +84,9 @@ class MixController:
         self._root_birth = None
         self._owned = {}
         self._clock = time.monotonic
+        self._cleanup_clock = time.monotonic
+        self._pending_completion = None
+        self._pending_authorities = {}
         self._started = None
         self._sources = []
         self._inventory = []
@@ -94,6 +97,7 @@ class MixController:
             'stdout_path': str(self.folder/'cli-result.json'),
             'stderr_path': str(self.folder/'cli-error.log'),
             'requested_duration_seconds': self.duration_seconds,
+            'cleanup_complete': True, 'cleanup_state': 'no_worker',
             'limits': {'timeout_seconds': TIMEOUT_SECONDS, 'memory_mib': MEMORY_MIB,
                        'available_memory_floor_mib': AVAILABLE_FLOOR_MIB},
             'resources': {'elapsed_seconds': 0.0, 'peak_process_tree_rss_mib': 0.0},
@@ -133,19 +137,72 @@ class MixController:
 
     def cancel(self):
         self._cancel.set()
+        with self._lock:
+            if (self._state['status'] in TERMINAL and self._state.get('cleanup_complete') is False
+                    and (self._thread is None or not self._thread.is_alive())):
+                try:
+                    self._thread = threading.Thread(target=self._retry_cleanup,
+                                                    name='DJAI owned cleanup retry', daemon=False)
+                    self._thread.start()
+                except (RuntimeError, OSError, MemoryError) as error:
+                    self._thread = None
+                    self._set_safe(cleanup_error={'type': type(error).__name__, 'message': str(error)[:2000]})
+
+    def refresh_cleanup(self):
+        """Lightweight exit observation; never select an unrelated PID to kill."""
+        with self._lock:
+            if self._state.get('cleanup_complete') is not False:
+                return True
+            if self._state['status'] not in TERMINAL:
+                return False
+            try:
+                if self._live_owned() or (self._process is not None and self._process.poll() is None):
+                    return False
+            except (RuntimeError, OSError):
+                return False
+            self._set_safe(cleanup_complete=True, cleanup_state='verified')
+            return True
+
+    def _retry_cleanup(self):
+        try:
+            self._set_safe(cleanup_state='retrying')
+            self._stop_owned()
+            self.refresh_cleanup()
+        except Exception as error:
+            self._set_safe(cleanup_complete=False, cleanup_state='incomplete',
+                           cleanup_error={'type': type(error).__name__, 'message': str(error)[:2000]})
 
     def _set(self, **updates):
         with self._lock:
             self._state.update(updates)
             if self._started is not None:
                 self._state['resources']['elapsed_seconds'] = self._clock()-self._started
-            atomic_json(Path(self._state['manifest_path']), self._state)
+            try:
+                atomic_json(Path(self._state['manifest_path']), self._state)
+            except Exception as error:
+                self._state['persistence_error'] = {'type': type(error).__name__, 'message': str(error)[:2000]}
+                raise
 
-    def _guard(self):
+    def _set_safe(self, **updates):
+        """Status I/O must never prevent owned-process termination."""
+        try:
+            self._set(**updates)
+            return True
+        except Exception:
+            with self._lock:
+                self._state.update(status='failed', stage='failed')
+                for name in ('output_path', 'output_sha256', 'frames', 'sample_rate_hz'):
+                    self._state.pop(name, None)
+            return False
+
+    def _check_cancellation_deadline(self):
         if self._cancel.is_set():
             raise _Cancelled('Mix generation cancelled.')
         if self._started is not None and self._clock()-self._started > TIMEOUT_SECONDS:
             raise ValueError('Mix job exceeded the 600-second pilot time budget.')
+
+    def _guard(self):
+        self._check_cancellation_deadline()
         if psutil.virtual_memory().available < AVAILABLE_FLOOR_MIB*1024**2:
             raise ValueError('Mix job stopped at the 256 MiB available-memory floor.')
 
@@ -190,16 +247,22 @@ class MixController:
         })
 
     def _verify_provenance(self):
-        self._guard()
-        for row in self._sources:
+        self._verify_provenance_files(resource_checks=True)
+
+    def _verify_provenance_files(self, *, resource_checks=False):
+        if resource_checks:
             self._guard()
+        for row in self._sources:
+            if resource_checks:
+                self._guard()
             if file_hash(Path(row['path'])) != row['sha256']:
                 raise ValueError('Original source changed during the mix job.')
         current = _source_inventory()
         if [str(p) for p in current] != [r['path'] for r in self._inventory]:
             raise ValueError('Source module inventory changed during the mix job.')
         for row in self._inventory:
-            self._guard()
+            if resource_checks:
+                self._guard()
             if file_hash(Path(row['path'])) != row['sha256'] or file_hash(Path(row['archive_path'])) != row['sha256']:
                 raise ValueError('Source implementation changed during the mix job.')
         own = self._state['implementation']
@@ -222,6 +285,11 @@ class MixController:
             if root.create_time() != self._root_birth:
                 return []
             group = [root]+root.children(recursive=True)
+            # Enumeration can outlive the original PID identity. Do not adopt
+            # replacement-root children; previously remembered children remain.
+            current_root = psutil.Process(self._process.pid)
+            if current_root.create_time() != self._root_birth or not current_root.is_running():
+                return []
             for process in group:
                 birth = process.create_time()
                 # An identity is retained once: a reused PID is not promoted to
@@ -235,8 +303,9 @@ class MixController:
             return []
 
     def _sample(self):
+        self._discover_owned(strict=True)
         rss = 0
-        for process in self._discover_owned(strict=True):
+        for process in self._live_owned():
             try:
                 if process.create_time() == self._owned.get(process.pid) and process.is_running():
                     rss += process.memory_info().rss
@@ -254,17 +323,32 @@ class MixController:
             if path.exists() and path.stat().st_size > MAX_ARTIFACT_BYTES:
                 raise ValueError('Mix job log exceeded its 16 MiB artifact budget.')
 
+    def _live_owned(self):
+        """Track remembered children even after their original parent exits."""
+        group = []
+        for pid, birth in list(self._owned.items()):
+            try:
+                current = psutil.Process(pid)
+                if current.create_time() == birth and current.is_running():
+                    group.append(current)
+            except psutil.NoSuchProcess:
+                pass
+            except psutil.AccessDenied as error:
+                raise RuntimeError('Cannot verify the owned process identity/exit: '+str(pid)) from error
+        return group
+
     def _stop_owned(self):
         if self._process is None:
             return
         self._discover_owned()
+        deadline = self._cleanup_clock()+5
         # Check newly instantiated psutil objects before every kill. A reused
         # PID never inherits ownership from a remembered integer.
         denied = []
         for pid, birth in reversed(list(self._owned.items())):
             try:
                 current = psutil.Process(pid)
-                if current.create_time() == birth:
+                if current.create_time() == birth and current.is_running():
                     current.kill()
             except psutil.NoSuchProcess:
                 pass
@@ -282,9 +366,18 @@ class MixController:
                 except (psutil.NoSuchProcess, psutil.AccessDenied):
                     pass
         try:
-            self._process.wait(timeout=5)
+            self._process.wait(timeout=max(.001, deadline-self._cleanup_clock()))
         except subprocess.TimeoutExpired:
             raise RuntimeError('The owned mix process did not stop within five seconds.')
+        while True:
+            alive = self._live_owned()
+            if not alive:
+                break
+            remaining = deadline-self._cleanup_clock()
+            if remaining <= 0:
+                raise RuntimeError('Owned processes did not stop within five seconds: '+
+                                   ', '.join(str(process.pid) for process in alive))
+            time.sleep(min(.05, remaining))
         if denied:
             raise RuntimeError('Unable to stop owned process IDs: '+', '.join(str(pid) for pid in denied))
 
@@ -308,13 +401,20 @@ class MixController:
                 self._set(**updates)
 
     def _result(self, returncode):
-        value = _read_json(Path(self._state['stdout_path']))
+        stdout_path = Path(self._state['stdout_path'])
+        stdout_identity = file_hash(stdout_path)
+        value = _read_json(stdout_path)
+        if file_hash(stdout_path) != stdout_identity:
+            raise ValueError('CLI final result changed while it was being read.')
         if not isinstance(value, dict) or value.get('status') not in {'complete', 'unsupported', 'infeasible', 'failed'}:
             raise ValueError('CLI returned an invalid final job result; see the retained logs.')
         manifest = Path(value.get('manifest_path', '')).resolve()
         if (not manifest.is_relative_to(self.worker_root) or not manifest.is_file()
-                or manifest.name != 'result.json' or _read_json(manifest) != value):
+                or manifest.name != 'result.json' or manifest.stat().st_size > MAX_ARTIFACT_BYTES):
             raise ValueError('CLI final manifest is missing, outside its job or differs from stdout.')
+        manifest_identity = file_hash(manifest)
+        if _read_json(manifest) != value or file_hash(manifest) != manifest_identity:
+            raise ValueError('CLI final manifest differs from stdout or changed while being read.')
         self._set(worker_manifest_path=str(manifest), returncode=returncode)
         if value['status'] != 'complete':
             if returncode == 0:
@@ -345,12 +445,17 @@ class MixController:
         self._guard()
         if _read_json(manifest) != value or _read_json(Path(self._state['stdout_path'])) != value:
             raise ValueError('Completed core result changed during its final verification.')
-        self._verify_child_request(value, manifest)
+        request_path, request_identity = self._verify_child_request(value, manifest)
         if file_hash(path) != identity:
             raise ValueError('Completed audio changed during its final verification.')
+        if file_hash(manifest) != manifest_identity or file_hash(stdout_path) != stdout_identity:
+            raise ValueError('Completed core result identity changed during its final verification.')
         self._guard()
-        self._set(status='complete', stage='complete', output_path=str(path), output_sha256=identity,
-                  frames=target, sample_rate_hz=44100)
+        self._pending_authorities = {manifest: manifest_identity, stdout_path: stdout_identity,
+                                     request_path: request_identity, path: identity}
+        self._pending_completion = {'output_path': str(path), 'output_sha256': identity,
+                                    'frames': target, 'sample_rate_hz': 44100}
+        return 'complete'
 
     def _verify_child_request(self, value, manifest):
         """Bind success to the unchanged customer request, not only WAV length."""
@@ -360,6 +465,7 @@ class MixController:
         path = Path(request_path).resolve()
         if not path.is_relative_to(manifest.parent) or path.name != 'request.json' or not path.is_file():
             raise ValueError('Completed customer request is outside its owned core job.')
+        request_identity = file_hash(path)
         request = _read_json(path)
         if not isinstance(request, dict):
             raise ValueError('Saved customer request must be an object.')
@@ -409,6 +515,40 @@ class MixController:
                 or rendered.get('plan_sha256') != plan_digest):
             raise ValueError('Completed audio is not bound to the verified performance plan.')
         self._set(worker_request_path=str(path), worker_request_sha256=digest)
+        if file_hash(path) != request_identity:
+            raise ValueError('Customer request changed during its final verification.')
+        return path, request_identity
+
+    def _publish_verified_complete(self):
+        """Audit the actual terminal write before exposing complete to the UI."""
+        self._guard()
+        self._sample()
+        with self._lock:
+            expected = deepcopy(self._state)
+        if expected.get('cleanup_complete') is not True or not self._pending_completion:
+            raise ValueError('Completed output requires explicitly verified cleanup.')
+        expected.update(status='complete', stage='complete', **self._pending_completion)
+        expected['resources']['elapsed_seconds'] = self._clock()-self._started
+        manifest = Path(expected['manifest_path'])
+        try:
+            # The write observer cannot change the expected in-memory receipt.
+            atomic_json(manifest, deepcopy(expected))
+        except Exception as error:
+            with self._lock:
+                self._state['persistence_error'] = {'type': type(error).__name__, 'message': str(error)[:2000]}
+            raise
+        # Resource callbacks occur before this last identity pass. No status
+        # writer, decoder or process observer runs between it and UI publication.
+        self._verify_provenance_files()
+        for path, identity in self._pending_authorities.items():
+            if file_hash(path) != identity:
+                raise ValueError('Completed authority changed after terminal publication: '+str(path))
+        controller_identity = file_hash(manifest)
+        if _read_json(manifest) != expected or file_hash(manifest) != controller_identity:
+            raise ValueError('Controller terminal manifest changed after publication.')
+        self._check_cancellation_deadline()
+        with self._lock:
+            self._state = expected
 
     def _run(self):
         self._started = self._clock()
@@ -430,12 +570,15 @@ class MixController:
             with Path(self._state['stdout_path']).open('wb') as out, Path(self._state['stderr_path']).open('wb') as err:
                 self._process = subprocess.Popen(args, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
                                                  stdout=out, stderr=err, **_hidden())
+                with self._lock:
+                    self._state.update(cleanup_complete=False, cleanup_state='active')
                 try:
                     self._root_birth = psutil.Process(self._process.pid).create_time()
                     self._owned[self._process.pid] = self._root_birth
                 except psutil.NoSuchProcess:
                     if self._process.poll() is None:
                         raise RuntimeError('Cannot establish identity of the launched mix process.')
+                self._set(cleanup_complete=False, cleanup_state='active')
                 while self._process.poll() is None:
                     self._guard()
                     self._sample()
@@ -450,17 +593,41 @@ class MixController:
             final_status = self._result(returncode)
         except BaseException as error:
             final_status = 'cancelled' if isinstance(error, (_Cancelled, KeyboardInterrupt)) else 'failed'
-            self._set(stage='stopping', error={'type': type(error).__name__, 'message': str(error)[:2000]})
+            self._set_safe(stage='stopping', error={'type': type(error).__name__, 'message': str(error)[:2000]})
         finally:
-            if self._process is not None and self._state['status'] != 'complete':
+            self._set_safe(stage='stopping')
+            if self._process is not None:
                 try:
                     self._stop_owned()
+                    self._set_safe(cleanup_complete=True, cleanup_state='verified')
                 except Exception as error:
                     final_status = 'failed'
-                    self._set(cleanup_error={'type': type(error).__name__, 'message': str(error)[:2000]})
+                    self._set_safe(cleanup_complete=False, cleanup_state='incomplete',
+                                   cleanup_error={'type': type(error).__name__, 'message': str(error)[:2000]})
             # A terminal snapshot lets the UI close or launch another job.
             # Publish it only after owned-process termination has finished.
+            if self._state.get('persistence_error'):
+                final_status = 'failed'
+            if final_status == 'complete':
+                try:
+                    self._guard()
+                    self._sample()
+                    final_status = self._result(self._state['returncode'])
+                except BaseException as error:
+                    final_status = 'cancelled' if isinstance(error, (_Cancelled, KeyboardInterrupt)) else 'failed'
+                    self._set_safe(error={'type': type(error).__name__, 'message': str(error)[:2000]})
             if final_status is not None:
-                self._set(status=final_status, stage=final_status)
+                if final_status == 'complete':
+                    try:
+                        self._publish_verified_complete()
+                    except BaseException as error:
+                        final_status = 'cancelled' if isinstance(error, (_Cancelled, KeyboardInterrupt)) else 'failed'
+                        with self._lock:
+                            for name in ('output_path', 'output_sha256', 'frames', 'sample_rate_hz'):
+                                self._state.pop(name, None)
+                        self._set_safe(status=final_status, stage=final_status,
+                                       error={'type': type(error).__name__, 'message': str(error)[:2000]})
+                else:
+                    self._set_safe(status=final_status, stage=final_status)
             else:
-                self._set()
+                self._set_safe()

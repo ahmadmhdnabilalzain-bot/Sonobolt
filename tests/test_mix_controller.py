@@ -14,7 +14,7 @@ import soundfile as sf
 
 @pytest.fixture
 def module(monkeypatch, tmp_path):
-    path = Path(__file__).resolve().parents[1]/'src'/'djai'/'mix_controller.py'
+    path = Path(__file__).resolve().parents[1]/'src/djai/mix_controller.py'
     spec = importlib.util.spec_from_file_location('djai.mix_controller', path)
     instance = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, 'djai.mix_controller', instance)
@@ -221,7 +221,8 @@ def test_cancel_before_start_retains_cancelled_record(module, sources, tmp_path,
 
 
 def monitored_worker(module, monkeypatch, *, rss=100*1024**2):
-    state = {'returncode': None, 'kills': [], 'birth': {700001: 1.0, 700002: 2.0, 700003: 3.0}}
+    state = {'returncode': None, 'kills': [], 'birth': {700001: 1.0, 700002: 2.0, 700003: 3.0},
+             'alive': {700001: True, 700002: True, 700003: True}}
 
     class Process:
         def __init__(self, pid):
@@ -231,11 +232,12 @@ def monitored_worker(module, monkeypatch, *, rss=100*1024**2):
         def children(self, recursive=True):
             return [Process(700002)] if self.pid == 700001 else []
         def is_running(self):
-            return True
+            return state['alive'][self.pid]
         def memory_info(self):
             return SimpleNamespace(rss=rss if self.pid == 700001 else 0)
         def kill(self):
             state['kills'].append(self.pid)
+            state['alive'][self.pid] = False
             if self.pid == 700001:
                 state['returncode'] = -9
 
@@ -443,3 +445,243 @@ def test_cancel_is_nonterminal_until_owned_cleanup_finishes(module, sources, tmp
         release.set()
         controller.join(10)
     assert controller.snapshot()['status'] == 'cancelled'
+
+
+def successful_root_with_child(module, monkeypatch, *, block_cleanup=False, child_survives=False):
+    finished_worker(module, monkeypatch)
+    original_spawn = module.subprocess.Popen
+    state = {'root_done': threading.Event(), 'kill_entered': threading.Event(),
+             'release_kill': threading.Event(), 'child_alive': True, 'child_birth': 2.,
+             'child_rss': 20*1024**2, 'kills': [], 'child_survives': child_survives}
+    class Process:
+        def __init__(self, pid): self.pid = pid
+        def create_time(self):
+            if self.pid == 700001 and state['root_done'].is_set():
+                raise module.psutil.NoSuchProcess(self.pid)
+            return 1. if self.pid == 700001 else state['child_birth']
+        def children(self, recursive=True): return [Process(700002)]
+        def is_running(self):
+            return not state['root_done'].is_set() if self.pid == 700001 else state['child_alive']
+        def memory_info(self):
+            return SimpleNamespace(rss=10*1024**2 if self.pid == 700001 else state['child_rss'])
+        def kill(self):
+            state['kills'].append(self.pid)
+            if self.pid == 700001: state['root_done'].set()
+            else:
+                state['kill_entered'].set()
+                if block_cleanup and not state['release_kill'].wait(5):
+                    raise RuntimeError('Test child cleanup was not released')
+                if not state['child_survives']: state['child_alive'] = False
+    def spawn(*args, **kwargs):
+        original_spawn(*args, **kwargs)
+        return SimpleNamespace(pid=700001, poll=lambda: 0 if state['root_done'].is_set() else None,
+                               wait=lambda timeout=None: 0,
+                               kill=lambda: state['root_done'].set())
+    monkeypatch.setattr(module.psutil, 'Process', Process)
+    monkeypatch.setattr(module.subprocess, 'Popen', spawn)
+    return state
+
+
+def test_success_waits_for_observed_descendant_cleanup_before_complete(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch, block_cleanup=True)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    controller.start()
+    try:
+        wait_for_sample(controller)
+        state['root_done'].set()
+        assert state['kill_entered'].wait(2)
+        assert controller.snapshot()['status'] not in module.TERMINAL
+        assert controller.snapshot()['stage'] == 'stopping'
+        assert 'output_path' not in controller.snapshot()
+    finally:
+        state['release_kill'].set()
+        controller.join(10)
+    assert controller.snapshot()['status'] == 'complete'
+    assert not state['child_alive']
+    assert state['kills'] == [700002]
+
+
+def test_successful_root_with_surviving_child_fails_durably(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch, child_survives=True)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    cleanup_times = iter([0., 0., 6.])
+    controller._cleanup_clock = lambda: next(cleanup_times, 6.)
+    controller.start()
+    try:
+        wait_for_sample(controller)
+    finally:
+        state['root_done'].set()
+        controller.join(10)
+    result = controller.snapshot()
+    assert result['status'] == 'failed'
+    assert result['cleanup_complete'] is False
+    assert 'cleanup_error' in result
+    assert 'output_path' not in result
+    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8'))['status'] == 'failed'
+    state['child_alive'] = False
+    assert controller.refresh_cleanup()
+    assert controller.snapshot()['cleanup_complete'] is True
+    assert controller.snapshot()['status'] == 'failed'
+
+
+def test_owned_child_memory_remains_monitored_after_successful_root_exit(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    controller._process = SimpleNamespace(pid=700001, poll=lambda: 0)
+    controller._root_birth = 1.
+    controller._owned = {700001: 1., 700002: 2.}
+    state['root_done'].set()
+    state['child_rss'] = 3072*1024**2+1
+    with pytest.raises(ValueError, match='memory budget'):
+        controller._sample()
+
+
+def test_success_ignores_reused_child_pid_without_kill_or_wait(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    controller.start()
+    try:
+        wait_for_sample(controller)
+        state['child_birth'] = 8.
+    finally:
+        state['root_done'].set()
+        controller.join(10)
+    assert controller.snapshot()['status'] == 'complete'
+    assert 700002 not in state['kills']
+    assert state['child_alive']  # Reused PID belongs to unrelated work.
+
+
+def test_failed_cleanup_can_retry_only_owned_processes_and_keeps_failed_outcome(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch, child_survives=True)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    cleanup_times = iter([0., 0., 6.])
+    controller._cleanup_clock = lambda: next(cleanup_times, 6.)
+    controller.start()
+    try:
+        wait_for_sample(controller)
+    finally:
+        state['root_done'].set()
+        controller.join(10)
+    assert controller.snapshot()['cleanup_complete'] is False
+    state['child_survives'] = False
+    controller.cancel()
+    controller.join(10)
+    assert controller.snapshot()['cleanup_complete'] is True
+    assert controller.snapshot()['status'] == 'failed'
+    assert 'output_path' not in controller.snapshot()
+    assert set(state['kills']) == {700002}
+
+
+def test_manifest_write_failure_after_launch_cannot_skip_owned_cleanup(module, sources, tmp_path, monkeypatch):
+    state = monitored_worker(module, monkeypatch)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    original = module.atomic_json
+    def cannot_write(path, value):
+        if controller._process is not None:
+            raise PermissionError('Supervisor manifest is unwritable')
+        return original(path, value)
+    monkeypatch.setattr(module, 'atomic_json', cannot_write)
+    controller.start();controller.join(10)
+    result = controller.snapshot()
+    assert result['status'] == 'failed'
+    assert result['cleanup_complete'] is True
+    assert 'persistence_error' in result
+    assert set(state['kills']) == {700001, 700002}
+    assert 'output_path' not in result
+
+
+def test_cleanup_retry_runs_even_when_manifest_remains_unwritable(module, sources, tmp_path, monkeypatch):
+    state = successful_root_with_child(module, monkeypatch, child_survives=True)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    cleanup_times = iter([0., 0., 6.])
+    controller._cleanup_clock = lambda: next(cleanup_times, 6.)
+    controller.start()
+    try:
+        wait_for_sample(controller)
+    finally:
+        state['root_done'].set()
+        controller.join(10)
+    state['child_survives'] = False
+    def cannot_write(*args): raise PermissionError('Supervisor manifest is unwritable')
+    monkeypatch.setattr(module, 'atomic_json', cannot_write)
+    controller.cancel();controller.join(10)
+    assert not state['child_alive']
+    assert controller.snapshot()['cleanup_complete'] is True
+    assert controller.snapshot()['status'] == 'failed'
+    assert 'persistence_error' in controller.snapshot()
+
+
+def test_root_replaced_during_child_enumeration_cannot_adopt_or_kill_unrelated_child(module, sources, tmp_path, monkeypatch):
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    state = {'birth': {700001: 1., 700002: 2., 700003: 3.},
+             'alive': {700001: False, 700002: True, 700003: True}, 'kills': [], 'enumerations': 0}
+
+    class Process:
+        def __init__(self, pid): self.pid = pid
+        def create_time(self): return state['birth'][self.pid]
+        def is_running(self): return state['alive'][self.pid]
+        def children(self, recursive=True):
+            assert self.pid == 700001 and recursive
+            state['enumerations'] += 1
+            if state['enumerations'] == 1:
+                return [Process(700002)]
+            state['birth'][700001] = 99.
+            return [Process(700003)]
+        def kill(self):
+            state['kills'].append(self.pid)
+            state['alive'][self.pid] = False
+
+    monkeypatch.setattr(module.psutil, 'Process', Process)
+    controller._process = SimpleNamespace(pid=700001, poll=lambda: 0, wait=lambda timeout=None: 0)
+    controller._root_birth = 1.
+    controller._owned = {700001: 1.}
+    # First observation establishes the genuine child's identity. The next
+    # enumeration races root replacement and returns the replacement's child.
+    state['alive'][700001] = True
+    controller._discover_owned()
+    controller._discover_owned()
+    controller._stop_owned()
+    assert state['kills'] == [700002], 'Cleanup must retain genuine ownership and exclude replacement children.'
+    assert controller._owned.get(700002) == 2.
+    assert 700003 not in controller._owned
+    assert state['alive'][700003]
+
+
+@pytest.mark.parametrize('changed', ['source', 'request', 'core_result', 'output', 'controller_status'])
+def test_terminal_controller_write_observer_mutation_retracts_success(module, sources, tmp_path, monkeypatch, changed):
+    finished_worker(module, monkeypatch)
+    controller = module.MixController(sources, duration_seconds=1, output_root=tmp_path/'out')
+    original_write = module.atomic_json
+    mutated = []
+
+    def write_then_mutate(path, value):
+        original_write(path, value)
+        if Path(path) != Path(controller.snapshot()['manifest_path']) or value.get('status') != 'complete' or mutated:
+            return
+        mutated.append(changed)
+        core_path = next(controller.worker_root.glob('mix-job-*/result.json'))
+        core = json.loads(core_path.read_text(encoding='utf-8'))
+        if changed in {'source', 'output'}:
+            target = sources[0] if changed == 'source' else Path(core['render']['path'])
+            with target.open('ab') as stream:
+                stream.write(b'late terminal observer mutation')
+        else:
+            target = (Path(core['request_path']) if changed == 'request' else
+                      core_path if changed == 'core_result' else Path(path))
+            payload = json.loads(target.read_text(encoding='utf-8'))
+            if changed == 'controller_status':
+                payload['status'] = 'forged_terminal_status'
+            else:
+                payload['late_observer_control'] = changed
+            target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+
+    monkeypatch.setattr(module, 'atomic_json', write_then_mutate)
+    controller.start()
+    controller.join(10)
+    assert not controller._thread.is_alive()
+    assert mutated == [changed], 'The observer must run after the actual durable terminal write.'
+    result = controller.snapshot()
+    assert result['status'] == 'failed', 'Late authority changes cannot leave a successful controller snapshot.'
+    assert 'output_path' not in result and 'output_sha256' not in result
+    assert result['cleanup_complete'] is True
+    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == result

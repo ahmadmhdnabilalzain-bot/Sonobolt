@@ -32,4 +32,4 @@ def analyze_structure(path, output_root, *, separation_path=None, timeout_second
     from .worker_publication import publish_pipeline_result
     return publish_pipeline_result(result, path, {
         'pipeline_elapsed_seconds': time.monotonic()-started,
-        'separation_resources': separated['resources'] if separated else None})
+        'separation_resources': separated['resources'] if separated else None}, deadline=started+timeout_seconds)
