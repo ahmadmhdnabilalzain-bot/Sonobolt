@@ -1,0 +1,38 @@
+{
+  "schema": "djai.spleeter-publisher-record.v1",
+  "reviewed_date": "2026-10-07",
+  "publisher": "Deezer SA / Deezer Research",
+  "source_commit": "c8854001ac8acad34a9bc2bd15f28475541828b1",
+  "model_release": "v1.4.0",
+  "asset_name": "4stems.tar.gz",
+  "asset_id": 15780960,
+  "archive_bytes": 146308147,
+  "archive_sha256": "3adb4a50ad4eb18c7c4d65fcf4cf2367a07d48408a5eb7d03cd20067429dfaa8",
+  "archive_url": "https://github.com/deezer/spleeter/releases/download/v1.4.0/4stems.tar.gz",
+  "license": "MIT for source and pretrained models per authors JOSS paper",
+  "license_declaration_url": "https://joss.theoj.org/papers/10.21105/joss.02154.pdf",
+  "license_declaration_page": 3,
+  "primary_records": {
+    "LICENSE.MIT": {
+      "url": "https://raw.githubusercontent.com/deezer/spleeter/c8854001ac8acad34a9bc2bd15f28475541828b1/LICENSE",
+      "bytes": 1075,
+      "sha256": "b15e40c921ec6fe997e0d88ddab9c26fb915bebbbb9496530d3f98f317d4325a"
+    },
+    "publisher-paper.md": {
+      "url": "https://raw.githubusercontent.com/deezer/spleeter/c8854001ac8acad34a9bc2bd15f28475541828b1/paper.md",
+      "bytes": 8208,
+      "sha256": "32fd4a4d55bc454f9fe5340d426819436da0c9f0151b7b8ebee0a37d95759983"
+    },
+    "publisher-checksum.json": {
+      "url": "https://github.com/deezer/spleeter/releases/download/v1.4.0/checksum.json",
+      "bytes": 248,
+      "sha256": "61b20d91d73b7462b921cfa4838172d74849a3bece110eb0e46cdc50e7bc9935"
+    },
+    "publisher-release.json": {
+      "url": "https://api.github.com/repos/deezer/spleeter/releases/tags/v1.4.0",
+      "bytes": 11886,
+      "sha256": "4eacc025079e4fa687ae6268995d689049740256f699fabf83edbebface52f5c"
+    }
+  },
+  "model_downloaded": false
+}

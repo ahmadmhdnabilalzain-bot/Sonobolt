@@ -1,0 +1,99 @@
+{
+  "policy_version": "automatic-evidence-bridge-v1",
+  "source_sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa",
+  "manifest_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/result.json",
+  "map_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/analysis.json",
+  "full_music_understanding": false,
+  "dependencies": [
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/result.json",
+      "sha256": "647b630dc8c5f7014ae5af90b173615c568703bfb2cbbb630454a051163638d4",
+      "bytes": 13723,
+      "role": "automatic_manifest"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/analysis.json",
+      "sha256": "4c087611b3bddc30241ad88f38bbca2e69516d1b522b4649d1bd172be89c2424",
+      "bytes": 331394,
+      "role": "automatic_map"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-9d335dae94a34e8e9a4276d27a6ee100/sound-evidence.json",
+      "sha256": "736178fb3e882b1bf307eb1297823e4fde6863d580b8a2361fdfcf7c45152b68",
+      "bytes": 171825,
+      "role": "branch_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth",
+      "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+      "bytes": 23698321,
+      "role": "model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/labels.csv",
+      "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+      "bytes": 14675,
+      "role": "model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/ontology.json",
+      "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+      "bytes": 342780,
+      "role": "model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/panns-cnn6/manifest.json",
+      "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67",
+      "bytes": 1190,
+      "role": "model_asset_sound_candidates"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-510ea7c5f7804ac987a652ae3122ceda/pipeline-53a99ebd142d4abbb556689decda2ce1.json",
+      "sha256": "65e4ca158ac03208d1315ad8bceec166897dd53b830e9c06873896c6ca11f605",
+      "bytes": 24752,
+      "role": "branch_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-510ea7c5f7804ac987a652ae3122ceda/lyrics.json",
+      "sha256": "d6d7ca17d27671317c1a3188067cf02b2b932c80fa2a45c802660d8c9f70517d",
+      "bytes": 23909,
+      "role": "original_worker_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-510ea7c5f7804ac987a652ae3122ceda/job-status.json",
+      "sha256": "391cf0ef2ab746b21c64b577aaacbfbae66202a06fcb4a8994580c0e0b740654",
+      "bytes": 15180,
+      "role": "worker_journal_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/whisper-base/base.pt",
+      "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e",
+      "bytes": 145262807,
+      "role": "model_asset_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/whisper-base/manifest.json",
+      "sha256": "f04cf3594e466d309d13fa52b744b4e9152d62db6005e330955504186d53555f",
+      "bytes": 2833,
+      "role": "model_asset_lyrics"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-c67334fcc6a84645bcdadcd5f14db1a5/polyphonic-notes.json",
+      "sha256": "b1558e1e25c1ca528d0a5f6ee9c1adbef47f48bd8ebc4b9521ae6012a528d087",
+      "bytes": 66988,
+      "role": "branch_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+      "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "bytes": 230444,
+      "role": "model_asset_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+      "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69",
+      "bytes": 635,
+      "role": "model_asset_notes"
+    }
+  ]
+}

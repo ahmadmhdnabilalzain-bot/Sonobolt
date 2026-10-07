@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/spleeter-evaluation-candidate/acquire_candidate.py", line 392, in <module>
+    main()
+  File "/workspaces/djai-engine/development/spleeter-evaluation-candidate/acquire_candidate.py", line 387, in main
+    receipt = acquire_official(args.destination)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-evaluation-candidate/acquire_candidate.py", line 377, in acquire_official
+    return install_archive(response, destination, spec=OFFICIAL_SPEC)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-evaluation-candidate/acquire_candidate.py", line 325, in install_archive
+    files = _extract(expanded, staging, spec.max_expanded_bytes)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-evaluation-candidate/acquire_candidate.py", line 195, in _extract
+    raise ValueError(f'unapproved archive member: {member.name!r}')
+ValueError: unapproved archive member: './._checkpoint'

@@ -1,0 +1,579 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="21" skipped="0" tests="22" time="0.215" timestamp="2026-10-07T18:49:52.448048+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_selected_actual_recording_is_full_original_fleurs_speech" time="0.000" /><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_reference_protocol_preserves_matched_original_script_and_development_limits" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_reference_protocol_preser0')
+
+    def test_reference_protocol_preserves_matched_original_script_and_development_limits(tmp_path):
+&gt;       data=fixture(tmp_path);result=subject.prepare_reference(data[0],spec=data[1])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_reference_protocol_preser0')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[source]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen0')
+role = 'source'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_changed_source_or_reference_bytes_fail_before_analysis(tmp_path,role):
+        root,spec=fixture(tmp_path);(root/spec[role]['relative_path']).write_bytes(b'changed original')
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen0')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[manifest]" time="0.001"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen1')
+role = 'manifest'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_changed_source_or_reference_bytes_fail_before_analysis(tmp_path,role):
+        root,spec=fixture(tmp_path);(root/spec[role]['relative_path']).write_bytes(b'changed original')
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen1')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_changed_source_or_reference_bytes_fail_before_analysis[metadata]" time="0.001"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen2')
+role = 'metadata'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_changed_source_or_reference_bytes_fail_before_analysis(tmp_path,role):
+        root,spec=fixture(tmp_path);(root/spec[role]['relative_path']).write_bytes(b'changed original')
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_changed_source_or_referen2')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[header]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa0')
+damage = 'header'
+
+    @pytest.mark.parametrize('damage',['header','row','text','edition'])
+    def test_independent_header_and_same_publisher_row_checks_are_required(tmp_path,damage):
+        data=fixture(tmp_path);root,spec=data
+        if damage=='header':
+            path=root/spec['source']['relative_path'];raw=bytearray(path.read_bytes());struct.pack_into('&lt;I',raw,24,8000)
+            path.write_bytes(raw);spec['source'].update(sha256=sha(raw))
+            replace_record(data,'manifest',lambda v:v['items'][0].update(sha256=sha(raw)))
+        elif damage=='row':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(id=2000))
+        elif damage=='text':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(raw_transcription='مرجع مختلف'))
+        else:replace_record(data,'metadata',lambda v:v['rows'][0]['row']['audio'][0].update(src='https://datasets-server.huggingface.co/cached-assets/google/fleurs/wrong-edition/audio.wav'))
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa0')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[row]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa1')
+damage = 'row'
+
+    @pytest.mark.parametrize('damage',['header','row','text','edition'])
+    def test_independent_header_and_same_publisher_row_checks_are_required(tmp_path,damage):
+        data=fixture(tmp_path);root,spec=data
+        if damage=='header':
+            path=root/spec['source']['relative_path'];raw=bytearray(path.read_bytes());struct.pack_into('&lt;I',raw,24,8000)
+            path.write_bytes(raw);spec['source'].update(sha256=sha(raw))
+            replace_record(data,'manifest',lambda v:v['items'][0].update(sha256=sha(raw)))
+        elif damage=='row':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(id=2000))
+        elif damage=='text':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(raw_transcription='مرجع مختلف'))
+        else:replace_record(data,'metadata',lambda v:v['rows'][0]['row']['audio'][0].update(src='https://datasets-server.huggingface.co/cached-assets/google/fleurs/wrong-edition/audio.wav'))
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa1')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[text]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa2')
+damage = 'text'
+
+    @pytest.mark.parametrize('damage',['header','row','text','edition'])
+    def test_independent_header_and_same_publisher_row_checks_are_required(tmp_path,damage):
+        data=fixture(tmp_path);root,spec=data
+        if damage=='header':
+            path=root/spec['source']['relative_path'];raw=bytearray(path.read_bytes());struct.pack_into('&lt;I',raw,24,8000)
+            path.write_bytes(raw);spec['source'].update(sha256=sha(raw))
+            replace_record(data,'manifest',lambda v:v['items'][0].update(sha256=sha(raw)))
+        elif damage=='row':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(id=2000))
+        elif damage=='text':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(raw_transcription='مرجع مختلف'))
+        else:replace_record(data,'metadata',lambda v:v['rows'][0]['row']['audio'][0].update(src='https://datasets-server.huggingface.co/cached-assets/google/fleurs/wrong-edition/audio.wav'))
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa2')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_independent_header_and_same_publisher_row_checks_are_required[edition]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa3')
+damage = 'edition'
+
+    @pytest.mark.parametrize('damage',['header','row','text','edition'])
+    def test_independent_header_and_same_publisher_row_checks_are_required(tmp_path,damage):
+        data=fixture(tmp_path);root,spec=data
+        if damage=='header':
+            path=root/spec['source']['relative_path'];raw=bytearray(path.read_bytes());struct.pack_into('&lt;I',raw,24,8000)
+            path.write_bytes(raw);spec['source'].update(sha256=sha(raw))
+            replace_record(data,'manifest',lambda v:v['items'][0].update(sha256=sha(raw)))
+        elif damage=='row':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(id=2000))
+        elif damage=='text':replace_record(data,'metadata',lambda v:v['rows'][0]['row'].update(raw_transcription='مرجع مختلف'))
+        else:replace_record(data,'metadata',lambda v:v['rows'][0]['row']['audio'][0].update(src='https://datasets-server.huggingface.co/cached-assets/google/fleurs/wrong-edition/audio.wav'))
+&gt;       with pytest.raises(ValueError):subject.prepare_reference(root,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_independent_header_and_sa3')
+
+    def prepare_reference(project_root, *, spec=FLEURS) -&gt; dict:
+        """Verify original source/manifest/metadata buffers and prepare a protocol.
+    
+    Only FLEURS is exposed by the eventual driver profile; spec is a trusted tiny
+    test seam. Bind full RIFF float32 geometry and source interval without decoding,
+    same-row raw/normalized text, exact edition in retained audio URL path, publisher
+    filename, family, split, attribution and license. Header inspection is not sample
+    finiteness or an authentic decoding receipt. Preserve original-script text.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:41: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[source]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_late_original_reference_c0')
+role = 'source'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_late_original_reference_change_invalidates_frozen_protocol(tmp_path,role):
+        data=fixture(tmp_path);frozen=protocol(data);root,spec=data
+        (root/spec[role]['relative_path']).write_bytes(b'changed after actual analysis boundary')
+&gt;       with pytest.raises(ValueError):subject.verify_reference(frozen,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+
+    def verify_reference(protocol: dict, *, spec=FLEURS) -&gt; None:
+        """Repeat immutable reference checks and require the exact original protocol."""
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:46: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[manifest]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_late_original_reference_c1')
+role = 'manifest'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_late_original_reference_change_invalidates_frozen_protocol(tmp_path,role):
+        data=fixture(tmp_path);frozen=protocol(data);root,spec=data
+        (root/spec[role]['relative_path']).write_bytes(b'changed after actual analysis boundary')
+&gt;       with pytest.raises(ValueError):subject.verify_reference(frozen,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+
+    def verify_reference(protocol: dict, *, spec=FLEURS) -&gt; None:
+        """Repeat immutable reference checks and require the exact original protocol."""
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:46: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_late_original_reference_change_invalidates_frozen_protocol[metadata]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_late_original_reference_c2')
+role = 'metadata'
+
+    @pytest.mark.parametrize('role',['source','manifest','metadata'])
+    def test_late_original_reference_change_invalidates_frozen_protocol(tmp_path,role):
+        data=fixture(tmp_path);frozen=protocol(data);root,spec=data
+        (root/spec[role]['relative_path']).write_bytes(b'changed after actual analysis boundary')
+&gt;       with pytest.raises(ValueError):subject.verify_reference(frozen,spec=spec)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+
+    def verify_reference(protocol: dict, *, spec=FLEURS) -&gt; None:
+        """Repeat immutable reference checks and require the exact original protocol."""
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:46: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_only_accepted_text_uses_existing_original_script_cer_and_whitespace_wer" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_only_accepted_text_uses_e0')
+
+    def test_only_accepted_text_uses_existing_original_script_cer_and_whitespace_wer(tmp_path):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference)
+&gt;       result=subject.score_lyrics(reference,prediction)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[not_attempted_low_vocal_evidence]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_abstention_rejected_candi0')
+state = 'not_attempted_low_vocal_evidence'
+
+    @pytest.mark.parametrize('state',['not_attempted_low_vocal_evidence','unintelligible_or_uncertain','failed'])
+    def test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words(tmp_path,state):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference,state=state)
+        if state=='failed':prediction={'status':'failed','error':'worker stopped'}
+&gt;       result=subject.score_lyrics(reference,prediction)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[unintelligible_or_uncertain]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_abstention_rejected_candi1')
+state = 'unintelligible_or_uncertain'
+
+    @pytest.mark.parametrize('state',['not_attempted_low_vocal_evidence','unintelligible_or_uncertain','failed'])
+    def test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words(tmp_path,state):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference,state=state)
+        if state=='failed':prediction={'status':'failed','error':'worker stopped'}
+&gt;       result=subject.score_lyrics(reference,prediction)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words[failed]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_abstention_rejected_candi2')
+state = 'failed'
+
+    @pytest.mark.parametrize('state',['not_attempted_low_vocal_evidence','unintelligible_or_uncertain','failed'])
+    def test_abstention_rejected_candidates_and_failed_worker_never_receive_reference_words(tmp_path,state):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference,state=state)
+        if state=='failed':prediction={'status':'failed','error':'worker stopped'}
+&gt;       result=subject.score_lyrics(reference,prediction)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'error': 'worker stopped', 'status': 'failed'}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[language]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_scoring_refuses_prompted_0')
+damage = 'language'
+
+    @pytest.mark.parametrize('damage',['language','vocal-gate','prompt','source'])
+    def test_scoring_refuses_prompted_or_changed_production_policy_or_other_source(tmp_path,damage):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference)
+        if damage=='language':prediction['configuration']['language']='ar'
+        elif damage=='vocal-gate':prediction['configuration']['vocal_gate']=0
+        elif damage=='prompt':prediction['configuration']['initial_prompt']=RAW
+        else:prediction['source_sha256']='0'*64
+&gt;       with pytest.raises(ValueError):subject.score_lyrics(reference,prediction)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': 'ar', 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[vocal-gate]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_scoring_refuses_prompted_1')
+damage = 'vocal-gate'
+
+    @pytest.mark.parametrize('damage',['language','vocal-gate','prompt','source'])
+    def test_scoring_refuses_prompted_or_changed_production_policy_or_other_source(tmp_path,damage):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference)
+        if damage=='language':prediction['configuration']['language']='ar'
+        elif damage=='vocal-gate':prediction['configuration']['vocal_gate']=0
+        elif damage=='prompt':prediction['configuration']['initial_prompt']=RAW
+        else:prediction['source_sha256']='0'*64
+&gt;       with pytest.raises(ValueError):subject.score_lyrics(reference,prediction)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[prompt]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_scoring_refuses_prompted_2')
+damage = 'prompt'
+
+    @pytest.mark.parametrize('damage',['language','vocal-gate','prompt','source'])
+    def test_scoring_refuses_prompted_or_changed_production_policy_or_other_source(tmp_path,damage):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference)
+        if damage=='language':prediction['configuration']['language']='ar'
+        elif damage=='vocal-gate':prediction['configuration']['vocal_gate']=0
+        elif damage=='prompt':prediction['configuration']['initial_prompt']=RAW
+        else:prediction['source_sha256']='0'*64
+&gt;       with pytest.raises(ValueError):subject.score_lyrics(reference,prediction)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'initial_prompt': 'أغنية مُسماة، اليوم.', 'language': None, ...}... 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_scoring_refuses_prompted_or_changed_production_policy_or_other_source[source]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_scoring_refuses_prompted_3')
+damage = 'source'
+
+    @pytest.mark.parametrize('damage',['language','vocal-gate','prompt','source'])
+    def test_scoring_refuses_prompted_or_changed_production_policy_or_other_source(tmp_path,damage):
+        reference=protocol(fixture(tmp_path));prediction=artifact(reference)
+        if damage=='language':prediction['configuration']['language']='ar'
+        elif damage=='vocal-gate':prediction['configuration']['vocal_gate']=0
+        elif damage=='prompt':prediction['configuration']['initial_prompt']=RAW
+        else:prediction['source_sha256']='0'*64
+&gt;       with pytest.raises(ValueError):subject.score_lyrics(reference,prediction)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '0000000000000000000000000000000000000000000000000000000000000000', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors[\u0623\u063a\u0646\u064a\u0629 \u0645\u0633\u0645\u0627\u0629 \u0627\u0644\u064a\u0648\u0645]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_preregistered_normalizati0')
+hypothesis = 'أغنية مسماة اليوم'
+
+    @pytest.mark.parametrize('hypothesis',['أغنية مسماة اليوم','اغنية مُسماة اليوم'])
+    def test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors(tmp_path,hypothesis):
+&gt;       reference=protocol(fixture(tmp_path));result=subject.score_lyrics(reference,artifact(reference,text=hypothesis))
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase><testcase classname="development.arabic-diagnostic-candidate.test_arabic_contract" name="test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors[\u0627\u063a\u0646\u064a\u0629 \u0645\u064f\u0633\u0645\u0627\u0629 \u0627\u0644\u064a\u0648\u0645]" time="0.002"><failure message="NotImplementedError: Await actual cloud RED before implementation">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-40/test_preregistered_normalizati1')
+hypothesis = 'اغنية مُسماة اليوم'
+
+    @pytest.mark.parametrize('hypothesis',['أغنية مسماة اليوم','اغنية مُسماة اليوم'])
+    def test_preregistered_normalization_does_not_erase_diacritics_or_arabic_letter_errors(tmp_path,hypothesis):
+&gt;       reference=protocol(fixture(tmp_path));result=subject.score_lyrics(reference,artifact(reference,text=hypothesis))
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/arabic-diagnostic-candidate/test_arabic_contract.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'decoder': {'forced_language': None, 'reference_prompt': None, 'vocal_gate_override': False}, 'files': {'manifest': {...4.0.', 'config': 'ar_eg', 'dataset': 'google/fleurs', 'edition': '70bb2e84b976b7e960aa89f1c648e09c59f894dd', ...}, ...}
+artifact = {'configuration': {'backend': 'base', 'beam_size': 3, 'language': None, 'task': 'transcribe', ...}, 'duration_seconds': 0.001, 'source_sha256': '1f1cd7c350b39409218f158043761bdca1d996ae5dfe4be6982c7ac2ce7ac87d', 'status': 'complete', ...}
+
+    def score_lyrics(protocol: dict, artifact: dict) -&gt; dict:
+        """Use the existing detailed scorer only for actual accepted segment text.
+    
+    Bind source and full duration. Require normal production configuration: no forced
+    language or prompt, no changed vocal gate. Preserve window statuses, language
+    hypotheses and rejected-candidate diagnostics separately. Failed/no-accepted
+    results have no CER; they never acquire the reference words as predictions.
+    Scoring cannot establish timing, music accuracy or independent model acceptance.
+    """
+&gt;       raise NotImplementedError('Await actual cloud RED before implementation')
+E       NotImplementedError: Await actual cloud RED before implementation
+
+development/arabic-diagnostic-candidate/arabic_candidate.py:58: NotImplementedError</failure></testcase></testsuite></testsuites>

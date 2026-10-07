@@ -4,6 +4,213 @@
 
 ## Current cloud continuation
 
+### Verified integration snapshot prepared for publication
+
+The separately preserved direct isolated-supervisor candidate contains 23 new
+cases and a deliberately unimplemented launch stub. It has received static
+review only; it is excluded from the 588-case passing publication gate. Its
+next step is actual guarded RED before implementation. Source publication
+preserves this pending work without promoting it to production.
+
+The verified selector is now copied to `src/djai/technique_selection.py` with its
+28 unchanged production-import tests. `mix_job.create_mix` invokes it only for a
+supervised, planned request, before saved planning publication, under the original
+execution guard. Valid connected RED executed 25 cases: 23 failed and the two
+baseline/unsupported compatibility controls passed in 33.722 seconds
+(`guarded-7cc09bccb3584f9a954e98801c5df16d`). Earlier collection and invalid-fixture
+attempts are separate setup failures and provide no behavioral evidence.
+
+Recurrence fusion, its verified comparator and executable dependency bindings
+are implemented but not musically accepted. Its initial integration RED was 16
+failures in 1.473 seconds. The next attempt
+(`guarded-2de73dc2067743838c5bcc41d15422ba`) failed collection; no behavioral tests
+ran. The corrected combined run collected 324: 316 passed and eight old
+automatic-job fixtures failed because their fake planner omitted genuine baseline
+planning evidence. All 25 connected technique cases passed, including two real
+FFmpeg/EBU render cases. Repairing only that fixture metadata preserved the
+original assertions; all 55 affected cases then passed in 15.400 seconds.
+
+Independent review identified two genuine recurrence compatibility issues:
+the actual inner PANN estimator state is `estimated`, and existing lyric/sound
+contracts permit bounded endpoint differences from the report timeline. Actual
+format RED collected 36: four failed and 32 passed in 0.755 seconds. The scoped
+repair preserves original producer intervals, rejects overbound optional branches
+before fusion, and records unknown tails. Independent read-only review found no
+remaining blocking issue in this repair. A subsequent guarded integrated run
+passed 158 of 160 collected cases, with two real-render cases skipped by its
+default setting, in 57.417 seconds (`guarded-5afa747a4c9943cab9313b966541dfc2`).
+The first broader full software gate with real rendering enabled collected
+1,508: 1,477 passed, 27 failed and four skipped in 196.099 seconds. Both new real
+render cases passed. The failures were older isolated fixtures: 15 controller
+cases omitted the map's `analysis` object and 12 context-free job cases omitted
+the newly imported, unused selection seam. The fixture repairs add the empty
+analysis object and an explicit unexpected-selection assertion; all original
+test bodies remain AST-identical. The 58 affected cases passed in 6.973 seconds.
+The full repeat passed 1,504 with four skips and no failures/errors in 136.339
+seconds (`guarded-2805187da73747168729ded7c48370bc`). The guard confirms unchanged
+source inventory, exit zero, 138.6595 seconds, 667.996 MiB sampled peak tree RSS
+and 14,260.473 MiB minimum available memory. Skips are optional structure loading,
+an absent saved Basic Pitch activation reference and two absent demucs-infer
+loader cases. That next installed-model customer run failed: 2/3-source parents
+rejected external recurrence-policy code, and the 20-source voice worker exceeded
+its 2.239-second fair allocation. No complete case is claimed for that run
+(`evaluation-bbed661e5a2d4e64b4532b7382e97244`, outer guard
+`guarded-fd777550d30d440a8f770a517935c5ec`).
+
+The parent now admits only the exact three recurrence policy paths bound to its
+private/recorded source inventory and original frozen-source archives. Actual
+17-case RED was six failures/11 passes; parent/startup GREEN passed all 116 in
+36.151 seconds. Dedicated voice now requires a conservative five-second startup
+grant, deferring rather than launching below it. Missing-model and admitted fatal
+worker behavior are preserved. Separate final-resource-observer RED was one
+failure/three passes; allowance is now computed after the last resource observer.
+All 42 affected startup/orchestrator cases passed in 0.856 seconds. Shared
+600-second/3-GiB limits and source/render reserves remain unchanged. This admission
+floor is not a general cost guarantee or complete voice coverage.
+
+The subsequent full post-repair gate passed 1,525 with four skips and no
+failures/errors in 163.966 seconds
+(`guarded-ade46d3de42d425b92d554ed98e8c11b`). Its guard confirms unchanged source,
+exit zero, 166.1965 seconds, 644.441 MiB sampled peak tree RSS and 14,261.324 MiB
+minimum available memory. The second installed-model replay completed its 2- and
+3-source cases, but its 20-source pitch worker exceeded a 5.888-second grant after
+6.161 seconds (`evaluation-62d203778e714bbb98acc8347ddf2f3d`, outer guard
+`guarded-cb23a5f5da5f43ab8e3618b29d490de2`). The aggregate remains failed.
+
+The additional pitch-admission RED collected six cases: one failed, five passed,
+zero errors/skips in 0.272 seconds. Pitch now requires a conservative ten-second
+startup grant; deferred evidence remains unknown and admitted failures stay fatal.
+All 44 focused cases passed in 0.896 seconds. The full gate then passed 1,527 with
+four skips and no failures/errors in 169.394 seconds
+(`guarded-45e4f8a75d60416e965d31e1c19f59b9`), with unchanged source inventory and
+return code zero. The third installed-model replay completed all three cases
+(`evaluation-f6019b9121944f5c9b3b780a6cd495d1`). Requests and outputs agree at
+534,624 / 807,956 / 5,312,110 frames; all 25 synthetic source carriers were checked.
+The outer guard `guarded-2024495ed8514aedb76edb1cffa14cf6` exited zero in
+486.7423 seconds with unchanged source inventory and 795.723 MiB sampled peak tree
+RSS. Coverage remains partial: the 20-source case deferred 12 dedicated-voice and
+seven pitch branches; stems remain unavailable and sections dependency-unavailable.
+This minimum grant is not a runtime guarantee or evidence of complete analysis
+coverage. No real-song or artistic acceptance follows from these synthetic cases.
+
+Codespace detail/copy HTTP 500 errors were recovered through supported CLI stop
+and restart. SSH, file transfer and guarded execution work again. The GitHub
+Actions run 37650978908 at source `b735c7b` completed successfully. Both Windows
+and Linux base gates passed 1,363 cases with six skips; CPU passed 33 with one
+skip and candidates passed all 252. Both hidden native four-case checks and the
+Linux synthetic public 2/3/20 request experiment completed. These receipts bind
+that committed source and environment, not the newer uncommitted integration.
+The workflow uses GitHub-hosted runners and Codespaces; Ubicloud remains unused
+by DJAI. No budget increase or paid API use has been authorized.
+
+Actual dedicated voice processing on the retained Japanese singing recording
+completed with 776 frames, guard elapsed 2.8212 seconds and 295.324 MiB sampled
+peak tree RSS. These are detector observations, not accepted lyrics or interval
+accuracy. The actual notes/sound/Whisper singing gate abstained as described below.
+
+HDemucs checkpoint rights remain a product dependency: a retained original-author
+statement limits weights to scientific purposes and excludes them from the code
+MIT license. No cloud checkpoint copy was made. An explicitly licensed replacement
+is being investigated. Independent artistic-reference matching/rights/ratings also
+remain open; the new readiness note records concrete narrower reference routes.
+
+The Spleeter acquisition/runtime contract gate passed 97 cases with no failures,
+errors or skips in 1.510 seconds. It establishes simulated contract behavior,
+not actual checkpoint acquisition or inference. New isolated-worker/environment
+stubs then reproduced 64 failures and one control pass across 65 cases in 1.130
+seconds, with no errors or skips. Their initial implementations then passed all
+original 104 cases (39 environment, 26 worker and 39 runtime); the separate new 26
+external closure cases failed in the same 130-case run, 4.133 seconds. Independent
+review found mutable expected waveform/provider state and late writer-ownership
+gaps. All six new worker-authority cases reproduced those defects in 0.696 seconds.
+The first repaired 136-case attempt passed 119 and failed 17 because the original
+simulated writer also tried exclusive creation of an already reserved file.
+Its explicit fixture adapter now writes the caller-owned inode in place; all nine
+original test definitions (26 cases) remain AST-identical, and the original fixture
+is archived byte-for-byte. The fresh combined gate passed all 136 in 4.336 seconds
+(`guarded-b1fb69331a2542da87464ef9e921898e`). Real inference remains disabled.
+
+Actual pinned Spleeter acquisition verified the official compressed size/hash,
+then rejected the unapproved `./._checkpoint` member. Read-only bounded inspection
+of the same official archive subsequently completed and found exactly five regular
+members: that inert 176-byte sidecar and four flat checkpoint files. A separate
+78-case compatibility RED reproduced 17 failures/61 passes in 0.444 seconds. The
+narrow official-only exact name/type/size/hash discard rule then passed all 117
+acquisition/runtime cases in 1.600 seconds. Independent review found no scoped
+blocker. Offline installation from the retained archive completed under guard
+`guarded-f404b095c9c14c24b2e88da4486dc0c4`; its manifest binds four model files,
+six provenance notices and the discarded sidecar. The model has not been executed.
+
+Standard pip resolved 63 exact wheels for the separate Python 3.11 environment.
+All 63 acquired wheels matched their reviewed identities (824,821,505 bytes).
+A fresh copied-interpreter venv was created; its unused `lib64` alias was removed
+after checking actual sysconfig paths and preserving the `lib` target. Offline
+hash-locked installation completed, and the isolated dependency check reported
+no broken requirements. The primary environment is unchanged;
+authentic runtime inventory, loaded-code handshake, supervised actual separation
+and numerical/memory acceptance remain required. The backend/entrypoint stubs
+reproduced all 26 expected failures in 0.950 seconds before implementation.
+
+The Arabic read-speech reference/scoring candidate reproduced 21 failures and
+one fixed-source control pass across 22 cases, then passed all 22 in 0.090 seconds.
+It does not yet route the real evaluator or establish new ASR accuracy. The final
+publication candidate scope passed all 588 cases in 93.773 seconds, including
+real effect checks and the bounded reference/scoring contracts. Its guard exited
+zero with unchanged production source inventory. Backend/entrypoint stubs remain
+explicitly excluded from this passing scope and the current CI selector.
+
+All current released source, candidate and evidence files are being prepared for
+an explicit Git publication. The evidence manifest preserves 204 metadata/receipt
+records; model weights, wheels, recordings and environment remain outside Git.
+
+The user additionally authorizes removal of useless laptop files after the whole
+GitHub transfer is verified. A read-only inventory identified approximately
+156 MiB of generated test fixtures, preserved stages and transfer bundles as
+potential cleanup. No deletion has occurred. Exact paths, preservation hashes,
+remote commit reachability and active-process use must be checked first. Models,
+original audio, benchmark media, rendered publications, environment and credentials
+are not preserved by Git source transfer and remain excluded from this cleanup.
+
+Next: preserve the full repeat and fresh installed-model customer results;
+verify the candidate CI scope, documentation and publication index; publish only
+scoped, evidenced changes. The isolated Spleeter acquisition stub reproduced
+47 failures and one control pass in 0.578 seconds before implementation. Its
+repaired acquisition implementation passed its scoped tests; actual checkpoint
+acquisition and inference remain separate pending gates. Full
+chorus, arbitrary-music understanding and expert artistic acceptance remain open.
+
+Latest receipt update: the corrected customer CLI final result, worker observations
+and outer guard for `evaluation-970ee980952d4c1e829f268016107b2e` have been retrieved
+and preserved with exact SHA records. The prior final-receipt transfer blocker is
+resolved. All three cases validate complete, with exact 534,624 / 807,956 /
+5,312,110 frames and 25/25 carrier checks. All 25 automatic maps executed sound,
+pitch and note branches; lyrics/stems/dedicated voice remain unavailable and
+sections dependency-unavailable. Driver 333.7555 seconds/743.461 MiB peak;
+guard 335.2768 seconds/795.473 MiB peak/14,133.332 MiB minimum available memory,
+exit zero and unchanged source inventory. Final input freeze and observed PID/birth
+cleanup passed. See [final receipts and limits](../evidence/cloud/2026-10-07/README.md).
+This synthetic technical gate does not close musical or full-product acceptance.
+
+Additional current receipts: the real PJS `pjs100` notes/sound/lyrics profile
+completed all three branches and attempted actual Whisper base decoding under
+the unchanged normal vocal gate. Its single window is
+`unintelligible_or_uncertain`, with zero accepted segments and two diagnostic
+segments rejected for `high_no_speech_prob` (0.6317307353 > 0.6). Guard exit zero,
+20.1150 seconds/1,027.309 MiB peak, unchanged code inventory. This establishes
+execution on one reused singing recording, not usable lyric output or accuracy.
+All five result/protocol/closure/lyric/guard receipts are preserved.
+
+Latest preserved Actions receipts at `b735c7b`, run 37650978908: Windows base
+1,363 passed/six skipped out of 1,369 (129.319 seconds), CPU software 33 passed/
+one skipped (3.379 seconds), and all 252 candidates passed (12.295 seconds).
+Windows and Linux hidden native checks each completed all four cases. Linux
+base passed 1,363 with six skips in 59.826 seconds; its synthetic public CLI also
+completed 2/3/20 cases, with optional branches unavailable except pitch in that
+base environment. The full Actions run succeeded. Separate selector candidate
+GREEN passed all 28 cases (10.087 seconds); its matching guard is now preserved.
+Production routing, real detector coverage and musical acceptance remain separate
+gates.
+
 - Authoritative local source: `C:\Users\Opera\Projects\DJAI`; private remote: [djai-engine](https://github.com/ahmadmhdnabilalzain-bot/djai-engine). Original local models, recordings and preserved stages remain unchanged outside Git.
 - The account's existing Codespaces paid budget is zero dollars with stop-usage enabled. GitHub Pro included allowance is the current spending boundary; no paid API or budget increase was authorized or used.
 - Corrected Codespace `djai-development-6v9g59vpxqjj25jg9` is available with 4 cores, 16 GB RAM and 32 GB storage. Actual SSH execution at source `60554ce32c9fcbc1ac2b62ef8645384f9a42fb67` verified a clean checkout, Python 3.11.13, FFmpeg 5.1.9 and 14,594 MiB available memory. Earlier Codespace `symmetrical-carnival-r74g647x55w9hwq7p` is stopped and retained; its image lacked the SSH server.
@@ -37,7 +244,7 @@
 
 - The configured Actions runners are GitHub `ubuntu-24.04`/`windows-2022`, not Ubicloud labels. User's Ubicloud dashboard correctly showed zero active runners when checked. No Ubicloud runner configuration or spending boundary was changed.
 
-- Next: finish exact native deadline regression/fix, corrected experiment publication, fresh full Linux/Windows/native/customer-CLI gates; integrate tested recurrence and evidence-driven technique selection; exercise actual sound/lyrics/stems adapters and independently evaluated music. Real music, multilingual/Arabic, chorus instructions, automatic technique selection and artistic-quality gates remain required.
+- Next: obtain completed Linux Actions outcomes before a combined success claim, plus the selector guard; integrate tested recurrence and verify evidence-driven technique selection; exercise usable lyrics/stems and independently evaluated music. Corrected customer CLI publication and final-receipt transfer are complete for the recorded synthetic experiment. Actual lyric decoding now has a one-song execution receipt, with no accepted text or accuracy claim. Real music, multilingual/Arabic, chorus instructions, automatic technique selection and artistic-quality gates remain required.
 
 ## Earlier local checkpoint (historical)
 
@@ -111,4 +318,13 @@ Repository preservation: unfinished .runtime/staged-* source is copied byte-for-
 
 No goal/automation has been created. Do not infer one. No actual verification, render or inference job remains running. The full B00–B16/R0–R7 outcome is unfinished; this checkpoint preserves recovery after the external memory blocker. Resume the exact tested/staged dependencies after genuine environment recovery, without asking to proceed at a routine milestone.
 
-The repaired driver passed all 29 regressions and its subsequent actual CLI 2/3/20 command exited zero with all case statuses complete. Final remote experiment JSON copying encountered network timeouts; preserve outcomes in evaluation-970ee980952d4c1e829f268016107b2e until transfer succeeds. New automatic-technique candidate RED reproduced 18 failures/six passes in 6.291 seconds; implementation is staged, not production.
+The repaired driver passed all 29 regressions and its corrected actual CLI 2/3/20
+experiment now has preserved final JSON receipts, with worker-hash/case agreement
+and outer guard exit zero. The final-receipt transfer timeout is resolved; remote
+model/audio/dependency files were not rehashed by this local preservation. The
+initial automatic-technique RED reproduced 18 failures/six passes in 6.291 seconds.
+The later preserved cut-selector RED collected 28: 24 passed, four failed, zero
+skips/errors in 11.010 seconds. Those RED receipts do not establish current selector
+GREEN. A subsequent separately preserved selector candidate gate passed all 28
+cases in 10.087 seconds; its guard remains unretrieved. Neither candidate test
+result establishes production routing, reliable chorus labels or artistic quality.

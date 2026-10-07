@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="0.272" timestamp="2026-10-07T18:09:37.982609+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_short_fair_share_defers_cold_voice_without_aborting_baseline" time="0.090" /><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_missing_voice_stays_unavailable_instead_of_implying_a_budget_failure" time="0.031" /><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_admitted_voice_failure_remains_fatal_without_retry" time="0.004" /><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_last_resource_observation_cannot_launch_with_stale_startup_allowance" time="0.032" /><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_short_fair_share_defers_pyin_before_an_actual_worker_timeout" time="0.011"><failure message="staged_automatic_analysis.FatalAnalysisError: Controlled pyin worker exceeds its short allowance">module = &lt;module 'staged_automatic_analysis' from '/workspaces/djai-engine/src/djai/automatic_analysis.py'&gt;
+setup = (&lt;_optional_startup_fixtures.Clock object at 0x79371cb54b50&gt;, &lt;staged_automatic_analysis.SharedJobBudget object at 0x7...ath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-30/test_short_fair_share_defers_p0/Ø£ØºÙ†ÙŠØ©.dat'))
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-30/test_short_fair_share_defers_p0')
+
+    def test_short_fair_share_defers_pyin_before_an_actual_worker_timeout(module, setup, tmp_path):
+        original_execute, attempted = setup[2].execute, []
+        def execute(branch, *args):
+            attempted.append(branch.name)
+            if branch.name == 'pitch':
+                raise module.FatalAnalysisError('Controlled pyin worker exceeds its short allowance')
+            return original_execute(branch, *args)
+        setup[2].execute = execute
+&gt;       report = fixtures.run(module, setup, tmp_path, remaining_tracks=19)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/optional-startup-candidate/test_optional_startup.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_automatic_analysis.py:96: in run
+    return module.analyze_automatic(source, output_root=tmp_path/'out', budget=budget,
+src/djai/automatic_analysis.py:544: in analyze_automatic
+    artifact = adapters.execute(branch, path, folder, selected, outputs,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+branch = Branch(name='pitch', argument='pitch_tracking', dependency=None, minimum_available_mib=512, minimum_startup_seconds=1.0)
+args = (PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-30/test_short_fair_share_defers_p0/Ø£ØºÙ†ÙŠØ...': {'identity': 'stems'}, 'resources': {'elapsed_seconds': 0.5, 'peak_process_tree_rss_mib': 32.0}, ...}}, 6.975, 3072)
+
+    def execute(branch, *args):
+        attempted.append(branch.name)
+        if branch.name == 'pitch':
+&gt;           raise module.FatalAnalysisError('Controlled pyin worker exceeds its short allowance')
+E           staged_automatic_analysis.FatalAnalysisError: Controlled pyin worker exceeds its short allowance
+
+development/optional-startup-candidate/test_optional_startup.py:94: FatalAnalysisError</failure></testcase><testcase classname="development.optional-startup-candidate.test_optional_startup" name="test_admitted_pyin_timeout_still_aborts_without_retry" time="0.012" /></testsuite></testsuites>

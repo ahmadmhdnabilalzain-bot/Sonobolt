@@ -1,0 +1,837 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="26" skipped="0" tests="130" time="4.133" timestamp="2026-10-07T18:29:15.647633+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_fixed_requirement_file_has_exact_isolated_core_pins" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_review_freezes_every_transitive_wheel_and_original_report" time="0.002" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[schema]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[python]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[platform]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[missing-core]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[wrong-core]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[duplicate-name]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[missing-sha]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[bad-sha]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[direct]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[yanked]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[source-archive]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[foreign-host]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[unsafe-name]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_report_refuses_unsupported_or_unpinned_resolution[gpu-package]" time="0.001" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_wheelhouse_binds_exact_actual_bytes_without_opening_as_code" time="0.008" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_wheelhouse_refuses_missing_stale_extra_or_linked_wheels[missing]" time="0.002" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_wheelhouse_refuses_missing_stale_extra_or_linked_wheels[changed]" time="0.003" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_wheelhouse_refuses_missing_stale_extra_or_linked_wheels[extra]" time="0.002" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_wheelhouse_refuses_missing_stale_extra_or_linked_wheels[linked]" time="0.002" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_binds_notices_copied_interpreter_and_reviewed_externals" time="0.047" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[interpreter]" time="0.018" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[worker]" time="0.018" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[configuration]" time="0.018" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[system-packages]" time="0.019" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[wrong-metadata]" time="0.025" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[missing-metadata]" time="0.023" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[extra-package]" time="0.026" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[linked-member]" time="0.005" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[stale-wheel-provenance]" time="0.005" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[external-hash]" time="0.025" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_inventory_refuses_incomplete_or_inconsistent_environment[missing-external-role]" time="0.026" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_accepts_unchanged_saved_original_manifest" time="0.060" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_refuses_stale_prefix_or_external_authority[worker]" time="0.044" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_refuses_stale_prefix_or_external_authority[notice]" time="0.044" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_refuses_stale_prefix_or_external_authority[extra]" time="0.044" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_refuses_stale_prefix_or_external_authority[external]" time="0.028" /><testcase classname="development.spleeter-environment-candidate.test_environment_contract" name="test_runtime_recheck_refuses_stale_prefix_or_external_authority[saved-manifest]" time="0.045" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_original_frame_authority_reads_real_full_wav_and_unchanged_gain[16-False-1]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_original_frame_authority_reads_real_full_wav_and_unchanged_gain[24-False-2]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_original_frame_authority_reads_real_full_wav_and_unchanged_gain[32-False-2]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_original_frame_authority_reads_real_full_wav_and_unchanged_gain[32-True-2]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_invalid_original_cannot_invent_full_source_authority[truncated-data]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_invalid_original_cannot_invent_full_source_authority[declared-long-data]" time="0.002" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_invalid_original_cannot_invent_full_source_authority[three-channels]" time="0.001" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_invalid_original_cannot_invent_full_source_authority[nan-source]" time="0.001" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_identity_conversion_preserves_stereo_gain_and_emits_real_exact_float_stems" time="0.113" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_native_48k_mono_resampler_receives_full_untouched_source_and_exact_rational_clock" time="0.114" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_all_five_derivatives_shortened_together_cannot_pass_source_complete_gate" time="0.057" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[missing-name]" time="0.064" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[extra-name]" time="0.081" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[short-stem]" time="0.068" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[nan-stem]" time="0.066" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[mono-stem]" time="0.066" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[source-mutation]" time="0.085" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[runtime-mutation]" time="0.075" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[writer-normalized]" time="0.067" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_failed_model_geometry_or_late_identity_cannot_publish_complete[late-stem-mutation]" time="0.086" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_model_failure_restores_provider_preserves_primary_error_and_retracts_only_owned_derivatives" time="0.060" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_bad_selection_source_or_config_cannot_construct_separator[source-hash]" time="0.038" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_bad_selection_source_or_config_cannot_construct_separator[policy]" time="0.022" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_bad_selection_source_or_config_cannot_construct_separator[runtime-packages]" time="0.059" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_bad_selection_source_or_config_cannot_construct_separator[publisher-config]" time="0.072" /><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker" name="test_preexisting_derived_path_is_preserved_and_never_overwritten" time="0.039" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_absent_receipts_are_unavailable_without_runtime_import" time="0.001" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_valid_selection_binds_all_checkpoint_notices_runtime_and_receipts" time="0.038" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[missing_weight]" time="0.006" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[weight_hash]" time="0.006" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[notice_hash]" time="0.009" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[runtime_hash]" time="0.013" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[numpy2]" time="0.011" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[gpu]" time="0.012" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[incomplete_inventory]" time="0.011" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[manifest_redirect]" time="0.014" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[unrecorded_runtime]" time="0.013" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[unapproved_model_file]" time="0.010" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[pointer_escape]" time="0.008" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[oversized_json]" time="0.032" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_provider_returns_only_frozen_directory_and_refuses_transport" time="0.039" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_supervisor_receives_one_remaining_allowance_and_fixed_json_boundary" time="0.053" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_return_cannot_hide_changed_input_identity[source]" time="0.053" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_return_cannot_hide_changed_input_identity[runtime]" time="0.044" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_fatal_identity_is_preserved_without_retry" time="0.037" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[601-3072]" time="0.021" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[nan-3072]" time="0.020" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[True-3072]" time="0.020" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[30-3073]" time="0.020" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_finite_four_stem_publication_retains_nonzero_residual_and_unknown_band" time="0.068" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[duplicate_name]" time="0.039" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[outside_path]" time="0.039" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[normalization]" time="0.039" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_frames]" time="0.040" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_rate]" time="0.040" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_channels]" time="0.040" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[invented_full_band]" time="0.043" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation0]" time="0.043" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation1]" time="0.040" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation2]" time="0.041" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[source]" time="0.064" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[weights]" time="0.049" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[runtime]" time="0.063" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[stem]" time="0.079" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[publication]" time="0.060" /><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_explicit_extension_helper_requires_actual_frozen_files" time="0.005"><failure message="NotImplementedError: Awaiting actual external-closure RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_explicit_extension_helper0')
+
+    def test_explicit_extension_helper_requires_actual_frozen_files(tmp_path):
+        model,runtime,receipt,assets = installed(tmp_path)
+&gt;       result = extension.validate_external_assets(receipt,runtime_root=runtime,model_root=model)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_external_assets.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+runtime = {'configuration': '4stems.json', 'device': 'cpu', 'external_assets': [{'bytes': 35, 'path': '/workspaces/djai-engine/....e8e29c13a654b4d7801'}], 'external_scope': 'explicit-reviewed-files; operating-system-dependencies-not-exhaustive', ...}
+
+    def validate_external_assets(runtime, *, runtime_root, model_root):
+        """Return frozen physical identities for the declared external files.
+    
+    The legacy v1 manifest with none of the new closure fields stays compatible.
+    An enlarged manifest must retain all its external fields, exact scope and three
+    roles, absolute unaliased regular files outside both owned trees, unique paths
+    and physical file identities, positive integer bytes and original SHA-256.
+    No filesystem mutation, imports from the runtime, or process launch is allowed.
+    """
+&gt;       raise NotImplementedError('Awaiting actual external-closure RED')
+E       NotImplementedError: Awaiting actual external-closure RED
+
+development/spleeter-runtime-candidate/external_contract.py:20: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_valid_enlarged_selection_retains_external_original_identities" time="0.022"><failure message="KeyError: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_valid_enlarged_selection_0/base/python'">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_valid_enlarged_selection_0')
+
+    def test_valid_enlarged_selection_retains_external_original_identities(tmp_path):
+        model,runtime,receipt,assets = installed(tmp_path)
+        before = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+        selected = subject.installed_selection(model,runtime)
+        assert selected['runtime'] == receipt
+        identities = {row['path']: row for row in selected['local_assets']}
+        for row in assets:
+&gt;           assert identities[row['path']]['bytes'] == row['bytes']
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+E           KeyError: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_valid_enlarged_selection_0/base/python'
+
+development/spleeter-runtime-candidate/test_external_assets.py:66: KeyError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[missing-file]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_0')
+damage = 'missing-file'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[changed-bytes]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_1')
+damage = 'changed-bytes'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[wrong-hash]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_2')
+damage = 'wrong-hash'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[wrong-size]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_3')
+damage = 'wrong-size'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[boolean-size]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_4')
+damage = 'boolean-size'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[relative-path]" time="0.023"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_5')
+damage = 'relative-path'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[inside-runtime]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_6')
+damage = 'inside-runtime'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[inside-model]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_7')
+damage = 'inside-model'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[duplicate-path]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_8')
+damage = 'duplicate-path'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[hardlink-alias]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_9')
+damage = 'hardlink-alias'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[linked-path]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_10')
+damage = 'linked-path'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[missing-role]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_11')
+damage = 'missing-role'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[unknown-role]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_12')
+damage = 'unknown-role'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[nonliteral-scope]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_13')
+damage = 'nonliteral-scope'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[empty-assets]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_14')
+damage = 'empty-assets'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[malformed-row]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_15')
+damage = 'malformed-row'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[missing-assets]" time="0.021"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_16')
+damage = 'missing-assets'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[missing-scope]" time="0.022"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_17')
+damage = 'missing-scope'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_existing_external_damage_is_fatal_before_model_selection[missing-wheel-provenance]" time="0.023"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_existing_external_damage_18')
+damage = 'missing-wheel-provenance'
+
+    @pytest.mark.parametrize('damage', ['missing-file', 'changed-bytes', 'wrong-hash',
+        'wrong-size', 'boolean-size', 'relative-path', 'inside-runtime', 'inside-model',
+        'duplicate-path', 'hardlink-alias', 'linked-path', 'missing-role', 'unknown-role',
+        'nonliteral-scope', 'empty-assets', 'malformed-row', 'missing-assets', 'missing-scope',
+        'missing-wheel-provenance'])
+    def test_existing_external_damage_is_fatal_before_model_selection(tmp_path, damage):
+        model,runtime,receipt,assets = installed(tmp_path)
+        row = assets[0]
+        if damage == 'missing-file': Path(row['path']).unlink()
+        elif damage == 'changed-bytes': Path(row['path']).write_bytes(b'changed external dependency')
+        elif damage == 'wrong-hash': row['sha256'] = 'c'*64
+        elif damage == 'wrong-size': row['bytes'] += 1
+        elif damage == 'boolean-size': row['bytes'] = True
+        elif damage == 'relative-path': row['path'] = 'base/python'
+        elif damage in {'inside-runtime','inside-model'}:
+            path = runtime/'python' if damage == 'inside-runtime' else model/'model.index'
+            row.update(path=str(path.resolve()), **fixture.identity(path))
+        elif damage == 'duplicate-path': assets.append(deepcopy(row))
+        elif damage == 'hardlink-alias':
+            alias = tmp_path/'base/python-alias'; alias.hardlink_to(Path(row['path']))
+            assets.append({'path': str(alias.resolve()), **fixture.identity(alias), 'role': 'stdlib'})
+        elif damage == 'linked-path':
+            alias = tmp_path/'base/python-link'; alias.symlink_to(Path(row['path']))
+            row['path'] = str(alias.absolute())
+        elif damage == 'missing-role': assets.pop()
+        elif damage == 'unknown-role': row['role'] = 'unverified-runtime-code'
+        elif damage == 'nonliteral-scope': receipt['external_scope'] = 'all-dependencies-proven'
+        elif damage == 'empty-assets': receipt['external_assets'] = []
+        elif damage == 'malformed-row': assets[0] = 'not-an-identity'
+        else: receipt.pop({'missing-assets':'external_assets','missing-scope':'external_scope',
+                           'missing-wheel-provenance':'wheel_provenance'}[damage])
+        fixture.write(runtime/'runtime-manifest.json',receipt)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model,runtime)
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:104: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_selected_external_change_cannot_pass_existing_execution_boundary[frozen-check]" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_selected_external_change_0')
+boundary = 'frozen-check'
+
+    @pytest.mark.parametrize('boundary', ['frozen-check', 'provider', 'supervisor'])
+    def test_selected_external_change_cannot_pass_existing_execution_boundary(tmp_path,boundary):
+        model,runtime,_,assets = installed(tmp_path)
+        selected = subject.installed_selection(model,runtime)
+        def damage(): Path(assets[1]['path']).write_bytes(b'changed after selection')
+        if boundary == 'frozen-check':
+            damage()
+&gt;           with pytest.raises(ValueError): subject.assert_frozen(selected)
+E           Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:114: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_selected_external_change_cannot_pass_existing_execution_boundary[provider]" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_selected_external_change_1')
+boundary = 'provider'
+
+    @pytest.mark.parametrize('boundary', ['frozen-check', 'provider', 'supervisor'])
+    def test_selected_external_change_cannot_pass_existing_execution_boundary(tmp_path,boundary):
+        model,runtime,_,assets = installed(tmp_path)
+        selected = subject.installed_selection(model,runtime)
+        def damage(): Path(assets[1]['path']).write_bytes(b'changed after selection')
+        if boundary == 'frozen-check':
+            damage()
+            with pytest.raises(ValueError): subject.assert_frozen(selected)
+        elif boundary == 'provider':
+            provider = subject.InstalledOnlyProvider(selected); damage()
+&gt;           with pytest.raises(ValueError): provider.get('4stems')
+E           Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:117: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_selected_external_change_cannot_pass_existing_execution_boundary[supervisor]" time="0.054"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_selected_external_change_2')
+boundary = 'supervisor'
+
+    @pytest.mark.parametrize('boundary', ['frozen-check', 'provider', 'supervisor'])
+    def test_selected_external_change_cannot_pass_existing_execution_boundary(tmp_path,boundary):
+        model,runtime,_,assets = installed(tmp_path)
+        selected = subject.installed_selection(model,runtime)
+        def damage(): Path(assets[1]['path']).write_bytes(b'changed after selection')
+        if boundary == 'frozen-check':
+            damage()
+            with pytest.raises(ValueError): subject.assert_frozen(selected)
+        elif boundary == 'provider':
+            provider = subject.InstalledOnlyProvider(selected); damage()
+            with pytest.raises(ValueError): provider.get('4stems')
+        else:
+            source = tmp_path/'source'; source.write_bytes(b'synthetic untouched source')
+            calls = []
+            def supervisor(*args,**kwargs):
+                calls.append(1); damage(); return {'status':'synthetic-boundary'}
+&gt;           with pytest.raises(ValueError):
+E           Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:123: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_real_publication_closure_includes_declared_external_files" time="0.084"><failure message="AssertionError: assert {'/workspaces.../base/python'} &lt;= {'/workspaces...NSE.MIT', ...}&#10;  &#10;  Extra items in the left set:&#10;  '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/python'&#10;  '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/os.py'&#10;  '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/libpython.so'">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0')
+
+    def test_real_publication_closure_includes_declared_external_files(tmp_path):
+        selected,source,output,record,_,scan,assets = external_publication(tmp_path)
+        result = subject.validate_publication(record,source_path=source,selection=selected,
+                                              output_root=output,scan_audio=scan)
+        paths = {row['path'] for row in result['dependencies']}
+&gt;       assert {row['path'] for row in assets} &lt;= paths
+E       AssertionError: assert {'/workspaces.../base/python'} &lt;= {'/workspaces...NSE.MIT', ...}
+E         
+E         Extra items in the left set:
+E         '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/python'
+E         '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/os.py'
+E         '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_real_publication_closure_0/base/libpython.so'
+
+development/spleeter-runtime-candidate/test_external_assets.py:143: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_external_assets" name="test_last_audio_observer_external_change_cannot_publish_success" time="0.085"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-34/test_last_audio_observer_exter0')
+
+    def test_last_audio_observer_external_change_cannot_publish_success(tmp_path):
+        selected,source,output,record,observed,scan,assets = external_publication(tmp_path)
+        def mutating_scan(path):
+            answer = scan(path)
+            if len(observed) == 5: Path(assets[2]['path']).write_bytes(b'late native library change')
+            return answer
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_external_assets.py:152: Failed</failure></testcase></testsuite></testsuites>

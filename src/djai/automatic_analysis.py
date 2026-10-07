@@ -48,17 +48,24 @@ class Branch:
     argument: str
     dependency: str | None = None
     minimum_available_mib: int = 512
+    minimum_startup_seconds: float = 1.
 
 
 # Ordering is policy, not a learned artistic rank. Sound scores are reused by
 # transcription; successful separation is reused by structure, avoiding repeats.
 BRANCHES = (
-    Branch('dedicated_voice', 'dedicated_voice_activity'),
+    # Actual cold voice execution took 2.821 s; the 20-source fair share offered
+    # only 2.239 s and aborted the whole job. This conservative admission floor
+    # defers that optional worker without increasing any shared deadline.
+    # It is not a guaranteed execution-time bound for arbitrary recordings.
+    Branch('dedicated_voice', 'dedicated_voice_activity', minimum_startup_seconds=5.),
     Branch('sound_candidates', 'sound_evidence', minimum_available_mib=768),
     Branch('lyrics', 'lyrics', 'sound_candidates', 1536),
     Branch('stems', 'separation', minimum_available_mib=2048),
     Branch('sections', 'semantic_structure', 'stems', 1536),
-    Branch('pitch', 'pitch_tracking'),
+    # The observed 20-track cold pyin worker exceeded a 5.888 s grant.
+    # Defer before launch when a conservative startup allowance is unavailable.
+    Branch('pitch', 'pitch_tracking', minimum_startup_seconds=10.),
     Branch('notes', 'polyphonic_notes', minimum_available_mib=768),
 )
 
@@ -417,6 +424,12 @@ def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=N
         try:
             if file_digest(__file__) != record['orchestrator_sha256']:
                 raise ProvenanceChanged('Automatic orchestrator changed during analysis.')
+            for implementation in record.get('recurrence_implementations', []):
+                implementation_path = Path(implementation['path'])
+                if (implementation_path.is_symlink() or not implementation_path.is_file()
+                        or implementation_path.stat().st_size != implementation['bytes']
+                        or file_digest(implementation_path) != implementation['sha256']):
+                    raise ProvenanceChanged('Recurrence implementation changed during analysis.')
             rows = {row['name']: row for row in record['branches']}
             for branch in BRANCHES:
                 if branch.name not in outputs:
@@ -516,13 +529,18 @@ def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=N
                     continue
                 row['selection'] = deepcopy(selected)
                 row['selection_sha256'] = digest(selected)
-                allowance = budget.allowance(deadline, len(BRANCHES)-index)
-                if allowance < 1:
-                    row.update(status='deferred_budget', reason='Checkpoint verification used optional time allowance.')
-                    continue
                 resources = _guard_resources(budget, adapters)
                 if resources['available_mib'] < branch.minimum_available_mib:
                     row.update(status='deferred_memory', reason='Checkpoint verification consumed admission headroom.')
+                    continue
+                # Resource observers can consume time. Compute the actual grant
+                # after the last observer, immediately before worker execution.
+                allowance = budget.allowance(deadline, len(BRANCHES)-index)
+                if allowance < branch.minimum_startup_seconds:
+                    row.update(status='deferred_budget',
+                               reason='Optional worker startup allowance is unavailable after checkpoint verification.',
+                               required_startup_allowance_seconds=branch.minimum_startup_seconds,
+                               available_startup_allowance_seconds=max(0., allowance))
                     continue
                 row['timeout_seconds'] = min(600., allowance)
                 artifact = adapters.execute(branch, path, folder, selected, outputs,
@@ -549,6 +567,19 @@ def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=N
                 row['elapsed_seconds'] = max(0., budget.clock()-started)
                 save()
         save()
+        verify_completed()
+        # Pure saved-evidence fusion shares the existing analysis reserve. Bind
+        # each executed policy module before computation and recheck on every
+        # final snapshot; importing these modules never loads model assets.
+        budget.guard_analysis()
+        from djai import fusion, lyric_recurrence, voice_activity_query
+        record['recurrence_implementations'] = [
+            {'path': str(Path(module.__file__).resolve()), 'sha256': file_digest(module.__file__),
+             'bytes': Path(module.__file__).stat().st_size}
+            for module in (lyric_recurrence, fusion, voice_activity_query)]
+        save()
+        report = fusion.attach_recurrence(report)
+        budget.guard_analysis()
         verify_completed()
         report = deepcopy(report)
         report['processing'].update(status='partial', music_understanding_status='partial',
@@ -645,6 +676,17 @@ def capture_dependency_closure(report, *, source_path, owned_root):
         saved_map = add(map_path, 'automatic_map', record['map_sha256'], True)
         if saved_map != report or digest(report) != record['map_semantic_sha256']:
             raise ValueError('Automatic map semantic identity changed.')
+        if 'lyric_recurrence' in report['analysis']:
+            implementations = record.get('recurrence_implementations')
+            expected_paths = {str(Path(__file__).resolve().parent/name)
+                              for name in ('lyric_recurrence.py', 'fusion.py', 'voice_activity_query.py')}
+            if (not isinstance(implementations, list) or len(implementations) != 3
+                    or {item.get('path') for item in implementations if isinstance(item, dict)} != expected_paths):
+                raise ValueError('Recurrence executable policy closure is incomplete.')
+            for implementation in implementations:
+                add(implementation['path'], 'recurrence_implementation', implementation['sha256'])
+                if dependencies[implementation['path']]['bytes'] != implementation['bytes']:
+                    raise ValueError('Recurrence executable policy size changed.')
         known = {branch.name: branch for branch in BRANCHES}
         seen = set()
         for row in record['branches']:

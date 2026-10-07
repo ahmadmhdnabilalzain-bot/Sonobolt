@@ -1,0 +1,33 @@
+{
+  "schema": "djai.fixture-compatibility-ast-review.v1",
+  "source_commit": "b735c7be311aeab2119f52a03395795f0ed4599a",
+  "method": "Read-only git show HEAD and stdlib AST comparison of every test_ function, including arguments, body and decorators; line/column attributes excluded. Helpers/fixtures are outside this identity assertion.",
+  "files": [
+    {
+      "path": "tests/test_mix_automatic_job.py",
+      "head_file_sha256": "0bf61d07c1ed37c9b9dba9ccdd3b32715a8a349746528b0c0205fc0b95f17c89",
+      "working_file_sha256": "2cc03945f6667a09757cf10ac4435223857f1eafecb4dc3fd86e3bedefae5b3f",
+      "test_function_count": 7,
+      "test_function_ast_sha256": "9342832d0cd3c37306504b88f2fe80835d00a0c9133391e1d1d15f1ac9a5833d",
+      "test_functions_and_decorators_ast_identical": true
+    },
+    {
+      "path": "tests/test_mix_controller.py",
+      "head_file_sha256": "202d952289ae690c1cf611b24c07c8581ec76132a4eb09b331b76a7d32964047",
+      "working_file_sha256": "c6326b149c26bbd4af7f7533793eda473c76c9a78cb1c17f5c95f14f6aa3a20e",
+      "test_function_count": 30,
+      "test_function_ast_sha256": "ea916e117d23135c1ff197fa1ecee02bf55695802ed54d51587d2b4c0014f6a8",
+      "test_functions_and_decorators_ast_identical": true
+    },
+    {
+      "path": "tests/test_mix_job_integrity.py",
+      "head_file_sha256": "c3cbaf339d6df09b137c2db22e061b4232e544790ad9fd59108f868f9951400a",
+      "working_file_sha256": "1e71302e8e8742ca66338ffad67b7ac956471635adf30583577ca1b0cd9bf19f",
+      "test_function_count": 12,
+      "test_function_ast_sha256": "84242fe310e4bb4172ddd2d2a8f60a2ab509a62c93149433a44fd47f056387f7",
+      "test_functions_and_decorators_ast_identical": true
+    }
+  ],
+  "all_original_test_function_asts_identical": true,
+  "runtime_executed": false
+}

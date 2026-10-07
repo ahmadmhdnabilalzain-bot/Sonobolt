@@ -42,7 +42,10 @@ def automatic_boundary(monkeypatch):
                 transitions.append({'outgoing_track_id': request['tracks'][index-1]['track_id'],
                     'incoming_track_id': row['track_id'], 'start_frame': start,
                     'frames': overlap, 'technique': 'bass_exchange'})
-        result['plan'].update(tracks=tracks, transitions=transitions)
+        result['plan'].update(tracks=tracks, transitions=transitions,
+            planning_evidence={'policy': 'regular-pulse-set-planner-v1', 'tracks': [
+                {'track_id': track['track_id'], 'analysis_sha256': digest(report)}
+                for track, report in zip(request['tracks'], reports)]})
         result['plan_sha256'] = digest(result['plan'])
         return result
     monkeypatch.setattr(module, 'plan_mix', planner)

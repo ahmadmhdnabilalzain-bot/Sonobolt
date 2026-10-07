@@ -1,6 +1,6 @@
 # Installed-only optional-adapter execution
 
-This directory prepares a bounded CI/cloud execution gate. No model bytes have been copied to GitHub, no installation/inference was run during authoring, and no new accuracy claim is made. Use the existing locally acquired assets and manifests; missing assets fail explicitly.
+This directory contains a bounded cloud execution gate. Its initial authoring did not install packages or run inference. Subsequent private Codespace exercises copied existing assets outside Git and executed the production adapters, as recorded below. Use the existing acquired assets and manifests; missing assets fail explicitly.
 
 ## Smallest useful gate
 
@@ -48,4 +48,12 @@ Freeze metrics, abstention accounting, recording-group splits and source identit
 
 ## First actual note-only execution
 
-The first cloud profile completed the actual Basic Pitch worker, fusion, saved map and dependency closure on the six-second synthetic fixture. Guard elapsed 20.6941 seconds, peak sampled process-tree RSS 456.746 MiB, minimum available memory 14,462.344 MiB. [Preserved evidence](../../evidence/cloud/2026-10-07/README.md) retains the protocol, closure, results and guard. This establishes actual inference execution; musical accuracy and the broader sound/lyrics profiles remain unverified.
+The first cloud profile completed the actual Basic Pitch worker, fusion, saved map and dependency closure on the six-second synthetic fixture. Guard elapsed 20.6941 seconds, peak sampled process-tree RSS 456.746 MiB, minimum available memory 14,462.344 MiB. [Preserved evidence](../../evidence/cloud/2026-10-07/README.md) retains the protocol, closure, results and guard. This establishes actual inference execution; musical accuracy remains unverified.
+
+## Actual sound and singing execution
+
+The `notes-sound` synthetic profile completed both actual CNN6 and Basic Pitch branches, including fusion and saved dependency verification. The outer guard completed in 8.2461 seconds with 503.262 MiB sampled peak tree RSS.
+
+The `notes-sound-lyrics` profile then processed the unchanged full `pjs100` Japanese singing recording described in [REAL-LYRIC-REFERENCE.md](REAL-LYRIC-REFERENCE.md). CNN6, Basic Pitch and Whisper base completed under the unchanged resource guard: 20.1150 seconds, 1,027.309 MiB sampled peak tree RSS and 13,711.238 MiB minimum available memory. The normal production gate admitted actual Whisper decoding without a reference prompt or forced language. Its Japanese language hypothesis scored 0.97796; this is an uncalibrated model score.
+
+Both decoded segments were rejected for `high_no_speech_prob` (0.63173). The accepted segment list is empty and the window is `unintelligible_or_uncertain`. Diagnostic candidate text remains distinct from accepted lyrics. This is actual execution and an abstention on a required singing example, not successful lyric coverage. No thresholds were changed. One previously used recording from one singer does not establish unseen, Arabic, multilingual or accompanied-song accuracy. The evidence directory retains the frozen protocol, model/source identities, closure, decoded diagnostics and guard.

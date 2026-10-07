@@ -1,0 +1,156 @@
+{
+  "driver_policy": "actual-public-cli-supervised-automatic-analysis-v2",
+  "cases": [
+    {
+      "case": "2-source",
+      "requested_frames": 534624,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/ui-job-fb2cddf6e9b448c8918d37e052ff77ad/public-failure.json",
+      "status": "failed",
+      "validation_status": "failed",
+      "manifest_sha256": "a91f020415d12a4e438424da9a31c7f399b73a4f535c1bd77af1a042be21e6ea",
+      "elapsed_seconds": 49.237619729000016,
+      "command": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-m",
+        "djai",
+        "create-mix",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-01.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-02.wav",
+        "--duration",
+        "12.123",
+        "--output",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source"
+      ],
+      "returncode": 2,
+      "stdout_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/public-stdout.json",
+      "stdout_sha256": "ba92bb97b4dd797e65617933e7a29e93940b23c69773f7f156a7593bd0220ba3",
+      "stderr_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/public-stderr.log",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "artifact_identities": {
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/public-stdout.json": {
+          "sha256": "ba92bb97b4dd797e65617933e7a29e93940b23c69773f7f156a7593bd0220ba3",
+          "bytes": 968
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/ui-job-fb2cddf6e9b448c8918d37e052ff77ad/public-failure.json": {
+          "sha256": "a91f020415d12a4e438424da9a31c7f399b73a4f535c1bd77af1a042be21e6ea",
+          "bytes": 967
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/2-source/public-stderr.log": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      },
+      "failure_or_abstention": {
+        "type": "ValueError",
+        "message": "Automatic dependency escaped its owned core job."
+      }
+    },
+    {
+      "case": "3-source",
+      "requested_frames": 807956,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/ui-job-94084cbf7d374d6b87ed0a2075cd6d8b/public-failure.json",
+      "status": "failed",
+      "validation_status": "failed",
+      "manifest_sha256": "90a5f51e48bdb83526b7f1dae17105777df0631d0ebde5858d82b80883227da8",
+      "elapsed_seconds": 64.26134587399997,
+      "command": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-m",
+        "djai",
+        "create-mix",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-01.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-02.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-03.wav",
+        "--duration",
+        "18.321",
+        "--output",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source"
+      ],
+      "returncode": 2,
+      "stdout_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/public-stdout.json",
+      "stdout_sha256": "d5e75585103f2568a6e4196ec4907b6e5645a1fccba1e149897a3781b1ce253c",
+      "stderr_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/public-stderr.log",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "artifact_identities": {
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/public-stdout.json": {
+          "sha256": "d5e75585103f2568a6e4196ec4907b6e5645a1fccba1e149897a3781b1ce253c",
+          "bytes": 968
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/ui-job-94084cbf7d374d6b87ed0a2075cd6d8b/public-failure.json": {
+          "sha256": "90a5f51e48bdb83526b7f1dae17105777df0631d0ebde5858d82b80883227da8",
+          "bytes": 967
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/3-source/public-stderr.log": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      },
+      "failure_or_abstention": {
+        "type": "ValueError",
+        "message": "Automatic dependency escaped its owned core job."
+      }
+    },
+    {
+      "case": "20-source",
+      "requested_frames": 5312110,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/ui-job-51ce1432240849b183706102dcb44a60/worker/mix-job-045d581f28cb42caa58189139c05ca26/result.json",
+      "status": "failed",
+      "validation_status": "failed",
+      "manifest_sha256": "be11dfa6e28659fee4d284afe6e5511b653716477361e1b641fc611453e252df",
+      "elapsed_seconds": 9.744456460000038,
+      "command": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-m",
+        "djai",
+        "create-mix",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-01.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-02.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-03.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-04.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-05.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-06.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-07.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-08.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-09.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-10.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-11.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-12.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-13.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-14.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-15.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-16.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-17.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-18.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-19.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/sources/synthetic-20.wav",
+        "--duration",
+        "120.456",
+        "--output",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source"
+      ],
+      "returncode": 2,
+      "stdout_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/public-stdout.json",
+      "stdout_sha256": "e5c07872b7c489e21feedc7bbb01c47e7b2adb06346ff050d48ac56f943ed71e",
+      "stderr_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/public-stderr.log",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "artifact_identities": {
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/public-stdout.json": {
+          "sha256": "e5c07872b7c489e21feedc7bbb01c47e7b2adb06346ff050d48ac56f943ed71e",
+          "bytes": 1411
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/ui-job-51ce1432240849b183706102dcb44a60/worker/mix-job-045d581f28cb42caa58189139c05ca26/result.json": {
+          "sha256": "be11dfa6e28659fee4d284afe6e5511b653716477361e1b641fc611453e252df",
+          "bytes": 1410
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/cli-cases/20-source/public-stderr.log": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      },
+      "failure_or_abstention": {
+        "type": "FatalAnalysisError",
+        "message": "Local worker aborted (WorkerResourceError): Worker exceeded its time budget."
+      }
+    }
+  ]
+}

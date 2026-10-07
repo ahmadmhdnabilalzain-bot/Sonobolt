@@ -5,6 +5,77 @@ from .contracts import AdapterEvidence, validate_report
 from . import __version__
 
 
+def _check_producer_intervals(evidence, report_duration, name):
+    """Reject optional interval overruns before committing a derived branch.
+
+    The generic timestamp helper adds its own .001 allowance. Apply the exact
+    lyric .1 / sound .001 producer bounds here without clipping worker bytes.
+    """
+    tolerance = .1 if name == 'lyrics' else .001
+    upper = min(evidence['duration_seconds'], report_duration+tolerance)
+    payload = evidence if name == 'lyrics' else evidence['analysis']
+    rows = payload.get('windows' if name == 'lyrics' else 'intervals', [])
+    if not isinstance(rows, list):
+        raise ValueError('Derived evidence intervals must be a list.')
+
+    def check(row, lower, limit):
+        if not isinstance(row, dict):
+            raise ValueError('Derived evidence interval must be an object.')
+        start, end = row.get('start_seconds'), row.get('end_seconds')
+        if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) for value in (start, end))
+                or not lower <= start < end <= limit):
+            raise ValueError('Derived evidence interval exceeds its producer timeline.')
+        return start, end
+
+    for row in rows:
+        start, end = check(row, 0., upper)
+        if name == 'lyrics':
+            for segment in row.get('segments', []):
+                check(segment, start, end)
+                for word in segment.get('words', []):
+                    # The lyric producer bounds words to its decoded window,
+                    # independently of the segment's estimated timestamps.
+                    check(word, 0., upper)
+
+
+def attach_recurrence(report):
+    """Attach saved repetition observations; never infer a section role or gate."""
+    from .lyric_recurrence import correlate_recurrence, _digest
+    result = deepcopy(report)
+    analysis = result['analysis']
+    structure = deepcopy(analysis.get('structure', {}))
+    projection = {'source': deepcopy(result['source']), 'analysis': {'structure': structure}}
+    # A legacy/minimal baseline may supply no acoustic observations at all.
+    # No pairs means unavailable recurrence, not invented text/voice passages.
+    pairs = structure.get('repetition', {}).get('pairs', [])
+    if pairs:
+        for name in ('lyrics', 'sound_evidence'):
+            if name in analysis:
+                projection['analysis'][name] = deepcopy(analysis[name])
+    observation = correlate_recurrence(projection)
+    dedicated = analysis.get('dedicated_voice_activity')
+    observation['upstream_provenance']['dedicated_voice_semantic_sha256'] = (
+        _digest(dedicated) if dedicated is not None else None)
+    for pair in observation['pairs']:
+        passages = []
+        if dedicated is not None:
+            from .voice_activity_query import query_voice_activity
+            acoustic = pair['acoustic']
+            for start in (acoustic['first_start_seconds'], acoustic['second_start_seconds']):
+                passages.append(query_voice_activity(dedicated,
+                    source_sha256=result['source']['sha256'], start_seconds=start,
+                    end_seconds=start+acoustic['duration_seconds']))
+        pair['dedicated_voice'] = {'status': 'passage_score_observations' if passages else 'unavailable',
+                                   'passages': passages}
+    observation['limitations'].append(
+        'Dedicated detector queries remain separate score observations; they do not fill PANN coverage, change ASR gates or establish musical roles.')
+    observation.pop('result_semantic_sha256')
+    observation['result_semantic_sha256'] = _digest(observation)
+    analysis['lyric_recurrence'] = observation
+    return result
+
+
 def attach_derived(report, *, lyrics=None, separation=None, semantic_structure=None, pitch_tracking=None, polyphonic_notes=None, sound_evidence=None, source_activity=None, bass_pitch=None, loop_regions=None, dedicated_voice_activity=None):
     result = deepcopy(report)
     if dedicated_voice_activity is not None:
@@ -17,6 +88,8 @@ def attach_derived(report, *, lyrics=None, separation=None, semantic_structure=N
             raise ValueError('Derived evidence belongs to another source or is incomplete.')
         if not math.isfinite(evidence['duration_seconds']) or abs(evidence['duration_seconds']-report['source']['duration_seconds']) > .1:
             raise ValueError('Derived evidence has a mismatched timeline.')
+        if name in ('lyrics', 'sound_evidence'):
+            _check_producer_intervals(evidence, report['source']['duration_seconds'], name)
         # A branch replacement must replace its displayed and formal provenance too.
         capability_names = {
             'lyrics': {'Language and lyrics', 'Vocals, language and instruments'},

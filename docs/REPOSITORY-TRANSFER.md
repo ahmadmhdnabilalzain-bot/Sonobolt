@@ -21,8 +21,26 @@ These are software outcomes with explicit dependency and test boundaries. Option
 
 The Windows setup correction uses the publisher's actually available essentials ZIP, retaining checksum verification and an actual Rubber Band runtime check. A separate opt-in container build/smoke gate is configured. Their fresh outcomes must be read from subsequent Actions runs; this document records the first runs above without claiming later results.
 
-## Execution access
+## Initial execution-access blocker (historical)
 
 GitHub Actions is running source verification on cloud machines. A persistent Codespace has not been created. The current local GitHub authentication lacks `codespace` scope; the Codespaces API returned HTTP 403 and explicitly requested that scope. Codespace creation also awaits the user's spending boundary. Configuration files do not grant account authorization or prove available included quota.
 
 The full B00–B16 / R0–R7 objective remains required and unfinished. Candidate fixes must retain actual failure evidence, pass fresh cloud gates and receive integrated verification before production promotion. Preserved snapshots and their transfer hashes must not be overwritten during that work.
+
+## Current cloud access and local cleanup
+
+The later authorized Codespace is operational. GitHub-hosted Linux/Windows
+verification and its scoped outcomes are recorded in the
+[active checkpoint](ACTIVE-CHECKPOINT.md) and [cloud evidence](../evidence/cloud/2026-10-07/README.md).
+DJAI has not moved jobs to Ubicloud. Source publication does not establish the
+full musical target or preservation of assets excluded from Git.
+
+The user authorizes deleting useless laptop files once the GitHub transfer is
+verified. Cleanup will use an exact allowlist of generated test fixtures, caches,
+preserved staging duplicates and obsolete transfer bundles. Before deletion,
+verify the remote commit, original-to-preserved hashes, bundled commit
+reachability, physical path confinement and absence of active users of each path.
+Keep the working repository, uncommitted work, original plan ZIP, owned inputs,
+models, benchmark recordings, installed environment, credentials and publications
+whose redundancy has not been established. Record exact removed paths, bytes and
+post-deletion checks. A source transfer alone cannot justify deleting those assets.

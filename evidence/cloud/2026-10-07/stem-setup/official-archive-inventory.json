@@ -1,0 +1,52 @@
+{
+  "purpose": "read-only exact official archive inspection; no extraction or inference",
+  "url": "https://github.com/deezer/spleeter/releases/download/v1.4.0/4stems.tar.gz",
+  "archive_bytes": 146308147,
+  "archive_sha256": "3adb4a50ad4eb18c7c4d65fcf4cf2367a07d48408a5eb7d03cd20067429dfaa8",
+  "expanded_bytes": 158832640,
+  "member_payload_bytes": 158827210,
+  "members": [
+    {
+      "name": "./._checkpoint",
+      "type_hex": "30",
+      "bytes": 176,
+      "offset": 0,
+      "offset_data": 512,
+      "sha256": "1fc5679ab90cd6e07975eed56c55571531149277999dc80158cc394ce7141bb2",
+      "full_small_payload_hex": "00051607000200004d6163204f5320582020202020202020000200000009000000320000007e00000002000000b000000000000000000000000000000000000000000000000000000000000000000000000000004154545200000000000000b0000000a00000001000000000000000000000000000000001000000a00000001000001a636f6d2e6170706c652e6c6173747573656464617465235053000000008c70b15d00000000e6b0e81400000000"
+    },
+    {
+      "name": "checkpoint",
+      "type_hex": "30",
+      "bytes": 67,
+      "offset": 1024,
+      "offset_data": 1536,
+      "sha256": "011c96b970c1f56137037924fe1a0f0851369b0ee6692e120aea798615326f48",
+      "full_small_payload_hex": "6d6f64656c5f636865636b706f696e745f706174683a20226d6f64656c220a616c6c5f6d6f64656c5f636865636b706f696e745f70617468733a20226d6f64656c220a"
+    },
+    {
+      "name": "model.data-00000-of-00001",
+      "type_hex": "30",
+      "bytes": 157228152,
+      "offset": 2048,
+      "offset_data": 2560,
+      "sha256": "3823e0ef50835cca3907c386dc9667a6a9af77b40a20c3ab845a8d6c9592255d"
+    },
+    {
+      "name": "model.index",
+      "type_hex": "30",
+      "bytes": 10368,
+      "offset": 157231104,
+      "offset_data": 157231616,
+      "sha256": "99ea41b3ef9bfbc6a34520409427af5ba7a883173e57ea25d6c487584b891b18"
+    },
+    {
+      "name": "model.meta",
+      "type_hex": "30",
+      "bytes": 1588447,
+      "offset": 157242368,
+      "offset_data": 157242880,
+      "sha256": "f2c2843e3c8c84c737d0ba642fef798d24056f8dbb0b2e2d58a19de55b20034e"
+    }
+  ]
+}

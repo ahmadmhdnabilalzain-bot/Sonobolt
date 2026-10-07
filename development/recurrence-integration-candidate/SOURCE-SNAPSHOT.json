@@ -1,0 +1,50 @@
+{
+  "scope": "Static inspection only; no tests, model imports, runtime, source mutation or RED claim.",
+  "files": [
+    {
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "333ecad55e6a69a11e10c67f666074e63d78c3009a6eeb442c4a24a178c9ae59",
+      "bytes": 39036
+    },
+    {
+      "path": "src/djai/fusion.py",
+      "sha256": "ce71b135e9eaba8396aab4fbb2f57d7bdb8a6f3d323717a856589c993d167ea4",
+      "bytes": 9615
+    },
+    {
+      "path": "src/djai/contracts.py",
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820",
+      "bytes": 13080
+    },
+    {
+      "path": "src/djai/dedicated_voice_activity.py",
+      "sha256": "97b4f77b3c9c2499fecc6c4c25bc5a0005a3b9d96f238138d045c0e14fa3c6ec",
+      "bytes": 2038
+    },
+    {
+      "path": "src/djai/voice_activity_query.py",
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5",
+      "bytes": 7402
+    },
+    {
+      "path": "src/djai/set_planner.py",
+      "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde",
+      "bytes": 12107
+    },
+    {
+      "path": "development/structure-recurrence-candidate/lyric_recurrence.py",
+      "sha256": "e6c77dc8d313e457958bbd3b58664b342575e15dcfef79c32567c4289cf5e025",
+      "bytes": 18548
+    },
+    {
+      "path": "development/recurrence-integration-candidate/test_recurrence_integration.py",
+      "sha256": "b0f60efa9250563ba40fd56e0a3b6d1255e57c3638109035dbbf4c7cfacbbf22",
+      "bytes": 14476
+    },
+    {
+      "path": "development/recurrence-integration-candidate/README.md",
+      "sha256": "04086dfb452c77d7137c8e057e03b99540a500d7e269d1171aa74bffdd03fab9",
+      "bytes": 5393
+    }
+  ]
+}

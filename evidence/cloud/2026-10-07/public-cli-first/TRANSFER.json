@@ -1,0 +1,88 @@
+{
+  "records": [
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-fd777550d30d440a8f770a517935c5ec/result.json",
+      "copied_name": "guarded-fd777550d30d440a8f770a517935c5ec.json",
+      "bytes": 14794,
+      "sha256": "cdbf7a522b85862bcef420c41bad76b8ba77e599cb9fecf35a5fafcec3a22b1a"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-a07de8679f1a4e629df6b036d0c60ccc/result.json",
+      "copied_name": "guarded-a07de8679f1a4e629df6b036d0c60ccc.json",
+      "bytes": 15050,
+      "sha256": "1192d4271bc7c70565df4228006d3d065203866c6b87d93087602b8597055611"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-1e359c1ef5dd4686ba16420ecd199c5c/result.json",
+      "copied_name": "guarded-1e359c1ef5dd4686ba16420ecd199c5c.json",
+      "bytes": 15074,
+      "sha256": "8bf7607b7fe1312fa95cb555681fbb1770055e2b0437c836d1c6ba936180118e"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-19ceaccf90004f288556ed358c81feb2/result.json",
+      "copied_name": "guarded-19ceaccf90004f288556ed358c81feb2.json",
+      "bytes": 14898,
+      "sha256": "5ce42d406568d1176411a091accb5aa583ef9fea11ec7e15f19937b39e8bf971"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-39e9f1c7b6c74b72a030fbebc73e3a34/result.json",
+      "copied_name": "guarded-39e9f1c7b6c74b72a030fbebc73e3a34.json",
+      "bytes": 15062,
+      "sha256": "ca67a66ce5328819bf8ba6d64a32753c6d1024f161da1f2f67512a0ead24e87d"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-c8737313238e47398f5834099dbcb87f/result.json",
+      "copied_name": "guarded-c8737313238e47398f5834099dbcb87f.json",
+      "bytes": 14932,
+      "sha256": "b3758a5be0e9c7282de69745d903340c5075b20c2cf25a94181264b37947db7e"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-35cb937c216d49b6852f559b554f2a62/result.json",
+      "copied_name": "guarded-35cb937c216d49b6852f559b554f2a62.json",
+      "bytes": 15192,
+      "sha256": "f9d7718bb10b72900144ac5d3b4bd5b72f11028054a0982439807370589404c7"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-4024be14fe374437aaae745a6a52c919/result.json",
+      "copied_name": "guarded-4024be14fe374437aaae745a6a52c919.json",
+      "bytes": 14915,
+      "sha256": "745426f48bb09eb32ae1a2423df234fee95abdd4205f098fef8951dfae0e0528"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-f8aa0a18def445a1ab0abe6ec11f5c2b/result.json",
+      "copied_name": "guarded-f8aa0a18def445a1ab0abe6ec11f5c2b.json",
+      "bytes": 15063,
+      "sha256": "e2a87b67450754a0053ad1e0baff7a996e463b69ed4b5e70e358814b49e911d5"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-88e860ca6baf4ef48d88d3cc9d1c0029/result.json",
+      "copied_name": "guarded-88e860ca6baf4ef48d88d3cc9d1c0029.json",
+      "bytes": 15076,
+      "sha256": "9ec9f003052234d9d4f5c5e16e2bf44b536327ef0f8851b12b5b1f60f326a2d1"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/results.json",
+      "copied_name": "public-cli-first-results.json",
+      "bytes": 792,
+      "sha256": "a989a5d80ec19d0749a7dcc404efc3fa9ac8710d1ac5d04dd5977ed5b2f32fb8"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/protocol.json",
+      "copied_name": "public-cli-first-protocol.json",
+      "bytes": 37015,
+      "sha256": "c875642758cc3c3d9c54b4bee57e35a5e81f5e02accd3297466964769562e7f8"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/worker-results.json",
+      "copied_name": "public-cli-first-worker-results.json",
+      "bytes": 10437,
+      "sha256": "df543e195b951cb7c010f9361e20021dd8894a3bf3d721d9b8e2f546c955bf74"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-bbed661e5a2d4e64b4532b7382e97244/worker.log",
+      "copied_name": "public-cli-first-worker.log",
+      "bytes": 574,
+      "sha256": "8dc777c853185c4764d00969ccaf9ef41620856a9333779b6207b72bfd73cc4b"
+    }
+  ]
+}

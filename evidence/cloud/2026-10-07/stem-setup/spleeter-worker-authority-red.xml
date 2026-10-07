@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="0.696" timestamp="2026-10-07T18:32:50.338600+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_writer_created_partial_audio_failure_keeps_primary_and_retracts_own_file" time="0.059"><failure message="AssertionError: assert {'canonical.w...nrelated.txt'} == {'unrelated.txt'}&#10;  &#10;  Extra items in the left set:&#10;  'canonical.wav'&#10;  Use -v to get more diff">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_writer_created_partial_au0')
+
+    def test_writer_created_partial_audio_failure_keeps_primary_and_retracts_own_file(tmp_path):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        failure = RuntimeError('explicit backend writer failure after owned creation')
+        class Writer(fixture.Backend):
+            def write_float(self,path,samples,rate):
+                # Same path-writing boundary as the original fake FLOAT writer.
+                # Compatible with a future caller-owned reservation of this path.
+                with Path(path).open('wb') as output: output.write(b'RIFFpartial')
+                raise failure
+        backend = Writer(job)
+        with pytest.raises(RuntimeError) as caught:
+            subject.work(job,backend_loader=lambda selected: backend)
+        assert caught.value is failure
+        assert backend.restored is True
+&gt;       assert_retracted(job,original)
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+job = {'configuration': {'F': 1024, 'MWF': False, 'channels': 2, 'device': 'cpu', ...}, 'destination': '/workspaces/djai-eng...: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_writer_created_partial_au0/original.wav', ...}
+original = b'RIFF\xa4\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x02\x00D\xac\x00\x00\x10\xb1\x02\x00\x04\x00\x10\x00data\x80\x0...0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0\x00 \x00\xf0'
+
+    def assert_retracted(job, original):
+        assert Path(job['source']).read_bytes() == original
+&gt;       assert {p.name for p in Path(job['destination']).iterdir()} == {'unrelated.txt'}
+E       AssertionError: assert {'canonical.w...nrelated.txt'} == {'unrelated.txt'}
+E         
+E         Extra items in the left set:
+E         'canonical.wav'
+E         Use -v to get more diff
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:22: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_writer_cannot_rebase_mutable_sample_oracle_and_publish_changed_gain[canonical.wav]" time="0.105"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_writer_cannot_rebase_muta0')
+target = 'canonical.wav'
+
+    @pytest.mark.parametrize('target',['canonical.wav','vocals.wav'])
+    def test_writer_cannot_rebase_mutable_sample_oracle_and_publish_changed_gain(tmp_path,target):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        class Writer(fixture.Backend):
+            def write_float(self,path,samples,rate):
+                if Path(path).name == target:
+                    samples[:] = [(frame[0]/2,frame[1]/2) for frame in samples]
+                super().write_float(path,samples,rate)
+        backend = Writer(job)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:53: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_writer_cannot_rebase_mutable_sample_oracle_and_publish_changed_gain[vocals.wav]" time="0.110"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_writer_cannot_rebase_muta1')
+target = 'vocals.wav'
+
+    @pytest.mark.parametrize('target',['canonical.wav','vocals.wav'])
+    def test_writer_cannot_rebase_mutable_sample_oracle_and_publish_changed_gain(tmp_path,target):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        class Writer(fixture.Backend):
+            def write_float(self,path,samples,rate):
+                if Path(path).name == target:
+                    samples[:] = [(frame[0]/2,frame[1]/2) for frame in samples]
+                super().write_float(path,samples,rate)
+        backend = Writer(job)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:53: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_separator_cannot_mutate_full_source_reconstruction_reference" time="0.105"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_separator_cannot_mutate_f0')
+
+    def test_separator_cannot_mutate_full_source_reconstruction_reference(tmp_path):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        class Model(fixture.Backend):
+            def Separator(self,*args,**kwargs):
+                actual = super().Separator(*args,**kwargs)
+                class Mutating:
+                    def separate(self,samples,**keywords):
+                        samples[:] = [(frame[0]/2,frame[1]/2) for frame in samples]
+                        return actual.separate(samples,**keywords)
+                return Mutating()
+        backend = Model(job)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:71: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_provider_cannot_rebase_frozen_installation_authority_after_model_callback[model]" time="0.122"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_provider_cannot_rebase_fr0')
+tree = 'model'
+
+    @pytest.mark.parametrize('tree',['model','runtime'])
+    def test_provider_cannot_rebase_frozen_installation_authority_after_model_callback(tmp_path,tree):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        request = deepcopy(job)
+        class Model(fixture.Backend):
+            def Separator(self,*args,**kwargs):
+                actual = super().Separator(*args,**kwargs)
+                backend = self
+                class Mutating:
+                    def separate(self,samples,**keywords):
+                        answer = actual.separate(samples,**keywords)
+                        authority = backend.provider.selection
+                        if tree == 'model':
+                            root = Path(authority['model_root']); name = 'model.index'
+                            receipt_path = root/'install-manifest.json'
+                        else:
+                            root = Path(authority['runtime_root']); name = 'package-code.py'
+                            receipt_path = root/'runtime-manifest.json'
+                        path = root/name
+                        path.write_bytes(b'changed dependency with matching rebased receipt')
+                        receipt = json.loads(receipt_path.read_text())
+                        receipt['files'][name] = fixture.runtime_tests.identity(path)
+                        fixture.runtime_tests.write(receipt_path,receipt)
+                        rebased = fixture.runtime.installed_selection(authority['model_root'],
+                                                                     authority['runtime_root'])
+                        authority.clear(); authority.update(rebased)
+                        # The original caller request remains unmodified: checking it
+                        # alone cannot detect trusting the provider's rebased copy.
+                        assert backend.job == request
+                        return answer
+                return Mutating()
+        backend = Model(job)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:110: Failed</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_worker_authority" name="test_provider_cannot_rebase_frozen_installation_authority_after_model_callback[runtime]" time="0.121"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-35/test_provider_cannot_rebase_fr1')
+tree = 'runtime'
+
+    @pytest.mark.parametrize('tree',['model','runtime'])
+    def test_provider_cannot_rebase_frozen_installation_authority_after_model_callback(tmp_path,tree):
+        job,_ = fixture.setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        request = deepcopy(job)
+        class Model(fixture.Backend):
+            def Separator(self,*args,**kwargs):
+                actual = super().Separator(*args,**kwargs)
+                backend = self
+                class Mutating:
+                    def separate(self,samples,**keywords):
+                        answer = actual.separate(samples,**keywords)
+                        authority = backend.provider.selection
+                        if tree == 'model':
+                            root = Path(authority['model_root']); name = 'model.index'
+                            receipt_path = root/'install-manifest.json'
+                        else:
+                            root = Path(authority['runtime_root']); name = 'package-code.py'
+                            receipt_path = root/'runtime-manifest.json'
+                        path = root/name
+                        path.write_bytes(b'changed dependency with matching rebased receipt')
+                        receipt = json.loads(receipt_path.read_text())
+                        receipt['files'][name] = fixture.runtime_tests.identity(path)
+                        fixture.runtime_tests.write(receipt_path,receipt)
+                        rebased = fixture.runtime.installed_selection(authority['model_root'],
+                                                                     authority['runtime_root'])
+                        authority.clear(); authority.update(rebased)
+                        # The original caller request remains unmodified: checking it
+                        # alone cannot detect trusting the provider's rebased copy.
+                        assert backend.job == request
+                        return answer
+                return Mutating()
+        backend = Model(job)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-runtime-candidate/test_isolated_worker_authority.py:110: Failed</failure></testcase></testsuite></testsuites>

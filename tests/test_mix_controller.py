@@ -135,6 +135,7 @@ def finished_worker(module, monkeypatch, *, bad_hash=False, status='complete', b
                 automatic_manifest = analysis_root/'result.json'
                 source_hash = module.file_hash(Path(source_path))
                 report = {'source': {'sha256': source_hash, 'duration_seconds': 2.},
+                    'analysis': {},
                     'processing': {'status': 'partial', 'full_music_understanding': False,
                         'automatic_policy': 'automatic-evidence-bridge-v1', 'automatic_branches': [],
                         'automatic_manifest_path': str(automatic_manifest)}}

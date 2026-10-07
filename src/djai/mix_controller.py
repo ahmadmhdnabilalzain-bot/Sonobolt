@@ -410,6 +410,40 @@ class MixController:
                     updates['completed_analyses'] = count
                 self._set(**updates)
 
+    def _automatic_dependency_allowed(self, dependency, owned_root):
+        """Admit recurrence code only against this parent's captured authority."""
+        target = Path(dependency['path'])
+        role = dependency['role']
+        if role != 'recurrence_implementation':
+            # Preserve the existing external model-assets/owned-output policy.
+            return role.startswith('model_asset_') or target.is_relative_to(owned_root)
+        expected = {Path(__file__).resolve().parent/name
+                    for name in ('lyric_recurrence.py', 'fusion.py', 'voice_activity_query.py')}
+        if target not in expected:
+            return False
+        implementation = self._state.get('implementation')
+        recorded = implementation.get('source_inventory') if isinstance(implementation, dict) else None
+        if not isinstance(recorded, list) or not isinstance(self._inventory, list):
+            return False
+        private_rows = [row for row in self._inventory
+                        if isinstance(row, dict) and row.get('path') == str(target)]
+        recorded_rows = [row for row in recorded
+                         if isinstance(row, dict) and row.get('path') == str(target)]
+        if len(private_rows) != 1 or private_rows != recorded_rows:
+            return False
+        captured = private_rows[0]
+        archive = self.folder/'frozen-source'/target.name
+        if (captured.get('name') != target.name or captured.get('sha256') != dependency['sha256']
+                or captured.get('archive_path') != str(archive)
+                or type(dependency['bytes']) is not int or dependency['bytes'] < 0
+                or archive.is_symlink() or archive.resolve() != archive or not archive.is_file()
+                or target.stat().st_size != dependency['bytes']
+                or archive.stat().st_size != dependency['bytes']
+                or file_hash(target) != dependency['sha256']
+                or file_hash(archive) != dependency['sha256']):
+            return False
+        return True
+
     def _result(self, returncode):
         stdout_path = Path(self._state['stdout_path'])
         stdout_identity = file_hash(stdout_path)
@@ -476,8 +510,7 @@ class MixController:
             verify_dependency_closure(closure)
             for dependency in closure['dependencies']:
                 dependency_path = Path(dependency['path'])
-                if (not dependency['role'].startswith('model_asset_')
-                        and not dependency_path.is_relative_to(manifest.parent)):
+                if not self._automatic_dependency_allowed(dependency, manifest.parent):
                     raise ValueError('Automatic evidence dependency escaped its owned core job.')
                 previous = self._pending_authorities.get(dependency_path)
                 if previous is not None and previous != dependency['sha256']:
@@ -536,8 +569,7 @@ class MixController:
             verify_dependency_closure(closure)
             for dependency in closure['dependencies']:
                 target = Path(dependency['path'])
-                if (not dependency['role'].startswith('model_asset_')
-                        and not target.is_relative_to(manifest.parent)):
+                if not self._automatic_dependency_allowed(dependency, manifest.parent):
                     raise ValueError('Automatic dependency escaped its owned core job.')
                 if target in bound and bound[target] != dependency['sha256']:
                     raise ValueError('Contradictory automatic publication identities.')

@@ -1,0 +1,1409 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="47" skipped="0" tests="48" time="0.578" timestamp="2026-10-07T17:18:47.599016+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_identity_and_hard_maximum_are_pinned" time="0.000" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_entry_uses_only_pinned_url_and_policy_and_closes_response" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_official_entry_uses_only_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f5c9ad0&gt;
+
+    def test_official_entry_uses_only_pinned_url_and_policy_and_closes_response(tmp_path, monkeypatch):
+        response = io.BytesIO(b'test transport only')
+        observed = {}
+        def opener(url, *, timeout):
+            observed['url'], observed['timeout'] = url, timeout
+            return response
+        def accepted(stream, destination, *, spec):
+            assert stream is response and destination == tmp_path/'installed'
+            assert spec == subject.OFFICIAL_SPEC
+            observed['called'] = True
+            return {'status': 'test-spy'}
+        monkeypatch.setattr(subject, 'install_archive', accepted)
+&gt;       result = subject.acquire_official(tmp_path/'installed', open_url=opener)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_official_entry_uses_only_0/installed')
+
+    def acquire_official(destination: Path, *, open_url=None) -&gt; dict:
+        """Acquire only OFFICIAL_URL using OFFICIAL_SPEC; close the response always."""
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:43: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_entry_closes_response_on_installer_failure" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_official_entry_closes_res0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f5dac50&gt;
+
+    def test_official_entry_closes_response_on_installer_failure(tmp_path, monkeypatch):
+        response = io.BytesIO(b'bad transport')
+        def rejected(*args, **kwargs):
+            raise ValueError('test installer rejection')
+        monkeypatch.setattr(subject, 'install_archive', rejected)
+        with pytest.raises(ValueError, match='test installer rejection'):
+&gt;           subject.acquire_official(tmp_path/'installed', open_url=lambda *a, **k: response)
+
+development/spleeter-evaluation-candidate/test_acquire.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_official_entry_closes_res0/installed')
+
+    def acquire_official(destination: Path, *, open_url=None) -&gt; dict:
+        """Acquire only OFFICIAL_URL using OFFICIAL_SPEC; close the response always."""
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:43: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_valid_archive_preserves_bytes_binds_manifest_and_carries_notices" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_valid_archive_preserves_b0')
+
+    def test_valid_archive_preserves_bytes_binds_manifest_and_carries_notices(clean_root):
+        data = archive()
+&gt;       receipt = install(clean_root, data)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705fe4c4a0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_valid_archive_preserves_b0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_meta_file_is_optional" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_meta_file_is_optional0')
+
+    def test_meta_file_is_optional(clean_root):
+        entries = [(name, data) for name, data in FILES.items() if name != 'model.meta']
+&gt;       receipt = install(clean_root, archive(entries))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b2ed0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_meta_file_is_optional0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_acquisition_never_imports_tensorflow_or_other_model_runtime" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_acquisition_never_imports0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f5e8650&gt;
+
+    def test_acquisition_never_imports_tensorflow_or_other_model_runtime(clean_root, monkeypatch):
+        original = builtins.__import__
+        def guarded(name, *args, **kwargs):
+            if name.split('.')[0] in {'tensorflow', 'torch', 'spleeter'}:
+                pytest.fail('Acquisition imported model execution code')
+            return original(name, *args, **kwargs)
+        monkeypatch.setattr(builtins, '__import__', guarded)
+&gt;       assert install(clean_root)['status'] == 'installed'
+               ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b2ca0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_acquisition_never_imports0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_transport_reads_are_bounded_and_consume_exact_archive" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_transport_reads_are_bound0')
+
+    def test_transport_reads_are_bounded_and_consume_exact_archive(clean_root):
+        data = archive()
+        class Stream(io.BytesIO):
+            def __init__(self):
+                super().__init__(data)
+                self.requests = []
+            def read(self, size=-1):
+                assert 0 &lt; size &lt;= 1024*1024
+                self.requests.append(size)
+                return super().read(min(size, 17))
+        stream = Stream()
+&gt;       receipt = subject.install_archive(stream, clean_root/'installed', spec=spec_for(data))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;test_acquire.test_transport_reads_are_bounded_and_consume_exact_archive.&lt;locals&gt;.Stream object at 0x71705f5b1d50&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_transport_reads_are_bound0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_compressed_size_rejected_before_gzip_inspection[-1]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_compressed_size_rej0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f9cd310&gt;
+difference = -1
+
+    @pytest.mark.parametrize('difference', [-1, 1])
+    def test_wrong_compressed_size_rejected_before_gzip_inspection(clean_root, monkeypatch, difference):
+        data = b'not-a-gzip-file'
+        def forbidden(*args, **kwargs):
+            pytest.fail('Unverified compressed bytes reached gzip inspection')
+        monkeypatch.setattr(gzip, 'GzipFile', forbidden)
+        monkeypatch.setattr(gzip, 'decompress', forbidden)
+        with pytest.raises(ValueError, match='size'):
+&gt;           install(clean_root, data, spec=spec_for(data, size=len(data)+difference))
+
+development/spleeter-evaluation-candidate/test_acquire.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b3920&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_compressed_size_rej0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_compressed_size_rejected_before_gzip_inspection[1]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_compressed_size_rej1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f59a990&gt;
+difference = 1
+
+    @pytest.mark.parametrize('difference', [-1, 1])
+    def test_wrong_compressed_size_rejected_before_gzip_inspection(clean_root, monkeypatch, difference):
+        data = b'not-a-gzip-file'
+        def forbidden(*args, **kwargs):
+            pytest.fail('Unverified compressed bytes reached gzip inspection')
+        monkeypatch.setattr(gzip, 'GzipFile', forbidden)
+        monkeypatch.setattr(gzip, 'decompress', forbidden)
+        with pytest.raises(ValueError, match='size'):
+&gt;           install(clean_root, data, spec=spec_for(data, size=len(data)+difference))
+
+development/spleeter-evaluation-candidate/test_acquire.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f8e1f30&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_compressed_size_rej1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_sha_rejected_before_gzip_inspection" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_sha_rejected_before0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f6fb0d0&gt;
+
+    def test_wrong_sha_rejected_before_gzip_inspection(clean_root, monkeypatch):
+        data = b'not-a-gzip-file'
+        def forbidden(*args, **kwargs):
+            pytest.fail('Unverified compressed bytes reached gzip inspection')
+        monkeypatch.setattr(gzip, 'GzipFile', forbidden)
+        monkeypatch.setattr(gzip, 'decompress', forbidden)
+        with pytest.raises(ValueError, match='SHA-256'):
+&gt;           install(clean_root, data, spec=spec_for(data, sha='0'*64))
+
+development/spleeter-evaluation-candidate/test_acquire.py:175: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f8e1e40&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_wrong_sha_rejected_before0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_compressed_cap_stops_after_at_most_one_excess_byte" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_compressed_cap_stops_afte0')
+
+    def test_compressed_cap_stops_after_at_most_one_excess_byte(clean_root):
+        class Endless:
+            consumed = 0
+            def read(self, size=-1):
+                assert 0 &lt; size &lt;= 1024*1024
+                self.consumed += size
+                return b'x'*size
+        stream = Endless()
+        with pytest.raises(ValueError, match='size'):
+&gt;           subject.install_archive(stream, clean_root/'installed', spec=subject.ArchiveSpec(31, '0'*64))
+
+development/spleeter-evaluation-candidate/test_acquire.py:188: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;test_acquire.test_compressed_cap_stops_after_at_most_one_excess_byte.&lt;locals&gt;.Endless object at 0x71705f531dd0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_compressed_cap_stops_afte0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_source_read_failure_cleans_only_owned_temporary_files" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_source_read_failure_clean0')
+
+    def test_source_read_failure_cleans_only_owned_temporary_files(clean_root):
+        class Broken:
+            calls = 0
+            def read(self, size):
+                self.calls += 1
+                if self.calls == 1:
+                    return b'partial'
+                raise OSError('transport interrupted')
+        with pytest.raises(OSError, match='transport interrupted'):
+&gt;           subject.install_archive(Broken(), clean_root/'installed', spec=subject.ArchiveSpec(50, '0'*64))
+
+development/spleeter-evaluation-candidate/test_acquire.py:202: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;test_acquire.test_source_read_failure_cleans_only_owned_temporary_files.&lt;locals&gt;.Broken object at 0x71705f81ca10&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_source_read_failure_clean0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[../escape]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r0')
+name = '../escape'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b27f0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[/escape]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r1')
+name = '/escape'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b3380&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[C:/escape]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r2')
+name = 'C:/escape'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b3790&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r2/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[C:\\escape]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r3')
+name = 'C:\\escape'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b31f0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r3/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[nested/model.index]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r4')
+name = 'nested/model.index'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535cb0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r4/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[./model.index]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r5')
+name = './model.index'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5350d0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r5/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.index:stream]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r6')
+name = 'model.index:stream'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534db0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r6/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.index.]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r7')
+name = 'model.index.'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5349f0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r7/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.py]" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r8')
+name = 'model.py'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5349a0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r8/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[._checkpoint]" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r9')
+name = '._checkpoint'
+
+    @pytest.mark.parametrize('name', ['../escape', '/escape', 'C:/escape', 'C:\\escape',
+                                     'nested/model.index', './model.index', 'model.index:stream',
+                                     'model.index.', 'model.py', '._checkpoint'])
+    def test_unapproved_member_paths_rejected_without_any_publication(clean_root, name):
+        data = archive([*FILES.items(), (name, b'unexpected')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:212: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534630&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_unapproved_member_paths_r9/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[2]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject0')
+kind = b'2'
+
+    @pytest.mark.parametrize('kind', [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.DIRTYPE,
+                                     tarfile.FIFOTYPE, tarfile.CHRTYPE])
+    def test_nonregular_members_rejected(clean_root, kind):
+        special = tarfile.TarInfo('model.meta')
+        special.type = kind
+        special.linkname = '../unrelated.txt'
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (special, b'')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5358f0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[1]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject1')
+kind = b'1'
+
+    @pytest.mark.parametrize('kind', [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.DIRTYPE,
+                                     tarfile.FIFOTYPE, tarfile.CHRTYPE])
+    def test_nonregular_members_rejected(clean_root, kind):
+        special = tarfile.TarInfo('model.meta')
+        special.type = kind
+        special.linkname = '../unrelated.txt'
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (special, b'')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535260&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[5]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject2')
+kind = b'5'
+
+    @pytest.mark.parametrize('kind', [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.DIRTYPE,
+                                     tarfile.FIFOTYPE, tarfile.CHRTYPE])
+    def test_nonregular_members_rejected(clean_root, kind):
+        special = tarfile.TarInfo('model.meta')
+        special.type = kind
+        special.linkname = '../unrelated.txt'
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (special, b'')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b3060&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject2/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[6]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject3')
+kind = b'6'
+
+    @pytest.mark.parametrize('kind', [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.DIRTYPE,
+                                     tarfile.FIFOTYPE, tarfile.CHRTYPE])
+    def test_nonregular_members_rejected(clean_root, kind):
+        special = tarfile.TarInfo('model.meta')
+        special.type = kind
+        special.linkname = '../unrelated.txt'
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (special, b'')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5b2d40&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject3/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[3]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject4')
+kind = b'3'
+
+    @pytest.mark.parametrize('kind', [tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.DIRTYPE,
+                                     tarfile.FIFOTYPE, tarfile.CHRTYPE])
+    def test_nonregular_members_rejected(clean_root, kind):
+        special = tarfile.TarInfo('model.meta')
+        special.type = kind
+        special.linkname = '../unrelated.txt'
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (special, b'')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f536cf0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_nonregular_members_reject4/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_duplicate_allowed_member_is_not_overwritten" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_duplicate_allowed_member_0')
+
+    def test_duplicate_allowed_member_is_not_overwritten(clean_root):
+        data = archive([*FILES.items(), ('model.index', b'replacement')])
+        with pytest.raises(ValueError, match='duplicate'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534860&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_duplicate_allowed_member_0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_pax_path_override_cannot_escape_allowlist" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_pax_path_override_cannot_0')
+
+    def test_pax_path_override_cannot_escape_allowlist(clean_root):
+        info = tarfile.TarInfo('model.meta')
+        info.size = 1
+        info.pax_headers = {'path': '../escape'}
+        data = archive([*((n, b) for n, b in FILES.items() if n != 'model.meta'), (info, b'x')])
+        with pytest.raises(ValueError, match='member'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534310&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_pax_path_override_cannot_0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[checkpoint]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi0')
+missing = 'checkpoint'
+
+    @pytest.mark.parametrize('missing', ['checkpoint', 'model.index', 'model.data-00000-of-00001'])
+    def test_missing_required_checkpoint_member_rejected(clean_root, missing):
+        data = archive([(n, b) for n, b in FILES.items() if n != missing])
+        with pytest.raises(ValueError, match='required'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f536750&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[model.index]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi1')
+missing = 'model.index'
+
+    @pytest.mark.parametrize('missing', ['checkpoint', 'model.index', 'model.data-00000-of-00001'])
+    def test_missing_required_checkpoint_member_rejected(clean_root, missing):
+        data = archive([(n, b) for n, b in FILES.items() if n != missing])
+        with pytest.raises(ValueError, match='required'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534360&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[model.data-00000-of-00001]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi2')
+missing = 'model.data-00000-of-00001'
+
+    @pytest.mark.parametrize('missing', ['checkpoint', 'model.index', 'model.data-00000-of-00001'])
+    def test_missing_required_checkpoint_member_rejected(clean_root, missing):
+        data = archive([(n, b) for n, b in FILES.items() if n != missing])
+        with pytest.raises(ValueError, match='required'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:250: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534f40&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_required_checkpoi2/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;../outside&quot;\n]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot0')
+payload = b'model_checkpoint_path: "../outside"\n'
+
+    @pytest.mark.parametrize('payload', [b'model_checkpoint_path: "../outside"\n',
+                                        b'model_checkpoint_path: "/tmp/outside"\n',
+                                        b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n',
+                                        b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n',
+                                        b'not a checkpoint record\x00'])
+    def test_checkpoint_pointer_cannot_reference_any_other_model(clean_root, payload):
+        data = archive([(n, payload if n == 'checkpoint' else b) for n, b in FILES.items()])
+        with pytest.raises(ValueError, match='checkpoint'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534090&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;/tmp/outside&quot;\n]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot1')
+payload = b'model_checkpoint_path: "/tmp/outside"\n'
+
+    @pytest.mark.parametrize('payload', [b'model_checkpoint_path: "../outside"\n',
+                                        b'model_checkpoint_path: "/tmp/outside"\n',
+                                        b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n',
+                                        b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n',
+                                        b'not a checkpoint record\x00'])
+    def test_checkpoint_pointer_cannot_reference_any_other_model(clean_root, payload):
+        data = archive([(n, payload if n == 'checkpoint' else b) for n, b in FILES.items()])
+        with pytest.raises(ValueError, match='checkpoint'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535e90&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;model&quot;\nall_model_checkpoint_paths: &quot;other&quot;\n]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot2')
+payload = b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n'
+
+    @pytest.mark.parametrize('payload', [b'model_checkpoint_path: "../outside"\n',
+                                        b'model_checkpoint_path: "/tmp/outside"\n',
+                                        b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n',
+                                        b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n',
+                                        b'not a checkpoint record\x00'])
+    def test_checkpoint_pointer_cannot_reference_any_other_model(clean_root, payload):
+        data = archive([(n, payload if n == 'checkpoint' else b) for n, b in FILES.items()])
+        with pytest.raises(ValueError, match='checkpoint'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534630&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot2/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;model&quot;\nmodel_checkpoint_path: &quot;other&quot;\n]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot3')
+payload = b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n'
+
+    @pytest.mark.parametrize('payload', [b'model_checkpoint_path: "../outside"\n',
+                                        b'model_checkpoint_path: "/tmp/outside"\n',
+                                        b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n',
+                                        b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n',
+                                        b'not a checkpoint record\x00'])
+    def test_checkpoint_pointer_cannot_reference_any_other_model(clean_root, payload):
+        data = archive([(n, payload if n == 'checkpoint' else b) for n, b in FILES.items()])
+        with pytest.raises(ValueError, match='checkpoint'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535cb0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot3/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[not a checkpoint record\x00]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot4')
+payload = b'not a checkpoint record\x00'
+
+    @pytest.mark.parametrize('payload', [b'model_checkpoint_path: "../outside"\n',
+                                        b'model_checkpoint_path: "/tmp/outside"\n',
+                                        b'model_checkpoint_path: "model"\nall_model_checkpoint_paths: "other"\n',
+                                        b'model_checkpoint_path: "model"\nmodel_checkpoint_path: "other"\n',
+                                        b'not a checkpoint record\x00'])
+    def test_checkpoint_pointer_cannot_reference_any_other_model(clean_root, payload):
+        data = archive([(n, payload if n == 'checkpoint' else b) for n, b in FILES.items()])
+        with pytest.raises(ValueError, match='checkpoint'):
+&gt;           install(clean_root, data)
+
+development/spleeter-evaluation-candidate/test_acquire.py:262: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534ef0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_checkpoint_pointer_cannot4/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_total_gzip_expansion_cap_covers_padding_not_only_file_sizes" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_total_gzip_expansion_cap_0')
+
+    def test_total_gzip_expansion_cap_covers_padding_not_only_file_sizes(clean_root):
+        expanded = gzip.decompress(archive()) + b'\0'*(64*1024)
+        data = gzip.compress(expanded, mtime=0)
+        with pytest.raises(ValueError, match='budget'):
+&gt;           install(clean_root, data, spec=spec_for(data, expanded=16*1024))
+
+development/spleeter-evaluation-candidate/test_acquire.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f537420&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_total_gzip_expansion_cap_0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_second_gzip_member_counts_toward_same_expansion_budget" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_second_gzip_member_counts0')
+
+    def test_second_gzip_member_counts_toward_same_expansion_budget(clean_root):
+        data = archive() + gzip.compress(b'\0'*(64*1024), mtime=0)
+        with pytest.raises(ValueError, match='budget'):
+&gt;           install(clean_root, data, spec=spec_for(data, expanded=16*1024))
+
+development/spleeter-evaluation-candidate/test_acquire.py:277: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f536840&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_second_gzip_member_counts0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_compression_or_tar_is_clean_failure[not-gzip]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_compression_or_ta0')
+payload = b'not-gzip'
+
+    @pytest.mark.parametrize('payload', [b'not-gzip', gzip.compress(b'not-tar', mtime=0)])
+    def test_invalid_compression_or_tar_is_clean_failure(clean_root, payload):
+        with pytest.raises(ValueError, match='archive'):
+&gt;           install(clean_root, payload)
+
+development/spleeter-evaluation-candidate/test_acquire.py:284: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f536200&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_compression_or_ta0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_compression_or_tar_is_clean_failure[\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x03\xcb\xcb/\xd1-I,\x02\x00\xdf\xeeXp\x07\x00\x00\x00]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_compression_or_ta1')
+payload = b'\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x03\xcb\xcb/\xd1-I,\x02\x00\xdf\xeeXp\x07\x00\x00\x00'
+
+    @pytest.mark.parametrize('payload', [b'not-gzip', gzip.compress(b'not-tar', mtime=0)])
+    def test_invalid_compression_or_tar_is_clean_failure(clean_root, payload):
+        with pytest.raises(ValueError, match='archive'):
+&gt;           install(clean_root, payload)
+
+development/spleeter-evaluation-candidate/test_acquire.py:284: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534e00&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_compression_or_ta1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_spec_cannot_raise_fixed_decompression_budget" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_spec_cannot_raise0')
+
+    def test_invalid_spec_cannot_raise_fixed_decompression_budget(clean_root):
+        data = archive()
+        with pytest.raises(ValueError, match='budget'):
+&gt;           install(clean_root, data, spec=spec_for(data, expanded=512*1024*1024+1))
+
+development/spleeter-evaluation-candidate/test_acquire.py:291: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f537ba0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_invalid_spec_cannot_raise0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[directory]" time="0.002"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n0')
+kind = 'directory'
+
+    @pytest.mark.parametrize('kind', ['directory', 'file', 'symlink'])
+    def test_existing_destination_is_never_modified_or_followed(tmp_path, kind):
+        destination = tmp_path/'installed'
+        outside = tmp_path/'outside'
+        outside.mkdir()
+        (outside/'keep.txt').write_bytes(b'outside')
+        if kind == 'directory':
+            destination.mkdir()
+            (destination/'keep.txt').write_bytes(b'inside')
+        elif kind == 'file':
+            destination.write_bytes(b'existing-file')
+        else:
+            destination.symlink_to(outside, target_is_directory=True)
+        with pytest.raises(ValueError, match='destination'):
+&gt;           install(tmp_path)
+
+development/spleeter-evaluation-candidate/test_acquire.py:309: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f537a60&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[file]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n1')
+kind = 'file'
+
+    @pytest.mark.parametrize('kind', ['directory', 'file', 'symlink'])
+    def test_existing_destination_is_never_modified_or_followed(tmp_path, kind):
+        destination = tmp_path/'installed'
+        outside = tmp_path/'outside'
+        outside.mkdir()
+        (outside/'keep.txt').write_bytes(b'outside')
+        if kind == 'directory':
+            destination.mkdir()
+            (destination/'keep.txt').write_bytes(b'inside')
+        elif kind == 'file':
+            destination.write_bytes(b'existing-file')
+        else:
+            destination.symlink_to(outside, target_is_directory=True)
+        with pytest.raises(ValueError, match='destination'):
+&gt;           install(tmp_path)
+
+development/spleeter-evaluation-candidate/test_acquire.py:309: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f537150&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n1/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[symlink]" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n2')
+kind = 'symlink'
+
+    @pytest.mark.parametrize('kind', ['directory', 'file', 'symlink'])
+    def test_existing_destination_is_never_modified_or_followed(tmp_path, kind):
+        destination = tmp_path/'installed'
+        outside = tmp_path/'outside'
+        outside.mkdir()
+        (outside/'keep.txt').write_bytes(b'outside')
+        if kind == 'directory':
+            destination.mkdir()
+            (destination/'keep.txt').write_bytes(b'inside')
+        elif kind == 'file':
+            destination.write_bytes(b'existing-file')
+        else:
+            destination.symlink_to(outside, target_is_directory=True)
+        with pytest.raises(ValueError, match='destination'):
+&gt;           install(tmp_path)
+
+development/spleeter-evaluation-candidate/test_acquire.py:309: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f534e00&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_existing_destination_is_n2/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_symlink_parent_is_rejected_before_writing_to_its_target" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_symlink_parent_is_rejecte0')
+
+    def test_symlink_parent_is_rejected_before_writing_to_its_target(tmp_path):
+        outside = tmp_path/'outside'
+        outside.mkdir()
+        parent = tmp_path/'linked'
+        parent.symlink_to(outside, target_is_directory=True)
+        data = archive()
+        with pytest.raises(ValueError, match='destination'):
+&gt;           subject.install_archive(io.BytesIO(data), parent/'installed', spec=spec_for(data))
+
+development/spleeter-evaluation-candidate/test_acquire.py:329: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f5359e0&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_symlink_parent_is_rejecte0/linked/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_provenance_prevents_publication" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">clean_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_provenance_preven0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f5304d0&gt;
+
+    def test_missing_provenance_prevents_publication(clean_root, monkeypatch):
+        monkeypatch.setattr(subject, 'PROVENANCE_ROOT', clean_root/'not-present')
+        with pytest.raises(ValueError, match='provenance'):
+&gt;           install(clean_root)
+
+development/spleeter-evaluation-candidate/test_acquire.py:336: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/test_acquire.py:51: in install
+    return subject.install_archive(io.BytesIO(data), tmp_path/'installed',
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535e90&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_missing_provenance_preven0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_changed_original_license_fails_instead_of_self_certifying_new_hash" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED cloud gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_changed_original_license_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71705f44f690&gt;
+
+    def test_changed_original_license_fails_instead_of_self_certifying_new_hash(tmp_path, monkeypatch):
+        copied = tmp_path/'copied-provenance'
+        shutil.copytree(subject.PROVENANCE_ROOT, copied)
+        (copied/'LICENSE.MIT').write_bytes(b'changed permission terms')
+        monkeypatch.setattr(subject, 'PROVENANCE_ROOT', copied)
+        data = archive()
+        with pytest.raises(ValueError, match='provenance'):
+&gt;           subject.install_archive(io.BytesIO(data), tmp_path/'installed', spec=spec_for(data))
+
+development/spleeter-evaluation-candidate/test_acquire.py:347: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+stream = &lt;_io.BytesIO object at 0x71705f535350&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-16/test_changed_original_license_0/installed')
+
+    def install_archive(stream: BinaryIO, destination: Path, *, spec: ArchiveSpec = OFFICIAL_SPEC) -&gt; dict:
+        """Verify complete compressed bytes before decoding; publish a new owned tree.
+    
+        Invalid input must raise ValueError with an informative contractual category;
+        source I/O errors retain their original exception. On failure, no destination
+        or owned temporary tree remains, and unrelated files stay unchanged.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED cloud gate.')
+E       NotImplementedError: Awaiting actual frozen RED cloud gate.
+
+development/spleeter-evaluation-candidate/acquire_candidate.py:38: NotImplementedError</failure></testcase></testsuite></testsuites>

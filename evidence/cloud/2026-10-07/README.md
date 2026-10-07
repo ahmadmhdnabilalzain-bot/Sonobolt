@@ -2,7 +2,7 @@
 
 These are preserved runtime receipts, with original local copy paths and SHA-256 identities in [RECEIPTS.json](RECEIPTS.json). They do not establish complete music understanding or expert DJ quality. Generated WAV files, installed packages and source archives remain outside Git.
 
-## Actual public generation path
+## Historical context-free library generation path
 
 The frozen experiment used source commit `4cc3dc14b989e91db6a88f07980dc8f90539b921` in Codespace `djai-development-6v9g59vpxqjj25jg9`. It called the production `create_mix` implementation, including real baseline analysis, automatic planning, FFmpeg rendering, global overlap/EQ execution and durable job publication. Twenty distinct 14-second synthetic recordings contained regular pulse signals and individually identifiable carrier tones. No model, API, customer rating or prerecorded DJ mix was used.
 
@@ -47,4 +47,638 @@ The actual installed Basic Pitch worker completed the six-second synthetic note-
 
 Historical scope correction: the earlier 2/3/20 driver called context-free `mix_job.create_mix`; its measured outputs establish baseline library execution. A corrected actual public CLI driver is under verification. Earlier receipts remain preserved.
 
-Latest focused gates: full Linux 1,363 passed/four skipped (80.536 seconds); all 28 recurrence cases passed; actual native four-case flow completed after exact absolute deadline fix. New driver 29-case gate passed (0.487 seconds), followed by successful actual CLI 2/3/20 command exit with retained remote outcomes. Final experiment receipt transfer is pending a subsequent GitHub API network timeout, distinct from test failure. The notes/sound profile completed both actual branches: 8.2461 seconds/503.262 MiB tree/minavailable 14,346.984 MiB. Codespaces CPU software passed 33 with one skip (2.98 seconds). Technical gates do not establish musical accuracy.
+Latest focused gates: full Linux 1,363 passed/four skipped (80.536 seconds); all 28 recurrence cases passed; actual native four-case flow completed after exact absolute deadline fix. New driver 29-case gate passed (0.487 seconds). The notes/sound profile completed both actual branches: 8.2461 seconds/503.262 MiB tree/minavailable 14,346.984 MiB. Codespaces CPU software passed 33 with one skip (2.98 seconds). Technical gates do not establish musical accuracy.
+
+## Corrected customer CLI experiment: receipts transferred
+
+The final JSON receipts for `evaluation-970ee980952d4c1e829f268016107b2e`
+are now preserved byte-identically in [results.json](public-cli-final/results.json)
+and [worker-results.json](public-cli-final/worker-results.json), with the
+[outer guard](guards/public-cli-final-guard.json). The earlier network timeout
+no longer blocks these receipt copies. This is the corrected
+`actual-public-cli-supervised-automatic-analysis-v2` driver, distinct from the
+context-free historical library experiment above.
+
+| Sources | Requested and actual frames | CLI exit | Case validation | Source carriers |
+|---|---:|---:|---|---:|
+| 2 | 534,624 | 0 | Complete | 2/2 |
+| 3 | 807,956 | 0 | Complete | 3/3 |
+| 20 | 5,312,110 | 0 | Complete | 20/20 |
+
+All outputs are stereo at 44,100 Hz. Every one of the 25 automatic maps records
+complete sound-candidate, pitch and note branches, exercising the installed CNN6,
+pYIN and Basic Pitch route. Lyrics, stems and dedicated voice remain unavailable;
+functional sections remain dependency-unavailable. Those states do not mean
+vocals or instruments are absent. Synthetic pulse/carrier recordings provide
+technical inclusion checks, not independently annotated musical truth.
+
+The final driver reports 333.7555 seconds, sampled peak tree RSS 743.461 MiB
+and minimum sampled available memory 14,136.293 MiB. Its final input-freeze
+check passed. Cleanup reports 304 observed matching PID/birth pairs, no remaining
+observed PIDs and no errors; unobserved descendants are outside that guarantee.
+The outer guard exited zero in 335.2768 seconds, sampled peak tree RSS
+795.473 MiB and minimum available memory 14,133.332 MiB. Its production source
+inventory was unchanged, under the existing 3 GiB/256 MiB/600-second limits.
+
+Local preservation checked exact copied bytes, the final result's worker-file
+SHA binding, equality of its cases with worker observations, case frame/count
+agreement, exit statuses and recorded branch/cleanup states. It did not rerun
+inference, rehash remote WAV/model/dependency files or independently reproduce
+the remote driver. Remote artifact paths and recorded identities remain in the
+receipts. The protocol SHA is recorded; its protocol file, generated audio,
+installed model assets and archived source are not added by this preservation.
+Source authority is the guard's hash inventory; no Git commit is inferred from
+the later retrieval or push time. Exact copy hashes are in [RECEIPTS.json](RECEIPTS.json).
+
+The separate [automatic technique cut RED](checks/automatic-technique-cut-red.xml)
+contains 28 tests: 24 passed, four failed, no skips/errors, 11.010 seconds.
+Preserving it records missing cut-selector support; it does not claim a successful
+selector repair, production activation or musical transition quality.
+
+## Actual human-song notes, sound and lyrics execution
+
+The [PJS result](notes-sound-lyrics-pjs/results.json),
+[protocol](notes-sound-lyrics-pjs/protocol.json),
+[dependency closure](notes-sound-lyrics-pjs/closure.json),
+[derived lyric output](notes-sound-lyrics-pjs/lyric-output.json) and
+[guard](guards/notes-sound-lyrics-pjs-guard.json) are preserved byte-identically.
+The protocol identifies the unchanged full 11.0769-second `pjs100` singing
+recording from PJS corpus ver1.1, its source hash and CC BY-SA 4.0 attribution to
+Junya Koguchi and Shinnosuke Takamichi. Audio is not copied into this evidence
+folder. This is a reused development recording from one singer; model training
+overlap is unknown and its publisher sentence is not audited performed lyric truth.
+
+All three selected production branches completed: CNN6 sound candidates,
+Basic Pitch notes and Whisper base lyrics. The normal vocal gate admitted
+actual Whisper decoding; no language forcing, prompt reference or gate override
+was used. The only 0–11.076917-second window is
+`unintelligible_or_uncertain`, with **zero accepted segments**. Its two raw decoder
+segments were both rejected for `high_no_speech_prob`: 0.6317307353 exceeds the
+unchanged 0.6 acceptance ceiling. Raw text remains diagnostic data. Completing
+the branch or observing a decoder attempt does not mean usable lyrics were found,
+does not establish vocal absence and supplies no accuracy measurement.
+
+Driver elapsed was 19.8124 seconds. The outer guard exited zero in 20.1150
+seconds with 1,027.309 MiB sampled peak tree RSS and 13,711.238 MiB minimum
+available memory. Its code inventory remained unchanged under the existing
+3 GiB/256 MiB/600-second limits. Local preservation checked the protocol hash
+binding and exact derived-lyric file hash/size against the recorded closure.
+It did not rehash remote model/audio files or rerun the models. Musical accuracy,
+Arabic/multilingual generalization, instrument identity and expert mixing remain
+unverified by this execution gate.
+
+## Latest available Actions receipts and selector candidate
+
+[Run 37650978908](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37650978908)
+at source `b735c7b` has these directly inspected, preserved receipts:
+
+| Gate | Collected | Passed | Skipped | Failures/errors | Seconds |
+|---|---:|---:|---:|---:|---:|
+| [Windows base](ci-37650978908/windows-base-tests.xml) | 1,369 | 1,363 | 6 | 0 | 129.319 |
+| [Linux base](ci-37650978908/linux-base-tests.xml) | 1,369 | 1,363 | 6 | 0 | 59.826 |
+| [CPU PyTorch software](ci-37650978908/torch-tests.xml) | 34 | 33 | 1 | 0 | 3.379 |
+| [Repair candidates](ci-37650978908/candidate-tests.xml) | 252 | 252 | 0 | 0 | 12.295 |
+
+The [Windows hidden native result](ci-37650978908/windows-native-result.json)
+completed all four generation/export, unresolved-instruction, observed-analysis
+cancellation and post-cancellation recovery cases. Its input freeze and exact
+[protocol](ci-37650978908/windows-native-protocol.json) binding passed; its
+[guard](ci-37650978908/windows-native-guard.json) is preserved. Native widgets
+and processes are actual, while the window is hidden and fixture dialog responses
+do not establish visible layout, interactive OS-dialog or playback usability.
+Runtime, FFmpeg acquisition and CPU package receipts are also retained.
+The Actions run has now completed successfully. The six Linux base skips cover
+the unavailable structure-feature dependency, uninstalled Basic Pitch assets or
+saved activations, and two unavailable Torch checks. Current Node cases execute.
+The separate CPU job retains its one audited-author-source comparison skip.
+
+The [Linux hidden native result](ci-37650978908/linux-native-result.json) also
+completes all four cases, with unchanged frozen inputs, verified cleanup of
+observed matching processes and an exact [protocol](ci-37650978908/linux-native-protocol.json)
+hash match. Its [guard](ci-37650978908/linux-native-guard.json) exited zero in
+27.0256 seconds, sampled 693.297 MiB peak tree RSS and reports an unchanged source
+inventory. The unresolved-instruction and cancellation cases correctly retain
+`unsupported` and `cancelled` inner job outcomes; these expected fixtures do not
+make the top-level experiment a failure.
+
+The [Linux public CLI result](ci-37650978908/linux-public-results.json) completes
+all 2-/3-/20-source requests at 534,624 / 807,956 / 5,312,110 frames, stereo
+44,100 Hz, with all 25 source-carrier checks. Its final cases equal the
+[worker observations](ci-37650978908/linux-public-worker-results.json), and both
+that file's SHA and the [protocol](ci-37650978908/linux-public-protocol.json) SHA
+match their result bindings. Frozen inputs and observed-process cleanup passed;
+elapsed was 127.4111 seconds and sampled peak tree RSS was 731.020 MiB.
+This base Actions environment completes pitch on all 25 maps. Sound, notes,
+stems and dedicated voice are unavailable; lyrics and sections are dependency-unavailable.
+This scope differs from the earlier Codespace experiment with installed CNN6
+and Basic Pitch. Missing branches remain unknown, rather than absent.
+
+These Actions receipts verify committed source `b735c7b`. Later local/cloud
+technique and recurrence changes were uncommitted at their execution snapshots
+and have separate source-hash authority. This successful run does not verify
+those later changes or the complete product target.
+
+The later [selector candidate GREEN](checks/automatic-technique-green.xml)
+passed all 28 cases, no skips/errors, in 10.087 seconds after the preserved cut
+RED. Its [outer resource guard](guards/automatic-technique-green-guard.json)
+is now preserved: exit zero, 10.4533 seconds, 53.707 MiB sampled peak tree RSS,
+unchanged production source inventory. This software candidate gate does not
+establish musical transition quality.
+
+## Later connected technique and recurrence software checks
+
+These independently parsed receipts preserve both failures and scoped passing
+checks on later working sources. Counts follow the JUnit contents, rather than
+the filenames.
+
+| Receipt | Collected | Passed | Failed | Skipped | Errors | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| [Technique integration RED](checks/technique-integration-red.xml) | 25 | 2 | 23 | 0 | 0 | 33.722 |
+| [Initial recurrence integration RED](checks/recurrence-integration-red.xml) | 16 | 0 | 16 | 0 | 0 | 1.473 |
+| [First connected combined attempt](checks/technique-recurrence-connected-first.xml) | 324 | 316 | 8 | 0 | 0 | 98.826 |
+| [Producer-state/timeline RED](checks/recurrence-format-red.xml) | 36 | 32 | 4 | 0 | 0 | 0.755 |
+| [Selector job fixture GREEN](checks/automatic-job-selector-fixture-green.xml) | 55 | 55 | 0 | 0 | 0 | 15.400 |
+| [Repaired connected software gate](checks/recurrence-technique-integrated-green.xml) | 160 | 158 | 0 | 2 | 0 | 57.417 |
+| [First broader full/real attempt](checks/recurrence-technique-full-first.xml) | 1,508 | 1,477 | 27 | 4 | 0 | 196.099 |
+| [Fixture compatibility GREEN](checks/recurrence-technique-compatibility-green.xml) | 58 | 58 | 0 | 0 | 0 | 6.973 |
+| [Repeated full/real GREEN](checks/recurrence-technique-full-green.xml) | 1,508 | 1,504 | 0 | 4 | 0 | 136.339 |
+| [Spleeter acquisition stub RED](checks/spleeter-acquisition-red.xml) | 48 | 1 | 47 | 0 | 0 | 0.578 |
+
+The first combined attempt's eight failures were selector job-fixture failures;
+the later 55-case fixture gate is preserved separately. The four producer-format
+failures reproduced the actual inner `estimated` sound state, source-clock
+endpoint differences and optional overbound lyric handling. The repaired
+connected gate exercises real automatic-analysis/fusion/job functions with
+substituted expensive producers and saved byte-bound publications. Its two skips
+are the explicit actual FFmpeg/EBU 2-source scratch and 3-source cut cases.
+Those real controls were not executed by this 160-case software gate.
+
+The [connected guard](guards/recurrence-technique-integrated-green-guard.json)
+exited zero in 58.4810 seconds, sampled peak tree RSS 174.527 MiB and minimum
+available memory 14,584.867 MiB, with an unchanged frozen source inventory. Its
+recorded hashes match the released repaired production recurrence/fusion files.
+These sources remain separate from the committed `b735c7b` Actions snapshot.
+No broader full-suite, real-effect, real-song or artistic acceptance result is
+inferred from this focused gate.
+
+The later first broader full/real attempt failed 27 cases: 15 controller
+fixtures omitted the analysis object now consumed by dependency-closure binding,
+and 12 isolated job-integrity fixtures omitted the new selection import. Both
+explicit actual 2-source scratch and 3-source cut cases passed in this attempt.
+Passing those two does not turn the full run green or establish musical quality.
+The [failed guard](guards/recurrence-technique-full-first-guard.json) exited one
+in 198.7344 seconds, sampled peak tree RSS 1,204.766 MiB and minimum available
+memory 14,253.727 MiB. It preserves launch-source identities, but does not publish
+a final successful `source_inventory_unchanged` check. Fixture-only repairs and
+their subsequent gates are separate from this failure receipt.
+
+After fixture-only compatibility repairs, the 58-case focused gate passed with
+zero skips/errors. Its [guard](guards/recurrence-technique-compatibility-green-guard.json)
+exited zero in 7.6401 seconds, sampled peak tree RSS 143.820 MiB and records
+unchanged source inventory. The separate repeated full/real gate then passed
+1,504 with four skips and zero failures/errors. Both actual 2-source scratch
+and 3-source cut cases passed. Its
+[guard](guards/recurrence-technique-full-green-guard.json) exited zero in
+138.6595 seconds, sampled peak tree RSS 667.996 MiB and minimum available memory
+14,260.473 MiB, with unchanged source inventory and the original limits.
+The four skips retain the structure-feature collection dependency, prior saved
+Basic Pitch activations and two unavailable `demucs_infer` checks.
+
+An independent generated [AST comparison](checks/fixture-compatibility-ast-audit.json)
+read the three original fixture-test files at committed
+`b735c7be311aeab2119f52a03395795f0ed4599a` and their repaired working copies.
+All 7 automatic-job, 30 controller and 12 job-integrity `test_` function syntax
+trees—including arguments, bodies and decorators—are identical. Only source
+location attributes are excluded from comparison; helper/fixture functions are
+outside that identity assertion. The audit records original and working file
+hashes and performs no test execution. It is an explicitly generated static
+review record, distinct from copied cloud receipts.
+
+The passing repeated gate verifies its frozen working-source software and the
+two exercised synthetic effect cases. It does not establish fresh installed-model
+2-/3-/20-source CLI replay, real-song musical quality, section truth or complete
+product acceptance. The later installed-model CLI replay failed and is preserved
+below. Earlier failures remain retained alongside the passing gates.
+
+The Spleeter stub RED establishes missing behavior; its
+[failed guard](guards/spleeter-acquisition-red-guard.json) exited one in 1.2055
+seconds. Later acquisition and runtime contract RED/GREEN receipts are preserved
+below. They exercise synthetic archives and runtime boundaries; no acquisition,
+installed model or inference success follows from these software-only gates.
+
+## Separate actual dedicated voice execution on PJS
+
+The [activity output](veracity-pjs/activity.json), [summary](veracity-pjs/summary.json)
+and [guard](veracity-pjs/guard.json) preserve an actual dedicated Veracity
+execution on the same unchanged `pjs100` recording identified by the earlier
+[PJS protocol](notes-sound-lyrics-pjs/protocol.json), including its source SHA
+and CC BY-SA 4.0 attribution. Audio and models are not copied here.
+
+The worker completed 776 frames in 2.4346 seconds with 260.395 MiB sampled
+peak tree RSS. Its author-smoothed maximum was 0.9866561; 614 frames exceeded
+the unchanged strict author threshold of 0.51. These are uncalibrated model
+observations, not a vocal-duration or accuracy measurement. The outer guard
+exited zero in 2.8212 seconds, sampled peak tree RSS 295.324 MiB and minimum
+available memory 13,480.891 MiB, with unchanged source inventory and the existing
+3 GiB/256 MiB/600-second limits. The guard's stdout SHA exactly matches the
+preserved summary bytes, whose selected fields match the activity output.
+Dedicated evidence remains separate from PANN coverage and the production
+lyric gate; it supplies no accepted lyrics, chorus role, Arabic/general-language
+accuracy or artistic-quality claim. Reused-recording and training-overlap limits
+remain explicit.
+
+## Parent recurrence authority, startup admission and Spleeter contract follow-up
+
+The following newly retrieved JUnit receipts preserve failures and later scoped
+passing checks. Their counts and elapsed times were parsed directly from the
+saved XML. These later working-source checks remain separate from committed
+`b735c7b` Actions verification.
+
+| Receipt | Collected | Passed | Failed | Skipped | Errors | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| [Parent recurrence RED](checks/recurrence-parent-red.xml) | 17 | 11 | 6 | 0 | 0 | 27.968 |
+| [Parent/startup focused GREEN](checks/recurrence-parent-startup-green.xml) | 116 | 116 | 0 | 0 | 0 | 36.151 |
+| [Optional cold-start RED](checks/optional-startup-red.xml) | 3 | 2 | 1 | 0 | 0 | 0.183 |
+| [Optional cold-start focused GREEN](checks/optional-startup-green.xml) | 41 | 41 | 0 | 0 | 0 | 0.827 |
+| [Final resource-observation RED](checks/optional-startup-final-observation-red.xml) | 4 | 3 | 1 | 0 | 0 | 0.225 |
+| [Final resource-observation GREEN](checks/optional-startup-final-green.xml) | 42 | 42 | 0 | 0 | 0 | 0.856 |
+| [First acquisition implementation GREEN](checks/spleeter-acquisition-green-first.xml) | 48 | 48 | 0 | 0 | 0 | 0.330 |
+| [Acquisition integrity/runtime RED](checks/spleeter-review-and-runtime-red.xml) | 97 | 49 | 48 | 0 | 0 | 0.856 |
+| [Acquisition integrity/runtime GREEN](checks/spleeter-acquisition-runtime-green.xml) | 97 | 97 | 0 | 0 | 0 | 1.510 |
+
+The parent RED rejected four genuine context/complete recurrence closures for
+2-/3-source jobs at the existing owned-core boundary. Two terminal-mutation
+cases also could not reach their intended final seam; all eleven negative
+controls passed. The later focused 116-case gate covers the exact approved
+three-policy source-inventory admission and existing parent regressions. It
+does not establish a fresh actual installed-model public CLI replay.
+
+The cold-start RED reproduced a dedicated voice worker launched with too little
+fair-share allowance. The later observation RED reproduced stale allowance
+after the final resource callback. The passing gates cover explicit deferral
+and recalculation after that callback under the existing whole-job deadline;
+they do not extend deadlines or establish real-worker runtime performance.
+
+The first 48 acquisition cases passed before independent review added ten
+integrity cases and 39 runtime contract cases. The combined RED contains nine
+new acquisition failures and all 39 runtime stub failures, with the original
+48 and dangling-destination control passing. The repaired combined gate passes
+all 97 unchanged cases. Synthetic transport/checkpoint/runtime/audio fixtures
+verify admission, publication, cleanup and installed-only contract behavior.
+They do not prove official archive acquisition, authentic package closure,
+TensorFlow restoration, actual separation audio or source accuracy.
+
+The selected original outer guards are now preserved below, including both
+failed and completed outcomes. The later installed-model 2-/3-/20-source CLI
+replay failed; its selected top-level originals are retained separately. Earlier
+successful CLI receipts apply to their earlier frozen sources. No fresh CLI
+success or complete product acceptance is claimed here.
+
+### Original guard receipts and failed installed-model CLI replay
+
+All 14 originals in the fresh [transfer manifest](public-cli-first/TRANSFER.json)
+match its captured remote byte counts and SHA-256 values and their local evidence
+copies. The original remote paths remain recorded in `RECEIPTS.json`. This is
+local preservation verification against the captured transfer identities; it
+is not a new local rehash of remote source/model/audio or nested job artifacts.
+
+| Original guard | Exit | Source inventory unchanged | Elapsed seconds | Peak tree MiB |
+|---|---:|---|---:|---:|
+| [Parent RED](guards/guarded-c8737313238e47398f5834099dbcb87f.json) | 1 | No successful final assertion | 28.9312 | 148.207 |
+| [Parent/startup GREEN](guards/guarded-35cb937c216d49b6852f559b554f2a62.json) | 0 | true | 37.1786 | 153.586 |
+| [Cold-start RED](guards/guarded-19ceaccf90004f288556ed358c81feb2.json) | 1 | No successful final assertion | 1.0050 | 46.227 |
+| [Cold-start GREEN](guards/guarded-39e9f1c7b6c74b72a030fbebc73e3a34.json) | 0 | true | 1.2091 | 47.355 |
+| [Final observation RED](guards/guarded-4024be14fe374437aaae745a6a52c919.json) | 1 | No successful final assertion | 0.8039 | 50.234 |
+| [Final observation GREEN](guards/guarded-f8aa0a18def445a1ab0abe6ec11f5c2b.json) | 0 | true | 1.2098 | 47.344 |
+| [First acquisition GREEN](guards/guarded-a07de8679f1a4e629df6b036d0c60ccc.json) | 0 | true | 1.2100 | 37.266 |
+| [Integrity/runtime RED](guards/guarded-1e359c1ef5dd4686ba16420ecd199c5c.json) | 1 | No successful final assertion | 1.4064 | 39.273 |
+| [Integrity/runtime GREEN](guards/guarded-88e860ca6baf4ef48d88d3cc9d1c0029.json) | 0 | true | 2.2153 | 37.629 |
+
+All retain the existing 3,072 MiB tree ceiling, 256 MiB available-memory floor,
+600-second deadline and 1,536 MiB launch admission. Failed guards retain source
+hashes at launch without a successful final unchanged-inventory assertion.
+No failure is converted into a successful integrity receipt.
+
+The actual installed-model replay
+`evaluation-bbed661e5a2d4e64b4532b7382e97244` has a failed
+[top-level result](public-cli-first/public-cli-first-results.json), exact
+[protocol](public-cli-first/public-cli-first-protocol.json), retained
+[worker cases](public-cli-first/public-cli-first-worker-results.json) and
+[worker log](public-cli-first/public-cli-first-worker.log).
+The result's protocol SHA matches the preserved protocol bytes. All three CLI
+commands returned 2, with zero completed cases:
+
+| Case | Case elapsed seconds | Recorded failure |
+|---|---:|---|
+| 2-source | 49.2376 | `ValueError: Automatic dependency escaped its owned core job.` |
+| 3-source | 64.2613 | `ValueError: Automatic dependency escaped its owned core job.` |
+| 20-source | 9.7445 | `FatalAnalysisError: Local worker aborted (WorkerResourceError): Worker exceeded its time budget.` |
+
+The driver failed after 123.5955 seconds, sampled 714.398 MiB peak tree RSS and
+14,155.484 MiB minimum available memory. It reports cleanup complete for 100
+observed matching PID/birth pairs, with no remaining observed PIDs or cleanup
+errors; unobserved descendants are explicitly excluded. The
+[outer guard](guards/guarded-fd777550d30d440a8f770a517935c5ec.json) exited one
+in 124.6021 seconds with 764.824 MiB peak tree RSS. The selected top-level
+receipts record nested artifact hashes, but those artifacts were not transferred
+or independently rehashed in this preservation pass. The 20-source message is
+a worker time-budget failure, not an observed memory-ceiling failure. A later
+second repeat is preserved below; a third repeat subsequently completed and is preserved below.
+
+### Broader post-publication-repair software gate
+
+The later [full gate](checks/recurrence-technique-publication-full-green.xml)
+collected 1,529, passed 1,525, skipped four and had zero failures/errors in
+163.966 seconds. Both actual 2-source scratch and 3-source cut integration
+cases passed, along with the three actual FFmpeg technique controls. The four
+skips retain the structure-feature collection dependency, prior saved Basic
+Pitch activations and two unavailable `demucs_infer` checks.
+
+Its [original guard](guards/recurrence-technique-publication-full-green-guard.json),
+`guarded-ade46d3de42d425b92d554ed98e8c11b`, exited zero in 166.1965 seconds,
+with 644.441 MiB sampled peak tree RSS, 14,261.324 MiB minimum available memory,
+unchanged source inventory and the original limits. This covers its frozen
+working sources and software/technical effect cases. It does not turn the
+preceding failed installed-model CLI replay green, verify a later replay, or
+establish real-song musical quality, chorus truth or full-target acceptance.
+
+## Pitch admission follow-up and second actual CLI replay
+
+All 13 original receipts and the [transfer manifest](public-cli-second/TRANSFER.json)
+are preserved byte-for-byte, with matching captured remote size/SHA identities.
+Original remote paths are recorded in `RECEIPTS.json`. The new XML outcomes are:
+
+| Receipt | Collected | Passed | Failed | Skipped | Errors | Seconds |
+|---|---:|---:|---:|---:|---:|---:|
+| [Pitch startup RED](checks/optional-pyin-startup-red.xml) | 6 | 5 | 1 | 0 | 0 | 0.272 |
+| [Pitch/automatic focused GREEN](checks/optional-pyin-startup-green.xml) | 44 | 44 | 0 | 0 | 0 | 0.896 |
+| [Spleeter worker/environment stub RED](checks/spleeter-worker-environment-red.xml) | 65 | 1 | 64 | 0 | 0 | 1.130 |
+| [Post-pitch full software GREEN](checks/recurrence-technique-pyin-full-green.xml) | 1,531 | 1,527 | 0 | 4 | 0 | 169.394 |
+
+The pitch RED reproduces a short fair-share launch rather than prelaunch
+optional deferral. The later 44-case gate retains admitted fatal timeouts while
+checking the 10-second conservative pitch startup floor. Admission is recomputed
+after the final resource observation; the shared deadline/reserves are unchanged.
+The [RED guard](guards/guarded-bc76d97d3f80455c9fb3fe59d60a7279.json)
+exited one in 0.6030 seconds; the [focused GREEN guard](guards/guarded-258c2fc3910347068f792be363017890.json)
+exited zero in 1.4105 seconds with unchanged source inventory.
+
+The 65-case Spleeter gate exercises pure environment/worker contract stubs;
+64 failures preserve missing behavior and one control passes. Its
+[guard](guards/guarded-3fd37bd2389d4bdaad6975129095b721.json) exited one in
+2.2109 seconds. This is neither an installed runtime nor model inference, and
+is separate from the preceding 97-case acquisition/runtime-contract GREEN.
+
+The broader 1,527-pass gate's [guard](guards/guarded-45e4f8a75d60416e965d31e1c19f59b9.json)
+exited zero in 171.8413 seconds, sampled 678.480 MiB peak tree RSS and 13,123.301
+MiB minimum available memory, and records unchanged source inventory. Its four
+skips retain the structure-feature collection dependency, prior saved Basic
+Pitch activations and two unavailable `demucs_infer` checks. All selected guards
+retain the original 3,072 MiB/256 MiB/600-second limits and 1,536 MiB launch
+admission. These gates verify their frozen working-source software, rather than
+complete music understanding or artistic quality.
+
+### Second installed-model public replay: two cases complete, whole run failed
+
+`evaluation-62d203778e714bbb98acc8347ddf2f3d` has a failed
+[top-level result](public-cli-second/public-cli-second-results.json), exact
+[protocol](public-cli-second/public-cli-second-protocol.json), retained
+[worker observations](public-cli-second/public-cli-second-worker-results.json)
+and [worker log](public-cli-second/public-cli-second-worker.log). The result's
+protocol SHA matches the preserved bytes.
+
+| Case | Status | Return code | Actual frames | Case elapsed seconds |
+|---|---|---:|---:|---:|
+| 2-source | complete | 0 | 534,624 | 46.4373 |
+| 3-source | complete | 0 | 807,956 | 71.6442 |
+| 20-source | failed | 2 | No completed output recorded | 17.5607 |
+
+The completed cases record stereo 44,100 Hz, exact requested frames, one gain
+application and all five source-carrier checks. All five saved automatic-map
+observations record complete dedicated voice, sound, lyrics, pitch and notes
+branches; stems are unavailable and sections dependency-unavailable. Branch
+completion on these synthetic signals does not mean accepted words, voice truth,
+instrument accuracy, chorus compliance or absence of missing capabilities.
+
+The 20-source failure remains `FatalAnalysisError: Local worker aborted
+(WorkerResourceError): Worker exceeded its time budget.` The separately retrieved
+[failed automatic map](public-cli-second/pitch-map.json) records the `pyin` branch
+as pending with a 5.887862089-second timeout allowance and 6.160783949-second
+branch elapsed time. Its source SHA and orchestrator SHA match the frozen
+protocol entries. Dedicated voice is deferred, sound and lyrics complete, stems
+unavailable and sections dependency-unavailable; notes was not reached. Case
+elapsed time above is distinct from that branch observation. This selected map
+is preserved, while its remote model/audio/other worker artifacts were not
+independently rehashed locally.
+
+The driver failed after 137.8260 seconds, sampled 725.629 MiB peak tree RSS and
+14,068.062 MiB minimum available memory. It reports complete cleanup of 106
+observed matching PID/birth pairs, with no remaining observed PIDs or cleanup
+errors. Its [outer guard](guards/guarded-cb23a5f5da5f43ab8e3618b29d490de2.json)
+exited one in 139.0230 seconds and sampled 776.914 MiB peak tree RSS. No successful
+final unchanged-inventory assertion is inferred from that failed guard. Nested
+artifacts retain recorded hashes but were not transferred or independently
+rehashed locally. A third actual replay subsequently completed and is preserved
+below; the failed second replay remains failed with its original scope.
+
+## Repaired actual public CLI replay: all three cases complete
+
+The third replay, `evaluation-f6019b9121944f5c9b3b780a6cd495d1`, completed all
+2-/3-/20-source cases after the preserved parent and startup failures. Original
+[result](public-cli-repaired-final/results.json),
+[protocol](public-cli-repaired-final/protocol.json),
+[worker observations](public-cli-repaired-final/worker-results.json), empty
+[worker log](public-cli-repaired-final/worker.log) and
+[outer guard](public-cli-repaired-final/guard.json) are retained alongside the
+[captured transfer identities](public-cli-repaired-final/TRANSFER.json).
+
+Local preservation independently verified all five transfer byte counts/SHA
+values; the final result's protocol and worker-result hash bindings; identical
+final/worker cases; frozen request sources/durations against actual commands;
+exact requested/output frames; planned/prepared upload counts; and all 25 unique,
+positive, within-output carrier observations. The 113 launch source hashes in
+the original guard match the frozen protocol. Recorded archive-code hashes also
+match the original protocol code hashes. Remote audio/model/other nested files
+were not independently rehashed locally.
+
+| Case | Return code | Planned/prepared uploads | Requested/actual frames | Carrier checks | Case elapsed seconds |
+|---|---:|---:|---:|---:|---:|
+| 2-source | 0 | 2 / 2 | 534,624 / 534,624 | 2 | 47.6391 |
+| 3-source | 0 | 3 / 3 | 807,956 / 807,956 | 3 | 67.7703 |
+| 20-source | 0 | 20 / 20 | 5,312,110 / 5,312,110 | 20 | 360.0457 |
+
+All cases record complete validation, stereo 44,100 Hz, one gain application
+and completed observed-process cleanup. Driver elapsed was 484.4564 seconds,
+with 743.797 MiB sampled peak tree RSS and 13,067.656 MiB minimum available
+memory. Cleanup covers 366 observed matching PID/birth pairs, with no remaining
+observed PIDs or cleanup errors; unobserved descendants remain excluded.
+
+The original guard `guarded-2024495ed8514aedb76edb1cffa14cf6` exited zero in
+486.7423 seconds, sampled 795.723 MiB peak tree RSS and 13,069.004 MiB minimum
+available memory, and records unchanged source inventory under the original
+3,072 MiB/256 MiB/600-second limits and 1,536 MiB launch admission. The experiment
+records unchanged frozen inputs. These receipt statements and their preserved
+bindings are distinct from a new local rehash of the remote runtime.
+
+### Analysis coverage remains partial
+
+Across all 25 saved automatic-map observations, sound, lyrics and notes branches
+complete. All five maps in the 2-/3-source cases also complete dedicated voice
+and pitch. In the 20-source case, dedicated voice completes on eight maps and is
+budget-deferred on twelve; pitch completes on thirteen and is budget-deferred
+on seven. Stems remain unavailable on all 25, and sections dependency-unavailable.
+Deferrals are unknown evidence; branch completion on synthetic signals does not
+prove accepted lyrics, instrumental absence, instrument accuracy or musical roles.
+
+This closes the executed synthetic whole-upload public CLI replay for its frozen
+sources. It does not establish real-song quality, arbitrary genre/language
+coverage, chorus instructions, reliable stems or expert artistic acceptance.
+The earlier failed replays remain retained and are not rewritten as successful.
+
+## Spleeter first connected software attempt: external scope still RED
+
+The [first combined receipt](checks/spleeter-worker-environment-first.xml)
+collected 130 cases, passed 104 and failed 26, with no skips/errors, in 4.133
+seconds. Exact group outcomes are:
+
+| Group | Passed | Failed |
+|---|---:|---:|
+| Environment inventory contracts | 39 | 0 |
+| Isolated worker original contracts | 26 | 0 |
+| Existing runtime contracts | 39 | 0 |
+| New external-asset/runtime contracts | 0 | 26 |
+
+Its [guard](guards/spleeter-worker-environment-first-guard.json),
+`guarded-2194cd8dc8b7470b87b82ea232c5502c`, exited one in 4.6209 seconds and
+sampled 36.719 MiB peak tree RSS. It retains launch identities and original
+limits without a successful final unchanged-inventory assertion. Passing the
+original groups does not turn this combined run green. The fixtures remain
+synthetic; no actual isolated environment, TensorFlow inference or model
+separation is established. Further worker authority findings and their separate
+regression receipts are outside this preserved gate's scope.
+## Stem setup publication: installed assets, bounded software contracts
+
+The [33-record transfer manifest](stem-setup/TRANSFER.json) and all 33 selected
+metadata receipts are preserved byte-for-byte. The first setup preservation brought RECEIPTS.json to 200
+unique paths, including that transfer manifest; the final four receipts below
+bring the current total to 204. Local copies match each captured
+remote size/SHA identity. These are selected metadata files; remote model files,
+wheels, media and the whole remote environment were not independently rehashed
+locally. Guard launch inventories bind the executed sources; transfer time does
+not identify a Git commit.
+
+### Original failures and subsequent scoped passes
+
+| Actual scope | Collected | Passed | Failed | Skipped/errors | Pytest seconds |
+|---|---:|---:|---:|---:|---:|
+| [Six new worker authority regressions](stem-setup/spleeter-worker-authority-red.xml) | 6 | 0 | 6 | 0 | 0.696 |
+| [First environment/runtime/worker attempt](stem-setup/spleeter-environment-runtime-worker-green.xml) | 136 | 119 | 17 | 0 | 4.705 |
+| [Official sidecar compatibility RED](stem-setup/spleeter-official-sidecar-red.xml) | 78 | 61 | 17 | 0 | 0.444 |
+| [Acquisition plus runtime contracts GREEN](stem-setup/spleeter-official-sidecar-green.xml) | 117 | 117 | 0 | 0 | 1.600 |
+| [Corrected environment/runtime/worker contracts](stem-setup/spleeter-environment-runtime-worker-final.xml) | 136 | 136 | 0 | 0 | 4.336 |
+| [Publication candidate scope](stem-setup/publication-candidate-scope.xml) | 566 | 566 | 0 | 0 | 96.652 |
+| [Arabic diagnostic initial RED](stem-setup/arabic-diagnostic-red.xml) | 22 | 1 | 21 | 0 | 0.215 |
+| [Backend/entry initial RED](stem-setup/spleeter-backend-entry-red.xml) | 26 | 0 | 26 | 0 | 0.950 |
+
+The first 136-case file's original name ends in `green.xml`, but its contents
+record 17 failures, all `FileExistsError` from the old fixture writer reopening
+an exclusively reserved output with `xb`. That failure is retained. The narrow
+fixture adapter now writes the worker-owned output through `r+b`, truncates after
+writing and modifies the gain-damage case in place. The archived original SHA is
+`79d1b20c943361194bf8ba801f9449239b17db54d8aceae5d63e1ea313f392f5`;
+the adapted fixture SHA is
+`c9e21a592c4b8148f4b4ebbbff7d461613fb52e5c28ca05c7c62fa7ed4632edc`.
+All nine original test definitions, including decorators/assertions/bodies,
+compare equal by AST. Six new authority tests retain SHA
+`335936736a1b1af9ef9346312466ac8c93e779d22615d2f6ae52cf20edf9215e`.
+These gates use explicit synthetic model boundaries; they do not perform
+TensorFlow separation.
+
+The completed 136-case [guard](stem-setup/guarded-b1fb69331a2542da87464ef9e921898e.json)
+exited zero in 4.8244 seconds. The 566-case
+[guard](stem-setup/guarded-42d722176bad49e88ead3aa5333b0a75.json) exited zero
+in 98.0765 seconds, sampled 195.984 MiB peak tree RSS and 13,556.547 MiB minimum
+available memory. Successful guards record unchanged source inventory; failed
+guards retain launch hashes without a successful final unchanged-inventory claim.
+All 16 guards retain 3,072 MiB process-tree, 256 MiB available-memory,
+600-second deadline and 1,536 MiB launch-admission limits. The Arabic and backend
+RED scopes were pending at the 33-record transfer. The later Arabic GREEN
+is separately preserved below; backend/entry remains RED. The 566-case scope
+does not include those initial failing scopes.
+
+### Actual original checkpoint installation, without inference
+
+The first official acquisition failed closed on the exact member
+`./._checkpoint`; its [stderr](stem-setup/official-first-rejection.txt) and
+[guard](stem-setup/guarded-ab6236e98c93425683410016a70d3c45.json) are preserved.
+The subsequent bounded [read-only inventory](stem-setup/official-archive-inventory.json)
+records the pinned compressed archive at 146,308,147 bytes, SHA
+`3adb4a50ad4eb18c7c4d65fcf4cf2367a07d48408a5eb7d03cd20067429dfaa8`,
+with 158,832,640 expanded bytes and five regular members. Only the observed
+176-byte metadata sidecar has a leading `./`. Its saved payload bytes independently
+reproduce SHA `1fc5679ab90cd6e07975eed56c55571531149277999dc80158cc394ce7141bb2`.
+The exception requires that exact name/type/size/hash after complete official
+compressed verification, records its discard and leaves model paths strictly flat.
+
+The later [installed manifest](stem-setup/actual-model-install.json) records
+`status=installed`, `official_archive_verified=true`, four retained original
+checkpoint members, all six exact provenance identities and the single audited
+sidecar discard. Member identities agree with the saved inventory; original
+checkpoint pointer bytes bind only the relative `model` prefix. The
+[offline installation guard](stem-setup/guarded-f404b095c9c14c24b2e88da4486dc0c4.json)
+exited zero in 2.0154 seconds with unchanged source inventory. The manifest
+explicitly records **`inference_performed=false`**. Installation does not establish
+loaded model behavior, resource measurements or separation quality.
+
+### Actual isolated dependency setup
+
+The [pip resolution](stem-setup/setup-pip-resolution.json),
+[reviewed inventory](stem-setup/setup-reviewed.json),
+[wheel receipt](stem-setup/setup-wheel-receipt.json) and exact
+[hash lock](stem-setup/setup-requirements.lock) bind 63 packages/wheels. The saved
+wheel receipt totals 824,821,505 bytes. The reviewed report identity is the
+canonical JSON fingerprint, rather than the pretty-printed file hash; it matches
+the preserved resolution. Reviewed and downloaded wheel name/version/URL/SHA
+identities agree, and the lock text matches the reviewed requirements.
+
+Actual guards record successful binary-only resolution/download, fresh copied
+venv creation, hash-required offline installation with `--no-index`, and
+[pip check](stem-setup/guarded-ac81343bc5324fe8b0e4fa3b00035c1a.json).
+Its [original output](stem-setup/dependency-check.txt), `No broken requirements found.`,
+matches the guard's stdout SHA. The [alias review](stem-setup/setup-alias-review.json)
+records removal of the fresh venv's unused `lib64` compatibility alias while
+preserving its `lib` target and actual purelib/platlib paths. Package consistency
+and these declared paths do not establish exhaustive OS/native dependency
+inventory or a genuine backend handshake.
+
+Overall expert DJ behavior, broad language/genre understanding, reliable chorus
+instructions and artistic acceptance remain open. This evidence closes the
+listed setup/contract executions only.
+
+### Final publication candidate scope: 588 passed, backend route still pending
+
+Four later originals are preserved separately from the 33-record transfer:
+the [Arabic diagnostic GREEN](stem-setup/arabic-diagnostic-green.xml), its
+[guard](stem-setup/arabic-diagnostic-green-guard.json), the
+[final candidate XML](stem-setup/publication-candidate-final.xml) and its
+[guard](stem-setup/publication-candidate-final-guard.json). The manifest now
+contains **204 unique paths** with exact local-copy size/SHA records.
+
+The Arabic diagnostic contract gate passed all 22 in 0.090 seconds; its guard
+`guarded-dcdb4a994c0c4823b6fe83f8bc56f16f` exited zero in 0.4068 seconds with
+unchanged source inventory. These are protocol, source/reference binding,
+scoring and abstention contracts with declared boundaries. They do not measure
+new speech/singing transcription accuracy or every Arabic variety.
+
+The final publication scope passed **588 with zero failures/errors/skips in
+93.773 seconds**. It contains the earlier 566 plus 22 Arabic contracts.
+`guarded-da4725ef89ca40bab45d029e869ff74d` exited zero in 95.6432 seconds,
+sampled 195.543 MiB peak process-tree RSS and 13,515.414 MiB minimum available
+memory, and records unchanged source inventory under the original limits.
+The actual command explicitly lists four runtime contract files; it excludes
+`test_isolated_backend.py` and `test_isolated_entry.py`. Those 26 RED cases and
+their pending implementation stubs remain development work. The CI candidate
+selector uses the explicit runtime-file scope as well; a passing publication
+scope does not establish that pending backend or a production stem route.
+No actual TensorFlow inference, long-recording resource gate, stem-aware
+customer mix, musical accuracy or full-product acceptance is claimed.

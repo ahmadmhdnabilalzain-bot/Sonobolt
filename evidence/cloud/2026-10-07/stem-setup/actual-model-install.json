@@ -1,0 +1,65 @@
+{
+  "archive": {
+    "bytes": 146308147,
+    "sha256": "3adb4a50ad4eb18c7c4d65fcf4cf2367a07d48408a5eb7d03cd20067429dfaa8"
+  },
+  "discarded_members": [
+    {
+      "bytes": 176,
+      "name": "./._checkpoint",
+      "reason": "verified_official_macos_metadata_sidecar",
+      "sha256": "1fc5679ab90cd6e07975eed56c55571531149277999dc80158cc394ce7141bb2"
+    }
+  ],
+  "expanded_archive_bytes": 158832640,
+  "files": {
+    "checkpoint": {
+      "bytes": 67,
+      "sha256": "011c96b970c1f56137037924fe1a0f0851369b0ee6692e120aea798615326f48"
+    },
+    "model.data-00000-of-00001": {
+      "bytes": 157228152,
+      "sha256": "3823e0ef50835cca3907c386dc9667a6a9af77b40a20c3ab845a8d6c9592255d"
+    },
+    "model.index": {
+      "bytes": 10368,
+      "sha256": "99ea41b3ef9bfbc6a34520409427af5ba7a883173e57ea25d6c487584b891b18"
+    },
+    "model.meta": {
+      "bytes": 1588447,
+      "sha256": "f2c2843e3c8c84c737d0ba642fef798d24056f8dbb0b2e2d58a19de55b20034e"
+    }
+  },
+  "inference_performed": false,
+  "max_expanded_bytes": 536870912,
+  "official_archive_verified": true,
+  "provenance": {
+    "LICENSE.MIT": {
+      "bytes": 1075,
+      "sha256": "b15e40c921ec6fe997e0d88ddab9c26fb915bebbbb9496530d3f98f317d4325a"
+    },
+    "NOTICE.md": {
+      "bytes": 1889,
+      "sha256": "aff28a05d0cc3d25fd2cf4dbb43ebaaae88c3d63bc72305cc2dcf4feed7007bf"
+    },
+    "publisher-checksum.json": {
+      "bytes": 248,
+      "sha256": "61b20d91d73b7462b921cfa4838172d74849a3bece110eb0e46cdc50e7bc9935"
+    },
+    "publisher-paper.md": {
+      "bytes": 8208,
+      "sha256": "32fd4a4d55bc454f9fe5340d426819436da0c9f0151b7b8ebee0a37d95759983"
+    },
+    "publisher-record.json": {
+      "bytes": 1704,
+      "sha256": "54694ef119f9b57d9b176ba80232d4f958e7d8d9da7fbac1980dc25b83b61a67"
+    },
+    "publisher-release.json": {
+      "bytes": 11886,
+      "sha256": "4eacc025079e4fa687ae6268995d689049740256f699fabf83edbebface52f5c"
+    }
+  },
+  "publisher_archive_url": "https://github.com/deezer/spleeter/releases/download/v1.4.0/4stems.tar.gz",
+  "schema": "djai.spleeter-acquisition.v1",
+  "status": "installed"
+}

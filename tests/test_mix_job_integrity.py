@@ -61,6 +61,8 @@ class JobIdentityTests(unittest.TestCase):
         def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
         def unexpected_automatic_analysis(*args,**kwargs):
             raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
         def plan(request,reports):
             chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
                 'target_frames':66150,'request_sha256':request['request_sha256'],
@@ -79,6 +81,7 @@ class JobIdentityTests(unittest.TestCase):
         dependency('contracts',validate_report=lambda report:None)
         dependency('engine',analyze=analyze)
         dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
         dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
                    verify_performance_execution=verify_performance_execution)
         dependency('mix_instructions',parse_mix_instructions=parse)

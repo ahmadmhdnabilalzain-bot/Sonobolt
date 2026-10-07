@@ -1,0 +1,18 @@
+{
+  "removed_alias": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/lib64",
+  "target": "lib",
+  "target_preserved": true,
+  "reason": "fresh venv compatibility alias unused by actual purelib/platlib",
+  "prefix": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1",
+  "base_prefix": "/usr/local",
+  "sysconfig": {
+    "stdlib": "/usr/local/lib/python3.11",
+    "platstdlib": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/lib/python3.11",
+    "purelib": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages",
+    "platlib": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages",
+    "include": "/usr/local/include/python3.11",
+    "platinclude": "/usr/local/include/python3.11",
+    "scripts": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/bin",
+    "data": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1"
+  }
+}

@@ -1,0 +1,487 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="17" time="27.968" timestamp="2026-10-07T17:40:53.929915+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory[context-2]" time="1.526"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259ab8a010&gt;
+count = 2, boundary = 'context'
+
+    @pytest.mark.parametrize('count', [2, 3])
+    @pytest.mark.parametrize('boundary', ['context', 'complete'])
+    def test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory(
+            tmp_path, monkeypatch, count, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch, count=count)
+        assert len(calls['analysis']) == count and len(calls['render']) == 1
+        inventory = {Path(row['path']): row for row in controller._inventory}
+        assert set(IMPLEMENTATION_PATHS) &lt;= set(inventory)
+        for path in IMPLEMENTATION_PATHS:
+            assert inventory[path]['sha256'] == file_hash(path)
+            assert file_hash(Path(inventory[path]['archive_path'])) == inventory[path]['sha256']
+        if boundary == 'context':
+&gt;           bound = controller._verify_context_publication(result, Path(result['manifest_path']))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x73259c7b4b90&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre0/controller/ui-job-2e8d37b3608640f59a5870e953181451/worker/mix-job-57bf5b50923f4da0bb0c1e61bea512ce/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory[context-3]" time="2.297"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259ad0fcd0&gt;
+count = 3, boundary = 'context'
+
+    @pytest.mark.parametrize('count', [2, 3])
+    @pytest.mark.parametrize('boundary', ['context', 'complete'])
+    def test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory(
+            tmp_path, monkeypatch, count, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch, count=count)
+        assert len(calls['analysis']) == count and len(calls['render']) == 1
+        inventory = {Path(row['path']): row for row in controller._inventory}
+        assert set(IMPLEMENTATION_PATHS) &lt;= set(inventory)
+        for path in IMPLEMENTATION_PATHS:
+            assert inventory[path]['sha256'] == file_hash(path)
+            assert file_hash(Path(inventory[path]['archive_path'])) == inventory[path]['sha256']
+        if boundary == 'context':
+&gt;           bound = controller._verify_context_publication(result, Path(result['manifest_path']))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x73259acad6d0&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre1/controller/ui-job-89a961dcaaa94875a81d7c369e78f413/worker/mix-job-bcbe29dabae44dcbb9aca26fa7a2747c/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory[complete-2]" time="1.547"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259a9ccfd0&gt;
+count = 2, boundary = 'complete'
+
+    @pytest.mark.parametrize('count', [2, 3])
+    @pytest.mark.parametrize('boundary', ['context', 'complete'])
+    def test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory(
+            tmp_path, monkeypatch, count, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch, count=count)
+        assert len(calls['analysis']) == count and len(calls['render']) == 1
+        inventory = {Path(row['path']): row for row in controller._inventory}
+        assert set(IMPLEMENTATION_PATHS) &lt;= set(inventory)
+        for path in IMPLEMENTATION_PATHS:
+            assert inventory[path]['sha256'] == file_hash(path)
+            assert file_hash(Path(inventory[path]['archive_path'])) == inventory[path]['sha256']
+        if boundary == 'context':
+            bound = controller._verify_context_publication(result, Path(result['manifest_path']))
+            assert {path: file_hash(path) for path in IMPLEMENTATION_PATHS}.items() &lt;= bound.items()
+        else:
+&gt;           assert controller._result(0) == 'complete'
+                   ^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/mix_controller.py:429: in _result
+    context_authorities = self._verify_context_publication(value, manifest)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x73259b1ac890&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre2/controller/ui-job-3f349642f82b4bf3b0586ee9092972ea/worker/mix-job-e117bf9ea94742d8a554bf3bce92bda2/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory[complete-3]" time="2.302"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259ab1fed0&gt;
+count = 3, boundary = 'complete'
+
+    @pytest.mark.parametrize('count', [2, 3])
+    @pytest.mark.parametrize('boundary', ['context', 'complete'])
+    def test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory(
+            tmp_path, monkeypatch, count, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch, count=count)
+        assert len(calls['analysis']) == count and len(calls['render']) == 1
+        inventory = {Path(row['path']): row for row in controller._inventory}
+        assert set(IMPLEMENTATION_PATHS) &lt;= set(inventory)
+        for path in IMPLEMENTATION_PATHS:
+            assert inventory[path]['sha256'] == file_hash(path)
+            assert file_hash(Path(inventory[path]['archive_path'])) == inventory[path]['sha256']
+        if boundary == 'context':
+            bound = controller._verify_context_publication(result, Path(result['manifest_path']))
+            assert {path: file_hash(path) for path in IMPLEMENTATION_PATHS}.items() &lt;= bound.items()
+        else:
+&gt;           assert controller._result(0) == 'complete'
+                   ^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/mix_controller.py:429: in _result
+    context_authorities = self._verify_context_publication(value, manifest)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x7325adc0bc10&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_parent_accepts_exact_thre3/controller/ui-job-39ad320d88b648a1b73f87c7de249102/worker/mix-job-146f38c538a24b9eb597e9f429e86d00/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[outside_path]" time="1.560" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[copied_approved_basename]" time="1.533" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[other_source_module]" time="1.585" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[wrong_role]" time="1.538" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[role_prefix]" time="1.527" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure[wrong_dependency_hash]" time="1.563" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_requires_matching_original_controller_policy_inventory[missing_private_inventory]" time="1.509" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_requires_matching_original_controller_policy_inventory[wrong_private_inventory_hash]" time="1.522" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_requires_matching_original_controller_policy_inventory[missing_recorded_inventory]" time="1.535" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_parent_requires_matching_original_controller_policy_inventory[wrong_recorded_inventory_hash]" time="1.582" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_changed_recurrence_code_read_is_rejected_before_parent_publication" time="1.541" /><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_changed_policy_after_parent_validation_cannot_expose_terminal_success[terminal_writer]" time="1.509"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_changed_policy_after_pare0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259aaf2710&gt;
+boundary = 'terminal_writer'
+
+    @pytest.mark.parametrize('boundary', ['terminal_writer', 'public_return'])
+    def test_changed_policy_after_parent_validation_cannot_expose_terminal_success(
+            tmp_path, monkeypatch, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch)
+&gt;       assert controller._result(0) == 'complete'
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/mix_controller.py:429: in _result
+    context_authorities = self._verify_context_publication(value, manifest)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x73259a71a4d0&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_changed_policy_after_pare0/controller/ui-job-9888de84aa2a4a089468b30a246660af/worker/mix-job-b2507367bb91408a9cbb095b6fbfe4bf/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase><testcase classname="development.recurrence-parent-candidate.test_parent_recurrence" name="test_changed_policy_after_parent_validation_cannot_expose_terminal_success[public_return]" time="1.529"><failure message="ValueError: Automatic dependency escaped its owned core job.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_changed_policy_after_pare1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73259b0b0350&gt;
+boundary = 'public_return'
+
+    @pytest.mark.parametrize('boundary', ['terminal_writer', 'public_return'])
+    def test_changed_policy_after_parent_validation_cannot_expose_terminal_success(
+            tmp_path, monkeypatch, boundary):
+        controller, result, calls = parent_case(tmp_path, monkeypatch)
+&gt;       assert controller._result(0) == 'complete'
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/recurrence-parent-candidate/test_parent_recurrence.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/mix_controller.py:429: in _result
+    context_authorities = self._verify_context_publication(value, manifest)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_controller.MixController object at 0x73259a7c2510&gt;
+value = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 1622, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '31a439ccecf54fc5070b40ad125221c2b5951cf2a8d5c29cb4a8e3248785dafa', ...}, ...}
+manifest = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-23/test_changed_policy_after_pare1/controller/ui-job-d499ea1b214b4519b28dffd7aec99e79/worker/mix-job-f46d80571e1c42f194487570e8371234/result.json')
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+    
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) &gt; len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+&gt;                   raise ValueError('Automatic dependency escaped its owned core job.')
+E                   ValueError: Automatic dependency escaped its owned core job.
+
+src/djai/mix_controller.py:541: ValueError</failure></testcase></testsuite></testsuites>

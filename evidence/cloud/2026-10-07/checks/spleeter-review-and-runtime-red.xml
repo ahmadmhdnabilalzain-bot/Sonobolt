@@ -1,0 +1,1662 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="48" skipped="0" tests="97" time="0.856" timestamp="2026-10-07T17:34:40.513104+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_identity_and_hard_maximum_are_pinned" time="0.000" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_entry_uses_only_pinned_url_and_policy_and_closes_response" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_official_entry_closes_response_on_installer_failure" time="0.001" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_valid_archive_preserves_bytes_binds_manifest_and_carries_notices" time="0.006" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_meta_file_is_optional" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_acquisition_never_imports_tensorflow_or_other_model_runtime" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_transport_reads_are_bounded_and_consume_exact_archive" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_compressed_size_rejected_before_gzip_inspection[-1]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_compressed_size_rejected_before_gzip_inspection[1]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_wrong_sha_rejected_before_gzip_inspection" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_compressed_cap_stops_after_at_most_one_excess_byte" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_source_read_failure_cleans_only_owned_temporary_files" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[../escape]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[/escape]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[C:/escape]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[C:\\escape]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[nested/model.index]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[./model.index]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.index:stream]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.index.]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[model.py]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_unapproved_member_paths_rejected_without_any_publication[._checkpoint]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[2]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[1]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[5]" time="0.004" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[6]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_nonregular_members_rejected[3]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_duplicate_allowed_member_is_not_overwritten" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_pax_path_override_cannot_escape_allowlist" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[checkpoint]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[model.index]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_required_checkpoint_member_rejected[model.data-00000-of-00001]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;../outside&quot;\n]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;/tmp/outside&quot;\n]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;model&quot;\nall_model_checkpoint_paths: &quot;other&quot;\n]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[model_checkpoint_path: &quot;model&quot;\nmodel_checkpoint_path: &quot;other&quot;\n]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_checkpoint_pointer_cannot_reference_any_other_model[not a checkpoint record\x00]" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_total_gzip_expansion_cap_covers_padding_not_only_file_sizes" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_second_gzip_member_counts_toward_same_expansion_budget" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_compression_or_tar_is_clean_failure[not-gzip]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_compression_or_tar_is_clean_failure[\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x03\xcb\xcb/\xd1-I,\x02\x00\xdf\xeeXp\x07\x00\x00\x00]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_invalid_spec_cannot_raise_fixed_decompression_budget" time="0.001" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[directory]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[file]" time="0.002" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_existing_destination_is_never_modified_or_followed[symlink]" time="0.001" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_symlink_parent_is_rejected_before_writing_to_its_target" time="0.001" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_missing_provenance_prevents_publication" time="0.001" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire" name="test_changed_original_license_fails_instead_of_self_certifying_new_hash" time="0.003" /><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_post_rename_change_cannot_publish_stale_success[checkpoint]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_post_rename_change_cannot0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f516f2350&gt;
+role = 'checkpoint'
+
+    @pytest.mark.parametrize('role', ['checkpoint', 'license', 'manifest'])
+    def test_post_rename_change_cannot_publish_stale_success(tmp_path, monkeypatch, role):
+        """The real atomic publication runs; mutate a retained authority afterward."""
+        original = subject._publish
+        observed = []
+        paths = {'checkpoint': 'model.index', 'license': 'provenance/LICENSE.MIT',
+                 'manifest': 'install-manifest.json'}
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+        def publish_and_change(staging, destination):
+            original(staging, destination)
+            observed.append(destination)
+            (destination/paths[role]).write_bytes(b'{}' if role == 'manifest' else b'changed after publication')
+        monkeypatch.setattr(subject, '_publish', publish_and_change)
+        data = fixtures.archive()
+&gt;       with pytest.raises(ValueError, match='publication'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:37: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_post_rename_change_cannot_publish_stale_success[license]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_post_rename_change_cannot1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f517c5750&gt;
+role = 'license'
+
+    @pytest.mark.parametrize('role', ['checkpoint', 'license', 'manifest'])
+    def test_post_rename_change_cannot_publish_stale_success(tmp_path, monkeypatch, role):
+        """The real atomic publication runs; mutate a retained authority afterward."""
+        original = subject._publish
+        observed = []
+        paths = {'checkpoint': 'model.index', 'license': 'provenance/LICENSE.MIT',
+                 'manifest': 'install-manifest.json'}
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+        def publish_and_change(staging, destination):
+            original(staging, destination)
+            observed.append(destination)
+            (destination/paths[role]).write_bytes(b'{}' if role == 'manifest' else b'changed after publication')
+        monkeypatch.setattr(subject, '_publish', publish_and_change)
+        data = fixtures.archive()
+&gt;       with pytest.raises(ValueError, match='publication'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:37: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_post_rename_change_cannot_publish_stale_success[manifest]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_post_rename_change_cannot2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f5198f310&gt;
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['checkpoint', 'license', 'manifest'])
+    def test_post_rename_change_cannot_publish_stale_success(tmp_path, monkeypatch, role):
+        """The real atomic publication runs; mutate a retained authority afterward."""
+        original = subject._publish
+        observed = []
+        paths = {'checkpoint': 'model.index', 'license': 'provenance/LICENSE.MIT',
+                 'manifest': 'install-manifest.json'}
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+        def publish_and_change(staging, destination):
+            original(staging, destination)
+            observed.append(destination)
+            (destination/paths[role]).write_bytes(b'{}' if role == 'manifest' else b'changed after publication')
+        monkeypatch.setattr(subject, '_publish', publish_and_change)
+        data = fixtures.archive()
+&gt;       with pytest.raises(ValueError, match='publication'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:37: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_cleanup_failure_does_not_replace_original_transport_error" time="0.002"><failure message="AssertionError: Regex pattern did not match.&#10; Regex: 'original transport interrupted'&#10; Input: 'owned cleanup failed'">self = &lt;test_acquire_integrity.test_cleanup_failure_does_not_replace_original_transport_error.&lt;locals&gt;.Interrupted object at 0x744f51718f10&gt;
+size = 44
+
+    def read(self, size):
+        observed['reads'] += 1
+        if observed['reads'] == 1:
+            return b'partial'
+&gt;       raise OSError('original transport interrupted')
+E       OSError: original transport interrupted
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:51: OSError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_failure_does_not_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f51719b90&gt;
+
+    def test_cleanup_failure_does_not_replace_original_transport_error(tmp_path, monkeypatch):
+        observed = {'reads': 0, 'cleanup': 0}
+        class Interrupted:
+            def read(self, size):
+                observed['reads'] += 1
+                if observed['reads'] == 1:
+                    return b'partial'
+                raise OSError('original transport interrupted')
+        def failed_cleanup(*args, **kwargs):
+            observed['cleanup'] += 1
+            raise OSError('owned cleanup failed')
+        monkeypatch.setattr(subject, '_cleanup', failed_cleanup)
+        with pytest.raises(OSError, match='original transport interrupted') as caught:
+&gt;           subject.install_archive(Interrupted(), tmp_path/'installed',
+                                    spec=subject.ArchiveSpec(50, '0'*64))
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:57: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-evaluation-candidate/acquire_candidate.py:317: in install_archive
+    _cleanup(staging, destination.parent, parent_identity)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_failure_does_not_0/.spleeter...h('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_failure_does_not_0'), (1796, 1721387))
+kwargs = {}
+
+    def failed_cleanup(*args, **kwargs):
+        observed['cleanup'] += 1
+&gt;       raise OSError('owned cleanup failed')
+E       OSError: owned cleanup failed
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:54: OSError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_failure_does_not_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f51719b90&gt;
+
+    def test_cleanup_failure_does_not_replace_original_transport_error(tmp_path, monkeypatch):
+        observed = {'reads': 0, 'cleanup': 0}
+        class Interrupted:
+            def read(self, size):
+                observed['reads'] += 1
+                if observed['reads'] == 1:
+                    return b'partial'
+                raise OSError('original transport interrupted')
+        def failed_cleanup(*args, **kwargs):
+            observed['cleanup'] += 1
+            raise OSError('owned cleanup failed')
+        monkeypatch.setattr(subject, '_cleanup', failed_cleanup)
+&gt;       with pytest.raises(OSError, match='original transport interrupted') as caught:
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'original transport interrupted'
+E        Input: 'owned cleanup failed'
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:56: AssertionError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_bytes_after_first_tar_end_cannot_escape_strict_inventory[unsafe-second-tar]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_bytes_after_first_tar_end0')
+tail = 'unsafe-second-tar'
+
+    @pytest.mark.parametrize('tail', ['unsafe-second-tar', 'duplicate-second-tar', 'nonzero-junk'])
+    def test_bytes_after_first_tar_end_cannot_escape_strict_inventory(tmp_path, tail):
+        """A fully hashed gzip contains valid first tar plus hidden nonpadding bytes."""
+        first = gzip.decompress(fixtures.archive())
+        if tail == 'unsafe-second-tar':
+            appended = gzip.decompress(fixtures.archive([('../escape', b'unsafe')]))
+        elif tail == 'duplicate-second-tar':
+            appended = gzip.decompress(fixtures.archive([('model.index', b'duplicate')]))
+        else:
+            appended = b'nonzero bytes after the complete tar end markers'
+        data = gzip.compress(first+appended, mtime=0)
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+&gt;       with pytest.raises(ValueError, match='archive'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:77: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_bytes_after_first_tar_end_cannot_escape_strict_inventory[duplicate-second-tar]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_bytes_after_first_tar_end1')
+tail = 'duplicate-second-tar'
+
+    @pytest.mark.parametrize('tail', ['unsafe-second-tar', 'duplicate-second-tar', 'nonzero-junk'])
+    def test_bytes_after_first_tar_end_cannot_escape_strict_inventory(tmp_path, tail):
+        """A fully hashed gzip contains valid first tar plus hidden nonpadding bytes."""
+        first = gzip.decompress(fixtures.archive())
+        if tail == 'unsafe-second-tar':
+            appended = gzip.decompress(fixtures.archive([('../escape', b'unsafe')]))
+        elif tail == 'duplicate-second-tar':
+            appended = gzip.decompress(fixtures.archive([('model.index', b'duplicate')]))
+        else:
+            appended = b'nonzero bytes after the complete tar end markers'
+        data = gzip.compress(first+appended, mtime=0)
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+&gt;       with pytest.raises(ValueError, match='archive'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:77: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_bytes_after_first_tar_end_cannot_escape_strict_inventory[nonzero-junk]" time="0.005"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_bytes_after_first_tar_end2')
+tail = 'nonzero-junk'
+
+    @pytest.mark.parametrize('tail', ['unsafe-second-tar', 'duplicate-second-tar', 'nonzero-junk'])
+    def test_bytes_after_first_tar_end_cannot_escape_strict_inventory(tmp_path, tail):
+        """A fully hashed gzip contains valid first tar plus hidden nonpadding bytes."""
+        first = gzip.decompress(fixtures.archive())
+        if tail == 'unsafe-second-tar':
+            appended = gzip.decompress(fixtures.archive([('../escape', b'unsafe')]))
+        elif tail == 'duplicate-second-tar':
+            appended = gzip.decompress(fixtures.archive([('model.index', b'duplicate')]))
+        else:
+            appended = b'nonzero bytes after the complete tar end markers'
+        data = gzip.compress(first+appended, mtime=0)
+        (tmp_path/'unrelated.txt').write_bytes(b'preserve-me')
+&gt;       with pytest.raises(ValueError, match='archive'):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:77: Failed</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_cleanup_preserves_unrelated_replacement_of_owned_staging" time="0.002"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_preserves_unrelat0/.spleeter-acquire-2em9xyiw/unrelated.txt'">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_preserves_unrelat0')
+
+    def test_cleanup_preserves_unrelated_replacement_of_owned_staging(tmp_path):
+        observed = {}
+        class ReplacedStaging:
+            def read(self, size):
+                staging = next(tmp_path.glob('.spleeter-acquire-*'))
+                original = tmp_path/'retained-original-staging'
+                staging.rename(original)
+                staging.mkdir()
+                (staging/'unrelated.txt').write_bytes(b'not-owned-by-installer')
+                observed.update(staging=staging, original=original)
+                raise OSError('transport failed after staging replacement')
+        with pytest.raises(OSError, match='transport failed after staging replacement') as caught:
+            subject.install_archive(ReplacedStaging(), tmp_path/'installed',
+                                    spec=subject.ArchiveSpec(50, '0'*64))
+        assert observed, 'The source never reached the owned-staging replacement seam'
+&gt;       assert (observed['staging']/'unrelated.txt').read_bytes() == b'not-owned-by-installer'
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_preserves_unrelat0/.spleeter-acquire-2em9xyiw/unrelated.txt')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+&gt;       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_preserves_unrelat0/.spleeter-acquire-2em9xyiw/unrelated.txt'
+
+/usr/local/lib/python3.11/pathlib.py:1044: FileNotFoundError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_cleanup_refuses_new_link_in_existing_ancestor_chain" time="0.002"><failure message="AssertionError: Linked ancestor must prevent recursive cleanup&#10;assert False&#10; +  where False = is_dir()&#10; +    where is_dir = ((PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_refuses_new_link_0/moved-grandparent') / 'parent') / '.spleeter-acquire-i_1suqco').is_dir">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_refuses_new_link_0')
+
+    def test_cleanup_refuses_new_link_in_existing_ancestor_chain(tmp_path):
+        grandparent = tmp_path/'grandparent'
+        parent = grandparent/'parent'
+        parent.mkdir(parents=True)
+        moved = tmp_path/'moved-grandparent'
+        observed = {}
+        class ReplacedAncestor:
+            def read(self, size):
+                stage_name = next(parent.glob('.spleeter-acquire-*')).name
+                grandparent.rename(moved)
+                grandparent.symlink_to(moved, target_is_directory=True)
+                observed['stage_name'] = stage_name
+                raise OSError('transport failed after ancestor replacement')
+        with pytest.raises(OSError, match='transport failed after ancestor replacement') as caught:
+            subject.install_archive(ReplacedAncestor(), parent/'installed',
+                                    spec=subject.ArchiveSpec(50, '0'*64))
+        assert observed, 'The source never reached the ancestor replacement seam'
+        assert grandparent.is_symlink()
+&gt;       assert (moved/'parent'/observed['stage_name']).is_dir(), 'Linked ancestor must prevent recursive cleanup'
+E       AssertionError: Linked ancestor must prevent recursive cleanup
+E       assert False
+E        +  where False = is_dir()
+E        +    where is_dir = ((PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_cleanup_refuses_new_link_0/moved-grandparent') / 'parent') / '.spleeter-acquire-i_1suqco').is_dir
+
+development/spleeter-evaluation-candidate/test_acquire_integrity.py:122: AssertionError</failure></testcase><testcase classname="development.spleeter-evaluation-candidate.test_acquire_integrity" name="test_dangling_destination_link_is_preserved_without_transport_read" time="0.001" /><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_absent_receipts_are_unavailable_without_runtime_import" time="0.001"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_absent_receipts_are_unava0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x744f5178e690&gt;
+
+    def test_absent_receipts_are_unavailable_without_runtime_import(tmp_path, monkeypatch):
+        import builtins
+        original = builtins.__import__
+        def guarded(name, *args, **kwargs):
+            if name.split('.')[0] in {'tensorflow', 'numpy', 'spleeter'}:
+                pytest.fail('Primary discovery imported incompatible model runtime.')
+            return original(name, *args, **kwargs)
+        monkeypatch.setattr(builtins, '__import__', guarded)
+&gt;       assert subject.installed_selection(tmp_path/'absent-model', tmp_path/'absent-runtime') is None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_absent_receipts_are_unava0/absent-model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_absent_receipts_are_unava0/absent-runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_valid_selection_binds_all_checkpoint_notices_runtime_and_receipts" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_valid_selection_binds_all0')
+
+    def test_valid_selection_binds_all_checkpoint_notices_runtime_and_receipts(tmp_path):
+        model, runtime = installed(tmp_path)
+&gt;       value = subject.installed_selection(model, runtime)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_valid_selection_binds_all0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_valid_selection_binds_all0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[missing_weight]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_0')
+damage = 'missing_weight'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[weight_hash]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_1')
+damage = 'weight_hash'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[notice_hash]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_2')
+damage = 'notice_hash'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_2/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_2/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[runtime_hash]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_3')
+damage = 'runtime_hash'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_3/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_3/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[numpy2]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_4')
+damage = 'numpy2'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_4/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_4/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[gpu]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_5')
+damage = 'gpu'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_5/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_5/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[incomplete_inventory]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_6')
+damage = 'incomplete_inventory'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_6/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_6/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[manifest_redirect]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_7')
+damage = 'manifest_redirect'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_7/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_7/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[unrecorded_runtime]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_8')
+damage = 'unrecorded_runtime'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_8/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_8/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[unapproved_model_file]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_9')
+damage = 'unapproved_model_file'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_9/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_9/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[pointer_escape]" time="0.004"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_10')
+damage = 'pointer_escape'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_10/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_10/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_damaged_install_never_becomes_available[oversized_json]" time="0.032"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_11')
+damage = 'oversized_json'
+
+    @pytest.mark.parametrize('damage', ['missing_weight', 'weight_hash', 'notice_hash', 'runtime_hash',
+                                      'numpy2', 'gpu', 'incomplete_inventory', 'manifest_redirect',
+                                      'unrecorded_runtime', 'unapproved_model_file', 'pointer_escape', 'oversized_json'])
+    def test_existing_damaged_install_never_becomes_available(tmp_path, damage):
+        model, runtime = installed(tmp_path)
+        if damage == 'missing_weight': (model/'model.index').unlink()
+        elif damage == 'weight_hash': (model/'model.data-00000-of-00001').write_bytes(b'changed')
+        elif damage == 'notice_hash': (model/'provenance/NOTICE.md').write_bytes(b'changed')
+        elif damage == 'runtime_hash': (runtime/'tensorflow-native.bin').write_bytes(b'changed')
+        elif damage == 'unrecorded_runtime': (runtime/'unrecorded-native.bin').write_bytes(b'executable dependency')
+        elif damage == 'unapproved_model_file': (model/'unexpected-script.py').write_bytes(b'executable dependency')
+        elif damage == 'pointer_escape':
+            (model/'checkpoint').write_bytes(b'model_checkpoint_path: "../outside"\n')
+            path = model/'install-manifest.json'
+            receipt = json.loads(path.read_text()); receipt['files']['checkpoint'] = identity(model/'checkpoint')
+            write(path, receipt)
+        elif damage == 'oversized_json': (runtime/'runtime-manifest.json').write_bytes(b' '*(subject.MAX_JSON_BYTES+1))
+        else:
+            path = runtime/'runtime-manifest.json'
+            value = json.loads(path.read_text())
+            if damage == 'numpy2': value['packages']['numpy'] = '2.2.6'
+            elif damage == 'gpu': value['device'] = 'cuda'
+            elif damage == 'incomplete_inventory': value['inventory_complete'] = False
+            else: value['interpreter'] = '../outside-python'
+            write(path, value)
+&gt;       with pytest.raises(ValueError): subject.installed_selection(model, runtime)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_11/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_damaged_install_11/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_provider_returns_only_frozen_directory_and_refuses_transport" time="0.004"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_provider_returns_only_fro0')
+
+    def test_provider_returns_only_frozen_directory_and_refuses_transport(tmp_path):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_provider_returns_only_fro0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_provider_returns_only_fro0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_existing_supervisor_receives_one_remaining_allowance_and_fixed_json_boundary" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_supervisor_recei0')
+
+    def test_existing_supervisor_receives_one_remaining_allowance_and_fixed_json_boundary(tmp_path):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_supervisor_recei0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_existing_supervisor_recei0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_return_cannot_hide_changed_input_identity[source]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_0')
+target = 'source'
+
+    @pytest.mark.parametrize('target', ['source', 'runtime'])
+    def test_supervisor_return_cannot_hide_changed_input_identity(tmp_path, target):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_return_cannot_hide_changed_input_identity[runtime]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_1')
+target = 'runtime'
+
+    @pytest.mark.parametrize('target', ['source', 'runtime'])
+    def test_supervisor_return_cannot_hide_changed_input_identity(tmp_path, target):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_return_cannot_1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_supervisor_fatal_identity_is_preserved_without_retry" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_fatal_identity0')
+
+    def test_supervisor_fatal_identity_is_preserved_without_retry(tmp_path):
+        class FatalSupervisorError(RuntimeError): pass
+        failure = FatalSupervisorError('explicit synthetic fatal class identity')
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_fatal_identity0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_supervisor_fatal_identity0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[601-3072]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc0')
+timeout = 601, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory', [(601,3072),(float('nan'),3072),(True,3072),(30,3073)])
+    def test_invalid_resource_allowance_cannot_launch(tmp_path, timeout, memory):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[nan-3072]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc1')
+timeout = nan, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory', [(601,3072),(float('nan'),3072),(True,3072),(30,3073)])
+    def test_invalid_resource_allowance_cannot_launch(tmp_path, timeout, memory):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[True-3072]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc2')
+timeout = True, memory = 3072
+
+    @pytest.mark.parametrize('timeout,memory', [(601,3072),(float('nan'),3072),(True,3072),(30,3073)])
+    def test_invalid_resource_allowance_cannot_launch(tmp_path, timeout, memory):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc2/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc2/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_resource_allowance_cannot_launch[30-3073]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc3')
+timeout = 30, memory = 3073
+
+    @pytest.mark.parametrize('timeout,memory', [(601,3072),(float('nan'),3072),(True,3072),(30,3073)])
+    def test_invalid_resource_allowance_cannot_launch(tmp_path, timeout, memory):
+&gt;       selected = selection(tmp_path)
+                   ^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc3/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_resource_allowanc3/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_finite_four_stem_publication_retains_nonzero_residual_and_unknown_band" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_finite_four_stem_publicat0')
+
+    def test_finite_four_stem_publication_retains_nonzero_residual_and_unknown_band(tmp_path):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:218: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_finite_four_stem_publicat0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_finite_four_stem_publicat0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[duplicate_name]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome0')
+damage = 'duplicate_name'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[outside_path]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome1')
+damage = 'outside_path'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[normalization]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome2')
+damage = 'normalization'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome2/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome2/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_frames]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome3')
+damage = 'wrong_frames'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome3/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome3/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_rate]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome4')
+damage = 'wrong_rate'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome4/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome4/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[wrong_channels]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome5')
+damage = 'wrong_channels'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome5/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome5/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_invalid_publication_geometry_or_claim_rejected[invented_full_band]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome6')
+damage = 'invented_full_band'
+
+    @pytest.mark.parametrize('damage', ['duplicate_name','outside_path','normalization','wrong_frames',
+                                      'wrong_rate','wrong_channels','invented_full_band'])
+    def test_invalid_publication_geometry_or_claim_rejected(tmp_path, damage):
+&gt;       data = publication(tmp_path); record = data[3]; row = record['stems'][0]
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:232: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome6/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_invalid_publication_geome6/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation0]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme0')
+observation = {'finite': False}
+
+    @pytest.mark.parametrize('observation', [{'finite': False}, {'frames': 4095}, {'subtype': 'PCM_16'}])
+    def test_actual_scanner_disagreement_rejects_metadata_success(tmp_path, observation):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation1]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme1')
+observation = {'frames': 4095}
+
+    @pytest.mark.parametrize('observation', [{'finite': False}, {'frames': 4095}, {'subtype': 'PCM_16'}])
+    def test_actual_scanner_disagreement_rejects_metadata_success(tmp_path, observation):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_actual_scanner_disagreement_rejects_metadata_success[observation2]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme2')
+observation = {'subtype': 'PCM_16'}
+
+    @pytest.mark.parametrize('observation', [{'finite': False}, {'frames': 4095}, {'subtype': 'PCM_16'}])
+    def test_actual_scanner_disagreement_rejects_metadata_success(tmp_path, observation):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme2/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_actual_scanner_disagreeme2/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[source]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat0')
+target = 'source'
+
+    @pytest.mark.parametrize('target', ['source','weights','runtime','stem','publication'])
+    def test_audio_observer_late_mutation_cannot_escape_final_authorities(tmp_path, target):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat0/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat0/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[weights]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat1')
+target = 'weights'
+
+    @pytest.mark.parametrize('target', ['source','weights','runtime','stem','publication'])
+    def test_audio_observer_late_mutation_cannot_escape_final_authorities(tmp_path, target):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat1/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat1/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[runtime]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat2')
+target = 'runtime'
+
+    @pytest.mark.parametrize('target', ['source','weights','runtime','stem','publication'])
+    def test_audio_observer_late_mutation_cannot_escape_final_authorities(tmp_path, target):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat2/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat2/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[stem]" time="0.003"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat3')
+target = 'stem'
+
+    @pytest.mark.parametrize('target', ['source','weights','runtime','stem','publication'])
+    def test_audio_observer_late_mutation_cannot_escape_final_authorities(tmp_path, target):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat3/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat3/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_runtime_contract" name="test_audio_observer_late_mutation_cannot_escape_final_authorities[publication]" time="0.004"><failure message="NotImplementedError: Awaiting actual frozen RED gate.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat4')
+target = 'publication'
+
+    @pytest.mark.parametrize('target', ['source','weights','runtime','stem','publication'])
+    def test_audio_observer_late_mutation_cannot_escape_final_authorities(tmp_path, target):
+&gt;       data = publication(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_runtime_contract.py:253: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-candidate/test_runtime_contract.py:69: in publication
+    selected = selection(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^
+development/spleeter-runtime-candidate/test_runtime_contract.py:65: in selection
+    return subject.installed_selection(model, runtime)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+model_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat4/model')
+runtime_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-21/test_audio_observer_late_mutat4/runtime')
+
+    def installed_selection(model_root: Path, runtime_root: Path):
+        """None only for absent receipts; reject an existing incomplete/stale install.
+    
+        Bind the acquisition's install-manifest.json, exact checkpoint members and
+        retained provenance. Independently bind runtime-manifest.json, interpreter,
+        worker, configuration, package/native-library inventory. The latter receipt
+        is prepared in the isolated environment, never inferred from primary imports.
+        """
+&gt;       raise NotImplementedError('Awaiting actual frozen RED gate.')
+E       NotImplementedError: Awaiting actual frozen RED gate.
+
+development/spleeter-runtime-candidate/runtime_candidate.py:31: NotImplementedError</failure></testcase></testsuite></testsuites>

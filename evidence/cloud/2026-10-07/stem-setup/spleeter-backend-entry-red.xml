@@ -1,0 +1,1001 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="26" skipped="0" tests="26" time="0.950" timestamp="2026-10-07T18:58:55.607633+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_reviewed_backend_cpu_provider_and_exact_separator_waveform_route" time="0.045"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_reviewed_backend_cpu_prov0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7262201d8b90&gt;
+
+    def test_reviewed_backend_cpu_provider_and_exact_separator_waveform_route(tmp_path,monkeypatch):
+        job,_,options,events,_,Provider,original = setup(tmp_path,monkeypatch)
+&gt;       backend = subject.load_backend(job['selection'],**options)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_revie...scode/pytest-42/test_reviewed_backend_cpu_prov0/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_resampler_uses_readonly_full_stereo_rational_polyphase_input" time="0.043"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_resampler_uses_readonly_f0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fe7bad0&gt;
+
+    def test_resampler_uses_readonly_full_stereo_rational_polyphase_input(tmp_path,monkeypatch):
+        job,_,options,events,_,_,_ = setup(tmp_path,monkeypatch)
+&gt;       backend = subject.load_backend(job['selection'],**options)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_resam...scode/pytest-42/test_resampler_uses_readonly_f0/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[executable]" time="0.043"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fd2e650&gt;
+damage = 'executable'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or0/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[prefix]" time="0.043"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fef3c10&gt;
+damage = 'prefix'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or1/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[python]" time="0.043"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fea6ed0&gt;
+damage = 'python'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or2/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[bytecode]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72622001cd10&gt;
+damage = 'bytecode'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or3/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[package]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or4')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x726220062c10&gt;
+damage = 'package'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or4/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[missing-cpu-env]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or5')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x726220656ed0&gt;
+damage = 'missing-cpu-env'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or5/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[foreign-module]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or6')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fd36190&gt;
+damage = 'foreign-module'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or6/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[changed-module]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or7')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fd34fd0&gt;
+damage = 'changed-module'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or7/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_real_backend_preflight_or_module_authority_cannot_be_faked[source-module-mutation]" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_backend_preflight_or8')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7262201b9650&gt;
+damage = 'source-module-mutation'
+
+    @pytest.mark.parametrize('damage',['executable','prefix','python','bytecode','package','missing-cpu-env',
+                                     'foreign-module','changed-module','source-module-mutation'])
+    def test_real_backend_preflight_or_module_authority_cannot_be_faked(tmp_path,monkeypatch,damage):
+        job,modules,options,_,imports,_,_ = setup(tmp_path,monkeypatch)
+        if damage == 'executable': options['interpreter_info']['executable'] = str(tmp_path/'foreign-python')
+        elif damage == 'prefix': options['interpreter_info']['prefix'] = str(tmp_path)
+        elif damage == 'python': options['interpreter_info']['python_version'] = '3.12'
+        elif damage == 'bytecode': options['interpreter_info']['dont_write_bytecode'] = False
+        elif damage == 'package': options['version_reader'] = lambda name:'2.0.0'
+        elif damage == 'missing-cpu-env': monkeypatch.delenv('CUDA_VISIBLE_DEVICES')
+        elif damage == 'foreign-module':
+            foreign = tmp_path/'foreign-numpy.py'; foreign.write_bytes(b'foreign module')
+            modules['numpy'].__file__ = str(foreign)
+        elif damage == 'changed-module': Path(modules['numpy'].__file__).write_bytes(b'changed module')
+        else:
+            importer = options['module_loader']
+            def mutating_import(name):
+                answer = importer(name)
+                if name == 'tensorflow': Path(modules['numpy'].__file__).write_bytes(b'changed by later import')
+                return answer
+            options['module_loader'] = mutating_import
+&gt;       with pytest.raises(ValueError): subject.load_backend(job['selection'],**options)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:148: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_real_...scode/pytest-42/test_real_backend_preflight_or8/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_backend_refuses_unreviewed_gpu_threads_and_separator_modes" time="0.042"><failure message="NotImplementedError: Awaiting actual pinned-backend RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_backend_refuses_unreviewe0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x72621fed2990&gt;
+
+    def test_backend_refuses_unreviewed_gpu_threads_and_separator_modes(tmp_path,monkeypatch):
+        job,_,options,_,_,_,_ = setup(tmp_path,monkeypatch)
+&gt;       backend = subject.load_backend(job['selection'],**options)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 1482, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_backe...scode/pytest-42/test_backend_refuses_unreviewe0/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+
+    def load_backend(selection, *, module_loader=None, version_reader=None,
+                     interpreter_info=None):
+        """Verify original selection, interpreter/prefix and installed versions.
+    
+    Require CPU2 environment before importing TensorFlow, no bytecode writes, and
+    all numerical module files in the frozen prefix/dependency inventory. Return
+    configure_cpu/install_provider/handshake/resample_poly/Separator/write_float API
+    consumed by isolated_worker.work. Both publisher restore routes use the same
+    ModelProvider.default class descriptor; restore that original descriptor.
+    Constructor MWF=False/multiprocess=False; convert readonly full-source arrays
+    and retain copied canonical authority. Injected helpers are explicit pure-test
+    external boundaries, never a claim that a callable is hard supervision.
+    """
+&gt;       raise NotImplementedError('Awaiting actual pinned-backend RED')
+E       NotImplementedError: Awaiting actual pinned-backend RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:21: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_float_writer_preserves_reserved_identity_and_measured_gain" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_float_writer_prese0')
+
+    def test_stdlib_float_writer_preserves_reserved_identity_and_measured_gain(tmp_path):
+        path = tmp_path/'owned.wav'; path.write_bytes(b'caller reservation')
+        before = path.stat(); values = [(.25,-.125)]*17
+&gt;       subject.write_reserved_float(path,values,44100)
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_float_writer_prese0/owned.wav')
+samples = [(0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), ...]
+rate = 44100
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_writer_cannot_create_or_publish_invalid_float_audio[absent]" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea0')
+damage = 'absent'
+
+    @pytest.mark.parametrize('damage',['absent','mono','nan','rate','overflow'])
+    def test_stdlib_writer_cannot_create_or_publish_invalid_float_audio(tmp_path,damage):
+        path = tmp_path/'owned.wav'
+        if damage != 'absent': path.write_bytes(b'preserve prior reservation')
+        values,rate = [(.25,-.125)]*8,44100
+        if damage == 'mono': values = [(.25,)]*8
+        elif damage == 'nan': values[0] = (float('nan'),0.)
+        elif damage == 'rate': rate = 48000
+        elif damage == 'overflow': values[0] = (1e100,0.)
+&gt;       with pytest.raises(ValueError): subject.write_reserved_float(path,values,rate)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea0/owned.wav')
+samples = [(0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), ...]
+rate = 44100
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_writer_cannot_create_or_publish_invalid_float_audio[mono]" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea1')
+damage = 'mono'
+
+    @pytest.mark.parametrize('damage',['absent','mono','nan','rate','overflow'])
+    def test_stdlib_writer_cannot_create_or_publish_invalid_float_audio(tmp_path,damage):
+        path = tmp_path/'owned.wav'
+        if damage != 'absent': path.write_bytes(b'preserve prior reservation')
+        values,rate = [(.25,-.125)]*8,44100
+        if damage == 'mono': values = [(.25,)]*8
+        elif damage == 'nan': values[0] = (float('nan'),0.)
+        elif damage == 'rate': rate = 48000
+        elif damage == 'overflow': values[0] = (1e100,0.)
+&gt;       with pytest.raises(ValueError): subject.write_reserved_float(path,values,rate)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea1/owned.wav')
+samples = [(0.25,), (0.25,), (0.25,), (0.25,), (0.25,), (0.25,), ...]
+rate = 44100
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_writer_cannot_create_or_publish_invalid_float_audio[nan]" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea2')
+damage = 'nan'
+
+    @pytest.mark.parametrize('damage',['absent','mono','nan','rate','overflow'])
+    def test_stdlib_writer_cannot_create_or_publish_invalid_float_audio(tmp_path,damage):
+        path = tmp_path/'owned.wav'
+        if damage != 'absent': path.write_bytes(b'preserve prior reservation')
+        values,rate = [(.25,-.125)]*8,44100
+        if damage == 'mono': values = [(.25,)]*8
+        elif damage == 'nan': values[0] = (float('nan'),0.)
+        elif damage == 'rate': rate = 48000
+        elif damage == 'overflow': values[0] = (1e100,0.)
+&gt;       with pytest.raises(ValueError): subject.write_reserved_float(path,values,rate)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea2/owned.wav')
+samples = [(nan, 0.0), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), ...]
+rate = 44100
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_writer_cannot_create_or_publish_invalid_float_audio[rate]" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea3')
+damage = 'rate'
+
+    @pytest.mark.parametrize('damage',['absent','mono','nan','rate','overflow'])
+    def test_stdlib_writer_cannot_create_or_publish_invalid_float_audio(tmp_path,damage):
+        path = tmp_path/'owned.wav'
+        if damage != 'absent': path.write_bytes(b'preserve prior reservation')
+        values,rate = [(.25,-.125)]*8,44100
+        if damage == 'mono': values = [(.25,)]*8
+        elif damage == 'nan': values[0] = (float('nan'),0.)
+        elif damage == 'rate': rate = 48000
+        elif damage == 'overflow': values[0] = (1e100,0.)
+&gt;       with pytest.raises(ValueError): subject.write_reserved_float(path,values,rate)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea3/owned.wav')
+samples = [(0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), ...]
+rate = 48000
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_backend" name="test_stdlib_writer_cannot_create_or_publish_invalid_float_audio[overflow]" time="0.001"><failure message="NotImplementedError: Awaiting actual reserved-FLOAT-writer RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea4')
+damage = 'overflow'
+
+    @pytest.mark.parametrize('damage',['absent','mono','nan','rate','overflow'])
+    def test_stdlib_writer_cannot_create_or_publish_invalid_float_audio(tmp_path,damage):
+        path = tmp_path/'owned.wav'
+        if damage != 'absent': path.write_bytes(b'preserve prior reservation')
+        values,rate = [(.25,-.125)]*8,44100
+        if damage == 'mono': values = [(.25,)]*8
+        elif damage == 'nan': values[0] = (float('nan'),0.)
+        elif damage == 'rate': rate = 48000
+        elif damage == 'overflow': values[0] = (1e100,0.)
+&gt;       with pytest.raises(ValueError): subject.write_reserved_float(path,values,rate)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_backend.py:185: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_stdlib_writer_cannot_crea4/owned.wav')
+samples = [(1e+100, 0.0), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), (0.25, -0.125), ...]
+rate = 44100
+
+    def write_reserved_float(path, samples, rate):
+        """Write finite44100Hz stereo FLOAT RIFF into a caller-owned regular file.
+    
+    Use r+b, never create/unlink/replace a path, preserve inode, retain gain and
+    float32 representation rounding, bound serialization chunks and truncate the
+    complete body. No extra SoundFile dependency or normalization.
+    """
+&gt;       raise NotImplementedError('Awaiting actual reserved-FLOAT-writer RED')
+E       NotImplementedError: Awaiting actual reserved-FLOAT-writer RED
+
+development/spleeter-runtime-candidate/isolated_backend.py:31: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_bound_entry_runs_actual_full_source_worker_and_default_backend_route" time="0.020"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_bound_entry_runs_actual_f0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7262201ba890&gt;
+
+    def test_bound_entry_runs_actual_full_source_worker_and_default_backend_route(tmp_path,monkeypatch):
+        job,path,digest = setup(tmp_path)
+        backend = fixture.Backend(job)
+        calls = []
+        def loader(selected):
+            calls.append(deepcopy(selected)); return backend
+        monkeypatch.setattr(subject._BACKEND,'load_backend',loader)
+&gt;       result = subject.run_bound_request(path,digest)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_bound_entry_runs_actual_f0/bound-request.json')
+request_sha256 = '41b68172a04de1a60960fb65428e36d64405cd161c2e678674c9fbef697fc464'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_entry_rejects_invalid_original_request_before_backend_execution[wrong-sha]" time="0.021"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori0')
+damage = 'wrong-sha'
+
+    @pytest.mark.parametrize('damage',['wrong-sha','malformed-json','nonfinite','oversized','nonobject'])
+    def test_entry_rejects_invalid_original_request_before_backend_execution(tmp_path,damage):
+        job,path,digest = setup(tmp_path)
+        if damage == 'wrong-sha': digest = 'a'*64
+        elif damage == 'malformed-json': path.write_bytes(b'{invalid')
+        elif damage == 'nonfinite': path.write_bytes(b'{"source":NaN}')
+        elif damage == 'oversized': path.write_bytes(b' '*(16*1024**2+1))
+        else: path.write_bytes(b'[]')
+        if damage != 'wrong-sha': digest = fixture.digest(path)
+        def forbidden(selected): pytest.fail('Invalid request reached model backend')
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=forbidden)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori0/bound-request.json')
+request_sha256 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_entry_rejects_invalid_original_request_before_backend_execution[malformed-json]" time="0.021"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori1')
+damage = 'malformed-json'
+
+    @pytest.mark.parametrize('damage',['wrong-sha','malformed-json','nonfinite','oversized','nonobject'])
+    def test_entry_rejects_invalid_original_request_before_backend_execution(tmp_path,damage):
+        job,path,digest = setup(tmp_path)
+        if damage == 'wrong-sha': digest = 'a'*64
+        elif damage == 'malformed-json': path.write_bytes(b'{invalid')
+        elif damage == 'nonfinite': path.write_bytes(b'{"source":NaN}')
+        elif damage == 'oversized': path.write_bytes(b' '*(16*1024**2+1))
+        else: path.write_bytes(b'[]')
+        if damage != 'wrong-sha': digest = fixture.digest(path)
+        def forbidden(selected): pytest.fail('Invalid request reached model backend')
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=forbidden)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori1/bound-request.json')
+request_sha256 = '40b5cafe045b9c9e31a1c3fdcfbc89f934906ff06a6276b55c2a0e517be21655'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_entry_rejects_invalid_original_request_before_backend_execution[nonfinite]" time="0.021"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori2')
+damage = 'nonfinite'
+
+    @pytest.mark.parametrize('damage',['wrong-sha','malformed-json','nonfinite','oversized','nonobject'])
+    def test_entry_rejects_invalid_original_request_before_backend_execution(tmp_path,damage):
+        job,path,digest = setup(tmp_path)
+        if damage == 'wrong-sha': digest = 'a'*64
+        elif damage == 'malformed-json': path.write_bytes(b'{invalid')
+        elif damage == 'nonfinite': path.write_bytes(b'{"source":NaN}')
+        elif damage == 'oversized': path.write_bytes(b' '*(16*1024**2+1))
+        else: path.write_bytes(b'[]')
+        if damage != 'wrong-sha': digest = fixture.digest(path)
+        def forbidden(selected): pytest.fail('Invalid request reached model backend')
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=forbidden)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori2/bound-request.json')
+request_sha256 = '7ae8c70c55185581d724abcae18c883dfdfba96c438a01c6a7cae8d17331168d'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_entry_rejects_invalid_original_request_before_backend_execution[oversized]" time="0.072"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori3')
+damage = 'oversized'
+
+    @pytest.mark.parametrize('damage',['wrong-sha','malformed-json','nonfinite','oversized','nonobject'])
+    def test_entry_rejects_invalid_original_request_before_backend_execution(tmp_path,damage):
+        job,path,digest = setup(tmp_path)
+        if damage == 'wrong-sha': digest = 'a'*64
+        elif damage == 'malformed-json': path.write_bytes(b'{invalid')
+        elif damage == 'nonfinite': path.write_bytes(b'{"source":NaN}')
+        elif damage == 'oversized': path.write_bytes(b' '*(16*1024**2+1))
+        else: path.write_bytes(b'[]')
+        if damage != 'wrong-sha': digest = fixture.digest(path)
+        def forbidden(selected): pytest.fail('Invalid request reached model backend')
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=forbidden)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori3/bound-request.json')
+request_sha256 = '2b818dc07b8a40bde72f742d0d7b43dd14a118ba98d47dae563f0b9ff5b89227'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_entry_rejects_invalid_original_request_before_backend_execution[nonobject]" time="0.021"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori4')
+damage = 'nonobject'
+
+    @pytest.mark.parametrize('damage',['wrong-sha','malformed-json','nonfinite','oversized','nonobject'])
+    def test_entry_rejects_invalid_original_request_before_backend_execution(tmp_path,damage):
+        job,path,digest = setup(tmp_path)
+        if damage == 'wrong-sha': digest = 'a'*64
+        elif damage == 'malformed-json': path.write_bytes(b'{invalid')
+        elif damage == 'nonfinite': path.write_bytes(b'{"source":NaN}')
+        elif damage == 'oversized': path.write_bytes(b' '*(16*1024**2+1))
+        else: path.write_bytes(b'[]')
+        if damage != 'wrong-sha': digest = fixture.digest(path)
+        def forbidden(selected): pytest.fail('Invalid request reached model backend')
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=forbidden)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_entry_rejects_invalid_ori4/bound-request.json')
+request_sha256 = '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_changed_saved_request_after_backend_cannot_retain_completed_outputs" time="0.020"><failure message="NotImplementedError: Awaiting actual bound-isolated-entry RED">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_changed_saved_request_aft0')
+
+    def test_changed_saved_request_after_backend_cannot_retain_completed_outputs(tmp_path):
+        job,path,digest = setup(tmp_path)
+        original = Path(job['source']).read_bytes()
+        backend = fixture.Backend(job)
+        def loader(selected):
+            changed = deepcopy(job); changed['untrusted_late_change'] = True
+            fixture.runtime_tests.write(path,changed)
+            return backend
+&gt;       with pytest.raises(ValueError): subject.run_bound_request(path,digest,backend_loader=loader)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_changed_saved_request_aft0/bound-request.json')
+request_sha256 = 'cb0e83a90ce506aadeba0d9c18bc54e736e2be3c52c9f769c2007ae9a5753bfb'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-candidate.test_isolated_entry" name="test_bound_entry_model_failure_retains_primary_exception_and_owned_cleanup" time="0.021"><failure message="AssertionError: Regex pattern did not match.&#10; Regex: 'explicit fake model failure'&#10; Input: 'Awaiting actual bound-isolated-entry RED'">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_bound_entry_model_failure0')
+
+    def test_bound_entry_model_failure_retains_primary_exception_and_owned_cleanup(tmp_path):
+        job,path,digest = setup(tmp_path)
+        backend = fixture.Backend(job,damage='model-failure')
+        with pytest.raises(RuntimeError,match='explicit fake model failure'):
+&gt;           subject.run_bound_request(path,digest,backend_loader=lambda selected:backend)
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_bound_entry_model_failure0/bound-request.json')
+request_sha256 = 'f7d39f14430866dd0e6d0ba6626cf2d425c8dcd303e3475b10f6a7e89e93865b'
+
+    def run_bound_request(request_path, request_sha256, *, backend_loader=None):
+        """Read bounded finite original JSON and verify its original bytes/SHA.
+    
+    Run existing full-source worker with the selected real backend by default;
+    retain request, original-source, dependency and entry/backend/code identities
+    through final publication. Late failure must retract only known owned outputs
+    and preserve original source, unrelated files and the primary exception.
+    No launch, retry, timeout reset or independent process lifecycle.
+    After actual RED, isolated_worker.__main__ will delegate to this entry; launch
+    must later use the existing jobs supervisor directly with selected interpreter.
+    """
+&gt;       raise NotImplementedError('Awaiting actual bound-isolated-entry RED')
+E       NotImplementedError: Awaiting actual bound-isolated-entry RED
+
+development/spleeter-runtime-candidate/isolated_entry.py:28: NotImplementedError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-42/test_bound_entry_model_failure0')
+
+    def test_bound_entry_model_failure_retains_primary_exception_and_owned_cleanup(tmp_path):
+        job,path,digest = setup(tmp_path)
+        backend = fixture.Backend(job,damage='model-failure')
+&gt;       with pytest.raises(RuntimeError,match='explicit fake model failure'):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'explicit fake model failure'
+E        Input: 'Awaiting actual bound-isolated-entry RED'
+
+development/spleeter-runtime-candidate/test_isolated_entry.py:79: AssertionError</failure></testcase></testsuite></testsuites>

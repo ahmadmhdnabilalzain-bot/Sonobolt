@@ -1,0 +1,343 @@
+{
+  "status": "complete_technical_execution_only",
+  "profile": "notes-sound-lyrics",
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_rss_mib": 3072,
+    "minimum_launch_available_mib": 1536,
+    "available_floor_mib": 256
+  },
+  "recording_profile": "pjs100",
+  "synthetic_technical_execution_only": false,
+  "technical_execution_only": true,
+  "music_accuracy_measured": false,
+  "full_music_understanding": false,
+  "network_acquisition_configured": false,
+  "excluded_by_evaluation_scope": [
+    "dedicated_voice",
+    "pitch",
+    "sections",
+    "stems"
+  ],
+  "selected_branch_status": {
+    "sound_candidates": "complete",
+    "lyrics": "complete",
+    "notes": "complete"
+  },
+  "branches": [
+    {
+      "name": "dedicated_voice",
+      "argument": "dedicated_voice_activity",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.001858488999914698
+    },
+    {
+      "name": "sound_candidates",
+      "argument": "sound_evidence",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "sound_candidates",
+        "model": {
+          "name": "PANNs Cnn6 AudioSet",
+          "assets": {
+            "checkpoint.pth": {
+              "url": "https://zenodo.org/records/3987831/files/Cnn6_mAP%3D0.343.pth?download=1",
+              "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+              "bytes": 23698321
+            },
+            "labels.csv": {
+              "url": "https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/master/metadata/class_labels_indices.csv",
+              "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+              "bytes": 14675
+            },
+            "ontology.json": {
+              "url": "https://raw.githubusercontent.com/audioset/ontology/master/ontology.json",
+              "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+              "bytes": 342780
+            }
+          },
+          "classes": 527,
+          "training": "AudioSet, per publisher; local corpus overlap not yet audited.",
+          "checkpoint_publisher_md5": "e25e26b84585b14c7754c91e48efc9be",
+          "coverage": "Clip-level sound scores; no local per-class accuracy or calibration established.",
+          "sample_rate_hz": 32000,
+          "window_size": 1024,
+          "hop_size": 320,
+          "mel_bins": 64,
+          "source": "https://zenodo.org/records/3987831"
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth",
+            "bytes": 23698321,
+            "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/labels.csv",
+            "bytes": 14675,
+            "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/ontology.json",
+            "bytes": 342780,
+            "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/manifest.json",
+            "bytes": 1190,
+            "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67"
+          }
+        ]
+      },
+      "selection_sha256": "9b2c4a62b1be71ecf1e030187bd947c540e9075d5a68f40e27a6be23bb5211c2",
+      "timeout_seconds": 84.68994151233339,
+      "capability_status": "candidate_output",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-9d335dae94a34e8e9a4276d27a6ee100/sound-evidence.json",
+      "artifact_sha256": "736178fb3e882b1bf307eb1297823e4fde6863d580b8a2361fdfcf7c45152b68",
+      "artifact_semantic_sha256": "3efbb2dabc288eefb6294fb380badb19e9eed3c526673dbc4b1658f2772df75f",
+      "resources": {
+        "peak_process_tree_rss_mib": 313.4453125,
+        "elapsed_seconds": 1.8273242029999892
+      },
+      "elapsed_seconds": 2.0511555150001186
+    },
+    {
+      "name": "lyrics",
+      "argument": "lyrics",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "base",
+        "model": {
+          "name": "Whisper multilingual base",
+          "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e",
+          "bytes": 145262807,
+          "source_url": "https://openaipublic.azureedge.net/main/whisper/models/ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e/base.pt",
+          "package_version": "20250625",
+          "license": "MIT code and weights",
+          "license_source": "https://github.com/openai/whisper/blob/main/LICENSE",
+          "installed_at": "2026-09-15T14:32:44.269405+00:00",
+          "language_vocabulary": {
+            "en": "english",
+            "zh": "chinese",
+            "de": "german",
+            "es": "spanish",
+            "ru": "russian",
+            "ko": "korean",
+            "fr": "french",
+            "ja": "japanese",
+            "pt": "portuguese",
+            "tr": "turkish",
+            "pl": "polish",
+            "ca": "catalan",
+            "nl": "dutch",
+            "ar": "arabic",
+            "sv": "swedish",
+            "it": "italian",
+            "id": "indonesian",
+            "hi": "hindi",
+            "fi": "finnish",
+            "vi": "vietnamese",
+            "he": "hebrew",
+            "uk": "ukrainian",
+            "el": "greek",
+            "ms": "malay",
+            "cs": "czech",
+            "ro": "romanian",
+            "da": "danish",
+            "hu": "hungarian",
+            "ta": "tamil",
+            "no": "norwegian",
+            "th": "thai",
+            "ur": "urdu",
+            "hr": "croatian",
+            "bg": "bulgarian",
+            "lt": "lithuanian",
+            "la": "latin",
+            "mi": "maori",
+            "ml": "malayalam",
+            "cy": "welsh",
+            "sk": "slovak",
+            "te": "telugu",
+            "fa": "persian",
+            "lv": "latvian",
+            "bn": "bengali",
+            "sr": "serbian",
+            "az": "azerbaijani",
+            "sl": "slovenian",
+            "kn": "kannada",
+            "et": "estonian",
+            "mk": "macedonian",
+            "br": "breton",
+            "eu": "basque",
+            "is": "icelandic",
+            "hy": "armenian",
+            "ne": "nepali",
+            "mn": "mongolian",
+            "bs": "bosnian",
+            "kk": "kazakh",
+            "sq": "albanian",
+            "sw": "swahili",
+            "gl": "galician",
+            "mr": "marathi",
+            "pa": "punjabi",
+            "si": "sinhala",
+            "km": "khmer",
+            "sn": "shona",
+            "yo": "yoruba",
+            "so": "somali",
+            "af": "afrikaans",
+            "oc": "occitan",
+            "ka": "georgian",
+            "be": "belarusian",
+            "tg": "tajik",
+            "sd": "sindhi",
+            "gu": "gujarati",
+            "am": "amharic",
+            "yi": "yiddish",
+            "lo": "lao",
+            "uz": "uzbek",
+            "fo": "faroese",
+            "ht": "haitian creole",
+            "ps": "pashto",
+            "tk": "turkmen",
+            "nn": "nynorsk",
+            "mt": "maltese",
+            "sa": "sanskrit",
+            "lb": "luxembourgish",
+            "my": "myanmar",
+            "bo": "tibetan",
+            "tl": "tagalog",
+            "mg": "malagasy",
+            "as": "assamese",
+            "tt": "tatar",
+            "haw": "hawaiian",
+            "ln": "lingala",
+            "ha": "hausa",
+            "ba": "bashkir",
+            "jw": "javanese",
+            "su": "sundanese"
+          },
+          "coverage": "Vocabulary is model support, not measured singing/dialect accuracy.",
+          "language_count": 99
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/whisper-base/base.pt",
+            "bytes": 145262807,
+            "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/whisper-base/manifest.json",
+            "bytes": 2833,
+            "sha256": "f04cf3594e466d309d13fa52b744b4e9152d62db6005e330955504186d53555f"
+          }
+        ]
+      },
+      "selection_sha256": "6753854002e4823da3f98bb4bd358f4744a2cf92b3f1d26885a0cb56c19c873b",
+      "timeout_seconds": 101.18162111720012,
+      "capability_status": "candidate_output",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-510ea7c5f7804ac987a652ae3122ceda/pipeline-53a99ebd142d4abbb556689decda2ce1.json",
+      "artifact_sha256": "65e4ca158ac03208d1315ad8bceec166897dd53b830e9c06873896c6ca11f605",
+      "artifact_semantic_sha256": "bb8cc063075b7e3c723207bf26ed24274ce8d37b368431d087029647430341fd",
+      "resources": {
+        "peak_process_tree_rss_mib": 797.578125,
+        "elapsed_seconds": 11.502514923000035
+      },
+      "elapsed_seconds": 12.208572293000088
+    },
+    {
+      "name": "stems",
+      "argument": "separation",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0018981529997290636
+    },
+    {
+      "name": "sections",
+      "argument": "semantic_structure",
+      "status": "dependency_unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified stems artifact."
+    },
+    {
+      "name": "pitch",
+      "argument": "pitch_tracking",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0017604260001462535
+    },
+    {
+      "name": "notes",
+      "argument": "polyphonic_notes",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "notes",
+        "model": {
+          "name": "Spotify Basic Pitch ICASSP 2022 ONNX",
+          "commit": "fa5997af0a8210982619003269994a1be25eddf3",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+          "source_url": "https://raw.githubusercontent.com/spotify/basic-pitch/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+          "license": "Apache-2.0",
+          "training_datasets": [
+            "MAESTRO",
+            "GuitarSet",
+            "MedleyDB-Pitch",
+            "iKala",
+            "Slakh"
+          ],
+          "evaluation_overlap": "GuitarSet is training data; pilot is development only; exact checkpoint split unverified."
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+            "bytes": 230444,
+            "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+            "bytes": 635,
+            "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69"
+          }
+        ]
+      },
+      "selection_sha256": "431b2b35d52344838e29c49d7dca9014f870797c083d456e6678ab4fdd66b11f",
+      "timeout_seconds": 493.90609701500034,
+      "capability_status": "estimated",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/job-c67334fcc6a84645bcdadcd5f14db1a5/polyphonic-notes.json",
+      "artifact_sha256": "b1558e1e25c1ca528d0a5f6ee9c1adbef47f48bd8ebc4b9521ae6012a528d087",
+      "artifact_semantic_sha256": "bb797f71d5f5a2adc38afd8dc32b904fe39b3ae79736b079b13b6e3854167cdc",
+      "resources": {
+        "peak_process_tree_rss_mib": 202.2421875,
+        "elapsed_seconds": 1.6263537179997911
+      },
+      "elapsed_seconds": 1.7642228790000445
+    }
+  ],
+  "lyric_window_statuses": [
+    "unintelligible_or_uncertain"
+  ],
+  "actual_whisper_decoding_attempted": true,
+  "lyric_execution_scope": "Normal production vocal gate admitted decoding; text accuracy unmeasured.",
+  "manifest": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-83755b5e42504d74a83edc85baceab14/automatic-map-0d108a6b08254f0ab0ffa281418d2079/result.json",
+  "protocol_sha256": "46d85a5213b9264876c4cb0eed5efded92af83b36b5e9d7689b9347b819ba497",
+  "elapsed_seconds": 19.8124337549998,
+  "interpretation": "Scores/note/text candidates remain unvalidated; skipped decoding is unknown, not vocal absence."
+}

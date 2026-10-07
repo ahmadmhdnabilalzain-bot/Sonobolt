@@ -75,6 +75,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
       - run: python -m pip install --disable-pip-version-check -e ".[dev]"
       - name: Verify repair candidates
+        env:
+          DJAI_TECHNIQUES_REAL: ${{ inputs.check_effects && '1' || '0' }}
         run: >-
           python -m pytest -q --import-mode=importlib --junitxml=verification/candidate-tests.xml
           development/job-integrity-candidate
@@ -83,6 +85,17 @@ jobs:
           development/automatic-analysis-candidate
           development/structure-recurrence-candidate
           development/public-driver-candidate
+          development/recurrence-integration-candidate
+          development/technique-integration-candidate
+          development/recurrence-parent-candidate
+          development/optional-startup-candidate
+          development/spleeter-evaluation-candidate
+          development/spleeter-runtime-candidate/test_runtime_contract.py
+          development/spleeter-runtime-candidate/test_external_assets.py
+          development/spleeter-runtime-candidate/test_isolated_worker.py
+          development/spleeter-runtime-candidate/test_isolated_worker_authority.py
+          development/spleeter-environment-candidate/test_environment_contract.py
+          development/arabic-diagnostic-candidate/test_arabic_contract.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

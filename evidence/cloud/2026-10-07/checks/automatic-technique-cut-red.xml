@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="28" time="11.010" timestamp="2026-10-07T16:21:09.591745+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_baseline_keeps_exact_duration_every_source_and_immutable_inputs" time="0.588" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_three_source_set_selects_each_edge_from_its_local_evidence" time="0.538" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[bass-bass_exchange]" time="0.385" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[cut-cut_exchange]" time="0.381" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[echo-echo]" time="0.378" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[scratch-scratch]" time="0.375" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[dedicated_voice_activity]" time="0.259" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[lyrics]" time="0.290" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[polyphonic_notes]" time="0.292" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[source_activity]" time="0.280" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[outgoing-echo]" time="0.449" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[outgoing-scratch]" time="0.466" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[incoming-echo]" time="0.591" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[incoming-scratch]" time="0.459" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_a_whole_word_inside_the_effect_source_window_is_protected[echo]" time="0.388" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_a_whole_word_inside_the_effect_source_window_is_protected[scratch]" time="0.375" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_voice_positive_elsewhere_does_not_globally_veto_a_local_scratch" time="0.425" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_low_detector_scores_remain_estimates_and_queries_are_source_bound" time="0.341" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_unrelated_metadata_cannot_act_as_an_effect_preference" time="0.311" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[source]" time="0.120" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[voice_source]" time="0.123" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[voice_score]" time="0.125" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[request]" time="0.121" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_unresolved_instruction_result_remains_unsupported_without_plan" time="0.185" /><testcase classname="development.automatic-technique-selection-candidate.test_cut_suppression_protection" name="test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp[word-outgoing]" time="0.523"><failure message="AssertionError: Cut suppressed observed outgoing word outside its clear ramp.&#10;assert 'cut_exchange' == 'bass_exchange'&#10;  &#10;  - bass_exchange&#10;  + cut_exchange">contract = &lt;module 'selection_contract_fixture' from '/workspaces/djai-engine/development/automatic-technique-selection-candidate/test_selection.py'&gt;
+side = 'outgoing', evidence = 'word'
+
+    @pytest.mark.parametrize("side", ["outgoing", "incoming"])
+    @pytest.mark.parametrize("evidence", ["word", "voice"])
+    def test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp(contract, side, evidence):
+        request, reports = contract.fixture(profile="cut")
+        baseline, candidate = contract.proposal(request, reports, "cut_exchange")
+        edge = candidate["transition"]
+        ramp_start = edge["cut_start_frame"]
+        ramp_end = ramp_start + edge["cut_frames"]
+        index = 0 if side == "outgoing" else 1
+        track = baseline["plan"]["tracks"][index]
+        if side == "outgoing":
+            # The actual renderer gives the outgoing deck zero gain after its ramp.
+            suppressed_start, suppressed_end = ramp_end, edge["start_frame"] + edge["frames"]
+            first, last = .6, .8
+        else:
+            # The actual renderer gives the incoming deck zero gain before its ramp.
+            suppressed_start, suppressed_end = edge["start_frame"], ramp_start
+            first, last = .2, .4
+        span = suppressed_end - suppressed_start
+        assert span &gt; contract.RATE//2, "Fixture must include a real suppressed region outside the cut ramp."
+        begin = source_time(track, suppressed_start + round(first*span))
+        end = source_time(track, suppressed_start + round(last*span))
+        ramp_source_start = source_time(track, ramp_start)
+        ramp_source_end = source_time(track, ramp_end)
+        assert end &lt; ramp_source_start if side == "incoming" else begin &gt; ramp_source_end
+        report = reports[index]
+        identity = report["source"]["sha256"]
+        if evidence == "word":
+            words = report["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+            words.append({"start_seconds": begin, "end_seconds": end, "text": "preserve this"})
+        else:
+            report["analysis"]["dedicated_voice_activity"] = contract.voice_artifact(
+                identity, positive=(begin, end))
+    
+        # Neither the word nor raw/smoothed positive bins touch the short ramp.
+        # The real proposal generator therefore still offers the cut. This avoids
+        # a false pass caused by unrelated proposal rejection or malformed evidence.
+        _, still_viable = contract.proposal(request, reports, "cut_exchange")
+        assert still_viable["transition"] == edge
+        ramp_query = query_voice_activity(report["analysis"]["dedicated_voice_activity"],
+            source_sha256=identity, start_seconds=ramp_source_start, end_seconds=ramp_source_end)
+        assert all(row["positive_duration_bin_count"] == 0 for row in ramp_query["observations"].values())
+    
+        result = contract.subject(request, reports)
+&gt;       assert contract.edge_kind(result) == "bass_exchange", (
+            f"Cut suppressed observed {side} {evidence} outside its clear ramp.")
+E       AssertionError: Cut suppressed observed outgoing word outside its clear ramp.
+E       assert 'cut_exchange' == 'bass_exchange'
+E         
+E         - bass_exchange
+E         + cut_exchange
+
+development/automatic-technique-selection-candidate/test_cut_suppression_protection.py:68: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_cut_suppression_protection" name="test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp[word-incoming]" time="0.662"><failure message="AssertionError: Cut suppressed observed incoming word outside its clear ramp.&#10;assert 'cut_exchange' == 'bass_exchange'&#10;  &#10;  - bass_exchange&#10;  + cut_exchange">contract = &lt;module 'selection_contract_fixture' from '/workspaces/djai-engine/development/automatic-technique-selection-candidate/test_selection.py'&gt;
+side = 'incoming', evidence = 'word'
+
+    @pytest.mark.parametrize("side", ["outgoing", "incoming"])
+    @pytest.mark.parametrize("evidence", ["word", "voice"])
+    def test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp(contract, side, evidence):
+        request, reports = contract.fixture(profile="cut")
+        baseline, candidate = contract.proposal(request, reports, "cut_exchange")
+        edge = candidate["transition"]
+        ramp_start = edge["cut_start_frame"]
+        ramp_end = ramp_start + edge["cut_frames"]
+        index = 0 if side == "outgoing" else 1
+        track = baseline["plan"]["tracks"][index]
+        if side == "outgoing":
+            # The actual renderer gives the outgoing deck zero gain after its ramp.
+            suppressed_start, suppressed_end = ramp_end, edge["start_frame"] + edge["frames"]
+            first, last = .6, .8
+        else:
+            # The actual renderer gives the incoming deck zero gain before its ramp.
+            suppressed_start, suppressed_end = edge["start_frame"], ramp_start
+            first, last = .2, .4
+        span = suppressed_end - suppressed_start
+        assert span &gt; contract.RATE//2, "Fixture must include a real suppressed region outside the cut ramp."
+        begin = source_time(track, suppressed_start + round(first*span))
+        end = source_time(track, suppressed_start + round(last*span))
+        ramp_source_start = source_time(track, ramp_start)
+        ramp_source_end = source_time(track, ramp_end)
+        assert end &lt; ramp_source_start if side == "incoming" else begin &gt; ramp_source_end
+        report = reports[index]
+        identity = report["source"]["sha256"]
+        if evidence == "word":
+            words = report["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+            words.append({"start_seconds": begin, "end_seconds": end, "text": "preserve this"})
+        else:
+            report["analysis"]["dedicated_voice_activity"] = contract.voice_artifact(
+                identity, positive=(begin, end))
+    
+        # Neither the word nor raw/smoothed positive bins touch the short ramp.
+        # The real proposal generator therefore still offers the cut. This avoids
+        # a false pass caused by unrelated proposal rejection or malformed evidence.
+        _, still_viable = contract.proposal(request, reports, "cut_exchange")
+        assert still_viable["transition"] == edge
+        ramp_query = query_voice_activity(report["analysis"]["dedicated_voice_activity"],
+            source_sha256=identity, start_seconds=ramp_source_start, end_seconds=ramp_source_end)
+        assert all(row["positive_duration_bin_count"] == 0 for row in ramp_query["observations"].values())
+    
+        result = contract.subject(request, reports)
+&gt;       assert contract.edge_kind(result) == "bass_exchange", (
+            f"Cut suppressed observed {side} {evidence} outside its clear ramp.")
+E       AssertionError: Cut suppressed observed incoming word outside its clear ramp.
+E       assert 'cut_exchange' == 'bass_exchange'
+E         
+E         - bass_exchange
+E         + cut_exchange
+
+development/automatic-technique-selection-candidate/test_cut_suppression_protection.py:68: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_cut_suppression_protection" name="test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp[voice-outgoing]" time="0.749"><failure message="AssertionError: Cut suppressed observed outgoing voice outside its clear ramp.&#10;assert 'cut_exchange' == 'bass_exchange'&#10;  &#10;  - bass_exchange&#10;  + cut_exchange">contract = &lt;module 'selection_contract_fixture' from '/workspaces/djai-engine/development/automatic-technique-selection-candidate/test_selection.py'&gt;
+side = 'outgoing', evidence = 'voice'
+
+    @pytest.mark.parametrize("side", ["outgoing", "incoming"])
+    @pytest.mark.parametrize("evidence", ["word", "voice"])
+    def test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp(contract, side, evidence):
+        request, reports = contract.fixture(profile="cut")
+        baseline, candidate = contract.proposal(request, reports, "cut_exchange")
+        edge = candidate["transition"]
+        ramp_start = edge["cut_start_frame"]
+        ramp_end = ramp_start + edge["cut_frames"]
+        index = 0 if side == "outgoing" else 1
+        track = baseline["plan"]["tracks"][index]
+        if side == "outgoing":
+            # The actual renderer gives the outgoing deck zero gain after its ramp.
+            suppressed_start, suppressed_end = ramp_end, edge["start_frame"] + edge["frames"]
+            first, last = .6, .8
+        else:
+            # The actual renderer gives the incoming deck zero gain before its ramp.
+            suppressed_start, suppressed_end = edge["start_frame"], ramp_start
+            first, last = .2, .4
+        span = suppressed_end - suppressed_start
+        assert span &gt; contract.RATE//2, "Fixture must include a real suppressed region outside the cut ramp."
+        begin = source_time(track, suppressed_start + round(first*span))
+        end = source_time(track, suppressed_start + round(last*span))
+        ramp_source_start = source_time(track, ramp_start)
+        ramp_source_end = source_time(track, ramp_end)
+        assert end &lt; ramp_source_start if side == "incoming" else begin &gt; ramp_source_end
+        report = reports[index]
+        identity = report["source"]["sha256"]
+        if evidence == "word":
+            words = report["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+            words.append({"start_seconds": begin, "end_seconds": end, "text": "preserve this"})
+        else:
+            report["analysis"]["dedicated_voice_activity"] = contract.voice_artifact(
+                identity, positive=(begin, end))
+    
+        # Neither the word nor raw/smoothed positive bins touch the short ramp.
+        # The real proposal generator therefore still offers the cut. This avoids
+        # a false pass caused by unrelated proposal rejection or malformed evidence.
+        _, still_viable = contract.proposal(request, reports, "cut_exchange")
+        assert still_viable["transition"] == edge
+        ramp_query = query_voice_activity(report["analysis"]["dedicated_voice_activity"],
+            source_sha256=identity, start_seconds=ramp_source_start, end_seconds=ramp_source_end)
+        assert all(row["positive_duration_bin_count"] == 0 for row in ramp_query["observations"].values())
+    
+        result = contract.subject(request, reports)
+&gt;       assert contract.edge_kind(result) == "bass_exchange", (
+            f"Cut suppressed observed {side} {evidence} outside its clear ramp.")
+E       AssertionError: Cut suppressed observed outgoing voice outside its clear ramp.
+E       assert 'cut_exchange' == 'bass_exchange'
+E         
+E         - bass_exchange
+E         + cut_exchange
+
+development/automatic-technique-selection-candidate/test_cut_suppression_protection.py:68: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_cut_suppression_protection" name="test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp[voice-incoming]" time="0.639"><failure message="AssertionError: Cut suppressed observed incoming voice outside its clear ramp.&#10;assert 'cut_exchange' == 'bass_exchange'&#10;  &#10;  - bass_exchange&#10;  + cut_exchange">contract = &lt;module 'selection_contract_fixture' from '/workspaces/djai-engine/development/automatic-technique-selection-candidate/test_selection.py'&gt;
+side = 'incoming', evidence = 'voice'
+
+    @pytest.mark.parametrize("side", ["outgoing", "incoming"])
+    @pytest.mark.parametrize("evidence", ["word", "voice"])
+    def test_cut_preserves_evidenced_content_suppressed_outside_its_clear_ramp(contract, side, evidence):
+        request, reports = contract.fixture(profile="cut")
+        baseline, candidate = contract.proposal(request, reports, "cut_exchange")
+        edge = candidate["transition"]
+        ramp_start = edge["cut_start_frame"]
+        ramp_end = ramp_start + edge["cut_frames"]
+        index = 0 if side == "outgoing" else 1
+        track = baseline["plan"]["tracks"][index]
+        if side == "outgoing":
+            # The actual renderer gives the outgoing deck zero gain after its ramp.
+            suppressed_start, suppressed_end = ramp_end, edge["start_frame"] + edge["frames"]
+            first, last = .6, .8
+        else:
+            # The actual renderer gives the incoming deck zero gain before its ramp.
+            suppressed_start, suppressed_end = edge["start_frame"], ramp_start
+            first, last = .2, .4
+        span = suppressed_end - suppressed_start
+        assert span &gt; contract.RATE//2, "Fixture must include a real suppressed region outside the cut ramp."
+        begin = source_time(track, suppressed_start + round(first*span))
+        end = source_time(track, suppressed_start + round(last*span))
+        ramp_source_start = source_time(track, ramp_start)
+        ramp_source_end = source_time(track, ramp_end)
+        assert end &lt; ramp_source_start if side == "incoming" else begin &gt; ramp_source_end
+        report = reports[index]
+        identity = report["source"]["sha256"]
+        if evidence == "word":
+            words = report["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+            words.append({"start_seconds": begin, "end_seconds": end, "text": "preserve this"})
+        else:
+            report["analysis"]["dedicated_voice_activity"] = contract.voice_artifact(
+                identity, positive=(begin, end))
+    
+        # Neither the word nor raw/smoothed positive bins touch the short ramp.
+        # The real proposal generator therefore still offers the cut. This avoids
+        # a false pass caused by unrelated proposal rejection or malformed evidence.
+        _, still_viable = contract.proposal(request, reports, "cut_exchange")
+        assert still_viable["transition"] == edge
+        ramp_query = query_voice_activity(report["analysis"]["dedicated_voice_activity"],
+            source_sha256=identity, start_seconds=ramp_source_start, end_seconds=ramp_source_end)
+        assert all(row["positive_duration_bin_count"] == 0 for row in ramp_query["observations"].values())
+    
+        result = contract.subject(request, reports)
+&gt;       assert contract.edge_kind(result) == "bass_exchange", (
+            f"Cut suppressed observed {side} {evidence} outside its clear ramp.")
+E       AssertionError: Cut suppressed observed incoming voice outside its clear ramp.
+E       assert 'cut_exchange' == 'bass_exchange'
+E         
+E         - bass_exchange
+E         + cut_exchange
+
+development/automatic-technique-selection-candidate/test_cut_suppression_protection.py:68: AssertionError</failure></testcase></testsuite></testsuites>

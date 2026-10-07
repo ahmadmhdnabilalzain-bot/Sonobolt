@@ -15,6 +15,7 @@ from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
 from .automatic_analysis import analyze_automatic
 from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+from .technique_selection import select_techniques
 
 
 def _digest(value):
@@ -148,6 +149,17 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         planning = plan_mix(deepcopy(request), deepcopy(reports))
         if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
             raise ValueError('Planner returned an unsupported result contract.')
+        if execution_context is not None and planning['status'] == 'planned':
+            execution_guard()
+            planning = select_techniques(deepcopy(planning), {
+                track['track_id']: deepcopy(report)
+                for track, report in zip(request['tracks'], reports)})
+            execution_guard()
+            verify_sources(request)
+            verify_saved()
+            verify_execution()
+            if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
+                raise ValueError('Technique selector returned an unsupported planning contract.')
         save_planning(planning)
         if planning.get('request_sha256') != request['request_sha256'] or planning.get('instructions') != parsed:
             raise ValueError('Planning request identity or interpreted instructions changed.')

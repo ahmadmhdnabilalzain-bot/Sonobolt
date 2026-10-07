@@ -1,0 +1,82 @@
+{
+  "records": [
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-cb23a5f5da5f43ab8e3618b29d490de2/result.json",
+      "copied_name": "guarded-cb23a5f5da5f43ab8e3618b29d490de2.json",
+      "bytes": 14787,
+      "sha256": "712289958c12b659e89ed66be1ca79860f9d81d74fab74207530755138748101"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-bc76d97d3f80455c9fb3fe59d60a7279/result.json",
+      "copied_name": "guarded-bc76d97d3f80455c9fb3fe59d60a7279.json",
+      "bytes": 14901,
+      "sha256": "1b8139280f75274825e74fe800007412cce0cd8cac24898bb2783e4a67f1b282"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-258c2fc3910347068f792be363017890/result.json",
+      "copied_name": "guarded-258c2fc3910347068f792be363017890.json",
+      "bytes": 15061,
+      "sha256": "fe2b6741ce4eb72870d7e9fe3e3888664001c670899227296166b41e6f239b96"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-3fd37bd2389d4bdaad6975129095b721/result.json",
+      "copied_name": "guarded-3fd37bd2389d4bdaad6975129095b721.json",
+      "bytes": 15013,
+      "sha256": "fa437451b1054aad7e14ee0503ac4c7a19ddae2f4b972d12ed623cd1dc882217"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/verification/guarded-45e4f8a75d60416e965d31e1c19f59b9/result.json",
+      "copied_name": "guarded-45e4f8a75d60416e965d31e1c19f59b9.json",
+      "bytes": 15200,
+      "sha256": "89f062257adfa020f2a553aedabd821419ab38a4d819700fc0305bfbf813f155"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-62d203778e714bbb98acc8347ddf2f3d/results.json",
+      "copied_name": "public-cli-second-results.json",
+      "bytes": 790,
+      "sha256": "0f7ccd0c33a2004f0e61228acabf4595d9638a1338323157b26a8e870ad05006"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-62d203778e714bbb98acc8347ddf2f3d/protocol.json",
+      "copied_name": "public-cli-second-protocol.json",
+      "bytes": 37015,
+      "sha256": "1d4d56d7d6d3263eb87c82d9e970025e77f941c35e0db8ba38522cecfc34ec15"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-62d203778e714bbb98acc8347ddf2f3d/worker-results.json",
+      "copied_name": "public-cli-second-worker-results.json",
+      "bytes": 57945,
+      "sha256": "033ab4dfadf2b49e405bb3dec16fe841f477a2395e22b1ee5f9edd3daae32346"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-62d203778e714bbb98acc8347ddf2f3d/worker.log",
+      "copied_name": "public-cli-second-worker.log",
+      "bytes": 574,
+      "sha256": "8dc777c853185c4764d00969ccaf9ef41620856a9333779b6207b72bfd73cc4b"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/cloud-reports/optional-pyin-startup-red.xml",
+      "copied_name": "optional-pyin-startup-red.xml",
+      "bytes": 3817,
+      "sha256": "487f2b3260fc986ae07b7335cd96698970f8f98092805ea1b873a6433b5a749d"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/cloud-reports/optional-pyin-startup-green.xml",
+      "copied_name": "optional-pyin-startup-green.xml",
+      "bytes": 6543,
+      "sha256": "483b5ad60bf0f910948fd499d70e121843b7975b6654e78ae46d3a33a5ce3154"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/cloud-reports/spleeter-worker-environment-red.xml",
+      "copied_name": "spleeter-worker-environment-red.xml",
+      "bytes": 208881,
+      "sha256": "159e07baf5f5271daa444d38a72fffe3f3b099570ca2a64521a25e09389d5a91"
+    },
+    {
+      "remote_source": "/workspaces/djai-engine/.runtime/cloud-reports/recurrence-technique-pyin-full-green.xml",
+      "copied_name": "recurrence-technique-pyin-full-green.xml",
+      "bytes": 239625,
+      "sha256": "f024896d1a988166f6a8e0d8cd4a3dfb3843240826f57ea3aa2ce594a40336eb"
+    }
+  ]
+}
