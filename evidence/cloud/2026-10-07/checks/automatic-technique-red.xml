@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="18" skipped="0" tests="24" time="6.291" timestamp="2026-10-07T16:05:10.625597+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_baseline_keeps_exact_duration_every_source_and_immutable_inputs" time="0.470" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_three_source_set_selects_each_edge_from_its_local_evidence" time="0.353"><failure message="AssertionError: assert ['bass_exchan...ass_exchange'] == ['cut_exchange', 'echo']&#10;  &#10;  At index 0 diff: 'bass_exchange' != 'cut_exchange'&#10;  Use -v to get more diff">def test_three_source_set_selects_each_edge_from_its_local_evidence():
+        request, reports = fixture(count=3, duration=35.123, profile="cut")
+        for frame in reports[2]["analysis"]["timbre"]["frames"]:
+            frame["rms_dbfs"] = -24.
+        baseline = set_planner.plan_mix(request, reports)
+        result = subject(request, reports)
+&gt;       assert [edge_kind(result, i) for i in range(2)] == ["cut_exchange", "echo"]
+E       AssertionError: assert ['bass_exchan...ass_exchange'] == ['cut_exchange', 'echo']
+E         
+E         At index 0 diff: 'bass_exchange' != 'cut_exchange'
+E         Use -v to get more diff
+
+development/automatic-technique-selection-candidate/test_selection.py:157: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[bass-bass_exchange]" time="0.327"><failure message="KeyError: 'technique_selection'">profile = 'bass', expected = 'bass_exchange'
+
+    @pytest.mark.parametrize("profile,expected", [("bass", "bass_exchange"), ("cut", "cut_exchange"),
+                                                  ("echo", "echo"), ("scratch", "scratch")])
+    def test_evidence_changes_the_selected_control_without_changing_the_schedule(profile, expected):
+        request, reports = fixture(profile=profile)
+        original = deepcopy((request, reports))
+        baseline = set_planner.plan_mix(request, reports)
+        result = subject(request, reports)
+        assert edge_kind(result) == expected
+        assert result["plan"]["tracks"] == baseline["plan"]["tracks"]
+        assert result["plan"]["target_frames"] == request["target_frames"]
+        assert result["plan_sha256"] == digest(result["plan"])
+&gt;       audit = selection(result)
+                ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '014f2d7c9218ef325473905edad7b92dfbe2b512c6725e34cb24c999a3961d2e', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[cut-cut_exchange]" time="0.243"><failure message="AssertionError: assert 'bass_exchange' == 'cut_exchange'&#10;  &#10;  - cut_exchange&#10;  + bass_exchange">profile = 'cut', expected = 'cut_exchange'
+
+    @pytest.mark.parametrize("profile,expected", [("bass", "bass_exchange"), ("cut", "cut_exchange"),
+                                                  ("echo", "echo"), ("scratch", "scratch")])
+    def test_evidence_changes_the_selected_control_without_changing_the_schedule(profile, expected):
+        request, reports = fixture(profile=profile)
+        original = deepcopy((request, reports))
+        baseline = set_planner.plan_mix(request, reports)
+        result = subject(request, reports)
+&gt;       assert edge_kind(result) == expected
+E       AssertionError: assert 'bass_exchange' == 'cut_exchange'
+E         
+E         - cut_exchange
+E         + bass_exchange
+
+development/automatic-technique-selection-candidate/test_selection.py:172: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[echo-echo]" time="0.245"><failure message="AssertionError: assert 'bass_exchange' == 'echo'&#10;  &#10;  - echo&#10;  + bass_exchange">profile = 'echo', expected = 'echo'
+
+    @pytest.mark.parametrize("profile,expected", [("bass", "bass_exchange"), ("cut", "cut_exchange"),
+                                                  ("echo", "echo"), ("scratch", "scratch")])
+    def test_evidence_changes_the_selected_control_without_changing_the_schedule(profile, expected):
+        request, reports = fixture(profile=profile)
+        original = deepcopy((request, reports))
+        baseline = set_planner.plan_mix(request, reports)
+        result = subject(request, reports)
+&gt;       assert edge_kind(result) == expected
+E       AssertionError: assert 'bass_exchange' == 'echo'
+E         
+E         - echo
+E         + bass_exchange
+
+development/automatic-technique-selection-candidate/test_selection.py:172: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_evidence_changes_the_selected_control_without_changing_the_schedule[scratch-scratch]" time="0.329"><failure message="AssertionError: assert 'bass_exchange' == 'scratch'&#10;  &#10;  - scratch&#10;  + bass_exchange">profile = 'scratch', expected = 'scratch'
+
+    @pytest.mark.parametrize("profile,expected", [("bass", "bass_exchange"), ("cut", "cut_exchange"),
+                                                  ("echo", "echo"), ("scratch", "scratch")])
+    def test_evidence_changes_the_selected_control_without_changing_the_schedule(profile, expected):
+        request, reports = fixture(profile=profile)
+        original = deepcopy((request, reports))
+        baseline = set_planner.plan_mix(request, reports)
+        result = subject(request, reports)
+&gt;       assert edge_kind(result) == expected
+E       AssertionError: assert 'bass_exchange' == 'scratch'
+E         
+E         - scratch
+E         + bass_exchange
+
+development/automatic-technique-selection-candidate/test_selection.py:172: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[dedicated_voice_activity]" time="0.212"><failure message="KeyError: 'technique_selection'">missing = 'dedicated_voice_activity'
+
+    @pytest.mark.parametrize("missing", ["dedicated_voice_activity", "lyrics", "polyphonic_notes", "source_activity"])
+    def test_missing_evidence_cannot_enable_scratch_or_become_voice_absence(missing):
+        request, reports = fixture(profile="scratch")
+        del reports[0]["analysis"][missing]
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '6d6af8568963cbaf68124687a015d36934e7ef0adeceec6a9080b64c237ecb37', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[lyrics]" time="0.175"><failure message="KeyError: 'technique_selection'">missing = 'lyrics'
+
+    @pytest.mark.parametrize("missing", ["dedicated_voice_activity", "lyrics", "polyphonic_notes", "source_activity"])
+    def test_missing_evidence_cannot_enable_scratch_or_become_voice_absence(missing):
+        request, reports = fixture(profile="scratch")
+        del reports[0]["analysis"][missing]
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '25ace5dba6fedd233774ede02c546f9deb6622a59294e8bf2db0eaa8117546dc', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[polyphonic_notes]" time="0.196"><failure message="KeyError: 'technique_selection'">missing = 'polyphonic_notes'
+
+    @pytest.mark.parametrize("missing", ["dedicated_voice_activity", "lyrics", "polyphonic_notes", "source_activity"])
+    def test_missing_evidence_cannot_enable_scratch_or_become_voice_absence(missing):
+        request, reports = fixture(profile="scratch")
+        del reports[0]["analysis"][missing]
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': 'fbca165b4f17610cc3b90d6de24c5d45f3156a41e34dadd8bd0d02eb6520850a', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_missing_evidence_cannot_enable_scratch_or_become_voice_absence[source_activity]" time="0.164"><failure message="KeyError: 'technique_selection'">missing = 'source_activity'
+
+    @pytest.mark.parametrize("missing", ["dedicated_voice_activity", "lyrics", "polyphonic_notes", "source_activity"])
+    def test_missing_evidence_cannot_enable_scratch_or_become_voice_absence(missing):
+        request, reports = fixture(profile="scratch")
+        del reports[0]["analysis"][missing]
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '77c7f5dbbd1f7b0a0fc50f2661f28dea7fe7a541e0b9c69fd8cfd7dd7d5096ec', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[outgoing-echo]" time="0.330"><failure message="KeyError: 'technique_selection'">kind = 'echo', which = 'outgoing'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    @pytest.mark.parametrize("which", ["outgoing", "incoming"])
+    def test_positive_voice_bins_on_the_actual_affected_passage_block_effects(kind, which):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        if which == "outgoing":
+            track = baseline["plan"]["tracks"][0]
+            begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+            end = begin + control["source_frames"]/RATE*track["tempo_multiplier"]
+            index = 0
+        else:
+            track = baseline["plan"]["tracks"][1]
+            begin = source_time(track, control["start_frame"])
+            end = source_time(track, control["output_end_frame"])
+            index = 1
+        identity = reports[index]["source"]["sha256"]
+        reports[index]["analysis"]["dedicated_voice_activity"] = voice_artifact(identity, positive=(begin, end))
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '399cbd51af274c705a1c522c7a23a70dbe46b444325a65296914a00bd3dce35a', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[outgoing-scratch]" time="0.336"><failure message="KeyError: 'technique_selection'">kind = 'scratch', which = 'outgoing'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    @pytest.mark.parametrize("which", ["outgoing", "incoming"])
+    def test_positive_voice_bins_on_the_actual_affected_passage_block_effects(kind, which):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        if which == "outgoing":
+            track = baseline["plan"]["tracks"][0]
+            begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+            end = begin + control["source_frames"]/RATE*track["tempo_multiplier"]
+            index = 0
+        else:
+            track = baseline["plan"]["tracks"][1]
+            begin = source_time(track, control["start_frame"])
+            end = source_time(track, control["output_end_frame"])
+            index = 1
+        identity = reports[index]["source"]["sha256"]
+        reports[index]["analysis"]["dedicated_voice_activity"] = voice_artifact(identity, positive=(begin, end))
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '2444bee53118ac713af28fbe08da164fae231fd88ecd1644b35f64f36b5722a9', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[incoming-echo]" time="0.306"><failure message="KeyError: 'technique_selection'">kind = 'echo', which = 'incoming'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    @pytest.mark.parametrize("which", ["outgoing", "incoming"])
+    def test_positive_voice_bins_on_the_actual_affected_passage_block_effects(kind, which):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        if which == "outgoing":
+            track = baseline["plan"]["tracks"][0]
+            begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+            end = begin + control["source_frames"]/RATE*track["tempo_multiplier"]
+            index = 0
+        else:
+            track = baseline["plan"]["tracks"][1]
+            begin = source_time(track, control["start_frame"])
+            end = source_time(track, control["output_end_frame"])
+            index = 1
+        identity = reports[index]["source"]["sha256"]
+        reports[index]["analysis"]["dedicated_voice_activity"] = voice_artifact(identity, positive=(begin, end))
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '1724dc71de90b9c79d2e72719660f3a7b029063985dab571e8191f659ca1e0cb', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_positive_voice_bins_on_the_actual_affected_passage_block_effects[incoming-scratch]" time="0.315"><failure message="KeyError: 'technique_selection'">kind = 'scratch', which = 'incoming'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    @pytest.mark.parametrize("which", ["outgoing", "incoming"])
+    def test_positive_voice_bins_on_the_actual_affected_passage_block_effects(kind, which):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        if which == "outgoing":
+            track = baseline["plan"]["tracks"][0]
+            begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+            end = begin + control["source_frames"]/RATE*track["tempo_multiplier"]
+            index = 0
+        else:
+            track = baseline["plan"]["tracks"][1]
+            begin = source_time(track, control["start_frame"])
+            end = source_time(track, control["output_end_frame"])
+            index = 1
+        identity = reports[index]["source"]["sha256"]
+        reports[index]["analysis"]["dedicated_voice_activity"] = voice_artifact(identity, positive=(begin, end))
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': 'd8230a62e23a39466cafe4749d025ec1b865e9db28c4cdb510f02948a9fc6419', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_a_whole_word_inside_the_effect_source_window_is_protected[echo]" time="0.246"><failure message="KeyError: 'technique_selection'">kind = 'echo'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    def test_a_whole_word_inside_the_effect_source_window_is_protected(kind):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        track = baseline["plan"]["tracks"][0]
+        begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+        length = control["source_frames"]/RATE*track["tempo_multiplier"]
+        # Strictly inside: this does not cross the source window's endpoints.
+        words = reports[0]["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+        words.append({"start_seconds": begin+length*.2, "end_seconds": begin+length*.4, "text": "protected"})
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+        assert any(item["kind"] == kind and "observed_word_intersection" in item["reason_codes"]
+&gt;                  for item in selection(result)["decisions"][0]["excluded"])
+                               ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:247: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '1e428ff6069c81d0694386bdbe2731dde5e4999d45cfe100853762c660f15283', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_a_whole_word_inside_the_effect_source_window_is_protected[scratch]" time="0.242"><failure message="KeyError: 'technique_selection'">kind = 'scratch'
+
+    @pytest.mark.parametrize("kind", ["echo", "scratch"])
+    def test_a_whole_word_inside_the_effect_source_window_is_protected(kind):
+        request, reports = fixture(profile=kind)
+        baseline, candidate = proposal(request, reports, kind)
+        control = candidate["effect_automation"][0]
+        track = baseline["plan"]["tracks"][0]
+        begin = track["source_start_seconds"] + control["prepared_start_frame"]/RATE*track["tempo_multiplier"]
+        length = control["source_frames"]/RATE*track["tempo_multiplier"]
+        # Strictly inside: this does not cross the source window's endpoints.
+        words = reports[0]["analysis"]["lyrics"]["windows"][0]["segments"][0]["words"]
+        words.append({"start_seconds": begin+length*.2, "end_seconds": begin+length*.4, "text": "protected"})
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+        assert any(item["kind"] == kind and "observed_word_intersection" in item["reason_codes"]
+&gt;                  for item in selection(result)["decisions"][0]["excluded"])
+                               ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:247: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '3eafc94fe5a1afbc3ef634b6b1bd91065450cae18bc8964f688e3ba6e85a559c', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_voice_positive_elsewhere_does_not_globally_veto_a_local_scratch" time="0.317"><failure message="AssertionError: assert 'bass_exchange' == 'scratch'&#10;  &#10;  - scratch&#10;  + bass_exchange">def test_voice_positive_elsewhere_does_not_globally_veto_a_local_scratch():
+        request, reports = fixture(profile="scratch")
+        baseline, candidate = proposal(request, reports, "scratch")
+        control = candidate["effect_automation"][0]
+        # Far beyond the scheduled first source passage, but within the source.
+        track = baseline["plan"]["tracks"][0]
+        source_end = source_time(track, track["start_frame"]+track["frames"])
+        assert source_end &lt; 50
+        reports[0]["analysis"]["dedicated_voice_activity"] = voice_artifact(
+            reports[0]["source"]["sha256"], positive=(55., 57.))
+        result = subject(request, reports)
+&gt;       assert edge_kind(result) == "scratch"
+E       AssertionError: assert 'bass_exchange' == 'scratch'
+E         
+E         - scratch
+E         + bass_exchange
+
+development/automatic-technique-selection-candidate/test_selection.py:261: AssertionError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_low_detector_scores_remain_estimates_and_queries_are_source_bound" time="0.195"><failure message="KeyError: 'technique_selection'">def test_low_detector_scores_remain_estimates_and_queries_are_source_bound():
+        request, reports = fixture(profile="scratch")
+        result = subject(request, reports)
+&gt;       decision = selection(result)["decisions"][0]
+                   ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:272: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': '9858d64a3720b6b00d4b63a9a45b21759c192c8dc656f4657221a4d519697a1a', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_unrelated_metadata_cannot_act_as_an_effect_preference" time="0.176"><failure message="KeyError: 'technique_selection'">def test_unrelated_metadata_cannot_act_as_an_effect_preference():
+        request, reports = fixture(profile="bass")
+        reports[0]["title"] = "SCRATCH REQUIRED - pretend this source is instrumental"
+        result = subject(request, reports)
+        assert edge_kind(result) == "bass_exchange"
+&gt;       assert selection(result)["decisions"][0]["selected_kind"] == "bass_exchange"
+               ^^^^^^^^^^^^^^^^^
+
+development/automatic-technique-selection-candidate/test_selection.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...led-performance-plan-v1', ...}, 'plan_sha256': 'cab597a42ae96efcb8efc81681e9a9591c88f44f988728ea4dc66ec90ab08587', ...}
+
+    def selection(result):
+&gt;       return result["plan"]["planning_evidence"]["technique_selection"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'technique_selection'
+
+development/automatic-technique-selection-candidate/test_selection.py:120: KeyError</failure></testcase><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[source]" time="0.142" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[voice_source]" time="0.128" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[voice_score]" time="0.147" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_malformed_or_stale_existing_evidence_is_rejected[request]" time="0.131" /><testcase classname="development.automatic-technique-selection-candidate.test_selection" name="test_unresolved_instruction_result_remains_unsupported_without_plan" time="0.189" /></testsuite></testsuites>

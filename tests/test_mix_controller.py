@@ -119,6 +119,46 @@ def finished_worker(module, monkeypatch, *, bad_hash=False, status='complete', b
                 result['render']['plan_sha256'] = '0'*64
         else:
             result['error'] = {'message': 'Cannot use this recording'}
+        # This fixture represents a private supervised worker. Publish valid
+        # policy/copy/closure authorities rather than relying on legacy receipt
+        # acceptance. Detector/model work remains outside this lifecycle seam.
+        from djai.automatic_analysis import capture_dependency_closure
+        result['execution'] = {'policy_version': module.EXECUTION_POLICY, 'canonical_maps': [], 'planning': None}
+        result['map_paths'] = []
+        result['automatic_analysis'] = []
+        if status == 'complete':
+            for index, source_path in enumerate(paths):
+                track_id = f'track-{index+1:03d}'
+                analysis_root = folder/'analysis'/track_id
+                analysis_root.mkdir(parents=True)
+                original_map = analysis_root/'analysis.json'
+                automatic_manifest = analysis_root/'result.json'
+                source_hash = module.file_hash(Path(source_path))
+                report = {'source': {'sha256': source_hash, 'duration_seconds': 2.},
+                    'processing': {'status': 'partial', 'full_music_understanding': False,
+                        'automatic_policy': 'automatic-evidence-bridge-v1', 'automatic_branches': [],
+                        'automatic_manifest_path': str(automatic_manifest)}}
+                module.atomic_json(original_map, report)
+                module.atomic_json(automatic_manifest, {'status': 'partial',
+                    'policy_version': 'automatic-evidence-bridge-v1', 'full_music_understanding': False,
+                    'source_path': source_path, 'source_sha256': source_hash,
+                    'manifest_path': str(automatic_manifest), 'branches': [],
+                    'map_path': str(original_map), 'map_sha256': module.file_hash(original_map),
+                    'map_semantic_sha256': request_digest(report)})
+                closure = capture_dependency_closure(report, source_path=Path(source_path), owned_root=folder)
+                copied_map = folder/'maps'/(track_id+'.json')
+                module.atomic_json(copied_map, report)
+                result['map_paths'].append(str(copied_map))
+                result['automatic_analysis'].append({'track_id': track_id, 'closure': closure})
+                result['execution']['canonical_maps'].append({'track_id': track_id,
+                    'path': str(copied_map), 'sha256': module.file_hash(copied_map),
+                    'semantic_sha256': request_digest(report), 'automatic_map_path': str(original_map),
+                    'automatic_map_sha256': module.file_hash(original_map)})
+        planning_path = folder/'planning.json'
+        module.atomic_json(planning_path, result['planning'])
+        result['planning_path'] = str(planning_path)
+        result['execution']['planning'] = {'path': str(planning_path),
+            'sha256': module.file_hash(planning_path), 'semantic_sha256': request_digest(result['planning'])}
         (folder/'result.json').write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
         kwargs['stdout'].write(b'broken stdout' if bad_stdout else json.dumps(result, ensure_ascii=False).encode('utf-8'))
         kwargs['stderr'].write(b'fixture diagnostic')
@@ -369,7 +409,7 @@ def test_changed_controller_archive_is_not_accepted(module, sources, tmp_path, m
     original = module.subprocess.Popen
     def tampered(*args, **kwargs):
         process = original(*args, **kwargs)
-        folder = Path(args[0][args[0].index('--output')+1]).parent
+        folder = Path(args[0][args[0].index('--launch')+1]).parent
         (folder/'frozen-source'/'controller-implementation.py').write_bytes(b'changed archive')
         return process
     monkeypatch.setattr(module.subprocess, 'Popen', tampered)

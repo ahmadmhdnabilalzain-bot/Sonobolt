@@ -53,6 +53,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         return identity
     def bind_saved(path, value):
         authorities[path] = saved_identity(path, value)
+        return authorities[path]
     def verify_saved():
         for path, identity in authorities.items():
             if path.resolve() != path or file_hash(path) != identity:
@@ -78,15 +79,20 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         result['planning'] = planning
         result['planning_path'] = str(folder/'planning.json')
         atomic_json(folder/'planning.json', planning)
-        bind_saved(folder/'planning.json', planning)
+        identity = bind_saved(folder/'planning.json', planning)
+        if execution_context is not None:
+            result['execution']['planning'] = {'path': result['planning_path'],
+                'sha256': identity, 'semantic_sha256': _digest(planning)}
     published = None
     try:
         if execution_context is not None:
-            from .mix_execution import ExecutionContext
+            from .mix_execution import ExecutionContext, EXECUTION_POLICY
             if not isinstance(execution_context, ExecutionContext):
                 raise ValueError('Automatic mixing requires the enclosing whole-job execution context.')
             budget = execution_context.analysis_budget()
             result['automatic_analysis'] = []
+            result['execution'] = {'policy_version': EXECUTION_POLICY,
+                                   'canonical_maps': [], 'planning': None}
         if progress is not None and not callable(progress):
             raise ValueError('Progress callback must be callable.')
         stage('preparing')
@@ -127,7 +133,14 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
                 result['automatic_analysis'].append({'track_id': track['track_id'], 'closure': closure})
             path = folder/'maps'/(track['track_id']+'.json')
             atomic_json(path, report)
-            bind_saved(path, report)
+            identity = bind_saved(path, report)
+            if execution_context is not None:
+                originals = [row for row in closure['dependencies'] if row['role'] == 'automatic_map']
+                if len(originals) != 1 or originals[0]['path'] != closure['map_path']:
+                    raise ValueError('Automatic closure must bind exactly one original source map.')
+                result['execution']['canonical_maps'].append({'track_id': track['track_id'],
+                    'path': str(path), 'sha256': identity, 'semantic_sha256': _digest(report),
+                    'automatic_map_path': originals[0]['path'], 'automatic_map_sha256': originals[0]['sha256']})
             result['map_paths'].append(str(path));reports.append(report)
             result['completed_analyses'] = len(reports)
             stage('analyzing')
@@ -194,13 +207,15 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         result['status'] = 'complete';stage('complete')
         # Callbacks can perform unrelated UI work; still leave the published
         # result bound to sources as they exist when this operation returns.
+        # V2 control validation itself reads audio headers. Finish it before
+        # the last callback-free authority pass, including canonical metadata.
+        verify_performance_execution(plan, rendered)
         verify_sources(request)
         verify_saved()
         if _digest(plan) != chosen_digest:
             raise ValueError('Chosen performance plan changed during completion.')
         if file_hash(published) != rendered['output_sha256']:
             raise ValueError('Rendered output changed during the completion callback.')
-        verify_performance_execution(plan, rendered)
         verify_execution()
         if execution_context is not None:
             execution_context.check_deadline()

@@ -14,13 +14,15 @@ import time
 from .cache import file_hash
 from .jobs import WorkerFatalError, WorkerIntegrityError, WorkerResourceError, WorkerCleanupError
 
+EXECUTION_POLICY = 'supervised-automatic-mix-v1'
+
 
 class ExecutionContext:
     def __init__(self, *, started_monotonic, deadline_monotonic, supervisor_guard,
                  clock=time.monotonic, memory_mib=3072, available_floor_mib=256):
         if (any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
                 for value in (started_monotonic, deadline_monotonic))
-                or not 0 < deadline_monotonic-started_monotonic <= 600
+                or not started_monotonic < deadline_monotonic <= started_monotonic+600
                 or type(memory_mib) is not int or memory_mib != 3072
                 or type(available_floor_mib) is not int or available_floor_mib != 256
                 or not callable(supervisor_guard) or not callable(clock)):
@@ -82,6 +84,7 @@ class ExecutionContext:
             launch = json.loads(payload.decode('utf-8'), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
             execution = launch['execution']
             if (launch.get('launch_schema_version') != '1.0' or not isinstance(execution, dict)
+                    or execution.get('policy_version') != EXECUTION_POLICY
                     or not isinstance(launch.get('paths'), list) or not 2 <= len(launch['paths']) <= 20
                     or any(not isinstance(value, str) or not Path(value).is_absolute() for value in launch['paths'])
                     or not Path(launch['output_root']).is_absolute()

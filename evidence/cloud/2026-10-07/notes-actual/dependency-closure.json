@@ -1,0 +1,39 @@
+{
+  "policy_version": "automatic-evidence-bridge-v1",
+  "source_sha256": "b8a4d4011ab7f23144727e1b4edbb7f45029dd3ca20720d238e9b9631f9d9688",
+  "manifest_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/result.json",
+  "map_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/analysis.json",
+  "full_music_understanding": false,
+  "dependencies": [
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/result.json",
+      "sha256": "c7aa2bed5e8fc6fc920eb4d31cfe42d9b431d85df8baf4bf93002be833432d0d",
+      "bytes": 5708,
+      "role": "automatic_manifest"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/analysis.json",
+      "sha256": "9a2598202ba6cc13b64afab17254b3fad57a684cb6279f1bb6b9463e0b46a505",
+      "bytes": 97442,
+      "role": "automatic_map"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/job-ef8c776dd9b84d7dbe22d735c1461893/polyphonic-notes.json",
+      "sha256": "930dc06338b77c4447dbd419e7d152bd4bdaaf88e4911b0c1ef12828aed29fac",
+      "bytes": 48914,
+      "role": "branch_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+      "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "bytes": 230444,
+      "role": "model_asset_notes"
+    },
+    {
+      "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+      "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69",
+      "bytes": 635,
+      "role": "model_asset_notes"
+    }
+  ]
+}

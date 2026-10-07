@@ -101,6 +101,30 @@ def _voice_model(model, name):
     return _sha(checkpoint.get('sha256'), name+' checkpoint identity')
 
 
+def _lyric_model(model):
+    """Admit supplied checkpoint identity; never resolve/open manifest assets."""
+    _object(model, 'Lyric model')
+    top = _sha(model['sha256'], 'Lyric model identity') if 'sha256' in model else None
+    checkpoint = None
+    if 'assets' in model:
+        assets = _object(model['assets'], 'Lyric model assets')
+        for name, asset in assets.items():
+            # These are flat saved manifest keys, not executable paths. Check
+            # every supplied entry, including ancillary tokenizer/config files.
+            if (not isinstance(name, str) or not name or name in {'.', '..'}
+                    or any(c in name for c in '/\\:')
+                    or any(unicodedata.category(c).startswith('C') for c in name)):
+                raise ValueError('Lyric model asset names must be safe flat filenames.')
+            _sha(_object(asset, 'Lyric model asset').get('sha256'), 'Lyric model asset identity')
+        checkpoint = _sha(_object(assets.get('model.bin'), 'Lyric checkpoint').get('sha256'),
+                          'Lyric checkpoint identity')
+    if top is not None and checkpoint is not None and top != checkpoint:
+        raise ValueError('Lyric model and checkpoint identities disagree.')
+    if top is None and checkpoint is None:
+        raise ValueError('Lyric model is missing its supplied checkpoint identity.')
+    return checkpoint if checkpoint is not None else top
+
+
 def _validate(report):
     _object(report, 'Report')
     source = _object(report.get('source'), 'Source')
@@ -133,7 +157,7 @@ def _validate(report):
     lyrics = analysis.get('lyrics')
     if lyrics is not None:
         _identity(lyrics, source, 'Lyrics', status_required=True)
-        _sha(_object(lyrics.get('model'), 'Lyric model').get('sha256'), 'Lyric model identity')
+        _lyric_model(lyrics.get('model'))
         windows = _rows(lyrics.get('windows'), MAX_ROWS, 'Lyric windows')
         previous, segment_count = 0., 0
         for window in windows:
@@ -297,7 +321,7 @@ def correlate_recurrence(report):
         'upstream_provenance': {'acoustic_semantic_sha256': _digest(acoustic),
             'lyrics_semantic_sha256': _digest(lyrics) if lyrics is not None else None,
             'sound_semantic_sha256': _digest(voice) if voice is not None else None,
-            'lyric_model_sha256': lyrics['model']['sha256'] if lyrics is not None else None,
+            'lyric_model_sha256': _lyric_model(lyrics['model']) if lyrics is not None else None,
             'lyric_implementation_fingerprint': lyrics['implementation_fingerprint'] if lyrics is not None else None,
             'voice_model_sha256': _voice_model(voice['model'], 'Sound model') if voice is not None else None,
             'voice_implementation_fingerprint': voice['implementation_fingerprint'] if voice is not None else None,

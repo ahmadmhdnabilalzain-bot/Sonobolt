@@ -22,6 +22,7 @@ from . import __version__
 from .audio import ROOT, _hidden, executable
 from .cache import atomic_json, file_hash
 from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+from .mix_execution import EXECUTION_POLICY
 
 TIMEOUT_SECONDS = 600
 MEMORY_MIB = 3072
@@ -43,7 +44,11 @@ def _read_json(path):
         raise ValueError('Job JSON exceeds the 16 MiB artifact limit.')
     def invalid(value):
         raise ValueError('Nonfinite value in job JSON: '+value)
-    return json.loads(path.read_text(encoding='utf-8'), parse_constant=invalid)
+    with path.open('rb') as stream:
+        payload = stream.read(MAX_ARTIFACT_BYTES+1)
+    if len(payload) > MAX_ARTIFACT_BYTES:
+        raise ValueError('Job JSON grew beyond the 16 MiB artifact limit.')
+    return json.loads(payload.decode('utf-8'), parse_constant=invalid)
 
 
 class MixController:
@@ -421,6 +426,9 @@ class MixController:
         if _read_json(manifest) != value or file_hash(manifest) != manifest_identity:
             raise ValueError('CLI final manifest differs from stdout or changed while being read.')
         self._core_receipt = (deepcopy(value), manifest_identity, stdout_identity)
+        context_authorities = self._verify_context_publication(value, manifest)
+        self._pending_authorities = {manifest: manifest_identity, stdout_path: stdout_identity,
+                                     **context_authorities}
         self._set(worker_manifest_path=str(manifest), returncode=returncode)
         if value['status'] != 'complete':
             if returncode == 0:
@@ -458,7 +466,7 @@ class MixController:
             raise ValueError('Completed core result identity changed during its final verification.')
         self._guard()
         self._pending_authorities = {manifest: manifest_identity, stdout_path: stdout_identity,
-                                     request_path: request_identity, path: identity}
+                                     request_path: request_identity, path: identity, **context_authorities}
         from .automatic_analysis import verify_dependency_closure
         automatic = value.get('automatic_analysis', [])
         if not isinstance(automatic, list) or len(automatic) > len(self.paths):
@@ -478,6 +486,87 @@ class MixController:
         self._pending_completion = {'output_path': str(path), 'output_sha256': identity,
                                     'frames': target, 'sample_rate_hz': 44100}
         return 'complete'
+
+    def _verify_context_publication(self, value, manifest):
+        """Require the private policy and bind original/canonical publications.
+
+        This controller always launches the supervised private worker. Removing
+        its marker cannot downgrade a receipt to context-free library behavior.
+        """
+        from .automatic_analysis import verify_dependency_closure
+        marker = value.get('execution')
+        if not isinstance(marker, dict) or marker.get('policy_version') != EXECUTION_POLICY:
+            raise ValueError('Private worker omitted or changed the required execution policy.')
+        maps, automatic, copies = marker.get('canonical_maps'), value.get('automatic_analysis'), value.get('map_paths')
+        if (not isinstance(maps, list) or not isinstance(automatic, list) or not isinstance(copies, list)
+                or len(maps) != len(copies) or len(automatic) != len(maps)
+                or len(maps) > len(self._sources)
+                or (value['status'] == 'complete' and len(maps) != len(self._sources))):
+            raise ValueError('Private worker canonical map/evidence coverage differs from its uploaded sources.')
+        bound = {}
+        def bind(path, expected, semantic=None):
+            if (not isinstance(path, str) or not isinstance(expected, str) or len(expected) != 64
+                    or any(c not in '0123456789abcdef' for c in expected)
+                    or not isinstance(semantic, str) or len(semantic) != 64
+                    or any(c not in '0123456789abcdef' for c in semantic)):
+                raise ValueError('Invalid canonical publication identity.')
+            target = Path(path)
+            if (not target.is_absolute() or target.is_symlink() or target.resolve() != target
+                    or not target.is_relative_to(manifest.parent) or not target.is_file()
+                    or file_hash(target) != expected):
+                raise ValueError('Canonical publication changed or escaped its owned core job.')
+            payload = _read_json(target)
+            actual = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (semantic is not None and actual != semantic) or file_hash(target) != expected:
+                raise ValueError('Canonical publication semantic/byte identity changed.')
+            previous = bound.get(target)
+            if previous is not None and previous != expected:
+                raise ValueError('Contradictory canonical publication identities.')
+            bound[target] = expected
+            return payload
+        for index, (row, evidence, copied_path, source) in enumerate(zip(maps, automatic, copies, self._sources)):
+            track_id = f'track-{index+1:03d}'
+            if (not isinstance(row, dict) or not isinstance(evidence, dict)
+                    or row.get('track_id') != track_id or evidence.get('track_id') != track_id
+                    or row.get('path') != copied_path
+                    or Path(copied_path) != manifest.parent/'maps'/(track_id+'.json')):
+                raise ValueError('Canonical source maps changed upload order or owned paths.')
+            closure = evidence.get('closure')
+            verify_dependency_closure(closure)
+            for dependency in closure['dependencies']:
+                target = Path(dependency['path'])
+                if (not dependency['role'].startswith('model_asset_')
+                        and not target.is_relative_to(manifest.parent)):
+                    raise ValueError('Automatic dependency escaped its owned core job.')
+                if target in bound and bound[target] != dependency['sha256']:
+                    raise ValueError('Contradictory automatic publication identities.')
+                bound[target] = dependency['sha256']
+            originals = [item for item in closure['dependencies'] if item.get('role') == 'automatic_map']
+            if (len(originals) != 1 or originals[0]['path'] != closure.get('map_path')
+                    or row.get('automatic_map_path') != originals[0]['path']
+                    or row.get('automatic_map_sha256') != originals[0]['sha256']
+                    or closure.get('source_sha256') != source['sha256']):
+                raise ValueError('Canonical map does not retain its original automatic source authority.')
+            copied = bind(row['path'], row.get('sha256'), row.get('semantic_sha256'))
+            original = bind(originals[0]['path'], originals[0]['sha256'], row.get('semantic_sha256'))
+            if (copied != original or not isinstance(copied, dict)
+                    or copied.get('source', {}).get('sha256') != source['sha256']
+                    or copied.get('processing', {}).get('full_music_understanding') is not False):
+                raise ValueError('Canonical source map differs from its retained partial automatic map.')
+        planning = marker.get('planning')
+        if planning is None:
+            if value['status'] == 'complete' or 'planning_path' in value or 'planning' in value:
+                raise ValueError('Private worker omitted its persisted planning authority.')
+        else:
+            semantic = hashlib.sha256(json.dumps(value.get('planning'), sort_keys=True, separators=(',', ':'),
+                           ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+            if (not isinstance(planning, dict) or planning.get('path') != value.get('planning_path')
+                    or planning.get('semantic_sha256') != semantic
+                    or Path(planning['path']) != manifest.parent/'planning.json'
+                    or bind(planning['path'], planning.get('sha256'), planning.get('semantic_sha256')) != value.get('planning')):
+                raise ValueError('Persisted planning differs from the chosen embedded planning object.')
+        return bound
 
     def _verify_child_request(self, value, manifest):
         """Bind success to the unchanged customer request, not only WAV length."""
@@ -587,6 +676,7 @@ class MixController:
             launch = {'launch_schema_version': '1.0', 'paths': [str(p) for p in self.paths],
                 'duration_seconds': self.duration_seconds, 'instructions': self.instructions,
                 'output_root': str(self.worker_root), 'execution': {
+                'policy_version': EXECUTION_POLICY,
                 'started_monotonic': self._started, 'deadline_monotonic': self._started+TIMEOUT_SECONDS,
                 'memory_mib': MEMORY_MIB, 'available_floor_mib': AVAILABLE_FLOOR_MIB,
                 'worker_root': str(self.worker_root), 'supervisor_pid': parent.pid,

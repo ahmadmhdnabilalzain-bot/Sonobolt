@@ -36,3 +36,15 @@ The guarded preserved technique stage passed all 49 cases in 4.41 seconds, with 
 The verification XML files retain exact pytest outcomes, including deliberate RED cases and the first incomplete GUI repair attempt. A filename containing `green` records an attempted gate; its JUnit contents determine whether it actually passed. The [active checkpoint](../../../docs/ACTIVE-CHECKPOINT.md) records later results and production integration status.
 
 Candidate tests substitute expensive model/process or GUI-view boundaries. The production integration gate exercises actual adapter and orchestration functions with real temporary publications. These tests do not establish real model accuracy, Windows kernel containment, visible GUI usability, Arabic singing accuracy, reliable second-chorus instructions or artistic acceptance.
+
+## Connected public source verification
+
+Run 37644395000 at `2b1af5f` passed all 210 candidates (10.813 seconds). Linux collected 1,367: 1,341 passed, six skipped, 20 failed (81.301 seconds); Windows had the same counts (130.886 seconds). Seven completion defects were reproduced, one old argv fixture was stale and 12 isolated fixtures omitted newly imported dependencies. Native and whole-set steps did not execute after the base failures.
+
+After observed repairs, the cloud focused integration passed all 228 cases with zero skips (32.960 seconds). Guard elapsed 33.3597 seconds, peak tree RSS 174.645 MiB, minimum available 14,584.238 MiB. The 25 performance-contract cases and all reproduced completion defects passed. Fresh full OS and native/customer-command gates remain pending.
+
+The actual installed Basic Pitch worker completed the six-second synthetic note-only profile, fused its results and verified its dependency closure. Guard elapsed 20.6941 seconds, peak tree RSS 456.746 MiB, minimum available 14,462.344 MiB. This verifies actual model execution, not note accuracy, instrument identity or complete musical understanding. Assets/runtime setup stayed outside Git.
+
+Historical scope correction: the earlier 2/3/20 driver called context-free `mix_job.create_mix`; its measured outputs establish baseline library execution. A corrected actual public CLI driver is under verification. Earlier receipts remain preserved.
+
+Latest focused gates: full Linux 1,363 passed/four skipped (80.536 seconds); all 28 recurrence cases passed; actual native four-case flow completed after exact absolute deadline fix. New driver 29-case gate passed (0.487 seconds), followed by successful actual CLI 2/3/20 command exit with retained remote outcomes. Final experiment receipt transfer is pending a subsequent GitHub API network timeout, distinct from test failure. The notes/sound profile completed both actual branches: 8.2461 seconds/503.262 MiB tree/minavailable 14,346.984 MiB. Codespaces CPU software passed 33 with one skip (2.98 seconds). Technical gates do not establish musical accuracy.

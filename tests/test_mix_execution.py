@@ -8,6 +8,7 @@ so the initial RED remains failures rather than collection/import errors.
 import importlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
@@ -156,3 +157,40 @@ def test_private_worker_rejects_damaged_launch_before_core(monkeypatch, tmp_path
     except (ValueError, RuntimeError, OSError) as error:
         outcome = error
     assert not calls and outcome != 0
+
+
+def test_context_accepts_exact_native_launch_absolute_600_second_deadline():
+    """Replay the actual launch numbers, including JSON and IEEE rounding.
+
+    The controller's start+600 is the authoritative absolute deadline. Its
+    subtraction from start is 600.0000000000002 on this native failure fixture;
+    that arithmetic artifact must not reject the original fixed policy.
+    """
+    from djai.jobs import WorkerResourceError
+    module = execution_module()
+    recorded = json.loads(json.dumps({'started_monotonic': 1514.177478542,
+                                    'deadline_monotonic': 2114.1774785420002}))
+    start, deadline = recorded['started_monotonic'], recorded['deadline_monotonic']
+    assert deadline == start+600. and deadline-start > 600.
+    now = [start]
+    ctx = module.ExecutionContext(**recorded, supervisor_guard=lambda: None,
+                                  clock=lambda: now[0], memory_mib=3072, available_floor_mib=256)
+    assert ctx.started == start and ctx.deadline == deadline
+    assert ctx.analysis_budget().deadline == deadline
+    now[0] = math.nextafter(deadline, -math.inf)
+    ctx.check_deadline()
+    now[0] = deadline
+    with pytest.raises(WorkerResourceError):
+        ctx.check_deadline()
+
+
+def test_context_rejects_next_float_beyond_original_absolute_deadline():
+    module = execution_module()
+    start = 1514.177478542
+    # Reject even a single representable float beyond the controller's bound;
+    # the repair must not introduce a tolerance or extend the chosen deadline.
+    deadline = math.nextafter(start+600., math.inf)
+    with pytest.raises(ValueError):
+        module.ExecutionContext(started_monotonic=start, deadline_monotonic=deadline,
+            supervisor_guard=lambda: None, clock=lambda: start,
+            memory_mib=3072, available_floor_mib=256)

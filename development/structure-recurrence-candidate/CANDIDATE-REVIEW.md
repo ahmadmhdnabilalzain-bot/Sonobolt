@@ -1,5 +1,65 @@
 # Source-bound recurrence candidate
 
+## Actual CT2 RED and saved-identity repair awaiting GREEN
+
+The new `test_ct2_lyric_recurrence.py` adds 13 saved-contract tests. Before the
+repair, the unchanged candidate was run remotely. Its actual receipt is
+`.runtime/cloud-reports/cloud-verification/ct2-recurrence-red.xml`, SHA-256
+`a1c0c06d7b596853993ec42fe93c89b29f7ef8e6f3f7f62d19d682c21fdbbb6e`:
+13 tests, 10 failures, 3 passes, no skips/errors, 0.246 seconds. Eight failures
+rejected Turbo's missing top-level SHA; two failed assertions showed that
+conflicting identity and unsafe asset keys were accepted. The receipt was read
+directly before this repair. Parent authorized the bounded fix on that RED.
+
+Both test files remain byte-identical to their frozen versions: original
+15-case file `beabf562e82f710ceb3f09f368eccea218a0565cc7458863a57f4955f81373f8`,
+new 13-case file `e02bec4c9108528cfefd90397a58c2d0d170e833231944ed68415f3d652cf007`.
+The pre-repair candidate module identity is
+`4320aaaa40e7b427f4b036dbf851e88394feab4023dcea195ed9c78710a6e48c`.
+
+The test fixtures follow the actual `lyrics_worker.py` and `fusion.py` shapes:
+accepted original-script segments with timing, word and language metadata;
+per-window language hypotheses; the fused inner sound-score intervals and
+checkpoint provenance; and the shared vocal-model gate. Arabic and English
+text is synthetic. Per-window language remains an estimate, including a code
+switch whose English segment retains an Arabic language estimate or unknown
+language. These tests do not establish singing or code-switch accuracy.
+
+The installed Turbo manifest was read without loading a model. It contains
+`assets.model.bin.sha256` equal to
+`7482f978f9493b93b3d0bf68a148a1a62ca02547e8ee981358ff8ef2de8a9418` and no
+top-level checkpoint SHA. The physical `model.bin` was inspected with file
+metadata only: 814,054,531 bytes. That stat is not a fresh digest check. The
+small CTranslate2 manifest contains matching top-level and `model.bin` SHA
+identities. The new fixtures retain representative actual asset names, byte
+counts, checkpoint hashes and manifest structure; their language lists are
+explicit fixture subsets. CI needs neither model directory nor asset bytes.
+
+The new cases require asset-only Turbo identity admission, matching dual
+identity for small Whisper, rejection of conflicting checkpoint identities,
+missing or malformed checkpoint hashes and unsafe asset path keys. They also
+require preservation of bilingual original script, unequal code-switched text,
+unknown/skipped states, clipped interval observations with retained originals,
+gaps and crossing segments, and exact duration-end coverage across the final
+partial transcription window. An explicit I/O guard prevents the candidate
+from opening model files to imply physical verification. No recording edition,
+persisted worker-artifact identity or verified section role is manufactured.
+
+The repair adds one saved-identity validator used both on admission and in
+published provenance. A legacy top-level checkpoint hash remains supported.
+A CT2 manifest supplies its `model.bin` hash; a second top-level hash, when
+present, must agree. Every supplied asset entry must have a lowercase SHA-256
+and a safe flat filename. Separators, drive/alternate-stream syntax, control
+characters, empty names and dot paths are rejected. The full manifest remains
+bound by the existing semantic hash. No filesystem path is resolved or opened,
+no URL is fetched, and no supplied digest is promoted to physical verification.
+Text comparison, coverage/unknown logic and musical-role gates are unchanged.
+
+Run the frozen 13 new cases and original 15 regression cases remotely. Record
+actual receipts and before/after source hashes before claiming GREEN.
+Model execution, inference quality, whole-song chorus role/counts, automatic
+instruction eligibility and production fusion remain separate gates.
+
 ## Actual RED and preserved identities
 
 The initial candidate was copied byte-identically from the three preserved
@@ -106,11 +166,10 @@ The original README retains the earlier dataset/Arabic reference gap analysis.
   pairs. These are not full section boundaries; fixed-speed/transposition and
   variation limits remain inherited.
 - Actual lyrics worker states and fused sound-evidence shape were inspected.
-  Initial candidate accepts top-level lyric-model SHA contracts (base/small).
-  Current turbo-INT8 manifest instead exposes `assets.model.bin.sha256`; it is
-  explicitly rejected by this initial identity contract. Before any broader
-  routing, add meaningful tests against that real manifest shape, then bind the
-  known physical checkpoint identity without inventing a top-level hash.
+  The initial candidate accepted only top-level lyric-model SHA contracts.
+  The CT2 repair now admits the supplied `assets.model.bin.sha256` identity
+  without inventing a top-level hash; actual frozen-test GREEN is still pending.
+  Physical checkpoint integrity stays with the upstream worker and installer.
 - The current functional semantic model already publishes provisional labels
   and candidate occurrence numbers under score/margin gates. This module does
   not use those to manufacture verified chorus labels or counts.

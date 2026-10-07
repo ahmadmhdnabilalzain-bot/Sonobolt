@@ -1,0 +1,198 @@
+{
+  "status": "complete_technical_execution_only",
+  "profile": "notes-sound",
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_rss_mib": 3072,
+    "minimum_launch_available_mib": 1536,
+    "available_floor_mib": 256
+  },
+  "synthetic_technical_execution_only": true,
+  "music_accuracy_measured": false,
+  "full_music_understanding": false,
+  "network_acquisition_configured": false,
+  "excluded_by_evaluation_scope": [
+    "dedicated_voice",
+    "lyrics",
+    "pitch",
+    "sections",
+    "stems"
+  ],
+  "selected_branch_status": {
+    "sound_candidates": "complete",
+    "notes": "complete"
+  },
+  "branches": [
+    {
+      "name": "dedicated_voice",
+      "argument": "dedicated_voice_activity",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.000972905999788054
+    },
+    {
+      "name": "sound_candidates",
+      "argument": "sound_evidence",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "sound_candidates",
+        "model": {
+          "name": "PANNs Cnn6 AudioSet",
+          "assets": {
+            "checkpoint.pth": {
+              "url": "https://zenodo.org/records/3987831/files/Cnn6_mAP%3D0.343.pth?download=1",
+              "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+              "bytes": 23698321
+            },
+            "labels.csv": {
+              "url": "https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/master/metadata/class_labels_indices.csv",
+              "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+              "bytes": 14675
+            },
+            "ontology.json": {
+              "url": "https://raw.githubusercontent.com/audioset/ontology/master/ontology.json",
+              "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+              "bytes": 342780
+            }
+          },
+          "classes": 527,
+          "training": "AudioSet, per publisher; local corpus overlap not yet audited.",
+          "checkpoint_publisher_md5": "e25e26b84585b14c7754c91e48efc9be",
+          "coverage": "Clip-level sound scores; no local per-class accuracy or calibration established.",
+          "sample_rate_hz": 32000,
+          "window_size": 1024,
+          "hop_size": 320,
+          "mel_bins": 64,
+          "source": "https://zenodo.org/records/3987831"
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth",
+            "bytes": 23698321,
+            "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/labels.csv",
+            "bytes": 14675,
+            "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/ontology.json",
+            "bytes": 342780,
+            "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/manifest.json",
+            "bytes": 1190,
+            "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67"
+          }
+        ]
+      },
+      "selection_sha256": "9b2c4a62b1be71ecf1e030187bd947c540e9075d5a68f40e27a6be23bb5211c2",
+      "timeout_seconds": 84.3753611946667,
+      "capability_status": "candidate_output",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-4031a9524a784e2583f1bae014a7161c/automatic-map-814e97c8b159459ebb4d20f31c37b274/job-aacfb99d3cee4d8193d1f9a66963b7a9/sound-evidence.json",
+      "artifact_sha256": "2b2f9c897bffcdfe3cc0a581fe4de65f8c7eef54b340233650ca50a112ce444d",
+      "artifact_semantic_sha256": "9b30a0fa7a8633cac69d87c311111d12e1d3944267c13270d69e0b3ff25a4bc4",
+      "resources": {
+        "peak_process_tree_rss_mib": 314.01953125,
+        "elapsed_seconds": 1.8285503970000718
+      },
+      "elapsed_seconds": 2.0477800869998646
+    },
+    {
+      "name": "lyrics",
+      "argument": "lyrics",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.001001760000235663
+    },
+    {
+      "name": "stems",
+      "argument": "separation",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0009390430000166816
+    },
+    {
+      "name": "sections",
+      "argument": "semantic_structure",
+      "status": "dependency_unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified stems artifact."
+    },
+    {
+      "name": "pitch",
+      "argument": "pitch_tracking",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0009497219998593209
+    },
+    {
+      "name": "notes",
+      "argument": "polyphonic_notes",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "notes",
+        "model": {
+          "name": "Spotify Basic Pitch ICASSP 2022 ONNX",
+          "commit": "fa5997af0a8210982619003269994a1be25eddf3",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+          "source_url": "https://raw.githubusercontent.com/spotify/basic-pitch/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+          "license": "Apache-2.0",
+          "training_datasets": [
+            "MAESTRO",
+            "GuitarSet",
+            "MedleyDB-Pitch",
+            "iKala",
+            "Slakh"
+          ],
+          "evaluation_overlap": "GuitarSet is training data; pilot is development only; exact checkpoint split unverified."
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+            "bytes": 230444,
+            "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+            "bytes": 635,
+            "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69"
+          }
+        ]
+      },
+      "selection_sha256": "431b2b35d52344838e29c49d7dca9014f870797c083d456e6678ab4fdd66b11f",
+      "timeout_seconds": 504.2325860870001,
+      "capability_status": "estimated",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-4031a9524a784e2583f1bae014a7161c/automatic-map-814e97c8b159459ebb4d20f31c37b274/job-7fddc7250e57485bb15e25c11dbc4e20/polyphonic-notes.json",
+      "artifact_sha256": "3e6d3783a1d633a5795d308d8bcc433ea0c1f16197e81100b88fc0f94b567861",
+      "artifact_semantic_sha256": "e7fbcc5117f04ccfc406710bc74cd4735ddc469251f7cddecede7e465d92c720",
+      "resources": {
+        "peak_process_tree_rss_mib": 210.49609375,
+        "elapsed_seconds": 1.4208355780001511
+      },
+      "elapsed_seconds": 1.5548803520000547
+    }
+  ],
+  "manifest": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-4031a9524a784e2583f1bae014a7161c/automatic-map-814e97c8b159459ebb4d20f31c37b274/result.json",
+  "protocol_sha256": "ab57d52b72b73b399e543094aa1a6ccf33a9209d9e4af50d8f3144cd035e63c7",
+  "elapsed_seconds": 7.7408370739999555,
+  "interpretation": "Scores/note/text candidates remain unvalidated; skipped decoding is unknown, not vocal absence."
+}

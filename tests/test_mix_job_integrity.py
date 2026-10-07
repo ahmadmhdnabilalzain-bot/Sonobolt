@@ -1,7 +1,8 @@
 """Execute the production orchestrator with cheap, explicit expensive boundaries.
 
-No decoder, NumPy, music model or actual WAV is exercised here. Source/artifact
-bytes and canonical hashes are real; fake audio info describes fixture output.
+No decoder, music model or actual WAV is exercised here. Source/artifact bytes
+and canonical hashes are real; fake audio info describes fixture output. The
+production performance validator and its numeric dependencies are reused.
 """
 from copy import deepcopy
 import hashlib
@@ -32,6 +33,10 @@ class JobIdentityTests(unittest.TestCase):
         self.paths = [self.root/'a.input', self.root/'b.input']
         for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
         self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
         namespace = 'djai_job_integrity_fixture'
         package = ModuleType(namespace);package.__path__=[]
         modules = {namespace:package}
@@ -54,10 +59,14 @@ class JobIdentityTests(unittest.TestCase):
             return request
         def parse(text):return {'status':'none_requested','clauses':[]}
         def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
         def plan(request,reports):
             chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
                 'target_frames':66150,'request_sha256':request['request_sha256'],
-                'tracks':deepcopy(request['tracks']),'transitions':[]}
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
             return {'status':'planned','request_sha256':request['request_sha256'],
                 'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
         def render(plan,folder):
@@ -69,6 +78,9 @@ class JobIdentityTests(unittest.TestCase):
         dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
         dependency('contracts',validate_report=lambda report:None)
         dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
         dependency('mix_instructions',parse_mix_instructions=parse)
         dependency('mix_request',prepare_mix_request=prepare)
         dependency('set_planner',plan_mix=plan)

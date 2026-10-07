@@ -1,0 +1,133 @@
+{
+  "status": "complete_technical_execution_only",
+  "profile": "notes",
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_rss_mib": 3072,
+    "minimum_launch_available_mib": 1536,
+    "available_floor_mib": 256
+  },
+  "synthetic_technical_execution_only": true,
+  "music_accuracy_measured": false,
+  "full_music_understanding": false,
+  "network_acquisition_configured": false,
+  "excluded_by_evaluation_scope": [
+    "dedicated_voice",
+    "lyrics",
+    "pitch",
+    "sections",
+    "sound_candidates",
+    "stems"
+  ],
+  "selected_branch_status": {
+    "notes": "complete"
+  },
+  "branches": [
+    {
+      "name": "dedicated_voice",
+      "argument": "dedicated_voice_activity",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0008998700000120152
+    },
+    {
+      "name": "sound_candidates",
+      "argument": "sound_evidence",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0008886890000212588
+    },
+    {
+      "name": "lyrics",
+      "argument": "lyrics",
+      "status": "dependency_unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified sound_candidates artifact."
+    },
+    {
+      "name": "stems",
+      "argument": "separation",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0008758139999827108
+    },
+    {
+      "name": "sections",
+      "argument": "semantic_structure",
+      "status": "dependency_unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified stems artifact."
+    },
+    {
+      "name": "pitch",
+      "argument": "pitch_tracking",
+      "status": "unavailable",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "reason": "No verified local checkpoint; no download attempted.",
+      "elapsed_seconds": 0.0008973459999879196
+    },
+    {
+      "name": "notes",
+      "argument": "polyphonic_notes",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "notes",
+        "model": {
+          "name": "Spotify Basic Pitch ICASSP 2022 ONNX",
+          "commit": "fa5997af0a8210982619003269994a1be25eddf3",
+          "bytes": 230444,
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+          "source_url": "https://raw.githubusercontent.com/spotify/basic-pitch/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+          "license": "Apache-2.0",
+          "training_datasets": [
+            "MAESTRO",
+            "GuitarSet",
+            "MedleyDB-Pitch",
+            "iKala",
+            "Slakh"
+          ],
+          "evaluation_overlap": "GuitarSet is training data; pilot is development only; exact checkpoint split unverified."
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/nmp.onnx",
+            "bytes": 230444,
+            "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/basic-pitch/manifest.json",
+            "bytes": 635,
+            "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69"
+          }
+        ]
+      },
+      "selection_sha256": "431b2b35d52344838e29c49d7dca9014f870797c083d456e6678ab4fdd66b11f",
+      "timeout_seconds": 491.48564551799984,
+      "capability_status": "estimated",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/job-ef8c776dd9b84d7dbe22d735c1461893/polyphonic-notes.json",
+      "artifact_sha256": "930dc06338b77c4447dbd419e7d152bd4bdaaf88e4911b0c1ef12828aed29fac",
+      "artifact_semantic_sha256": "2e5b55732de69654c71f282733675dbfefabee569983dfc015fac412f0ecddf1",
+      "resources": {
+        "peak_process_tree_rss_mib": 200.27734375,
+        "elapsed_seconds": 1.6222146999999723
+      },
+      "elapsed_seconds": 1.7500633180000023
+    }
+  ],
+  "manifest": "/workspaces/djai-engine/benchmarks/optional-adapter-evaluation/evaluation-52e1d48585aa42958c386df4e039845a/automatic-map-27c9e2ace18d4dca8f1d8d5b35cb7859/result.json",
+  "protocol_sha256": "976f3c67170bf5df5ff724f39235b2810bd1f1d0722f5ee9370686d62f2f7d0b",
+  "elapsed_seconds": 20.320674076000046,
+  "interpretation": "Scores/note/text candidates remain unvalidated; skipped decoding is unknown, not vocal absence."
+}

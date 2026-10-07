@@ -253,3 +253,46 @@ Frozen source/test SHA-256:
 | tests/test_mix_automatic_job.py | f1def973efe932dec9fc1a8b946ebc88a97fb421a5223b745f8ba2cabc20cd0b |
 | tests/test_mix_controller.py | e1bec500f4b597144237210c0870ccd8f2d37f4a24a262a7cd4d7199490a8fa2 |
 | tests/test_create_mix_cli.py | 5b8e35505bc5424f96ea241c3490b27e50a3d7969c8254f93844dc6542f263f9 |
+
+## Final publication regressions and repair freeze
+
+Parent reported actual Actions run 37644395000, source 2b1af5f:
+1367 collected, 1341 passed, 6 skipped, 20 failed in 81.301 seconds.
+Seven new publication failures reproduced: the genuine final v2 source-header
+probe could change output, canonical plan metadata or saved planning after
+their last check; the parent did not reject copied-map or persisted-planning
+changes before acceptance or after its actual terminal write. The earlier-source
+mutation preservation control and genuine context-core parent positive passed.
+All 25 performance-contract cases passed. Twelve unrelated integrity-fixture
+import failures were assigned elsewhere; the old controller archive fake argv
+was adapted to the launch JSON path without changing its archive rejection.
+
+After that observed RED, the final performance audit now precedes the core's
+last source/saved/output/plan authority pass, then pure context dependencies
+and deadline. The private launch carries mandatory `supervised-automatic-mix-v1`
+policy. Every actual controller receipt must retain that policy; deleting an
+automatic field cannot downgrade it to context-free library compatibility.
+
+Context core receipts bind ordered canonical map raw and semantic identities
+to the original automatic maps retained in source closures. Persisted planning
+has a raw and semantic identity matching its embedded chosen object. Parent
+acceptance validates these records and retains copied maps, planning and all
+original dependencies through terminal publication and public return. Controller
+JSON reads are bounded to 16 MiB plus one byte before decoding, including
+concurrent file growth. Context-free library behavior remains separate.
+
+The historical fake private-worker boundary now publishes valid explicit policy,
+source-bound partial maps/closures and persisted planning. It executes no models;
+existing request/plan/output/cleanup tests and names are retained. The nine new
+regression assertions are unchanged from the observed RED. Four edited Python
+files passed AST parsing only; fresh remote GREEN is pending. This does not prove
+artist-quality analysis, autonomous technique choice, whole-tree kernel process
+containment or full target acceptance.
+
+| Current edited path | SHA-256 |
+| --- | --- |
+| src/djai/mix_execution.py | 29694a86508ae0b5aa0aaac309fb6c3c39a231ddba365f85b8e69e2fefd6d531 |
+| src/djai/mix_job.py | c3cdd4673da611530b36b2fcd426a3c6f4479bf9e2d115ac1031c7c8b1376fa7 |
+| src/djai/mix_controller.py | 7c9fbcc1eccff950fd13e48300368fa4b1128e0124fdb00811696abb5b8de90d |
+| tests/test_mix_controller.py | 202d952289ae690c1cf611b24c07c8581ec76132a4eb09b331b76a7d32964047 |
+| tests/test_mix_automatic_job.py | 0bf61d07c1ed37c9b9dba9ccdd3b32715a8a349746528b0c0205fc0b95f17c89 |

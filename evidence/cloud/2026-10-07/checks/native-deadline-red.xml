@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.175" timestamp="2026-10-07T15:56:57.954546+00:00" hostname="codespaces-9bbbbb"><testcase classname=".runtime.cloud-verification.test_mix_execution_deadline" name="test_context_accepts_exact_native_launch_absolute_600_second_deadline" time="0.081"><failure message="ValueError: Use the original finite deadline and fixed 600-second/3072-MiB/256-MiB policy.">def test_context_accepts_exact_native_launch_absolute_600_second_deadline():
+        """Replay the actual launch numbers, including JSON and IEEE rounding.
+    
+        The controller's start+600 is the authoritative absolute deadline. Its
+        subtraction from start is 600.0000000000002 on this native failure fixture;
+        that arithmetic artifact must not reject the original fixed policy.
+        """
+        from djai.jobs import WorkerResourceError
+        module = execution_module()
+        recorded = json.loads(json.dumps({'started_monotonic': 1514.177478542,
+                                        'deadline_monotonic': 2114.1774785420002}))
+        start, deadline = recorded['started_monotonic'], recorded['deadline_monotonic']
+        assert deadline == start+600. and deadline-start &gt; 600.
+        now = [start]
+&gt;       ctx = module.ExecutionContext(**recorded, supervisor_guard=lambda: None,
+                                      clock=lambda: now[0], memory_mib=3072, available_floor_mib=256)
+
+.runtime/cloud-verification/test_mix_execution_deadline.py:176: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;djai.mix_execution.ExecutionContext object at 0x7a715d3cc950&gt;
+
+    def __init__(self, *, started_monotonic, deadline_monotonic, supervisor_guard,
+                 clock=time.monotonic, memory_mib=3072, available_floor_mib=256):
+        if (any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                for value in (started_monotonic, deadline_monotonic))
+                or not 0 &lt; deadline_monotonic-started_monotonic &lt;= 600
+                or type(memory_mib) is not int or memory_mib != 3072
+                or type(available_floor_mib) is not int or available_floor_mib != 256
+                or not callable(supervisor_guard) or not callable(clock)):
+&gt;           raise ValueError('Use the original finite deadline and fixed 600-second/3072-MiB/256-MiB policy.')
+E           ValueError: Use the original finite deadline and fixed 600-second/3072-MiB/256-MiB policy.
+
+src/djai/mix_execution.py:29: ValueError</failure></testcase><testcase classname=".runtime.cloud-verification.test_mix_execution_deadline" name="test_context_rejects_next_float_beyond_original_absolute_deadline" time="0.001" /></testsuite></testsuites>

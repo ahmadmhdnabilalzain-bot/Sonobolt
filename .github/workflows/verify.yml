@@ -82,6 +82,7 @@ jobs:
           development/gui-lifecycle-candidate
           development/automatic-analysis-candidate
           development/structure-recurrence-candidate
+          development/public-driver-candidate
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
