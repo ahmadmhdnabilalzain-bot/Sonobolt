@@ -1,6 +1,22 @@
 # Active DJAI execution checkpoint
 
-7 October 2026, after the latest bounded headroom failure. The authorized objective remains the full local music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion. Actual execution is currently blocked by sustained local physical-memory pressure; see [exact blocker/receipts/recovery](LOCAL-EXECUTION-BLOCKER.md).
+7 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
+
+## Current cloud continuation
+
+- Authoritative local source: `C:\Users\Opera\Projects\DJAI`; private remote: [djai-engine](https://github.com/ahmadmhdnabilalzain-bot/djai-engine). Original local models, recordings and preserved stages remain unchanged outside Git.
+- The account's existing Codespaces paid budget is zero dollars with stop-usage enabled. GitHub Pro included allowance is the current spending boundary; no paid API or budget increase was authorized or used.
+- Corrected Codespace `djai-development-6v9g59vpxqjj25jg9` is available with 4 cores, 16 GB RAM and 32 GB storage. Actual SSH execution at source `60554ce32c9fcbc1ac2b62ef8645384f9a42fb67` verified a clean checkout, Python 3.11.13, FFmpeg 5.1.9 and 14,594 MiB available memory. Earlier Codespace `symmetrical-carnival-r74g647x55w9hwq7p` is stopped and retained; its image lacked the SSH server.
+- [Run 37632977280](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37632977280) reproduced 11 failures in 84 candidate cases. [Run 37634192346](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37634192346) then passed all 84 candidate cases in 7.688 seconds and the corrected container smoke check. An actual Codespace gate also passed the same 84 cases in 8.50 seconds, establishing execution in that newly created environment.
+- The latter run's Linux base gate collected 1,138 cases: 1,122 passed, eight skipped and eight failed in 58.062 seconds. The eight failures are deliberate new lyric/structure publication regressions: adapters overwrite worker artifacts or accept stale journal/returned identities. Windows also failed the base gate; read its own JUnit before stating exact Windows counts.
+- Verified job-integrity candidate source is now copied into production with its contract-valid tests; fresh production execution remains pending. A final-read worker deadline regression reproduced one failure with 32 deselected cases in 0.12 seconds, then all 33 worker cases passed in the Codespace in 0.97 seconds after the deadline-only repair. That exact worker source and its production regression harness are now copied into production, alongside the exact fatal exception and optional-branch propagation contract. Fresh combined production execution remains pending.
+- The lyric/structure adapters now publish separate derived pipeline metadata linked to the immutable worker result and completed journal. Their eight previously failing cases and existing adapter checks await fresh production execution.
+- Independent R6 review found three further GUI/controller gaps: root replacement during child enumeration, mutation during terminal journal writes, and inaccessible retry after a pending-close cleanup failure. Actual Codespace RED collected 72 cases: 58 passed and all 14 new cases failed in 2.46 seconds, including strict Boolean cleanup evidence. Candidate fixes are in progress; preserved stages remain immutable.
+- Next: run the new deadline and GUI RED cases remotely; repair confirmed gaps; verify and integrate candidates; complete actual synthetic 2-/3-/20-source public jobs. Subsequent real music, model accuracy, multilingual/Arabic, chorus instructions, technique selection and artistic-quality gates remain required.
+
+## Earlier local checkpoint (historical)
+
+The entries below describe the earlier local snapshot and its sustained physical-memory blocker. They are preserved for recovery and do not supersede the cloud outcomes above. See [local blocker and receipts](LOCAL-EXECUTION-BLOCKER.md). Local heavy execution remains avoided; cloud access resolves that execution route without changing laptop resource guards.
 
 ## Authority and location
 

@@ -29,8 +29,7 @@ def analyze_structure(path, output_root, *, separation_path=None, timeout_second
         raise TimeoutError('Structure deadline expired after separation.')
     result=run_worker(path,Path(output_root),module='djai.structure_worker',result_name='structure.json',
                       parameters={'separation_path':str(Path(separation_path).resolve()),'model':model,'window_seconds':window_seconds},timeout_seconds=remaining)
-    result['pipeline_elapsed_seconds']=time.monotonic()-started
-    result['separation_resources']=separated['resources'] if separated else None
-    from .cache import atomic_json
-    atomic_json(Path(result['result_path']),result)
-    return result
+    from .worker_publication import publish_pipeline_result
+    return publish_pipeline_result(result, path, {
+        'pipeline_elapsed_seconds': time.monotonic()-started,
+        'separation_resources': separated['resources'] if separated else None})

@@ -357,6 +357,11 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
             # them before the last source/code/request/result/status binding.
             sample_and_guard()
             verify_authorities(final_result_hash, final_status_hash)
+            # Final authority reads are part of the worker allowance too.
+            # Recheck only the clock: process/memory observers must remain
+            # before the last input/result/status bindings.
+            if time.monotonic()-started > timeout_seconds:
+                raise WorkerResourceError('Worker exceeded its time budget during final authority reads.')
             return result
         except BaseException as error:
             if isinstance(error, Exception) and not isinstance(error, WorkerFatalError):

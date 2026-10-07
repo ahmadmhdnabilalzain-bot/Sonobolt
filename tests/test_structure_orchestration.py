@@ -1,4 +1,6 @@
 from pathlib import Path
+import hashlib
+import json
 import pytest
 from djai import structure, separation
 
@@ -7,14 +9,27 @@ def test_structure_propagates_explicit_context_without_reseparation(monkeypatch,
     seen={}
     monkeypatch.setattr(structure,'probe',lambda p:{'duration_seconds':200})
     monkeypatch.setattr(structure,'installed_structure_model',lambda:{'sha256':'a'})
+    source=tmp_path/'source.wav'
+    source.write_bytes(b'synthetic source identity; decoder is substituted')
+    identity=hashlib.sha256(source.read_bytes()).hexdigest()
     def worker(path, output, **kwargs):
         seen.update(kwargs)
-        return {'result_path':str(tmp_path/'structure.json'),'resources':{}}
+        folder=tmp_path/'worker';folder.mkdir()
+        result_path=folder/'structure.json'
+        result={'status':'complete','source_sha256':identity,
+                'result_path':str(result_path),'resources':{},
+                'supervision':{'cleanup_complete':True}}
+        result_path.write_text(json.dumps(result),encoding='utf-8')
+        (folder/'job-status.json').write_text(json.dumps({
+            'status':'complete','cleanup_complete':True,
+            'result_sha256':hashlib.sha256(result_path.read_bytes()).hexdigest()}),encoding='utf-8')
+        return result
     monkeypatch.setattr(structure,'run_worker',worker)
-    result=structure.analyze_structure(tmp_path/'source.wav',tmp_path,separation_path=tmp_path/'separation.json',window_seconds=60)
+    result=structure.analyze_structure(source,tmp_path,separation_path=tmp_path/'separation.json',window_seconds=60)
     assert seen['parameters']['window_seconds']==60
     assert seen['module']=='djai.structure_worker'
     assert result['separation_resources'] is None
+    assert Path(result['result_path'])!=Path(result['supervised_worker_artifact']['path'])
 
 
 @pytest.mark.parametrize('window',[0,29,181,float('nan'),float('inf')])

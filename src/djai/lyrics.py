@@ -34,9 +34,7 @@ def transcribe(path, output_root, *, language=None, timeout_seconds=1800, memory
     result=run_worker(path, output_root, module='djai.lyrics_worker', result_name='lyrics.json',
                       parameters={'language': language,'backend':backend,'vocal_evidence_path':vocals['result_path']},
                       timeout_seconds=remaining, memory_mib=memory_mib)
-    result['vocal_stage_resources']=vocals.get('resources')
-    result['vocal_stage_reused']=vocal_evidence_path is not None
-    from .cache import atomic_json
-    from pathlib import Path
-    atomic_json(Path(result['result_path']),result)
-    return result
+    from .worker_publication import publish_pipeline_result
+    return publish_pipeline_result(result, path, {
+        'vocal_stage_resources': vocals.get('resources'),
+        'vocal_stage_reused': vocal_evidence_path is not None})

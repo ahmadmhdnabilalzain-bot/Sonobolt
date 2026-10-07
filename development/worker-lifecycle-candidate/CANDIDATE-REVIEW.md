@@ -65,6 +65,40 @@ these six fixes await fresh parent cloud GREEN. Preserved stage files and their
 hash manifest remain unchanged. Local verification is static source inspection
 and file hashing, not an AST execution or parser gate.
 
+## Additional final-read deadline RED
+
+The parent confirmed cloud run `37634192346`: all 84 candidate cases passed in
+7.688 seconds, including the preceding identity/final-observation/failure-cleanup
+repairs. Independent source review then found that moving resource observations
+before the final authority pass moved the deadline check before its potentially
+expensive file reads too. Completion can therefore occur after `timeout_seconds`
+if those final reads consume the remaining allowance.
+
+One new deterministic test arms only after the complete terminal journal is
+written, then advances the private harness clock by four seconds while the
+final original-source hash is read. Source bytes remain unchanged. The harness
+has a three-second timeout; the expected outcome is exact `WorkerResourceError`,
+failed status with verified owned cleanup, and retraction of the result artifact.
+This distinguishes a deadline failure from source-integrity damage and proves
+the intended final-read phase was reached.
+
+The parent executed this exact test remotely in Codespaces: one failure,
+32 deselected, 0.12 seconds. Test SHA
+`d0aa005c24cb9099389132dd43578fbd1abf4d02ef9694c922bbd3b294bab29c`
+and worker SHA
+`f3adc67b2bc6da336125618647cebbacec0d4f6061f05517e8ff9ac099b65d8b`
+matched the intended inputs. The worker completed without the required fault.
+The remote RED receipt is
+`.runtime/cloud-verification/final-read-deadline-red.xml`.
+
+After that observed RED, the candidate adds a deadline-only monotonic check
+immediately after the final source/code/request/result/status authority pass.
+An exceeded allowance raises exact `WorkerResourceError` through the existing
+failure/retraction path. No new process or memory observation runs after those
+bindings. Test source remains unchanged; no local tests/imports were launched.
+The current 33-case worker GREEN and production integration await the root.
+With the 52 core cases, the combined candidate gate has 85 cases.
+
 ## Retained limits
 
 - `containment_mode=observed_pid_birth` and `unobserved_descendants_excluded=True` are explicit. Successful cleanup covers remembered identities only. Fast-root/unseen-child and teardown/unseen-grandchild gaps remain until the separately reviewed pre-execution Windows Job Object boundary is implemented and tested. This candidate does not prove whole-tree containment or a security sandbox.

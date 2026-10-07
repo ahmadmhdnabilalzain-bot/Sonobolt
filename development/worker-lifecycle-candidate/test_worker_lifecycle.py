@@ -439,3 +439,34 @@ def test_production_optional_branches_propagates_exact_worker_fatal_identity(har
     assert branches.report == report, 'A fatal stop must not be published as partial evidence.'
     assert branches.outputs == {}
     assert branches.statuses == []
+
+
+def test_final_authority_hash_time_cannot_escape_worker_deadline(harness, monkeypatch):
+    terminal_written = False
+    final_source_hash_reached = False
+    original_hash = harness.module.file_hash
+    original_source_identity = original_hash(harness.source)
+    def arm_after_terminal_write(path, value):
+        nonlocal terminal_written
+        if path.name == 'job-status.json' and value['status'] == 'complete':
+            terminal_written = True
+    def hashing_with_elapsed_time(path):
+        nonlocal final_source_hash_reached
+        identity = original_hash(path)
+        if terminal_written and Path(path) == harness.source and not final_source_hash_reached:
+            final_source_hash_reached = True
+            # Bytes stay unchanged. Only the final post-terminal authority
+            # read consumes time beyond this harness's three-second limit.
+            harness.clock += 4.
+        return identity
+    harness.on_write = arm_after_terminal_write
+    monkeypatch.setattr(harness.module, 'file_hash', hashing_with_elapsed_time)
+    with pytest.raises(Exception) as caught:
+        harness.run()
+    assert terminal_written and final_source_hash_reached, 'The intended final authority read was not reached.'
+    harness.assert_fault_identity(caught.value, 'WorkerResourceError')
+    assert original_hash(harness.source) == original_source_identity
+    assert not (harness.destination/'voice-activity.json').exists(), 'A timed-out result must be retracted.'
+    assert not harness.child.is_running()
+    assert harness.status()['status'] == 'failed'
+    assert harness.status()['cleanup_complete'] is True

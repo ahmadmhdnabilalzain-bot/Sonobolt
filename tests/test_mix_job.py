@@ -1,5 +1,6 @@
 """Files-plus-duration orchestration with real preflight and fake expensive boundaries."""
 import copy
+import hashlib
 import importlib
 import importlib.util
 import json
@@ -10,6 +11,11 @@ import pytest
 import soundfile as sf
 
 from djai.cache import file_hash
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+        ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
 
 
 @pytest.fixture
@@ -38,17 +44,23 @@ def setup_job(monkeypatch):
             tracks.append({'track_id': track['track_id'], 'source_path': track['source_path'],
                 'source_sha256': track['source_sha256'], 'source_start_seconds': 0., 'tempo_multiplier': 1.,
                 'start_frame': index*22050, 'frames': 44100})
-        return {'status': 'planned', 'limitations': ['Technical pilot; artistic quality unvalidated.'],
+        result = {'status': 'planned', 'request_sha256': request['request_sha256'],
+                'instructions': module.parse_mix_instructions(request['instructions']['text']),
+                'limitations': ['Technical pilot; artistic quality unvalidated.'],
                 'plan': {'plan_schema_version': 'scheduled-performance-plan-v1', 'sample_rate_hz': 44100,
+                         'request_sha256': request['request_sha256'],
                          'target_frames': request['target_frames'], 'tracks': tracks, 'transitions': [{
                          'outgoing_track_id': 'track-001', 'incoming_track_id': 'track-002',
                          'start_frame': 22050, 'frames': 22050, 'technique': 'bass_exchange'}]}}
+        result['plan_sha256'] = digest(result['plan'])
+        return result
     def renderer(plan, output_root):
         calls['render'].append(copy.deepcopy(plan))
         root = Path(output_root);root.mkdir(parents=True, exist_ok=True)
         path = root/'mix.wav'
         sf.write(path, np.zeros((plan['target_frames'],2), dtype=np.float32), 44100, subtype='FLOAT')
         return {'status': 'complete', 'path': str(path), 'frames': plan['target_frames'],
+                'plan_sha256': digest(plan),
                 'sample_rate_hz': 44100, 'output_sha256': file_hash(path), 'limits': ['Sample peak only.']}
     monkeypatch.setattr(module, 'analyze', analyze)
     monkeypatch.setattr(module, 'plan_mix', planner)
@@ -94,7 +106,9 @@ def test_completion_callback_cannot_leave_a_changed_output_claimed_complete(reco
 @pytest.mark.parametrize('status', ['unsupported', 'infeasible'])
 def test_planner_pending_or_impossible_result_never_renders(recordings, tmp_path, monkeypatch, status):
     module, calls = setup_job(monkeypatch)
-    monkeypatch.setattr(module, 'plan_mix', lambda request,reports: {'status':status,'reason':'test limitation'})
+    monkeypatch.setattr(module, 'plan_mix', lambda request,reports: {'status':status,'reason':'test limitation',
+        'request_sha256': request['request_sha256'],
+        'instructions': module.parse_mix_instructions(request['instructions']['text'])})
     result = module.create_mix(recordings, duration_seconds=1.5, output_root=tmp_path/'jobs')
     assert result['status'] == status and result['stage'] == status
     assert result['planning']['reason'] == 'test limitation'
@@ -271,3 +285,68 @@ def test_planner_cannot_mutate_prepared_request_identity(recordings,tmp_path,mon
     monkeypatch.setattr(module,'plan_mix',changed)
     result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs')
     assert result['status']=='failed' and not calls['render']
+
+
+@pytest.mark.parametrize('damage', ['planning_request', 'plan_request', 'plan_digest', 'missing_digest', 'instructions'])
+def test_planning_identity_chain_is_required_before_render(recordings,tmp_path,monkeypatch,damage):
+    module,calls=setup_job(monkeypatch);original=module.plan_mix
+    def damaged(request,reports):
+        planning=original(request,reports)
+        if damage=='planning_request':planning['request_sha256']='0'*64
+        elif damage=='plan_request':
+            planning['plan']['request_sha256']='0'*64
+            planning['plan_sha256']=digest(planning['plan'])
+        elif damage=='plan_digest':planning['plan_sha256']='0'*64
+        elif damage=='missing_digest':planning.pop('plan_sha256')
+        else:planning['instructions']={'status':'fabricated'}
+        return planning
+    monkeypatch.setattr(module,'plan_mix',damaged)
+    result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs')
+    assert result['status']=='failed' and calls['render']==[]
+    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8'))==result
+
+
+def test_render_digest_must_match_complete_chosen_plan(recordings,tmp_path,monkeypatch):
+    module,calls=setup_job(monkeypatch);original=module.render_scheduled_plan
+    def damaged(plan,root):
+        rendered=original(plan,root);rendered['plan_sha256']='0'*64;return rendered
+    monkeypatch.setattr(module,'render_scheduled_plan',damaged)
+    result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs')
+    assert result['status']=='failed' and not Path(result['render']['path']).exists()
+
+
+@pytest.mark.parametrize('artifact', ['request', 'planning', 'map'])
+@pytest.mark.parametrize('boundary', ['rendering', 'complete'])
+def test_saved_authority_mutation_during_callbacks_is_rejected(recordings,tmp_path,monkeypatch,artifact,boundary):
+    module,calls=setup_job(monkeypatch)
+    def mutate(state):
+        if state['stage']!=boundary:return
+        path=Path(state['map_paths'][0] if artifact=='map' else state[artifact+'_path'])
+        data=json.loads(path.read_text(encoding='utf-8'));data['fabricated']='changed'
+        path.write_text(json.dumps(data),encoding='utf-8')
+    result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs',progress=mutate)
+    assert result['status']=='failed'
+    if boundary=='rendering':assert calls['render']==[]
+    assert not list(Path(result['output_directory']).rglob('mix.wav'))
+
+
+def test_renderer_cannot_mutate_in_memory_plan_after_execution(recordings,tmp_path,monkeypatch):
+    module,calls=setup_job(monkeypatch);original=module.render_scheduled_plan
+    def mutate(plan,root):
+        rendered=original(plan,root);plan['transitions'][0]['frames']-=1;return rendered
+    monkeypatch.setattr(module,'render_scheduled_plan',mutate)
+    result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs')
+    assert result['status']=='failed' and not list(Path(result['output_directory']).rglob('mix.wav'))
+
+
+@pytest.mark.parametrize('boundary', ['rendering', 'complete'])
+def test_callback_cannot_leave_fabricated_durable_job_manifest(recordings,tmp_path,monkeypatch,boundary):
+    module,calls=setup_job(monkeypatch)
+    def mutate(state):
+        if state['stage']==boundary:
+            Path(state['manifest_path']).write_text('{"status":"fabricated"}',encoding='utf-8')
+    result=module.create_mix(recordings,duration_seconds=1.5,output_root=tmp_path/'jobs',progress=mutate)
+    assert result['status']=='failed'
+    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8'))==result
+    if boundary=='rendering':assert calls['render']==[]
+    assert not list(Path(result['output_directory']).rglob('mix.wav'))

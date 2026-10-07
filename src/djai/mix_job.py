@@ -1,6 +1,7 @@
 """Persist a local files-plus-duration mix job through analysis and rendering."""
 from copy import deepcopy
 from pathlib import Path
+import hashlib
 import json
 import uuid
 import soundfile as sf
@@ -14,6 +15,11 @@ from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
 
 
+def _digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+        ensure_ascii=False, allow_nan=False).encode('utf-8')).hexdigest()
+
+
 def create_mix(paths, *, duration_seconds, instructions=None, output_root, progress=None):
     """Return a durable final manifest; caller owns wall-time/resource supervision.
 
@@ -25,11 +31,32 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
     folder.mkdir(parents=True, exist_ok=False)
     result = {'job_schema_version': '1.0', 'status': 'running', 'stage': 'preparing',
               'manifest_path': str(folder/'result.json'), 'output_directory': str(folder), 'map_paths': []}
+    authorities = {}
+    def saved_identity(path, value):
+        if path.resolve() != path or not path.is_relative_to(folder):
+            raise ValueError('Saved job authority is outside its owned folder.')
+        payload = path.read_bytes()
+        if _digest(json.loads(payload.decode('utf-8'))) != _digest(value):
+            raise ValueError('Saved job authority differs from its expected object.')
+        identity = hashlib.sha256(payload).hexdigest()
+        if file_hash(path) != identity:
+            raise ValueError('Saved job authority changed during its identity snapshot.')
+        return identity
+    def bind_saved(path, value):
+        authorities[path] = saved_identity(path, value)
+    def verify_saved():
+        for path, identity in authorities.items():
+            if path.resolve() != path or file_hash(path) != identity:
+                raise ValueError('Saved request, map or planning authority changed during the job.')
     def stage(name):
         result['stage'] = name
         atomic_json(folder/'result.json', result)
+        manifest_identity = saved_identity(folder/'result.json', result)
         if progress is not None:
             progress(deepcopy(result))
+        if file_hash(folder/'result.json') != manifest_identity:
+            raise ValueError('Saved job manifest changed during the progress callback.')
+        verify_saved()
     def verify_sources(request):
         if any(file_hash(Path(track['source_path'])) != track['source_sha256'] for track in request['tracks']):
             raise ValueError('Uploaded source changed during the mix job.')
@@ -39,6 +66,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         result['planning'] = planning
         result['planning_path'] = str(folder/'planning.json')
         atomic_json(folder/'planning.json', planning)
+        bind_saved(folder/'planning.json', planning)
     published = None
     try:
         if progress is not None and not callable(progress):
@@ -47,10 +75,14 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         request = prepare_mix_request(paths, duration_seconds=duration_seconds, instructions=instructions)
         result['request_path'] = str(folder/'request.json')
         atomic_json(folder/'request.json', request)
+        if _digest({key:value for key,value in request.items() if key != 'request_sha256'}) != request.get('request_sha256'):
+            raise ValueError('Prepared customer request identity is invalid.')
+        bind_saved(folder/'request.json', request)
         parsed = parse_mix_instructions(request['instructions']['text'])
         result['instructions'] = parsed
         if parsed['status'] == 'unresolved_syntax':
-            save_planning({'status': 'unsupported', 'reason': 'unresolved_instruction_syntax', 'instructions': parsed,
+            save_planning({'status': 'unsupported', 'request_sha256': request['request_sha256'],
+                           'reason': 'unresolved_instruction_syntax', 'instructions': parsed,
                            'limitations': ['Unknown caller instructions remain pending; no mix is rendered.']})
             verify_sources(request)
             result['status'] = 'unsupported';stage('unsupported')
@@ -68,6 +100,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
                 raise ValueError('Analysis map does not match the uploaded source identity/timeline.')
             path = folder/'maps'/(track['track_id']+'.json')
             atomic_json(path, report)
+            bind_saved(path, report)
             result['map_paths'].append(str(path));reports.append(report)
             result['completed_analyses'] = len(reports)
             stage('analyzing')
@@ -76,7 +109,10 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
             raise ValueError('Planner returned an unsupported result contract.')
         save_planning(planning)
+        if planning.get('request_sha256') != request['request_sha256'] or planning.get('instructions') != parsed:
+            raise ValueError('Planning request identity or interpreted instructions changed.')
         verify_sources(request)
+        verify_saved()
         if planning['status'] != 'planned':
             result['status'] = planning['status'];stage(result['status'])
             return result
@@ -84,6 +120,11 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if (not isinstance(plan, dict) or plan.get('plan_schema_version') != 'scheduled-performance-plan-v1'
                 or plan.get('sample_rate_hz') != 44100 or plan.get('target_frames') != request['target_frames']):
             raise ValueError('Scheduled plan does not match the requested output timeline.')
+        if plan.get('request_sha256') != request['request_sha256']:
+            raise ValueError('Scheduled plan belongs to a different customer request.')
+        chosen_digest = _digest(plan)
+        if planning.get('plan_sha256') != chosen_digest:
+            raise ValueError('Planning digest does not bind the complete chosen plan.')
         expected = {track['track_id']: track for track in request['tracks']}
         tracks = plan.get('tracks')
         if not isinstance(tracks, list) or len(tracks) != len(expected):
@@ -97,6 +138,7 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
                 raise ValueError('Scheduled plan source identity differs from the uploaded request.')
         stage('rendering')
         verify_sources(request)
+        verify_saved()
         rendered = render_scheduled_plan(plan, folder/'render')
         if isinstance(rendered, dict) and isinstance(rendered.get('path'), str):
             candidate = Path(rendered['path']).resolve()
@@ -105,6 +147,9 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if len(json.dumps(rendered, ensure_ascii=False, allow_nan=False).encode('utf-8')) > 2*1024**2:
             raise ValueError('Render result exceeds the 2 MiB contract budget.')
         result['render'] = rendered
+        if (not isinstance(rendered, dict) or _digest(plan) != chosen_digest
+                or rendered.get('plan_sha256') != chosen_digest):
+            raise ValueError('Rendered output is not bound to the unchanged complete chosen plan.')
         if (not isinstance(rendered, dict) or rendered.get('status') != 'complete'
                 or rendered.get('frames') != request['target_frames'] or rendered.get('sample_rate_hz') != 44100
                 or published is None or not published.is_file()):
@@ -115,22 +160,64 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if info.frames != request['target_frames'] or info.samplerate != 44100 or info.channels != 2:
             raise ValueError('Rendered file violates the requested stereo output timeline.')
         verify_sources(request)
+        verify_saved()
         result['status'] = 'complete';stage('complete')
         # Callbacks can perform unrelated UI work; still leave the published
         # result bound to sources as they exist when this operation returns.
         verify_sources(request)
+        verify_saved()
+        if _digest(plan) != chosen_digest:
+            raise ValueError('Chosen performance plan changed during completion.')
         if file_hash(published) != rendered['output_sha256']:
             raise ValueError('Rendered output changed during the completion callback.')
         return result
     except BaseException as error:
-        if published is not None:
-            published.unlink(missing_ok=True)
         result.update(status='failed', failed_at_stage=result['stage'], stage='failed',
                       error={'type': type(error).__name__, 'message': str(error)[:2000]})
-        atomic_json(folder/'result.json', result)
+        def persist_failure():
+            # Journal errors must not bypass owned-output cleanup or replace
+            # the primary job failure. Keep an observed storage error even if
+            # a subsequent write succeeds.
+            try:
+                # A renderer can damage the shared planning object after
+                # writing media. Retain explicit invalid-field diagnostics,
+                # rather than publishing damaged evidence as valid planning
+                # or letting it make the failure envelope unserializable.
+                for field in list(result):
+                    try:
+                        json.dumps(result[field], ensure_ascii=False, allow_nan=False)
+                    except (TypeError, ValueError, OverflowError, RecursionError) as invalid:
+                        result.pop(field)
+                        result.setdefault('invalid_result_fields', {})[field] = {
+                            'status': 'invalid', 'reason': 'not_finite_json',
+                            'error': {'type': type(invalid).__name__, 'message': str(invalid)[:2000]}}
+                atomic_json(folder/'result.json', result)
+                saved_identity(folder/'result.json', result)
+            except Exception as persistence_error:
+                result['persistence_error'] = {'type': type(persistence_error).__name__,
+                    'message': str(persistence_error)[:2000]}
+        # Attempt failed status first, but continue cleanup if storage rejects
+        # this write. A locked WAV is recorded separately from the job error.
+        try:
+            persist_failure()
+        finally:
+            if published is not None:
+                try:
+                    published.unlink(missing_ok=True)
+                    result['output_cleanup'] = {'status': 'removed'}
+                except OSError as cleanup_error:
+                    result['output_cleanup'] = {'status': 'failed', 'retained_path': str(published),
+                        'error': {'type': type(cleanup_error).__name__, 'message': str(cleanup_error)[:2000]}}
+        persist_failure()
         if progress is not None and callable(progress):
-            try:progress(deepcopy(result))
-            except Exception:pass
+            try:
+                progress(deepcopy(result))
+            except Exception:
+                pass
+            finally:
+                # A notification callback cannot be the last writer of the
+                # failure authority. Restore and verify the expected record.
+                persist_failure()
         if not isinstance(error, Exception):
             raise
         return result
