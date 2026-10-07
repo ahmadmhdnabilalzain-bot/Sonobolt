@@ -181,6 +181,8 @@ def installed_selection(model_root: Path, runtime_root: Path):
                 or not set(checkpoint) <= required|{'model.meta'}):
             raise ValueError('Checkpoint member inventory is incomplete or unexpected.')
         model_files = _inventory(model_root, checkpoint)
+        if any(item['bytes'] <= 0 for item in model_files):
+            raise ValueError('Checkpoint members must remain nonempty original assets.')
         if sum(item['bytes'] for item in model_files) > 512*1024**2:
             raise ValueError('Checkpoint members exceed the acquisition expansion budget.')
         pointer = model_root/'checkpoint'

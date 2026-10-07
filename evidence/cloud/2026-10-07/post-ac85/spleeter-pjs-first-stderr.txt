@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/spleeter-runtime-candidate/evaluate_pjs.py", line 170, in <module>
+    main()
+  File "/workspaces/djai-engine/development/spleeter-runtime-candidate/evaluate_pjs.py", line 67, in main
+    selection = contract.installed_selection(ROOT/'.runtime/spleeter-4stems-verified',
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-runtime-candidate/runtime_candidate.py", line 228, in installed_selection
+    external_files = _EXTERNAL.validate_external_assets(runtime,
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-runtime-candidate/external_contract.py", line 73, in validate_external_assets
+    raise ValueError('External dependency row has an invalid path, role or byte count.')
+ValueError: External dependency row has an invalid path, role or byte count.

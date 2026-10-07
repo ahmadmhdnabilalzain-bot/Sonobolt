@@ -665,3 +665,304 @@ Separately, Arabic backend-profile contracts passed **34/34, zero failures/error
 The original expanded candidate gate passed **761, zero failures/errors/skips, in 106.896 seconds**; its guard completed zero with unchanged production source inventory in 108.1135 seconds and sampled 199.379 MiB peak tree RSS. It preceded the new bundled-loader repair. The later genuine bundled-loader RED collected **35: nine unchanged TF cases passed/all26 new cases failed/zero errors or skips in 0.550 seconds**, with guard exit one.
 
 That observed RED authorized the bounded physical `.libs` context repair, source SHA `04dac8a830f2506c05d29a89d874f8e9047a9b712b232889f4c5341339288d1a`. Target/all-library/tool identities and original physical/context authority are checked around the tool query; complete context libraries and per-target tool contexts remain in the final inventory, with no ambient/global/inference environment change or omitted libraries. Actual unchanged35GREEN and the third authentic inventory attempt remain pending at this release. [Four distinct original receipts](../evidence/cloud/2026-10-07/README.md#761-candidate-contracts-passed-bundled-loader-red-authorized-a-separate-repair) increase the manifest from 269 to **273**.
+## Bundled loader regression and vendored metadata boundary
+
+The frozen 35-case loader suite passed all cases in 0.394 seconds under guard
+`3bb07c74138949a18d13b108d7b5aa13` (complete/exit 0, source unchanged,
+0.807826144 seconds, 35.54296875 MiB peak). These are synthetic command-contract
+checks, not authentic inference.
+
+The third authentic inventory attempt reached installed-package inspection after
+native traversal, then rejected nested setuptools vendored METADATA. Guard
+`a159326f3635484d94f2ba3f6794284e` failed/exit 1 after 78.152147095 seconds,
+41.75 MiB peak. No successful manifest or inference result exists. The failed
+guard has no final source-unchanged field. The environment producer remains
+original `fb59a9...`; the new 34-case explicit owner-wheel metadata packet awaits
+actual RED before source repair. Vendored files must remain hashed prefix content
+and cannot become extra installed packages.
+
+Exact loader GREEN and inventory failure metadata are preserved in the
+[cloud evidence](../evidence/cloud/2026-10-07/README.md#bundled-loader-green-and-third-authentic-inventory-failure),
+whose manifest contains 277 unique records.
+## Explicit vendored metadata RED and source release
+
+Cloud execution of the unchanged original 39 and new 34 cases recorded
+**73 collected / 33 failed / 40 passed / zero errors/skips / 1.360 seconds**.
+Guard `78805a50d14249f388baf227340d948e` failed with exit 1. The original
+39 cases and legacy unvendored control passed. The new explicit owner-wheel
+context implementation is now released for unchanged GREEN verification; it
+retains vendor files as hashed prefix content without increasing installed
+package counts. Setup uses only the original reviewed setuptools 84.0.0 wheel.
+
+Producer SHA `11bb30ca688c5678611babd638c429c7ef85f138c42cf3a85be30262b08020f2`
+and setup SHA `1d1bdf1bf4c474d7656fc9000f91d0f200e6f040b292920c628a5427a52f55fd`
+are source releases, not authentic runtime or inference acceptance. Original
+producer and all 73 tests remain preserved. Exact RED metadata brings the
+[cloud receipt manifest](../evidence/cloud/2026-10-07/RECEIPTS.json) to 279 records.
+## Actual ac85 Windows recovery and selected CI success
+
+Run [37685628306](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37685628306)
+completed successfully on published commit `ac85a022c383cf6011e13c1d7976e8f7b91139ab`.
+Exact downloaded receipts independently show:
+
+- Both Windows and Linux base gates: 1,423 passed, 6 skipped, zero failures/errors,
+  with 2 configured deselections; XML times 159.936 and 80.930 seconds.
+- Manual candidates: 797 passed in 82.248 seconds, zero failures/errors/skips.
+  The CI log confirms real-effects opt-in for both base gates and candidates.
+- CPU software: 33 passed, 1 skipped in 2.996 seconds.
+- Both native evaluations: four completed scenarios covering generation/export,
+  unsupported instructions, observed cancellation and generation after verified
+  cancellation. All cleanup/thread/process-identity observations passed.
+  Windows actually recovered after the preserved b996 atomic-replacement failure.
+- Linux public CLI: 2-, 3- and 20-source cases completed with exact requested
+  frames 534,624 / 807,956 / 5,312,110, matching planned/prepared source counts
+  and 2/3/20 recorded carrier checks. Results, worker-results and protocol SHA
+  bindings agree; driver time 183.995079863 seconds.
+
+These are software and synthetic workflow checks. Real-song musical quality,
+Arabic singing accuracy and competition-level DJ acceptance remain unmeasured.
+
+The explicit metadata suite subsequently passed all unchanged 73 cases in
+2.158 seconds, guard `d81bb6d315df4af18b80217beb073a01` complete/exit 0, source
+unchanged. The authentic fourth inventory attempt is separate and still pending
+at preservation.
+
+The paired Arabic driver's first rerun actually failed: 49 collected, 48 passed,
+1 failed, zero errors/skips, 32.425 seconds; guard
+`c24aca1e6599456d8d678210da8689b1` failed/exit 1. The unchanged test exposed
+missing deadline classification for deferred lyric non-launches. The second
+source freeze `38f5dc60...` fixes classification without resetting scheduling or
+budget; its repeat49GREEN remains pending here.
+
+The [exact ac85 and subsequent evidence](../evidence/cloud/2026-10-07/README.md#ci-ac85-recovery-and-subsequent-isolated-regression-gates)
+brings the cloud manifest to **306 unique byte/SHA-verified metadata records**.
+No source, test, model asset, acquired gold text or audio was changed by this
+preservation task.
+## Authentic inventory completed; PJS inference still blocked at preflight
+
+The fourth read-only inventory succeeded: guard
+`6eac3d9fdc0a4e588b440f302f067842` complete/exit 0, source unchanged,
+186.238572393 seconds / 82.453125 MiB peak. Its guard-bound exact stdout
+reports 63 packages, 19,147 prefix files, 1,126 declared external files and
+441 native targets; runtime manifest 3,626,548 bytes SHA `6af75cad...`.
+The full manifest/causal zero-file identity still awaited separate retrieval at
+this record. This is an authentic inventory seal, explicitly not verified model
+inference or exhaustive operating-system/loaded-instruction closure.
+
+The first actual PJS attempt then failed during installed selection, through
+external dependency byte-count validation. Exact stderr is preserved; its
+parent-reported outer guard `7dd28705...` and causal identity receipt were
+pending retrieval. There is no successful stem result. A new 25-case frozen
+empty-stdlib compatibility packet awaits actual RED before source repair. It
+requires exact original empty stdlib identity preservation and keeps empty
+base/native/model/wheel assets, wrong hashes/types/paths and later mutations
+rejected. Sources and original tests remain unchanged.
+
+[Exact inventory/preflight metadata](../evidence/cloud/2026-10-07/README.md#fourth-authentic-inventory-seal-and-first-pjs-preflight-rejection)
+brings the receipt manifest to 309 unique verified identities.
+## Empty stdlib compatibility verified; v2 copy/seal remain unexecuted
+
+The retrieved authentic manifest exactly matches sealed SHA `6af75cad...` and
+its reported 3,626,548 bytes / 63 packages / 19,147 prefix files / 1,126 external
+files. It retains three original empty stdlib files in email/mime, pydoc_data
+and urllib, all with exact empty-file SHA. The failed PJS preflight guard and
+stderr are now preserved; there is no successful inference result.
+
+The unchanged combined 90-case RED recorded 10 failures / 80 passes / zero
+errors/skips / 2.658 seconds. The minimal external-stdlib-only zero-byte and
+nonempty-model-member repair then passed all unchanged 90 cases in 2.591 seconds,
+guard `e2d518f6d094416fa23ca1784f342428` complete/exit 0, source unchanged,
+3.017909037 seconds / 40.890625 MiB peak. Original sources/tests are archived
+and preserved.
+
+A separate v2 clone/seal/PJS source packet is prepared, preserving sealed v1 and
+original provenance. It is unexecuted and awaits source review plus adapted
+publication gates. This does not establish actual finite stems, reconstruction
+accuracy or musical generalization. [Exact evidence](../evidence/cloud/2026-10-07/README.md#retrieved-authentic-manifest-and-empty-stdlib-compatibility-green)
+brings the cloud manifest to 314 unique byte/SHA-verified records.
+
+## Post-ac85 selected candidate gates, actual Arabic failure and v2 preflight
+
+The source remains a development engine. The exact receipts below establish
+technical contracts and retain failures; they do not establish musical quality,
+Arabic singing accuracy, stem reconstruction quality or competition-level DJ acceptance.
+
+- The corrected explicit candidate selection passed **931/931** with zero errors,
+  failures or skips in **147.584 seconds**. Guard `4c72e41912964f07ad63a37c93a0fee5`
+  completed with exit 0, unchanged production source inventory, **148.877600 seconds**
+  and **205.039063 MiB** peak. The parent set real-effects execution for this gate.
+- The earlier incorrect selector collected **1,198**, with **1,154 passes, 39 failures
+  and five skips** in **152.134 seconds**. Inspection binds all failure classes to
+  historical `staged-job-integrity`, `staged-structure` and `staged-worker-lifecycle`
+  fixtures accidentally included from the separate unfinished-staging job. Its exact
+  XML is retained. Guard identity reported by the parent is `bff4c249ce5f48fd9caf8fadda7b8a9b`;
+  its guard JSON is not yet local. This is not attributed to a new production repair.
+- The original automatic bridge recorded **21 failures/one control pass** across 22
+  cases in **0.764 seconds**; the four final-closure hardening cases then all failed
+  in **3.025 seconds**. The repaired original 22 passed in **5.463 seconds**; the
+  combined **26 passed** in **7.596 seconds**. Guard
+  `c31c09006c72489ca551a5145f7baaf9` completed with exit 0 and unchanged source,
+  **8.244090 seconds**, **78.496094 MiB**. These use controlled expensive boundaries.
+- The second comparison-driver contract gate passed **49/49** in **32.677 seconds**;
+  guard `a2233b8d8d5e470cb1b47b3dfa90ac77` completed exit 0/source unchanged,
+  **33.348521 seconds**, **59.414063 MiB**. The earlier **48-pass/one-failure** gate
+  remains preserved despite its historical filename containing `green`.
+- The first **actual** 12-slot Arabic comparison failed before any accepted score.
+  The first base-lyrics case failed with a worker time-budget error; its diagnostic
+  is null. The remaining eleven slots explicitly record
+  `not_attempted_comparison_failure`. Result elapsed time is **169.958834 seconds**;
+  guard `0c55537de7164f7f8f5f68c0187a0f2e` failed exit 1 in **170.526712 seconds**,
+  peak **962.113281 MiB**. The raw result contains no publisher gold text and is
+  preserved with stderr and guard. The gold-bearing protocol remains outside Git.
+- The manifest-buffer clone regression observed **two failures/two controls passing**
+  in **0.073 seconds**, guard `eaf079d59e5a4f3d9dd62bed50f9bffc` failed exit 1.
+  The minimum same-buffer bounded reader then passed the unchanged **four cases**
+  in **0.048 seconds**. Parent-reported GREEN guard is
+  `f6d6682f946e451abe8d180ece026ff3`; its guard JSON is pending local retrieval.
+  The original clone/setup archives and four test bytes remain exact.
+- The separately copied v2 PJS publication fixture passed **ten cases** in **0.500
+  seconds**. Guard `80f9cada383543f9914c704581e45bcb` completed exit 0/source unchanged
+  in **2.415624 seconds**, peak **40.90625 MiB**. The original test-function bodies
+  and driver executable AST remain unchanged except the declared prefix selection.
+
+The narrow empty-stdlib repair already has its unchanged **90/90** GREEN receipt.
+The reviewed v2 clone is now executing under the parent's actual serial resource
+guard; no clone completion, fresh v2 seal or real PJS inference result is asserted
+here. V1 prefix, its original manifest and provenance remain preserved. Current
+clone SHA is `54172eda5df6d0a9edeed662f60e14cb437145e407af853458eebeaca6db4160`;
+v2 setup SHA is `27feda92c436b284933f7e90ab74328e2e0bb0563b1caf9e989b728fef61e7cd`.
+
+Exact metadata and pending guards are listed in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md). The manifest retains 332 unique exact receipts, all byte counts/SHA-256 checked.
+
+## Actual v2 clone complete; fresh inventory pending
+
+The actual bounded v2 clone completed. Guard
+`cca1c3666dea45f0abc869d85e833de7` records complete status, exit 0 and unchanged
+production source inventory, **271.022919 seconds**, **57.164063 MiB** peak and
+**14,256.949219 MiB** minimum sampled available memory. The inner clone took
+**223.317298 seconds** and reports **2,263,476,769 logical copied bytes**.
+
+The exact 3,409,949-byte receipt is SHA-256
+`7fd516374e5ccca2dab7c2aaa672729b9366397cd5c16d64c4f7ecb430cf0acc`.
+It explicitly records `copied_not_sealed_not_inference_verified`, 19,147 files,
+63 packages and original v1 unchanged. Independent metadata comparison against
+the preserved original `6af75cad...` manifest confirms the same complete 19,147
+file keys and exact size/SHA entries except **only** `runtime_candidate.py` and
+`external_contract.py`. Both replacement entries match the reviewed local source
+bytes; the receipt's clone source identity also matches `54172eda...`. The original
+and retained original-manifest size/SHA bindings match. This preservation check
+does not independently rehash remote runtime files; those physical audits are the
+actual clone's recorded responsibility.
+
+The original v1 prefix and provenance remain preserved. The parent is running the
+fresh v2 inventory serially. **No completed v2 seal or model inference is claimed.**
+
+Two previously pending guards are now preserved exactly:
+
+- Clone-buffer GREEN `f6d6682f946e451abe8d180ece026ff3`: complete, exit 0,
+  source unchanged, **0.808130 seconds**, **40.179688 MiB**; the four-case XML
+  remains 4 passes in 0.048 seconds.
+- Incorrect expanded selector `bff4c249ce5f48fd9caf8fadda7b8a9b`: failed exit 1,
+  **153.495594 seconds**, **238.042969 MiB**. Its exact command is retained in
+  the guard; the 39 historical staged-fixture failures remain visible.
+
+The evidence manifest now retains **336 unique exact files**, all byte counts
+and SHA-256 checked, including all original 332 plus these four new copies.
+The earlier sections describe their release-time state; this section supersedes
+those two missing-guard and clone-running statements. Empty-stdlib RED guard
+remains unavailable locally at this release.
+
+Exact copies and hashes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Fresh v2 inventory complete; actual PJS failure pending diagnosis
+
+The actual inventory guard `af67edfa39a141158a9111a68fc34b2c` completed with
+exit 0 and unchanged production source inventory in **215.972248 seconds**,
+peak **108.628906 MiB**, minimum sampled available memory **14,307.808594 MiB**.
+The exact stdout hash matches the guard's recorded stdout SHA. It reports an
+inner **163.751869-second** inventory of **19,147 prefix files, 63 packages,
+1,126 declared external files and 441 native targets**, using the original
+provenance and cloned-v2 authority.
+
+The stdout reports a new 3,626,548-byte v2 manifest with SHA-256
+`daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975`.
+That manifest is not yet copied locally; this preservation verifies the exact
+guard/stdout and their binding, not independently rehashed remote manifest bytes.
+The parent reports that the first actual PJS v2 run failed. Its exact diagnostic
+receipts are pending retrieval. **Successful stem inference, reconstruction quality
+and model acceptance are not established by this inventory.**
+
+Publication also removes only a trailing blank line from the Arabic publication
+helper. The exact original source is retained: **4,120 bytes**,
+`762b6b9479ac5fb4692b2b77caf35611e6925f237cef6d4c7f951671daa26bbe`.
+The current source is **4,118 bytes**,
+`313ea5fbdb6178afb4058ee4144d1ed62b40544e3ea828d6b2688f26db131a28`.
+Independent comparison confirms all bytes except trailing newline bytes and the
+complete executable AST are equal. This formatting change is not a behavior repair.
+
+The receipt manifest now retains **339 unique exact files**, including all prior
+336 plus the original publication source and these inventory guard/stdout copies.
+Every byte count and SHA-256 was checked. This section supersedes the previous
+fresh-inventory-pending state while retaining that original history.
+
+Exact copies are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Actual PJS v2 timeout and candidate failures preserved
+
+The first actual PJS v2 guard `ad5f2503c24e4e8d85981df09d0e8109` failed on
+its **600-second outer deadline**: elapsed **600.139310 seconds**, peak process
+tree **1,045.992188 MiB**, minimum sampled available memory **13,771.332031 MiB**.
+The guard does not record a completed return code or final source-unchanged check.
+Its exact stderr is empty. The exact 494-byte result journal still says
+`running`, with `separation_accuracy_verified: false`; it is preserved unchanged.
+There is **no accepted stem result**, and inner worker cleanup is **not verified**
+by these receipts. The runtime inventory success does not override this timeout.
+
+The first repaired Arabic-pair contract run retained its historical `green`
+filename but actually collected **24: 23 passed and one failed**, zero errors/skips,
+in **6.622 seconds**. The failure is `AttributeError` for missing fixture
+`state.first` when the first worker is mocked to fail. Guard
+`228b405ebdf54e49b48321b21e0e1ea2` failed exit 1 in **7.231668 seconds**, peak
+**58.460938 MiB**. The parent is arranging a fixture-only repair; no assertion
+change or completed repeat is asserted here. This is not an actual ASR result.
+
+The connected structure packet collected **14**, all expected candidate-stub
+failures, zero errors/skips, in **0.575 seconds**. Its exact XML is retained;
+guard metadata is pending. No production or connected-workflow acceptance is
+claimed from these failing tests.
+
+The manifest now preserves **345 unique exact files**: all prior 339 plus six
+original failure receipt files. Every size/SHA was checked. Original journal
+statuses, failed histories and misleading historical filenames remain intact.
+
+Exact copies are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Exact v2 manifest retained and pair fixture repeat passed
+
+The complete **3,626,548-byte** v2 runtime manifest is now preserved locally.
+Its independently computed SHA-256 is
+`daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975`, exactly
+matching the inventory stdout. Its complete 19,147-entry file map equals the
+preserved clone receipt; it records 63 packages and `inventory_complete: true`.
+This verifies the retained original bytes and metadata agreement, not an additional
+physical rehash of remote runtime files or successful stem inference.
+
+The repaired pair fixture repeat passed **24/24**, with zero failures/errors/skips,
+in **6.947 seconds**. Guard `86f54aa46dd047c5859f21e22fb130d3` completed exit 0,
+with unchanged production source inventory, **7.435663 seconds**, **57.378906 MiB**
+peak. The parent retains the original snapshot and reports only fixture initialization
+of `state.first`, with assertions unchanged. The previous 23-pass/one-failure receipt
+remains intact. The actual paired model run is now running under its original
+600-second resource guard; **no completed decoding or score is claimed** here.
+
+The connected 14-case RED guard is now preserved:
+`2906ae37a9ea4d06b94c4e987da08000`, failed exit 1, **1.004845 seconds**,
+**53.054688 MiB** peak. A final source-unchanged observation is not recorded.
+Its expected stub-failure scope and original XML are unchanged.
+
+The receipt manifest now retains **349 unique exact files**, all sizes/SHA-256
+checked. All prior 345 records remain; the new four are the exact runtime manifest,
+pair repeat XML/guard and connected RED guard. This section supersedes the earlier
+manifest-unavailable and pair-repeat-pending statements without removing history.
+
+Exact copies are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).

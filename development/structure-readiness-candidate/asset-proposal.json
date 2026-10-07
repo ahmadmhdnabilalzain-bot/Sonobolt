@@ -1,0 +1,52 @@
+{
+  "schema": "djai.structure-readiness.proposal.v1",
+  "reviewed": "2026-10-08",
+  "execution_status": "not_executed_in_this_audit",
+  "checkpoint": {
+    "publisher": "taejunkim/allinone",
+    "revision": "379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19",
+    "filename": "harmonix-fold0-0vra4ys2.pth",
+    "url": "https://huggingface.co/taejunkim/allinone/resolve/379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19/harmonix-fold0-0vra4ys2.pth",
+    "local_path": "C:/Users/Opera/Projects/DJAI/models/allinone-fold0/harmonix-fold0-0vra4ys2.pth",
+    "bytes": 1400571,
+    "sha256": "0db596dfb0995f41d62f6267d76a9d54c046f1649bd35e1dbeca0c5f9a7b8acd",
+    "rights_basis": "Publisher weight-repository model-card metadata declares MIT independently of original code MIT.",
+    "notice_retention": "pending dedicated All-In-One notice package before evaluation transfer"
+  },
+  "runtime_wheel_proposal": {
+    "name": "all-in-one-infer",
+    "version": "3.1.0",
+    "filename": "all_in_one_infer-3.1.0-py3-none-any.whl",
+    "url": "https://files.pythonhosted.org/packages/d4/23/a76663f2ed86f986943ec8a549387e6ac00e98d09d1df32b6889d309afc1/all_in_one_infer-3.1.0-py3-none-any.whl",
+    "bytes": 67910,
+    "sha256": "c41d6203726e058c6ecf02c513a6c2473d46145b4839446691c211184b5abdc1",
+    "requires_python": ">=3.9",
+    "acquired_this_task": false,
+    "dependency_closure": "must bind actual installed package inventory; no unconstrained upgrade"
+  },
+  "full_accompanied_source_proposal": {
+    "artist": "Rxbyn",
+    "title": "Bad Side",
+    "local_path": "C:/Users/Opera/Projects/DJAI/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+    "bytes": 5672448,
+    "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+    "source_revision": "28302224954ef050fe752d1628dd9bac4fc8c02b",
+    "source_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+    "attribution_url": "https://www.jamendo.com/track/1556580/bad-side",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "local_rights_record": "benchmarks/jam-alt-pilot/ATTRIBUTION.md",
+    "duration_seconds_existing_decoded_record": 216.55525,
+    "fresh_source_sha_verified": true,
+    "reference_scope": "corrected lyric-line references only; no independently verified functional roles or chorus ordinal",
+    "training_overlap": "unknown; existing development cohort",
+    "input_changes": "none"
+  },
+  "acceptance": {
+    "functional_roles": "unaccepted",
+    "second_chorus_instruction": "unsupported pending independent exact-edition role/ordinal/end reference and connected execution acceptance",
+    "arabic_and_nonwestern_structure": "unverified",
+    "budget_policy": "existing shared remaining 600 seconds and 3072 MiB; no new allowance",
+    "stems_policy": "current automatic default HDemucs; provisional Spleeter is not silently substituted"
+  }
+}

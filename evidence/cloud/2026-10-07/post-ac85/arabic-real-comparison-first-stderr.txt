@@ -1,0 +1,38 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/src/djai/automatic_analysis.py", line 256, in execute
+    return self._execute_worker(branch, path, folder, selected, dependencies, timeout, memory_mib)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/src/djai/automatic_analysis.py", line 264, in _execute_worker
+    return transcribe(path, folder, backend=selected['selection'],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/src/djai/lyrics.py", line 34, in transcribe
+    result=run_worker(path, output_root, module='djai.lyrics_worker', result_name='lyrics.json',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/src/djai/jobs.py", line 450, in run_worker
+    raise primary.with_traceback(primary_traceback)
+  File "/workspaces/djai-engine/src/djai/jobs.py", line 328, in run_worker
+    sample_and_guard()
+  File "/workspaces/djai-engine/src/djai/jobs.py", line 306, in sample_and_guard
+    raise WorkerResourceError('Worker exceeded its time budget.')
+djai.jobs.WorkerResourceError: Worker exceeded its time budget.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/arabic-comparison-driver-candidate/driver_candidate.py", line 364, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspaces/djai-engine/development/arabic-comparison-driver-candidate/driver_candidate.py", line 358, in main
+    run_comparison(ROOT,output_root=folder,supervisor_guard=guard)
+  File "/workspaces/djai-engine/development/arabic-comparison-driver-candidate/driver_candidate.py", line 241, in run_comparison
+    report=analyze_automatic(source,output_root=case_folder,budget=budget,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/src/djai/automatic_analysis.py", line 546, in analyze_automatic
+    artifact = adapters.execute(branch, path, folder, selected, outputs,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/arabic-backend-comparison-candidate/backend_candidate.py", line 216, in execute
+    artifact = super().execute(branch, path, folder, selected, dependencies, timeout, memory_mib)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/src/djai/automatic_analysis.py", line 258, in execute
+    raise FatalAnalysisError('Local worker aborted ('+type(error).__name__+'): '+str(error)) from error
+djai.automatic_analysis.FatalAnalysisError: Local worker aborted (WorkerResourceError): Worker exceeded its time budget.

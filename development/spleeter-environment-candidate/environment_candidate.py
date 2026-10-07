@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import zipfile
 from urllib.parse import unquote, urlsplit
 
 
@@ -22,6 +23,11 @@ CONFIGURATION = '4stems.json'
 EXTERNAL_SCOPE = 'explicit-reviewed-files; operating-system-dependencies-not-exhaustive'
 MAX_JSON_BYTES = 16 * 1024**2
 CHUNK_BYTES = 1024**2
+MAX_OWNER_WHEEL_BYTES = 64 * 1024**2
+MAX_WHEEL_MEMBERS = 10000
+MAX_VENDOR_MEMBERS = 64
+MAX_METADATA_BYTES = 1024**2
+MAX_VENDOR_METADATA_BYTES = 4 * 1024**2
 
 
 def _canonical(value):
@@ -285,18 +291,146 @@ def _tree(root):
     return files
 
 
-def _installed_packages(root, files):
+def _metadata_package(raw):
+    metadata = Parser().parsestr(raw.decode('utf-8'), headersonly=True)
+    if len(metadata.get_all('Name', [])) != 1 or len(metadata.get_all('Version', [])) != 1:
+        raise ValueError('Package metadata is ambiguous.')
+    return _name(metadata['Name']), _version(metadata['Version'])
+
+
+def vendored_metadata_context(wheel_path, *, wheel_receipt: dict) -> dict:
+    """Read exact setuptools-owned metadata from its original SHA-locked ZIP.
+
+    This never extracts files or counts bundled distributions as installations.
+    The complete original wheel is checked before any ZIP member is opened.
+    """
+    try:
+        original = _canonical(wheel_receipt)
+        _wheel_receipt(wheel_receipt)
+        path = _path(wheel_path)
+        rows = [(name, row) for name, row in wheel_receipt['wheels'].items()
+                if row['name'] == 'setuptools']
+        if len(rows) != 1 or path.name != rows[0][0]:
+            raise ValueError('An exact original setuptools owner wheel is required.')
+        filename, row = rows[0]
+        if row['bytes'] > MAX_OWNER_WHEEL_BYTES:
+            raise ValueError('Owner wheel exceeds its 64 MiB archive budget.')
+        before = path.stat()
+        stamp = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
+        _file(path, row)
+        ancestors = {parent: (parent.stat().st_dev, parent.stat().st_ino)
+                     for parent in path.parents}
+        owner_metadata = 'setuptools-'+row['version']+'.dist-info/METADATA'
+        vendor = 'setuptools/_vendor/'
+        members, seen, total, owner_seen = {}, set(), 0, False
+        with path.open('rb') as stream:
+            opened = os.fstat(stream.fileno())
+            if (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns,
+                    opened.st_ctime_ns) != stamp:
+                raise ValueError('Original owner wheel changed before ZIP inspection.')
+            with zipfile.ZipFile(stream, 'r') as wheel:
+                entries = wheel.infolist()
+                if not entries or len(entries) > MAX_WHEEL_MEMBERS:
+                    raise ValueError('Owner wheel member inventory exceeds its fixed budget.')
+                for info in entries:
+                    name = info.filename
+                    parts = name.rstrip('/').split('/')
+                    kind = stat.S_IFMT(info.external_attr >> 16)
+                    if (not name or info.orig_filename != name or '\\' in name or '\x00' in name
+                            or ':' in name or name.startswith('/')
+                            or any(part in {'', '.', '..'} for part in parts)
+                            or any(ord(char) < 32 or ord(char) == 127 for char in name)
+                            or kind not in {0, stat.S_IFREG, stat.S_IFDIR}
+                            or (kind == stat.S_IFDIR) != info.is_dir() and kind != 0
+                            or info.flag_bits & 1
+                            or info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
+                            or name.rstrip('/') in seen):
+                        raise ValueError('Owner wheel contains unsafe, duplicated or unsupported members.')
+                    seen.add(name.rstrip('/'))
+                    if not name.endswith('.dist-info/METADATA'):
+                        continue
+                    if name == owner_metadata:
+                        owner_seen = True
+                    elif (not name.startswith(vendor)
+                            or len(name[len(vendor):].split('/')) != 2):
+                        raise ValueError('Nested metadata is outside the exact setuptools vendor layout.')
+                    if info.is_dir() or info.file_size <= 0 or info.file_size > MAX_METADATA_BYTES:
+                        raise ValueError('Owner/vendor METADATA exceeds its 1 MiB member budget.')
+                    if name != owner_metadata:
+                        total += info.file_size
+                        if len(members) >= MAX_VENDOR_MEMBERS or total > MAX_VENDOR_METADATA_BYTES:
+                            raise ValueError('Vendored metadata exceeds its fixed count/expanded budget.')
+                    with wheel.open(info, 'r') as member:
+                        raw = member.read(MAX_METADATA_BYTES+1)
+                    if len(raw) != info.file_size or len(raw) > MAX_METADATA_BYTES:
+                        raise ValueError('ZIP member expansion differs from its bounded size.')
+                    package, version = _metadata_package(raw)
+                    directory = name.rsplit('/', 2)[-2][:-len('.dist-info')]
+                    recorded_name, separator, recorded_version = directory.rpartition('-')
+                    if (not separator or _name(recorded_name) != package or recorded_version != version
+                            or name == owner_metadata and (package, version) != ('setuptools', row['version'])):
+                        raise ValueError('Original wheel metadata does not match its distribution identity.')
+                    if name != owner_metadata:
+                        members['lib/python3.11/site-packages/'+name] = {
+                            'wheel_member': name, 'bytes': len(raw),
+                            'sha256': hashlib.sha256(raw).hexdigest()}
+            closed = os.fstat(stream.fileno())
+            if (closed.st_dev, closed.st_ino, closed.st_size, closed.st_mtime_ns,
+                    closed.st_ctime_ns) != stamp:
+                raise ValueError('Original owner wheel changed during ZIP inspection.')
+        if not owner_seen or not members:
+            raise ValueError('Original owner wheel lacks its complete owner/vendor metadata.')
+        after = _path(path).stat()
+        if (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns) != stamp:
+            raise ValueError('Original owner wheel was replaced during ZIP inspection.')
+        for parent, expected in ancestors.items():
+            _path(parent, directory=True)
+            if (parent.stat().st_dev, parent.stat().st_ino) != expected:
+                raise ValueError('Original owner wheel ancestor changed during inspection.')
+        _file(path, row)
+        if _canonical(wheel_receipt) != original:
+            raise ValueError('Original wheel provenance changed during inspection.')
+        result = {'schema': 'djai.spleeter-vendored-metadata.v1', 'owner': 'setuptools',
+                  'version': row['version'],
+                  'wheel': {'path': str(path), 'filename': filename, **deepcopy(row)},
+                  'members': members}
+        _canonical(result)
+        return result
+    except (OSError, KeyError, TypeError, UnicodeError, zipfile.BadZipFile, RuntimeError) as error:
+        raise ValueError('Cannot authenticate original setuptools vendored metadata.') from error
+
+
+def _vendor_context(root, files, wheels, context):
+    if context is None:
+        return {}
+    if not isinstance(context, dict):
+        raise ValueError('Vendored metadata requires its explicit original wheel context.')
+    original = _canonical(context)
+    path = _path(context['wheel']['path'])
+    if path.is_relative_to(root):
+        raise ValueError('Original owner wheel must be preserved outside the installed prefix.')
+    actual = vendored_metadata_context(path, wheel_receipt=wheels)
+    if _canonical(actual) != original:
+        raise ValueError('Vendored metadata context differs from original wheel authority.')
+    for name, row in actual['members'].items():
+        expected = {key: row[key] for key in ('bytes', 'sha256')}
+        if files.get(name) != expected:
+            raise ValueError('Installed vendored metadata differs from its original wheel member.')
+        _file(root/name, expected)
+    return actual['members']
+
+
+def _installed_packages(root, files, vendor_members=None):
     prefix = 'lib/python3.11/site-packages/'
     packages = {}
     for name, identity in files.items():
         if not name.endswith('.dist-info/METADATA'):
             continue
+        if name in (vendor_members or {}):
+            continue
         if not name.startswith(prefix) or len(name[len(prefix):].split('/')) != 2:
             raise ValueError('Installed package metadata is outside the fixed site-packages layout.')
-        metadata = Parser().parsestr(_buffer(root/name, identity).decode('utf-8'), headersonly=True)
-        if len(metadata.get_all('Name', [])) != 1 or len(metadata.get_all('Version', [])) != 1:
-            raise ValueError('Installed package metadata is ambiguous.')
-        package, version = _name(metadata['Name']), _version(metadata['Version'])
+        package, version = _metadata_package(_buffer(root/name, identity))
         if package in packages:
             raise ValueError('Duplicate installed package metadata.')
         packages[package] = version
@@ -323,7 +457,7 @@ def _external(root, assets):
         raise ValueError('Reviewed external dependency categories are incomplete.')
 
 
-def _runtime(root, wheels, assets):
+def _runtime(root, wheels, assets, vendored_metadata=None):
     _wheel_receipt(wheels)
     files = _tree(root)
     if not {INTERPRETER, WORKER, CONFIGURATION, 'pyvenv.cfg'} <= set(files):
@@ -341,9 +475,12 @@ def _runtime(root, wheels, assets):
     if (cfg.get('include-system-site-packages', '').lower() != 'false' or not cfg.get('home')
             or re.fullmatch(r'3\.11\.[0-9]+', cfg.get('version', '')) is None):
         raise ValueError('Runtime is not an isolated Python3.11 venv.')
-    if _installed_packages(root, files) != wheels['packages']:
+    vendor_members = _vendor_context(root, files, wheels, vendored_metadata)
+    if _installed_packages(root, files, vendor_members) != wheels['packages']:
         raise ValueError('Installed METADATA versions differ from the complete reviewed wheel closure.')
     _external(root, assets)
+    if _vendor_context(root, files, wheels, vendored_metadata) != vendor_members:
+        raise ValueError('Original vendored metadata changed during inventory.')
     if _tree(root) != files:
         raise ValueError('Runtime prefix changed during its inventory.')
     _external(root, assets)
@@ -352,12 +489,14 @@ def _runtime(root, wheels, assets):
               'inventory_complete': True, 'packages': deepcopy(wheels['packages']), 'files': files,
               'external_assets': deepcopy(assets), 'external_scope': EXTERNAL_SCOPE,
               'wheel_provenance': deepcopy(wheels)}
+    if vendored_metadata is not None:
+        result['vendored_metadata'] = deepcopy(vendored_metadata)
     _canonical(result)
     return result
 
 
 def inventory_runtime(runtime_root, *, reviewed: dict, wheel_receipt: dict,
-                      external_assets: list[dict]) -> dict:
+                      external_assets: list[dict], vendored_metadata: dict | None = None) -> dict:
     """Inventory the prefix and declared external files without writing a receipt.
 
 The explicit external scope does not claim to discover every OS dependency.
@@ -365,10 +504,11 @@ Actual installed runtime/version/CPU observations remain a separate worker gate.
 """
     try:
         _reviewed(reviewed)
-        original = _canonical([reviewed, wheel_receipt, external_assets])
+        original = _canonical([reviewed, wheel_receipt, external_assets, vendored_metadata])
         _wheel_receipt(wheel_receipt, reviewed)
-        result = _runtime(_path(runtime_root, directory=True), deepcopy(wheel_receipt), deepcopy(external_assets))
-        if _canonical([reviewed, wheel_receipt, external_assets]) != original:
+        result = _runtime(_path(runtime_root, directory=True), deepcopy(wheel_receipt),
+                          deepcopy(external_assets), deepcopy(vendored_metadata))
+        if _canonical([reviewed, wheel_receipt, external_assets, vendored_metadata]) != original:
             raise ValueError('Runtime inventory expectations changed during inspection.')
         return result
     except (OSError, KeyError, TypeError, UnicodeError) as error:
@@ -381,7 +521,8 @@ def verify_runtime(runtime_root, manifest: dict) -> None:
         original = _canonical(manifest)
         root = _path(runtime_root, directory=True)
         frozen = deepcopy(manifest)
-        actual = _runtime(root, frozen['wheel_provenance'], frozen['external_assets'])
+        actual = _runtime(root, frozen['wheel_provenance'], frozen['external_assets'],
+                          frozen.get('vendored_metadata'))
         if _canonical(actual) != original:
             raise ValueError('Runtime differs from its original frozen manifest.')
         saved = root/'runtime-manifest.json'
@@ -397,6 +538,7 @@ def verify_runtime(runtime_root, manifest: dict) -> None:
         if _canonical(manifest) != original or _tree(root) != frozen['files']:
             raise ValueError('Runtime or expectations changed during final verification.')
         _external(root, frozen['external_assets'])
+        _vendor_context(root, frozen['files'], frozen['wheel_provenance'], frozen.get('vendored_metadata'))
         if saved_identity is not None:
             _file(saved, saved_identity)
     except (OSError, KeyError, TypeError, UnicodeError) as error:

@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/.runtime/prepare_spleeter_runtime_inventory.py", line 406, in <module>
+    if __name__ == '__main__': main()
+                               ^^^^^^
+  File "/workspaces/djai-engine/.runtime/prepare_spleeter_runtime_inventory.py", line 361, in main
+    manifest = environment.inventory_runtime(PREFIX,reviewed=reviewed,wheel_receipt=wheels,external_assets=external)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-environment-candidate/environment_candidate.py", line 370, in inventory_runtime
+    result = _runtime(_path(runtime_root, directory=True), deepcopy(wheel_receipt), deepcopy(external_assets))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-environment-candidate/environment_candidate.py", line 344, in _runtime
+    if _installed_packages(root, files) != wheels['packages']:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/spleeter-environment-candidate/environment_candidate.py", line 295, in _installed_packages
+    raise ValueError('Installed package metadata is outside the fixed site-packages layout.')
+ValueError: Installed package metadata is outside the fixed site-packages layout.

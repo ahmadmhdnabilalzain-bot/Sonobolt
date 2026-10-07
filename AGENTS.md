@@ -12,4 +12,5 @@
 - The user authorizes independent parallel agents within platform limits. Assign exclusive file ownership and verify integrated results.
 - Preserve unfinished source in development/staged-* without treating it as installed or verified production code. Historical receipts in evidence/local-history describe their original snapshots.
 - Keep recordings, model weights, installed environments, acquired datasets, credentials and generated outputs out of Git. Retain third-party source notices in third_party/.
+- After verified GitHub publication, remove proven redundant local temporary files through an explicit allowlist and a fresh preservation check. Keep active or unpublished work, original media, required models and environments. Record exactly what was removed; GitHub source publication alone does not preserve ignored assets.
 - Cloud billing and additional authentication are separate account actions. Do not create billable resources without a confirmed spending boundary. See docs/CLOUD-DEVELOPMENT.md for exact software-test exclusions.

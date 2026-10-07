@@ -792,3 +792,458 @@ The later [bundled-loader RED XML](post-b996/spleeter-bundled-loader-red.xml) co
 The released inventory script SHA `04dac8a830f2506c05d29a89d874f8e9047a9b712b232889f4c5341339288d1a` derives a bounded physical context from the queried selected wheel's immediate `.libs` directory; retains every ELF sibling; admits only the original target `ldd` query; and rechecks original target/library/tool identities, physical ancestors and immutable context before/after observation. The tool-only context may coexist with the independently validated framework directory, without ambient/global or inference-environment changes. It preserves 64-ELF/256-MiB/256-member context bounds and all prior deadline/output/native-target limits. Final inventory explicitly retains every context library and each target's tool context. No `not found` suppression, library omission or closed-asset relaxation was added.
 
 The unchanged 35-case GREEN and a third actual authentic inventory attempt were **pending** at this source-release checkpoint. Four exact receipts increase the cloud manifest from 269 to **273**. Actual model inference and broader music/timing/expert-DJ acceptance remain separate.
+## Bundled loader GREEN and third authentic inventory failure
+
+The unchanged loader tests passed: **35 collected, 35 passed, zero failures,
+errors or skips, 0.394 seconds**. The original nine framework cases and all 26
+new bundled-context cases ran under guard `3bb07c74138949a18d13b108d7b5aa13`,
+complete with exit 0, source inventory unchanged, 0.807826144 seconds and
+35.54296875 MiB peak process-tree memory. These cases verify tiny synthetic
+physical library files and the command boundary; they do not run authentic ldd
+or model inference.
+
+The third authentic inventory attempt then failed at the installed-package
+metadata boundary. Its exact stderr reaches `_installed_packages` after native
+dependency traversal and rejects nested vendored metadata inside setuptools.
+Guard `a159326f3635484d94f2ba3f6794284e` records failed/exit 1,
+78.152147095 seconds and 41.75 MiB peak memory. No successful runtime manifest
+was created and no inference was attempted. This failed guard lacks a final
+`source_inventory_unchanged` field; no such outcome is inferred.
+
+The original environment producer remains SHA `fb59a9a74948e0c355e257293d6d43bd29427a8613c72d55a6cbe02cde6d71f8`.
+A new 34-case vendored metadata packet freezes an explicit original-wheel
+authority API before repair. It must retain those prefix files, keep top-level
+installed versions unchanged and reject unproven nested metadata. Its new RED
+gate and implementation remain pending at this record. See the
+[regression design](../../../development/spleeter-environment-candidate/VENDORED-METADATA-RED.md).
+
+Exact metadata copies:
+
+- [35-case GREEN XML](post-b996/spleeter-bundled-loader-green.xml) and
+  [guard](post-b996/spleeter-bundled-loader-green-guard.json).
+- [Third inventory guard](post-b996/spleeter-inventory-third-guard.json) and
+  [exact stderr](post-b996/spleeter-inventory-third-stderr.txt).
+
+The receipt manifest now contains **277 unique metadata identities**. Earlier
+RED and inventory failure records remain intact.
+## Vendored metadata RED and bounded source repair
+
+The genuine producer packet ran unchanged: **73 collected, 33 failed, 40 passed,
+zero errors/skips, 1.360 seconds**. Original 39 tests and the legacy unvendored
+control passed. Guard `78805a50d14249f388baf227340d948e` failed/exit 1,
+1.808583789 seconds and 36.93359375 MiB peak. This is an intended regression
+RED, separate from the third authentic inventory failure. No final
+source-unchanged field is present in the failed guard.
+
+The authorized repair binds immediate setuptools vendor METADATA to the original
+SHA-locked owner ZIP, retains all prefix files and original notices, and preserves
+the original installed-package closure. The setup command uses the fixed
+`.runtime/spleeter-setup/wheelhouse` source and records the exact owner context.
+The unchanged 73-case GREEN and authentic inventory attempt are pending here.
+No authentic manifest or inference result is claimed.
+
+- [Exact RED XML](post-b996/spleeter-vendored-metadata-red.xml) and
+  [guard](post-b996/spleeter-vendored-metadata-red-guard.json).
+- [Frozen design and repair scope](../../../development/spleeter-environment-candidate/VENDORED-METADATA-RED.md).
+
+The manifest contains **279 unique metadata identities**.
+## CI ac85 recovery and subsequent isolated regression gates
+
+GitHub Actions run [37685628306](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37685628306)
+completed successfully on commit `ac85a022c383cf6011e13c1d7976e8f7b91139ab`.
+The parent retrieved that run status; the retained exact CI log and package
+receipt bind the same checkout commit. The following counts were independently
+read from the downloaded XML and experiment metadata. They verify the selected
+software and synthetic rendering gates, not musical-quality acceptance.
+
+| Selected gate | Actual result | JUnit seconds |
+|---|---|---:|
+| Windows base | 1,429 collected; 1,423 passed; 6 skipped; zero failures/errors; 2 explicitly deselected | 159.936 |
+| Linux base | 1,429 collected; 1,423 passed; 6 skipped; zero failures/errors; 2 explicitly deselected | 80.930 |
+| Manual candidates, real effects enabled | 797 passed; zero failures/errors/skips | 82.248 |
+| CPU PyTorch software | 33 passed; 1 skipped; zero failures/errors | 2.996 |
+
+The exact CI log records `DJAI_TECHNIQUES_REAL=1` in both base gates and the
+manual candidate gate. The two deselections are recorded in the log/configured
+base command; they are not JUnit passes. CPU coverage remains a software gate
+with its recorded skip, not acquired-model execution.
+
+### Actual native recovery on Windows and Linux
+
+Both platforms recorded four completed evaluation scenarios:
+
+1. File selection, requested duration, generation and export: controller complete.
+2. Unsupported instruction: controller honestly reports unsupported.
+3. Cancellation after observed analysis: controller cancelled.
+4. Generation after verified cancellation: controller complete.
+
+All four final cleanup records on each platform report completed cleanup, a
+stopped supervisor thread and no remembered process identity still alive. Each
+experiment records unchanged frozen inputs; its protocol SHA matches the exact
+saved protocol bytes. The Windows guard `9a288c40b56d4c91b9126493c73e43bd`
+completed/exit 0, source unchanged, **77.610 seconds / 588.47265625 MiB peak**.
+The Linux guard `ade1ce30179c43499e926f368e9b20e0` completed/exit 0, source
+unchanged, **40.893226939 seconds / 687.453125 MiB peak**. This is the actual
+Windows recovery after the preserved b996 native atomic-replacement failure;
+that earlier failure remains in evidence.
+
+### Actual Linux public CLI cases
+
+The results and worker-results cases agree exactly. Their SHA binding and the
+protocol SHA were independently checked against retained bytes. The driver
+completed in **183.995079863 seconds**, with frozen inputs unchanged.
+
+| Case | Actual/requested frames | Planned/prepared sources | Recorded carrier checks | Case seconds |
+|---|---:|---:|---:|---:|
+| 2-source | 534,624 / 534,624 | 2 / 2 | 2 | 19.427786684 |
+| 3-source | 807,956 / 807,956 | 3 / 3 | 3 | 26.460100665 |
+| 20-source | 5,312,110 / 5,312,110 | 20 / 20 | 20 | 137.102695068 |
+
+All three cases completed with exit 0, 44,100 Hz stereo and one gain
+application. These are the existing synthetic source-carrier/render checks.
+Preservation retains recorded output hashes; audio is omitted and was not
+independently decoded again during this metadata task. Real-song artistry,
+Arabic singing accuracy and competition-level DJ behavior remain unmeasured.
+
+### Subsequent owner metadata GREEN and Arabic first-rerun failure
+
+The unchanged owner metadata suite passed: **73 collected, 73 passed, zero
+failures/errors/skips, 2.158 seconds**. Guard `d81bb6d315df4af18b80217beb073a01`
+completed/exit 0, source unchanged, **2.616085879 seconds / 36.53125 MiB peak**.
+This is the original 39 cases plus all frozen 34 new cases. An authentic fourth
+inventory attempt is separate and was pending at preservation; this suite does
+not establish a successful manifest or model inference.
+
+The first paired Arabic driver rerun, despite its original filename
+`arabic-comparison-driver-green.xml`, actually recorded **49 collected,
+48 passed, 1 failed, zero errors/skips, 32.425 seconds**. Guard
+`c24aca1e6599456d8d678210da8689b1` failed/exit 1 after 33.344111594 seconds,
+59.3671875 MiB peak. The failing assertion requires the whole-comparison expiry
+journal to mark deferred lyric non-launches `not_attempted_deadline`. The exact
+failed XML and guard are preserved under their original filenames.
+
+The first driver SHA `1c9e02afdba91278796bb26b6781d2eca5ec6df44e86d3f472ce0b86244f7e51`
+is retained in its frozen source archive. The second driver SHA
+`38f5dc60bee0aed03039b283116698d6abff113bb2267c04f424670f29aace53`
+adds explicit selected-lyrics execution/deadline classification, with no
+scheduling change or budget reset. Its unchanged 49-case repeat remains pending
+at this record; no Arabic backend comparison accuracy result is claimed.
+
+### Exact selected metadata
+
+- [Windows base XML](post-ac85/windows/verification/base-tests.xml),
+  [runtime](post-ac85/windows/verification/runtime.json),
+  [native result](post-ac85/windows/benchmarks/native-mix/evaluation-fd82032ffe9848d3a623097650562264/result.json),
+  [native protocol](post-ac85/windows/benchmarks/native-mix/evaluation-fd82032ffe9848d3a623097650562264/protocol.json),
+  and [guard](post-ac85/windows/.runtime/verification/guarded-9a288c40b56d4c91b9126493c73e43bd/result.json).
+- [Linux base XML](post-ac85/linux/verification/base-tests.xml),
+  [runtime](post-ac85/linux/verification/runtime.json),
+  [native result](post-ac85/linux/benchmarks/native-mix/evaluation-cc438e7323844bd4a6e0fb6c11015a22/result.json),
+  and [guard](post-ac85/linux/.runtime/verification/guarded-ade1ce30179c43499e926f368e9b20e0/result.json).
+- [Public CLI result](post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/results.json),
+  [worker result](post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/worker-results.json),
+  and [protocol](post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/protocol.json).
+- [797-case candidate XML](post-ac85/candidates/candidate-tests.xml),
+  [CPU XML](post-ac85/torch/torch-tests.xml),
+  [CPU packages](post-ac85/torch/torch-packages.txt),
+  and [exact CI log](post-ac85/ci-ac85a02-full-log.txt).
+- [73-case metadata GREEN XML](post-ac85/spleeter-vendored-metadata-green.xml) and
+  [guard](post-ac85/spleeter-vendored-metadata-green-guard.json).
+- [Arabic first-rerun failed XML](post-ac85/arabic-comparison-driver-green.xml) and
+  [failed guard](post-ac85/arabic-comparison-driver-green-guard.json).
+
+The manifest contains **306 unique byte/SHA-verified metadata records**: the
+previous 279 plus 27 explicit ac85/subsequent gate copies. No model, acquired
+gold text, publisher protocol, signed media URL or audio was added by this task.
+## Fourth authentic inventory seal and first PJS preflight rejection
+
+The fourth authentic setup completed under guard
+`6eac3d9fdc0a4e588b440f302f067842`: complete/exit 0, source unchanged,
+**186.238572393 seconds / 82.453125 MiB peak**. The exact stdout bytes match
+the guard's original stdout SHA. Its internal setup time was
+132.702793053 seconds and its receipt reports:
+
+- 63 installed packages, 19,147 complete prefix files.
+- 1,126 declared external files and 441 native targets.
+- Runtime manifest: 3,626,548 bytes, SHA
+  `6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822`.
+- External receipt: 555,609 bytes, SHA
+  `5b44727c9989544222154c40208f1cdd286f8d447efde5505861d6b2fb8941f7`.
+
+This is an authentic inventory seal with original wheel/vendor/native tool
+contexts. Its status is explicitly `inventoried_not_inference_verified`. The
+full manifest and causal zero-file row were still awaiting separate retrieval
+at this preservation checkpoint; the summary's exact identities are reported
+by the sealed setup, not a new local reconstruction. No numerical/model
+inference or real finite stem output is claimed.
+
+The first actual PJS experiment subsequently failed at selection preflight. Its
+exact retained stderr reaches `external_contract.validate_external_assets` and
+rejects the declared dependency's path/role/byte-count structure before the
+numerical runtime starts. Parent-reported guard
+`7dd28705cad54a18b5ce3df9654922cd` failed; that guard and the causal empty
+stdlib identity were pending separate retrieval here. The exact stderr is
+preserved without inventing an exit/resource observation absent from it.
+
+The new 25-case compatibility packet requires an original empty declared stdlib
+file to remain a hash-bound dependency. It rejects empty base/native/model/wheel
+assets and preserves path, type, hash, alias and terminal-mutation checks.
+Original runtime `93c556...`, external contract `259743...` and all original
+tests remain unchanged until actual RED. No file may be omitted or supplied with
+invented positive bytes to obtain a selection.
+
+- [Fourth inventory guard](post-ac85/spleeter-inventory-fourth-guard.json) and
+  [exact hash-bound stdout](post-ac85/spleeter-inventory-fourth-stdout.txt).
+- [First PJS preflight stderr](post-ac85/spleeter-pjs-first-stderr.txt).
+- [Frozen empty stdlib regression](../../../development/spleeter-runtime-candidate/EMPTY-STDLIB-RED.md).
+
+The cloud manifest now contains **309 unique byte/SHA-verified metadata records**.
+## Retrieved authentic manifest and empty stdlib compatibility GREEN
+
+The exact authentic manifest was retrieved and independently checked: 3,626,548
+bytes, SHA `6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822`,
+63 packages, 19,147 prefix files and 1,126 declared external files. Its three
+zero-sized external assets are all declared stdlib files:
+
+- `/usr/local/lib/python3.11/email/mime/__init__.py`.
+- `/usr/local/lib/python3.11/pydoc_data/__init__.py`.
+- `/usr/local/lib/python3.11/urllib/__init__.py`.
+
+All have the original empty-file SHA
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
+The first failed PJS guard is now preserved with its exact stderr. This
+preflight failure remains separate from the successful inventory and from any
+future numerical evaluation.
+
+The unchanged 90-case RED recorded **10 failed / 80 passed / zero errors/skips /
+2.658 seconds**. The exact XML is retained; guard `ff2ecbef...` was reported by
+the parent and its separate JSON remains pending in this record.
+
+The authorized narrow repair permits zero bytes only for declared stdlib files
+and requires model checkpoint members to remain nonempty. All other original
+external validation rules stay intact. The unchanged original 65 plus new 25
+cases then recorded **90 passed / zero failures/errors/skips / 2.591 seconds**.
+Guard `e2d518f6d094416fa23ca1784f342428` completed/exit 0, source unchanged,
+3.017909037 seconds / 40.890625 MiB peak.
+
+These are genuine selection/publication APIs with tiny synthetic model, process
+and audio-observation boundaries. V1 remains sealed and unchanged. New-only v2
+copy/seal/PJS sources are prepared for independent review, not yet run. No
+finite real stems, reconstruction quality or musical acceptance is claimed.
+
+- [Exact authentic runtime manifest](post-ac85/spleeter-authentic-runtime-manifest.json).
+- [First PJS failed guard](post-ac85/spleeter-pjs-first-guard.json) and
+  [stderr](post-ac85/spleeter-pjs-first-stderr.txt).
+- [90-case RED XML](post-ac85/spleeter-empty-stdlib-red.xml).
+- [90-case GREEN XML](post-ac85/spleeter-empty-stdlib-green.xml) and
+  [guard](post-ac85/spleeter-empty-stdlib-green-guard.json).
+- [Regression/repair record](../../../development/spleeter-runtime-candidate/EMPTY-STDLIB-RED.md)
+  and [bounded v2 source plan](../../../development/spleeter-environment-candidate/RUNTIME-V2-PLAN.md).
+
+The manifest now contains **314 unique byte/SHA-verified metadata identities**.
+
+## Post-ac85 selected candidate gates, actual Arabic failure and v2 preflight
+
+The source remains a development engine. The exact receipts below establish
+technical contracts and retain failures; they do not establish musical quality,
+Arabic singing accuracy, stem reconstruction quality or competition-level DJ acceptance.
+
+- The corrected explicit candidate selection passed **931/931** with zero errors,
+  failures or skips in **147.584 seconds**. Guard `4c72e41912964f07ad63a37c93a0fee5`
+  completed with exit 0, unchanged production source inventory, **148.877600 seconds**
+  and **205.039063 MiB** peak. The parent set real-effects execution for this gate.
+- The earlier incorrect selector collected **1,198**, with **1,154 passes, 39 failures
+  and five skips** in **152.134 seconds**. Inspection binds all failure classes to
+  historical `staged-job-integrity`, `staged-structure` and `staged-worker-lifecycle`
+  fixtures accidentally included from the separate unfinished-staging job. Its exact
+  XML is retained. Guard identity reported by the parent is `bff4c249ce5f48fd9caf8fadda7b8a9b`;
+  its guard JSON is not yet local. This is not attributed to a new production repair.
+- The original automatic bridge recorded **21 failures/one control pass** across 22
+  cases in **0.764 seconds**; the four final-closure hardening cases then all failed
+  in **3.025 seconds**. The repaired original 22 passed in **5.463 seconds**; the
+  combined **26 passed** in **7.596 seconds**. Guard
+  `c31c09006c72489ca551a5145f7baaf9` completed with exit 0 and unchanged source,
+  **8.244090 seconds**, **78.496094 MiB**. These use controlled expensive boundaries.
+- The second comparison-driver contract gate passed **49/49** in **32.677 seconds**;
+  guard `a2233b8d8d5e470cb1b47b3dfa90ac77` completed exit 0/source unchanged,
+  **33.348521 seconds**, **59.414063 MiB**. The earlier **48-pass/one-failure** gate
+  remains preserved despite its historical filename containing `green`.
+- The first **actual** 12-slot Arabic comparison failed before any accepted score.
+  The first base-lyrics case failed with a worker time-budget error; its diagnostic
+  is null. The remaining eleven slots explicitly record
+  `not_attempted_comparison_failure`. Result elapsed time is **169.958834 seconds**;
+  guard `0c55537de7164f7f8f5f68c0187a0f2e` failed exit 1 in **170.526712 seconds**,
+  peak **962.113281 MiB**. The raw result contains no publisher gold text and is
+  preserved with stderr and guard. The gold-bearing protocol remains outside Git.
+- The manifest-buffer clone regression observed **two failures/two controls passing**
+  in **0.073 seconds**, guard `eaf079d59e5a4f3d9dd62bed50f9bffc` failed exit 1.
+  The minimum same-buffer bounded reader then passed the unchanged **four cases**
+  in **0.048 seconds**. Parent-reported GREEN guard is
+  `f6d6682f946e451abe8d180ece026ff3`; its guard JSON is pending local retrieval.
+  The original clone/setup archives and four test bytes remain exact.
+- The separately copied v2 PJS publication fixture passed **ten cases** in **0.500
+  seconds**. Guard `80f9cada383543f9914c704581e45bcb` completed exit 0/source unchanged
+  in **2.415624 seconds**, peak **40.90625 MiB**. The original test-function bodies
+  and driver executable AST remain unchanged except the declared prefix selection.
+
+The narrow empty-stdlib repair already has its unchanged **90/90** GREEN receipt.
+The reviewed v2 clone is now executing under the parent's actual serial resource
+guard; no clone completion, fresh v2 seal or real PJS inference result is asserted
+here. V1 prefix, its original manifest and provenance remain preserved. Current
+clone SHA is `54172eda5df6d0a9edeed662f60e14cb437145e407af853458eebeaca6db4160`;
+v2 setup SHA is `27feda92c436b284933f7e90ab74328e2e0bb0563b1caf9e989b728fef61e7cd`.
+
+Exact metadata: [selected931 XML](post-ac85/selected-candidates-post-ac85.xml),
+[guard](post-ac85/selected-candidates-post-ac85-guard.json),
+[incorrect selector XML](post-ac85/expanded-candidates-post-ac85.xml),
+[bridge26 XML](post-ac85/spleeter-automatic-bridge-hardening-green.xml),
+[bridge guard](post-ac85/spleeter-automatic-bridge-hardening-green-guard.json),
+[Arabic49 XML](post-ac85/arabic-comparison-driver-green-second.xml),
+[Arabic49 guard](post-ac85/arabic-comparison-driver-green-second-guard.json),
+[actual failed Arabic result](post-ac85/arabic-real-comparison-first-results.json),
+[actual failure guard](post-ac85/arabic-real-comparison-first-guard.json),
+[clone RED](post-ac85/spleeter-clone-buffer-red.xml),
+[clone GREEN](post-ac85/spleeter-clone-buffer-green.xml),
+[v2 publication XML](post-ac85/spleeter-pjs-v2-publication-green.xml),
+[v2 publication guard](post-ac85/spleeter-pjs-v2-publication-green-guard.json).
+
+The receipt manifest now retains **332 unique exact files**: all original 314
+plus 18 new selected copies. Every recorded byte count and SHA-256 was checked.
+Missing explicitly identified guards remain pending; no model/audio/gold protocol
+was added by this preservation step.
+
+## Actual v2 clone complete; fresh inventory pending
+
+The actual bounded v2 clone completed. Guard
+`cca1c3666dea45f0abc869d85e833de7` records complete status, exit 0 and unchanged
+production source inventory, **271.022919 seconds**, **57.164063 MiB** peak and
+**14,256.949219 MiB** minimum sampled available memory. The inner clone took
+**223.317298 seconds** and reports **2,263,476,769 logical copied bytes**.
+
+The exact 3,409,949-byte receipt is SHA-256
+`7fd516374e5ccca2dab7c2aaa672729b9366397cd5c16d64c4f7ecb430cf0acc`.
+It explicitly records `copied_not_sealed_not_inference_verified`, 19,147 files,
+63 packages and original v1 unchanged. Independent metadata comparison against
+the preserved original `6af75cad...` manifest confirms the same complete 19,147
+file keys and exact size/SHA entries except **only** `runtime_candidate.py` and
+`external_contract.py`. Both replacement entries match the reviewed local source
+bytes; the receipt's clone source identity also matches `54172eda...`. The original
+and retained original-manifest size/SHA bindings match. This preservation check
+does not independently rehash remote runtime files; those physical audits are the
+actual clone's recorded responsibility.
+
+The original v1 prefix and provenance remain preserved. The parent is running the
+fresh v2 inventory serially. **No completed v2 seal or model inference is claimed.**
+
+Two previously pending guards are now preserved exactly:
+
+- Clone-buffer GREEN `f6d6682f946e451abe8d180ece026ff3`: complete, exit 0,
+  source unchanged, **0.808130 seconds**, **40.179688 MiB**; the four-case XML
+  remains 4 passes in 0.048 seconds.
+- Incorrect expanded selector `bff4c249ce5f48fd9caf8fadda7b8a9b`: failed exit 1,
+  **153.495594 seconds**, **238.042969 MiB**. Its exact command is retained in
+  the guard; the 39 historical staged-fixture failures remain visible.
+
+The evidence manifest now retains **336 unique exact files**, all byte counts
+and SHA-256 checked, including all original 332 plus these four new copies.
+The earlier sections describe their release-time state; this section supersedes
+those two missing-guard and clone-running statements. Empty-stdlib RED guard
+remains unavailable locally at this release.
+
+Exact copies: [clone receipt](post-ac85/spleeter-v2-clone-receipt.json),
+[actual clone guard](post-ac85/spleeter-v2-clone-guard.json),
+[buffer GREEN guard](post-ac85/spleeter-clone-buffer-green-guard.json),
+[incorrect selector guard](post-ac85/expanded-candidates-post-ac85-guard.json).
+
+## Fresh v2 inventory complete; actual PJS failure pending diagnosis
+
+The actual inventory guard `af67edfa39a141158a9111a68fc34b2c` completed with
+exit 0 and unchanged production source inventory in **215.972248 seconds**,
+peak **108.628906 MiB**, minimum sampled available memory **14,307.808594 MiB**.
+The exact stdout hash matches the guard's recorded stdout SHA. It reports an
+inner **163.751869-second** inventory of **19,147 prefix files, 63 packages,
+1,126 declared external files and 441 native targets**, using the original
+provenance and cloned-v2 authority.
+
+The stdout reports a new 3,626,548-byte v2 manifest with SHA-256
+`daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975`.
+That manifest is not yet copied locally; this preservation verifies the exact
+guard/stdout and their binding, not independently rehashed remote manifest bytes.
+The parent reports that the first actual PJS v2 run failed. Its exact diagnostic
+receipts are pending retrieval. **Successful stem inference, reconstruction quality
+and model acceptance are not established by this inventory.**
+
+Publication also removes only a trailing blank line from the Arabic publication
+helper. The exact original source is retained: **4,120 bytes**,
+`762b6b9479ac5fb4692b2b77caf35611e6925f237cef6d4c7f951671daa26bbe`.
+The current source is **4,118 bytes**,
+`313ea5fbdb6178afb4058ee4144d1ed62b40544e3ea828d6b2688f26db131a28`.
+Independent comparison confirms all bytes except trailing newline bytes and the
+complete executable AST are equal. This formatting change is not a behavior repair.
+
+The receipt manifest now retains **339 unique exact files**, including all prior
+336 plus the original publication source and these inventory guard/stdout copies.
+Every byte count and SHA-256 was checked. This section supersedes the previous
+fresh-inventory-pending state while retaining that original history.
+
+Exact copies: [inventory guard](post-ac85/spleeter-v2-inventory-guard.json), [inventory stdout](post-ac85/spleeter-v2-inventory-stdout.txt), [original helper](post-ac85/arabic-publication-initial-source.txt).
+
+## Actual PJS v2 timeout and candidate failures preserved
+
+The first actual PJS v2 guard `ad5f2503c24e4e8d85981df09d0e8109` failed on
+its **600-second outer deadline**: elapsed **600.139310 seconds**, peak process
+tree **1,045.992188 MiB**, minimum sampled available memory **13,771.332031 MiB**.
+The guard does not record a completed return code or final source-unchanged check.
+Its exact stderr is empty. The exact 494-byte result journal still says
+`running`, with `separation_accuracy_verified: false`; it is preserved unchanged.
+There is **no accepted stem result**, and inner worker cleanup is **not verified**
+by these receipts. The runtime inventory success does not override this timeout.
+
+The first repaired Arabic-pair contract run retained its historical `green`
+filename but actually collected **24: 23 passed and one failed**, zero errors/skips,
+in **6.622 seconds**. The failure is `AttributeError` for missing fixture
+`state.first` when the first worker is mocked to fail. Guard
+`228b405ebdf54e49b48321b21e0e1ea2` failed exit 1 in **7.231668 seconds**, peak
+**58.460938 MiB**. The parent is arranging a fixture-only repair; no assertion
+change or completed repeat is asserted here. This is not an actual ASR result.
+
+The connected structure packet collected **14**, all expected candidate-stub
+failures, zero errors/skips, in **0.575 seconds**. Its exact XML is retained;
+guard metadata is pending. No production or connected-workflow acceptance is
+claimed from these failing tests.
+
+The manifest now preserves **345 unique exact files**: all prior 339 plus six
+original failure receipt files. Every size/SHA was checked. Original journal
+statuses, failed histories and misleading historical filenames remain intact.
+
+Exact copies: [PJS guard](post-ac85/spleeter-pjs-v2-first-guard.json), [PJS journal](post-ac85/spleeter-pjs-v2-first-results.json), [empty stderr](post-ac85/spleeter-pjs-v2-first-stderr.txt), [pair XML](post-ac85/arabic-pair-readiness-green.xml), [pair guard](post-ac85/arabic-pair-readiness-first-green-guard.json), [connected RED](post-ac85/spleeter-structure-connected-red.xml).
+
+## Exact v2 manifest retained and pair fixture repeat passed
+
+The complete **3,626,548-byte** v2 runtime manifest is now preserved locally.
+Its independently computed SHA-256 is
+`daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975`, exactly
+matching the inventory stdout. Its complete 19,147-entry file map equals the
+preserved clone receipt; it records 63 packages and `inventory_complete: true`.
+This verifies the retained original bytes and metadata agreement, not an additional
+physical rehash of remote runtime files or successful stem inference.
+
+The repaired pair fixture repeat passed **24/24**, with zero failures/errors/skips,
+in **6.947 seconds**. Guard `86f54aa46dd047c5859f21e22fb130d3` completed exit 0,
+with unchanged production source inventory, **7.435663 seconds**, **57.378906 MiB**
+peak. The parent retains the original snapshot and reports only fixture initialization
+of `state.first`, with assertions unchanged. The previous 23-pass/one-failure receipt
+remains intact. The actual paired model run is now running under its original
+600-second resource guard; **no completed decoding or score is claimed** here.
+
+The connected 14-case RED guard is now preserved:
+`2906ae37a9ea4d06b94c4e987da08000`, failed exit 1, **1.004845 seconds**,
+**53.054688 MiB** peak. A final source-unchanged observation is not recorded.
+Its expected stub-failure scope and original XML are unchanged.
+
+The receipt manifest now retains **349 unique exact files**, all sizes/SHA-256
+checked. All prior 345 records remain; the new four are the exact runtime manifest,
+pair repeat XML/guard and connected RED guard. This section supersedes the earlier
+manifest-unavailable and pair-repeat-pending statements without removing history.
+
+Exact copies: [v2 manifest](post-ac85/spleeter-v2-runtime-manifest.json), [pair repeat XML](post-ac85/arabic-pair-readiness-second-green.xml), [pair repeat guard](post-ac85/arabic-pair-readiness-second-green-guard.json), [connected RED guard](post-ac85/spleeter-structure-connected-red-guard.json).

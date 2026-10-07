@@ -18,7 +18,8 @@ def validate_external_assets(runtime, *, runtime_root, model_root,
 The legacy v1 manifest with none of the new closure fields stays compatible.
 An enlarged manifest must retain all its external fields, exact scope and three
 roles, absolute unaliased regular files outside both owned trees, unique paths
-and physical file identities, positive integer bytes and original SHA-256.
+and physical file identities, original integer bytes and SHA-256. Only declared
+stdlib files may have zero bytes; interpreters/native libraries remain nonempty.
 No filesystem mutation, imports from the runtime, or process launch is allowed.
 """
     # Reuse the original standard-library identity helpers; neither route imports
@@ -69,7 +70,8 @@ No filesystem mutation, imports from the runtime, or process launch is allowed.
         for row in assets:
             if (not isinstance(row,dict) or row.get('role') not in ROLES
                     or not isinstance(row.get('path'),str) or not Path(row['path']).is_absolute()
-                    or type(row.get('bytes')) is not int or row['bytes'] <= 0):
+                    or type(row.get('bytes')) is not int or row['bytes'] < 0
+                    or row['bytes'] == 0 and row['role'] != 'stdlib'):
                 raise ValueError('External dependency row has an invalid path, role or byte count.')
             digest(row.get('sha256'))
             path = path_check(row['path'])

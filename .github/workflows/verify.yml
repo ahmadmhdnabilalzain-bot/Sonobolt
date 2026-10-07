@@ -98,14 +98,21 @@ jobs:
           development/spleeter-runtime-candidate/test_isolated_entry.py
           development/spleeter-runtime-candidate/test_isolated_main.py
           development/spleeter-runtime-candidate/test_evaluate_pjs_publication.py
+          development/spleeter-runtime-candidate/test_evaluate_pjs_v2_publication.py
           development/jobs-supervisor-isolated-candidate
           development/spleeter-environment-candidate/test_environment_contract.py
+          development/spleeter-environment-candidate/test_vendored_metadata.py
           development/spleeter-environment-candidate/test_loader_context.py
           development/spleeter-environment-candidate/test_bundled_loader_context.py
+          development/spleeter-environment-candidate/test_clone_manifest_buffer.py
           development/arabic-diagnostic-candidate/test_arabic_contract.py
           development/arabic-driver-integration-candidate
           development/windows-atomic-replace-candidate
           development/arabic-backend-comparison-candidate/test_backend_selection.py
+          development/spleeter-runtime-candidate/test_empty_stdlib.py
+          development/arabic-comparison-driver-candidate
+          development/arabic-pair-readiness-candidate/test_pair.py
+          development/spleeter-automatic-bridge-candidate
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

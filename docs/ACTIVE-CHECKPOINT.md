@@ -6,6 +6,98 @@
 
 ### Current state before the next publication
 
+**Fresh continuation, 8 October:** private local/remote main and the active
+Codespace match `ac85a022c383cf6011e13c1d7976e8f7b91139ab`. Run
+`37685628306` completed successfully: both base platforms 1,423 passed, six
+skipped and two configured deselections; 797 candidate checks passed; CPU gate
+33 passed and one skipped. Both native four-scenario flows completed, including
+actual Windows recovery after cancellation. Linux public 2/3/20-source renders
+matched their requested frame counts. These are technical workflow and synthetic
+rendering checks, not expert musical acceptance.
+
+Later candidate work remains local until the next verified publication. The
+vendored metadata repair passed all 73 unchanged cases, guard
+`d81bb6d315df4af18b80217beb073a01`. Authentic inventory then completed under
+`6eac3d9fdc0a4e588b440f302f067842`: 63 packages, 19,147 prefix files, 1,126
+external files and 441 native targets; original source hashes stayed unchanged.
+The first actual PJS attempt failed in installed-selection preflight because the
+external contract rejects genuine zero-byte stdlib files. No model inference
+started. The compatibility packet reproduced ten failures in 90 cases and the
+minimal repair then passed all 90 in 2.591 seconds, guard
+`e2d518f6d094416fa23ca1784f342428`. It retains zero-byte stdlib originals while
+rejecting empty model checkpoint members. A separate v2 runtime setup is being
+prepared; retain the sealed v1 prefix and manifest unchanged.
+
+Arabic comparison's first repaired gate failed one of 49 cases, exposing
+misclassified deadline non-launches. The unchanged second gate passed all 49
+in 32.677 seconds, guard `a2233b8d8d5e470cb1b47b3dfa90ac77`. The exact six
+source transfer and retained reference authorities passed a read-only 18-file
+cloud verification. Twelve pinned original wheels were reviewed and installed
+offline; `pip check` passed. The first authentic comparison then failed under
+guard `0c55537de7164f7f8f5f68c0187a0f2e` after 170.527 seconds and 962.113 MiB
+peak. Sound analysis completed; the base lyrics worker's 3.433887-second grant
+timed out before publishing text. The remaining eleven slots were not attempted.
+No model-quality metrics resulted. A separately scoped, deterministic first-source
+readiness pair is being prepared without raising the whole-job resource caps.
+
+The evaluation-only Spleeter automatic bridge passed its initial 22 cases in
+5.463 seconds, guard `4eea6a27852e404eb4f035bfb6925215`. Four additional causal
+closure cases reproduced four failures; the minimal repair passed the combined
+26 cases in 7.596 seconds, guard `c31c09006c72489ca551a5145f7baaf9`.
+Generic production closure still does not include isolated stem derivatives.
+
+The intended expanded candidate block passed all 931 cases in 147.584 seconds,
+guard `4c72e41912964f07ad63a37c93a0fee5`; source hashes stayed unchanged. An earlier
+root selector accidentally included the separately configured unfinished staging
+job: 1,198 collected, 39 historical-stage failures, 1,154 passed, five skipped.
+That failed attempt is retained; those historical source files were not changed
+or promoted. The corrected command selects the exact repair-candidate workflow
+block, with real effects enabled. Separate adapted PJS v2 publication tests
+passed all ten in 0.500 seconds. The four manifest-buffer cases reproduced two
+failures and two controls; the bounded-read repair passed all four unchanged cases
+in 0.048 seconds and final source review found no remaining scoped blocker.
+The actual v2 clone completed under guard `cca1c3666dea45f0abc869d85e833de7`;
+its receipt reports 223.317 seconds and retains the full original file inventory
+with only the two reviewed helper replacements. The fresh v2 inventory completed
+under guard `af67edfa39a141158a9111a68fc34b2c`: 215.972 seconds and 108.629 MiB,
+unchanged production source inventory, 19,147 prefix files, 63 packages, 1,126
+external files and 441 native targets. The v2 manifest's reported identity still
+has now been independently verified locally: 3,626,548 bytes, SHA-256
+`daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975`.
+
+The actual full PJS v2 diagnostic under guard
+`ad5f2503c24e4e8d85981df09d0e8109` exceeded the original outer 600-second
+deadline after 600.139 seconds, at 1,045.992 MiB peak. Its result journal remained
+`running`; the outer kill did not establish successful inner cleanup or a final
+source inventory check. The worker imported TensorFlow and wrote a 3,907,988-byte
+canonical WAV near the deadline; no stem files were present. No accepted
+separation or accuracy result exists. Repeated full-runtime verification is a
+specific static overhead lead, but measured phase attribution is still pending.
+
+The first-source Arabic readiness packet reproduced 19 failures and five controls
+in 24 cases, guard `37e85b0b1f8a4b5980b46d9665b8f25a`. Its repaired two-slot
+wrapper and private execution core reached 23 passed and one failed in 6.630
+seconds (6.622 in XML), guard `228b405ebdf54e49b48321b21e0e1ea2`. The failure was an original
+fixture callback accessing an absent `state.first` when the first mocked worker
+fails before constructing that record. The new pair fixture needs a narrowly
+recorded initialization correction; all assertions and the original six-source
+driver and its 49 tests remain unchanged. Initializing `state.first={}` only in
+the new fixture preserved all test function/decorator/assertion AST. The second
+gate passed all 24 tests under guard `86f54aa46dd047c5859f21e22fb130d3`;
+production source hashes stayed unchanged. The actual fixed first-source pair
+is now running under the original whole-job limits; no accepted score is claimed.
+
+The connected stem/section evaluation reproduced all 14 expected stub failures
+in 0.575 seconds, guard `2906ae37a9ea4d06b94c4e987da08000`. Implementation is
+being prepared against those unchanged assertions. This does not verify real
+structure inference or second-chorus accuracy.
+
+The cleanup remains complete: 564 proven redundant local files, 158.591 MiB of
+logical bytes, removed only after their required evidence was preserved.
+Active work, original media, models, environments and history remain intact.
+
+The following paragraphs preserve the preceding checkpoint's historical state.
+
 Private GitHub main remains `b996fc7296135b7c74cffacb7d992c6dbfb1c80a`.
 Later repairs and receipts are local development changes until the next explicit
 verified commit. The expanded candidate gate passed all 761 cases in 106.896

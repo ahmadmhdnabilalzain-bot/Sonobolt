@@ -22,7 +22,7 @@ PREFIX = ROOT/'.runtime/spleeter-runtime-v1'
 SETUP = ROOT/'.runtime/spleeter-setup'
 SOURCE = ROOT/'development/spleeter-runtime-candidate'
 ENV_SOURCE = ROOT/'development/spleeter-environment-candidate/environment_candidate.py'
-ENV_SHA = 'fb59a9a74948e0c355e257293d6d43bd29427a8613c72d55a6cbe02cde6d71f8'
+ENV_SHA = '11bb30ca688c5678611babd638c429c7ef85f138c42cf3a85be30262b08020f2'
 PINS = {
     'runtime_candidate.py':'93c556df592d17e94545c4cc33d346b7d7f68d3c8d202bd723c001527f5c5ac7',
     'external_contract.py':'259743816ec572a58ff5357517d31eed03a660cc8c19c391d84f9f5a19e7f9b5',
@@ -249,6 +249,14 @@ def main():
         raise ValueError('Original reviewed wheel resolution differs from the actual pinned report.')
     if len(reviewed['packages']) != 63 or wheels['packages'] != reviewed['packages']:
         raise ValueError('The original complete63-package resolution is required.')
+    owner_wheels = [(name,row) for name,row in wheels['wheels'].items()
+                    if row['name'] == 'setuptools']
+    if len(owner_wheels) != 1 or owner_wheels[0][1]['version'] != '84.0.0':
+        raise ValueError('The original reviewed setuptools84.0.0 owner wheel is required.')
+    owner_name,owner_row = owner_wheels[0]
+    owner_path = physical(SETUP/'wheelhouse'/owner_name)
+    original_sources.append(identity(owner_path,owner_row))
+    vendored_metadata = environment.vendored_metadata_context(owner_path,wheel_receipt=wheels)
     # Copy only exact released bytes. Existing matching helpers are reused;
     # divergent helpers and all preexisting publication receipts are rejected.
     for name,digest in PINS.items():
@@ -358,7 +366,8 @@ def main():
     external = sorted(assets.values(),key=lambda row:row['path'])
     if {row['role'] for row in external} != {'base-interpreter','stdlib','native-library'}:
         raise ValueError('Authentic external dependency categories are incomplete.')
-    manifest = environment.inventory_runtime(PREFIX,reviewed=reviewed,wheel_receipt=wheels,external_assets=external)
+    manifest = environment.inventory_runtime(PREFIX,reviewed=reviewed,wheel_receipt=wheels,
+                                             external_assets=external,vendored_metadata=vendored_metadata)
     environment.verify_runtime(PREFIX,manifest)
     for context in bundled_contexts.values():
         for row in context['libraries']:
@@ -373,6 +382,7 @@ def main():
         'native_dependency_tool':ldd_identity,'native_observations':traces,
         'readonly_native_loader_context':loader_context,
         'readonly_bundled_loader_contexts':bundled_contexts,
+        'readonly_vendored_metadata_context':vendored_metadata,
         'limits':{'command_timeout_seconds':10,'command_output_bytes':256*1024,'native_targets':4096},
         'limitations':['Declared physical files and ldd observations are not exhaustive OS/loaded-library closure.',
                        'No numerical runtime/model was imported or evaluated by this setup.']}

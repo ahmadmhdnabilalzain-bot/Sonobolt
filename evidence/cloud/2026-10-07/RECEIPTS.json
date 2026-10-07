@@ -1876,6 +1876,462 @@
       "tracked_path": "evidence/cloud/2026-10-07/post-b996/publication-candidates-761-green-guard.json",
       "bytes": 16523,
       "sha256": "c6cb0f34eecc3b26443eb48eb5746001b3f4c7cbf105dc026b47bf98747a3035"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-bundled-loader-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-bundled-loader-green.xml",
+      "bytes": 6689,
+      "sha256": "394e3dab2393bec90249d8e2b3841cefe52b70787e19a02c5a62608ef43d21d0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-bundled-loader-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-bundled-loader-green-guard.json",
+      "bytes": 15169,
+      "sha256": "82bdf3d8978e5fcb5dee2c6aa2ab83fe216fe6dc3c77db3eeef5f423607bc2b7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-third-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-third-guard.json",
+      "bytes": 14800,
+      "sha256": "c248725255e53739ef5cd829fb1542da31f9a83673aad1b95a151bed01c53fa7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-third-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-inventory-third-stderr.txt",
+      "bytes": 1440,
+      "sha256": "0f5dc318cb106bd0b57acf7be76164679d8e8ba7edafd37d291b4417ff79571f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-vendored-metadata-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-vendored-metadata-red.xml",
+      "bytes": 83675,
+      "sha256": "3d20dcbccb37162b70b65aba158c3208176fc31bfac86c8dbe30bcce86f58cc3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-vendored-metadata-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-b996/spleeter-vendored-metadata-red-guard.json",
+      "bytes": 15049,
+      "sha256": "2adf3529c9f6ed6e6613d8057b06bb5780b6c18950a153264834e7021d61c028"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/verification/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "4706a540049ed3fea957dc6d90b856d02fa0933de4b5d2069d676313d707b53a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/verification/runtime.json",
+      "bytes": 1745,
+      "sha256": "878016789de6f2a6890ddcd0f03612f54baf9c9f324b32afaa41bb164e9c4856"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\verification\\ffmpeg-acquisition.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/verification/ffmpeg-acquisition.json",
+      "bytes": 172,
+      "sha256": "23657a99679b35a680e0740c54c1773010c8fb0903140c8e6e42ec6b9a547e6b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\.runtime\\verification\\guarded-9a288c40b56d4c91b9126493c73e43bd\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/.runtime/verification/guarded-9a288c40b56d4c91b9126493c73e43bd/result.json",
+      "bytes": 16300,
+      "sha256": "4b9251ce00b8f7004564dfb1d218ea6fee03b8a3bbd90363c0ebea0a9189f472"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\.runtime\\verification\\guarded-9a288c40b56d4c91b9126493c73e43bd\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/.runtime/verification/guarded-9a288c40b56d4c91b9126493c73e43bd/stdout.txt",
+      "bytes": 108,
+      "sha256": "a280e308471120b28342b38e734b5a63a847e1e0eaa2f3b2bdcc9d54fd3748cb"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\.runtime\\verification\\guarded-9a288c40b56d4c91b9126493c73e43bd\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/.runtime/verification/guarded-9a288c40b56d4c91b9126493c73e43bd/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\benchmarks\\native-mix\\evaluation-fd82032ffe9848d3a623097650562264\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/benchmarks/native-mix/evaluation-fd82032ffe9848d3a623097650562264/protocol.json",
+      "bytes": 17802,
+      "sha256": "e8eed5bc352f9584545275711b0038622c5cd1f9703d9ceeff1c56e050c3a6b7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-windows\\benchmarks\\native-mix\\evaluation-fd82032ffe9848d3a623097650562264\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/windows/benchmarks/native-mix/evaluation-fd82032ffe9848d3a623097650562264/result.json",
+      "bytes": 247349,
+      "sha256": "698ed82cca87858f208bf0bc69d6112de5dffe0cdb40745114c3011ea8d6d6d1"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/verification/base-tests.xml",
+      "bytes": 220468,
+      "sha256": "8a0a0376d077e23e7981f3de93aaa803cbedcade19014d959f9deacb61100a38"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/verification/runtime.json",
+      "bytes": 1428,
+      "sha256": "edf571eb0901820f0e1132aa73b75afc0c162df8863de317a7dac58fe5d2decc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\.runtime\\verification\\guarded-ade1ce30179c43499e926f368e9b20e0\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/.runtime/verification/guarded-ade1ce30179c43499e926f368e9b20e0/result.json",
+      "bytes": 16963,
+      "sha256": "cfb3bbe291bfe949d77b975036e64cc71c5ab5cdd3c0cee6273d1d2ad4046657"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\.runtime\\verification\\guarded-ade1ce30179c43499e926f368e9b20e0\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/.runtime/verification/guarded-ade1ce30179c43499e926f368e9b20e0/stdout.txt",
+      "bytes": 120,
+      "sha256": "e98a2ca31d6a4e5cd90adb90f1d321a06f332ca63de0c784f684de67f94ec00d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\.runtime\\verification\\guarded-ade1ce30179c43499e926f368e9b20e0\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/.runtime/verification/guarded-ade1ce30179c43499e926f368e9b20e0/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\native-mix\\evaluation-cc438e7323844bd4a6e0fb6c11015a22\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/native-mix/evaluation-cc438e7323844bd4a6e0fb6c11015a22/protocol.json",
+      "bytes": 18385,
+      "sha256": "45fb0e1f84db25191bab4b055a6d2d11311b87d6dfb28592623158f066d8c2ad"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\native-mix\\evaluation-cc438e7323844bd4a6e0fb6c11015a22\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/native-mix/evaluation-cc438e7323844bd4a6e0fb6c11015a22/result.json",
+      "bytes": 244656,
+      "sha256": "684bf3052a9238689a6c6bd29552d818ea4e7565eb6563a9ae3f696b77d46074"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\autonomous-mix\\evaluation-5fe3bb6e8dd74bb982589ddcf3597406\\protocol.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/protocol.json",
+      "bytes": 41929,
+      "sha256": "bce2d1c15fc18b96e6f2c74125174fe6b141a6919f195d9b916c05b751f75857"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\autonomous-mix\\evaluation-5fe3bb6e8dd74bb982589ddcf3597406\\results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/results.json",
+      "bytes": 97405,
+      "sha256": "5570744e23885ed53810973badf85a94266ce61034c030c16c2278088072fc0d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\autonomous-mix\\evaluation-5fe3bb6e8dd74bb982589ddcf3597406\\worker-results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/worker-results.json",
+      "bytes": 96633,
+      "sha256": "ce61a08d43e81eece50ddd5f08580db0e963c8f4dd935453bf29ee40f3505d9e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-linux\\benchmarks\\autonomous-mix\\evaluation-5fe3bb6e8dd74bb982589ddcf3597406\\worker.log",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/linux/benchmarks/autonomous-mix/evaluation-5fe3bb6e8dd74bb982589ddcf3597406/worker.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-candidates\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/candidates/candidate-tests.xml",
+      "bytes": 187744,
+      "sha256": "cce1ade9d73aa48f5c5badb530a3e36623ce463d8ea6d1b82fe65a4e1e6aa610"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-torch\\torch-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/torch/torch-tests.xml",
+      "bytes": 4437,
+      "sha256": "bcb1faaa6f6a00684e35b7c6436ad93cd4b337a55cfb6c25310bfedf687173ee"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-torch\\torch-packages.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/torch/torch-packages.txt",
+      "bytes": 811,
+      "sha256": "abb0585cb2d9cbc41e15524d27b38420e0ae78b215695b3126f0a80f36c9e05f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ac85a02-full-log.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/ci-ac85a02-full-log.txt",
+      "bytes": 653144,
+      "sha256": "e8549387f35218e6f2aba58fbcec40cc9e4dd9c83ed51cc437a31215307758c8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-comparison-driver-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-comparison-driver-green.xml",
+      "bytes": 10491,
+      "sha256": "f0f294bae6b3ea5c3ff1a778281e135f3316f3aff013cd4e6c53e07c664f1e11"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-comparison-driver-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-comparison-driver-green-guard.json",
+      "bytes": 15020,
+      "sha256": "e54c66f174ba8e3c24c96cede48edd531dd36d6a8124e3b4d2068ad00dbe453b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-vendored-metadata-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-vendored-metadata-green.xml",
+      "bytes": 13756,
+      "sha256": "e2710370bb61d23d4ba652248b993a560e57e21c3bcf55c5bd60693748b6c2fb"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-vendored-metadata-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-vendored-metadata-green-guard.json",
+      "bytes": 15167,
+      "sha256": "266011ff4a8c5023a9ff9a6ce23efc5139ffd9d53c6cd869cc46347caa6e0f6f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-fourth-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-inventory-fourth-guard.json",
+      "bytes": 14937,
+      "sha256": "f39dc008be9b4a68f7ddf67b53ccb099224f49d35101db2edc584fbd7faca7c9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-inventory-fourth-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-inventory-fourth-stdout.txt",
+      "bytes": 6130,
+      "sha256": "8f9c0f3098022055faf8b9c80496567409c7716575a80db6f1b9d9631bbf6636"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-first-stderr.txt",
+      "bytes": 991,
+      "sha256": "38c326b9fe84ba9a7cb11a45afcf3ca03baabce1ffab8b9ac414d3626360bd9f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-authentic-runtime-manifest.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-authentic-runtime-manifest.json",
+      "bytes": 3626548,
+      "sha256": "6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-first-guard.json",
+      "bytes": 14824,
+      "sha256": "ed22ce1a3328773d6d47773dc096ad81d2d54f49ff11f240ff0d3b204639fd93"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-empty-stdlib-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-empty-stdlib-red.xml",
+      "bytes": 58413,
+      "sha256": "17adf901c92a9f4c994f130f0c5f75f85f039f30969e0aea11f7c7ff433c433e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-empty-stdlib-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-empty-stdlib-green.xml",
+      "bytes": 16144,
+      "sha256": "a82c9cf5fdb30f159ac638a80049ae1ad23d71df6296e1041c6f3387f37f89d3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-empty-stdlib-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-empty-stdlib-green-guard.json",
+      "bytes": 15218,
+      "sha256": "181eac4cdd303d26afe923d75adfa8ba6134c4ab86bf267c2d22c786066ad763"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\selected-candidates-post-ac85.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/selected-candidates-post-ac85.xml",
+      "bytes": 212138,
+      "sha256": "b09845e95edd745f761567d82ab995393f1920ea1e4cacd2c54d2f72c2a67f31"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\selected-candidates-post-ac85-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/selected-candidates-post-ac85-guard.json",
+      "bytes": 16933,
+      "sha256": "3b6d7e5b321222d28afc456ba891b60dee09b0229337af776f3c1488cebcf07d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\expanded-candidates-post-ac85.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/expanded-candidates-post-ac85.xml",
+      "bytes": 320497,
+      "sha256": "c85102b835d4f65ff3010ecc334eedcf325c1259da1c76e260853d3702b30981"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-comparison-driver-green-second.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-comparison-driver-green-second.xml",
+      "bytes": 9334,
+      "sha256": "d91f6d42e0b36ce3fdae04bbc3208b8c07e9cb489226ddcac5ba56811be4e1a8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-real-comparison-first-results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-real-comparison-first-results.json",
+      "bytes": 4917,
+      "sha256": "2a9d8b67cec3daa77b69be2bcc47a7929177c59d3bc48099209647ea61bb2e2d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-real-comparison-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-real-comparison-first-guard.json",
+      "bytes": 14806,
+      "sha256": "a26832e3a3404787b72706d88f67b58ea10a230d879b09d12a36cdd1237c7b94"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-real-comparison-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-real-comparison-first-stderr.txt",
+      "bytes": 2877,
+      "sha256": "cc3621aac50afae4f1a49da5513c657208863be902e00dbac5c386f869bedc79"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-clone-buffer-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-clone-buffer-red.xml",
+      "bytes": 3528,
+      "sha256": "6e526248d77d75fac693a70e6252c8d6cc903dba5b380c35fbb3e40b7cab8cc9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-v2-publication-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-v2-publication-green.xml",
+      "bytes": 2117,
+      "sha256": "dc9aead31caa4e204a637b1621e1749dc9818d6a47cf56e760d2655e2b646f27"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-comparison-driver-green-second-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-comparison-driver-green-second-guard.json",
+      "bytes": 15145,
+      "sha256": "de9c13772895b750dc1a324ce56c103cd0e65febbc66765072d46d32108e4ba7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-automatic-bridge-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-automatic-bridge-green.xml",
+      "bytes": 4047,
+      "sha256": "9b06d97bbc3f72b1bf0ae227caa3fcb7741bbf90290ac2c63e4123528202547b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-automatic-bridge-hardening-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-automatic-bridge-hardening-green-guard.json",
+      "bytes": 15184,
+      "sha256": "7636dc4c1bc78b9f5d0e63626daab9f9e2b65e5f869e4c63b8851068342d1743"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-automatic-bridge-hardening-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-automatic-bridge-hardening-green.xml",
+      "bytes": 4864,
+      "sha256": "adc141d5ce06db0c84f450e96da5bac1d33e7c6b0902851d6b449c7c6b3702b8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-automatic-bridge-hardening-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-automatic-bridge-hardening-red.xml",
+      "bytes": 10467,
+      "sha256": "b0762c18985cf3882a212d7ed966204da32544c608e44b4ce5620c2f92dae58f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-automatic-bridge-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-automatic-bridge-red.xml",
+      "bytes": 18414,
+      "sha256": "c1c898f8c64f87a4525074aceb519df601aae6c32b4cd4c196059fc0e5f5de95"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-clone-buffer-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-clone-buffer-green.xml",
+      "bytes": 985,
+      "sha256": "6daf1a5b831da78e0dbc261c6e61848afb9093bb4f16ac5335d980239c232c1e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-clone-buffer-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-clone-buffer-red-guard.json",
+      "bytes": 14969,
+      "sha256": "7c3cb1ce5bc77d8cd2c5a8b324494b3c40bcd3792d489d11c0405cff405cee4e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-v2-publication-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-v2-publication-green-guard.json",
+      "bytes": 15097,
+      "sha256": "55b7bdcbc4f86c0236d7149b54077a0a543330a138d08a4c3bd958692e5706d0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v2-clone-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-v2-clone-guard.json",
+      "bytes": 14966,
+      "sha256": "a09afd1a0bb8e509be0837eeb8c2a138f7da52174a08dfc6c829ece7419b33d8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v2-clone-receipt.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-v2-clone-receipt.json",
+      "bytes": 3409949,
+      "sha256": "7fd516374e5ccca2dab7c2aaa672729b9366397cd5c16d64c4f7ecb430cf0acc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-clone-buffer-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-clone-buffer-green-guard.json",
+      "bytes": 15089,
+      "sha256": "0c951fdeb11fdeb3938ed988ae47a51cfa4cfad7a359d49808c49dcf1151d27c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\expanded-candidates-post-ac85-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/expanded-candidates-post-ac85-guard.json",
+      "bytes": 17094,
+      "sha256": "e7bcd0ddcba70878ee0b5b01521fa93a3a4c9b8bd31f36e1d1c73f6758ad31fa"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-publication-initial-source.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-publication-initial-source.txt",
+      "bytes": 4120,
+      "sha256": "762b6b9479ac5fb4692b2b77caf35611e6925f237cef6d4c7f951671daa26bbe"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v2-inventory-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-v2-inventory-guard.json",
+      "bytes": 14932,
+      "sha256": "d1ca44d19cbf6cc4a8368bd86c80f8affb05b45a7f86a1f932cde2dfa9231124"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v2-inventory-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-v2-inventory-stdout.txt",
+      "bytes": 7092,
+      "sha256": "62bafbc16edccd7bb44a6866885c31f6021ae126e6749566e1315363960d97cb"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-v2-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-v2-first-guard.json",
+      "bytes": 14786,
+      "sha256": "f9715e90d08b5eeddf67d03363c6d657a496498d48ffc2f3074b2f9c91247558"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-v2-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-v2-first-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-pjs-v2-first-results.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-pjs-v2-first-results.json",
+      "bytes": 494,
+      "sha256": "dfeecbaa15f44185c67c09013a637748b3c239bb88776ea0247755ab135b88f9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-readiness-first-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-pair-readiness-first-green-guard.json",
+      "bytes": 14919,
+      "sha256": "adc196cc3fbbcdcf17e057492d0009b544ac6b587e88035c523dbea32f4c6102"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-readiness-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-pair-readiness-green.xml",
+      "bytes": 7155,
+      "sha256": "e302ffc1ed4f1bad229cfa50caf1b923b8b4435d8d450da38956e79c59ec46d8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-structure-connected-red.xml",
+      "bytes": 33919,
+      "sha256": "8f9ba6fc06f0f9ed5e0a9c99ba5bf67f941f3ac4eafdbb5ae4eb04027201316b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v2-runtime-manifest.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-v2-runtime-manifest.json",
+      "bytes": 3626548,
+      "sha256": "daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-readiness-second-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-pair-readiness-second-green.xml",
+      "bytes": 4383,
+      "sha256": "0a4773a15725eace452ac7a234a7b0adf6063f28554622747fdd86fd05ab54ca"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-readiness-second-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/arabic-pair-readiness-second-green-guard.json",
+      "bytes": 15048,
+      "sha256": "c73912e99b24533fe781fde143298f557aafac864a7a64e52aa488f0df994225"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-structure-connected-red-guard.json",
+      "bytes": 14950,
+      "sha256": "946c3771ba837789498985c36239994762602886d0b4891ed798b7d3df1a53ea"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -2090,5 +2546,514 @@
     "junit_seconds": 106.896,
     "guard_id": "49b1798c89c74db8afb472bb03e650ee",
     "scope": "Original explicit candidate selector recorded by guard; prior to new bundled-loader source repair, not its GREEN or actual environment/inference proof."
+  },
+  "bundled_loader_context_green": {
+    "collected": 35,
+    "passed": 35,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.394,
+    "guard_id": "3bb07c74138949a18d13b108d7b5aa13",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 0.8078261440005008,
+    "peak_process_tree_rss_mib": 35.54296875,
+    "source_inventory_unchanged": true,
+    "scope": "Nine original framework and 26 frozen bundled-context cases; synthetic native command boundary, no authentic manifest or inference claim."
+  },
+  "authentic_inventory_third_failure": {
+    "guard_id": "a159326f3635484d94f2ba3f6794284e",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 78.15214709499924,
+    "peak_process_tree_rss_mib": 41.75,
+    "cause": "Installed package inventory rejected nested setuptools vendored METADATA after native dependency query traversal.",
+    "limits": "No successful runtime manifest and no numerical/model import or inference. Guard has no final source_inventory_unchanged field; this failure receipt does not assert one."
+  },
+  "vendored_metadata_red": {
+    "collected": 73,
+    "passed": 40,
+    "failed": 33,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 1.36,
+    "guard_id": "78805a50d14249f388baf227340d948e",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 1.8085837889993854,
+    "peak_process_tree_rss_mib": 36.93359375,
+    "scope": "Original39 and legacy unvendored control passed; all33 new proposed owner-wheel-context boundary cases failed before authorized producer repair. No source-unchanged final field or inference claim."
+  },
+  "ci_37685628306": {
+    "run_id": 37685628306,
+    "head_sha": "ac85a022c383cf6011e13c1d7976e8f7b91139ab",
+    "overall": "success",
+    "source": "Parent retrieved run status; exact retained CI logs bind the same checkout hash and selected jobs.",
+    "limits": "Technical synthetic rendering and software gates; no musical-quality, multilingual singing, model-inference or full product acceptance claim.",
+    "base": {
+      "windows": {
+        "collected": 1429,
+        "passed": 1423,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6,
+        "junit_seconds": 159.936,
+        "deselected": 2,
+        "deselection_source": "Exact CI log and two explicit configured base deselections."
+      },
+      "linux": {
+        "collected": 1429,
+        "passed": 1423,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6,
+        "junit_seconds": 80.93,
+        "deselected": 2,
+        "deselection_source": "Exact CI log and two explicit configured base deselections."
+      }
+    },
+    "native": {
+      "windows": {
+        "cases": [
+          {
+            "case": "files_duration_generate_export",
+            "status": "complete",
+            "observed_supervisor_status": "complete"
+          },
+          {
+            "case": "unresolved_instruction",
+            "status": "complete",
+            "observed_supervisor_status": "unsupported"
+          },
+          {
+            "case": "cancel_observed_analysis",
+            "status": "complete",
+            "observed_supervisor_status": "cancelled"
+          },
+          {
+            "case": "generate_after_verified_cancellation",
+            "status": "complete",
+            "observed_supervisor_status": "complete"
+          }
+        ],
+        "all_final_cleanup_complete": true,
+        "frozen_inputs_unchanged": true,
+        "guard_seconds": 77.61000000000001,
+        "peak_process_tree_rss_mib": 588.47265625,
+        "tk_patchlevel": "8.6.12"
+      },
+      "linux": {
+        "cases": [
+          {
+            "case": "files_duration_generate_export",
+            "status": "complete",
+            "observed_supervisor_status": "complete"
+          },
+          {
+            "case": "unresolved_instruction",
+            "status": "complete",
+            "observed_supervisor_status": "unsupported"
+          },
+          {
+            "case": "cancel_observed_analysis",
+            "status": "complete",
+            "observed_supervisor_status": "cancelled"
+          },
+          {
+            "case": "generate_after_verified_cancellation",
+            "status": "complete",
+            "observed_supervisor_status": "complete"
+          }
+        ],
+        "all_final_cleanup_complete": true,
+        "frozen_inputs_unchanged": true,
+        "guard_seconds": 40.89322693899999,
+        "peak_process_tree_rss_mib": 687.453125,
+        "tk_patchlevel": "8.6.14"
+      }
+    },
+    "public_cli": {
+      "cases": [
+        {
+          "case": "2-source",
+          "requested_frames": 534624,
+          "actual_frames": 534624,
+          "elapsed_seconds": 19.427786683999983,
+          "planned_source_count": 2,
+          "prepared_source_count": 2,
+          "gain_application_count": 1,
+          "output_sha256": "e1d38a3a04e85fc0b3727186481b36dd66066b412494574b7454289e135df528",
+          "carrier_checks": 2,
+          "status": "complete"
+        },
+        {
+          "case": "3-source",
+          "requested_frames": 807956,
+          "actual_frames": 807956,
+          "elapsed_seconds": 26.460100665000027,
+          "planned_source_count": 3,
+          "prepared_source_count": 3,
+          "gain_application_count": 1,
+          "output_sha256": "ee74e9f8377809bbb1f11c4cfd73a44d5f92ed7f911a14865658bc51d2013a69",
+          "carrier_checks": 3,
+          "status": "complete"
+        },
+        {
+          "case": "20-source",
+          "requested_frames": 5312110,
+          "actual_frames": 5312110,
+          "elapsed_seconds": 137.10269506799995,
+          "planned_source_count": 20,
+          "prepared_source_count": 20,
+          "gain_application_count": 1,
+          "output_sha256": "dc89c8841a9d4581715d57db1e131eef7a72e2536575a40a7cf7f13b840f0b54",
+          "carrier_checks": 20,
+          "status": "complete"
+        }
+      ],
+      "driver_seconds": 183.99507986300003,
+      "frozen_inputs_unchanged": true,
+      "recorded_output_hashes_only": "Audio omitted from preserved metadata; no independent re-decoding during this preservation task."
+    },
+    "candidates": {
+      "collected": 797,
+      "passed": 797,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 82.248
+    },
+    "cpu_torch": {
+      "collected": 34,
+      "passed": 33,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1,
+      "junit_seconds": 2.996
+    },
+    "real_effects_enabled": true,
+    "effects_source": "Retained CI log DJAI_TECHNIQUES_REAL=1 in both base gates and manual candidates."
+  },
+  "arabic_comparison_driver_first_green_failed": {
+    "collected": 49,
+    "passed": 48,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.425,
+    "guard_id": "c24aca1e6599456d8d678210da8689b1",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 33.344111594000424,
+    "peak_process_tree_rss_mib": 59.3671875,
+    "cause": "Whole-comparison expiry journal did not classify deferred lyric non-launches as not_attempted_deadline.",
+    "original_driver_sha256": "1c9e02afdba91278796bb26b6781d2eca5ec6df44e86d3f472ce0b86244f7e51",
+    "subsequent_driver_sha256": "38f5dc60bee0aed03039b283116698d6abff113bb2267c04f424670f29aace53",
+    "limits": "Original tests unchanged; classification repair has no scheduling/budget reset; repeat49GREEN pending. Misnamed original green XML preserved without claiming success."
+  },
+  "vendored_metadata_green": {
+    "collected": 73,
+    "passed": 73,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.158,
+    "guard_id": "d81bb6d315df4af18b80217beb073a01",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 2.6160858790008206,
+    "peak_process_tree_rss_mib": 36.53125,
+    "scope": "Original39 plus frozennew34 synthetic report/ZIP/prefix contract cases; authentic fourth inventory still pending, no inference proof."
+  },
+  "authentic_inventory_fourth": {
+    "guard_id": "6eac3d9fdc0a4e588b440f302f067842",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 186.23857239300014,
+    "peak_process_tree_rss_mib": 82.453125,
+    "setup_seconds": 132.70279305300028,
+    "packages": 63,
+    "prefix_files": 19147,
+    "declared_external_files": 1126,
+    "native_targets": 441,
+    "runtime_manifest": {
+      "bytes": 3626548,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-runtime-v1/runtime-manifest.json",
+      "sha256": "6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822"
+    },
+    "external_receipt": {
+      "bytes": 555609,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-setup/external-assets.json",
+      "sha256": "5b44727c9989544222154c40208f1cdd286f8d447efde5505861d6b2fb8941f7"
+    },
+    "scope": "Authentic read-only prefix/external/native-query inventory sealed; exact stdout SHA equals guard. Full manifest identities reported by setup, separate artifact retrieval/empty-stdlib row review pending. No numerical/model inference.",
+    "retrieved_manifest_verified": {
+      "tracked_path": "evidence/cloud/2026-10-07/post-ac85/spleeter-authentic-runtime-manifest.json",
+      "bytes": 3626548,
+      "sha256": "6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822",
+      "prefix_files": 19147,
+      "packages": 63,
+      "declared_external_files": 1126,
+      "original_empty_stdlib_files": [
+        {
+          "bytes": 0,
+          "path": "/usr/local/lib/python3.11/email/mime/__init__.py",
+          "role": "stdlib",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "path": "/usr/local/lib/python3.11/pydoc_data/__init__.py",
+          "role": "stdlib",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "path": "/usr/local/lib/python3.11/urllib/__init__.py",
+          "role": "stdlib",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    }
+  },
+  "spleeter_pjs_first_preflight_failure": {
+    "guard_id": "7dd28705cad54a18b5ce3df9654922cd",
+    "source": "Parent reports failed outer guard; exact local stderr preserved. Outer guard and zero-sized causal identity receipt pending retrieval.",
+    "cause": "Genuine installed_selection calls external_contract.validate_external_assets, which rejects the external dependency row path/role/byte-count structure before numerical/model execution.",
+    "limits": "No successful stem result. Frozen25 empty-stdlib compatibility cases await actual RED; sources and existing tests unchanged.",
+    "retrieved_guard": {
+      "status": "failed",
+      "returncode": 1,
+      "elapsed_seconds": 16.27619909399982,
+      "peak_process_tree_rss_mib": 82.8046875,
+      "scope": "Exact failed guard and stderr now preserved; authentic manifest supplies three original zero-sized declared stdlib identities. No successful inference."
+    }
+  },
+  "empty_stdlib_red": {
+    "collected": 90,
+    "passed": 80,
+    "failed": 10,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.658,
+    "guard_id": "ff2ecbef5deb4601a27345281aea8235",
+    "scope": "Exact original90RED XML preserved; guard identity reported by parent, separate guard JSON not yet copied. Sources old259/93c unchanged during RED."
+  },
+  "empty_stdlib_green": {
+    "collected": 90,
+    "passed": 90,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.591,
+    "guard_id": "e2d518f6d094416fa23ca1784f342428",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 3.0179090370002086,
+    "peak_process_tree_rss_mib": 40.890625,
+    "runtime_source_sha256": "d50e5c1a2e591213422767cb348d4e1a6afc0ae4acaf4a3cd6e116a718de23ef",
+    "external_source_sha256": "edbe80bea14fddb8148d6a177f63bf58f6edd6b6d31ff9ae67f5b9901eba03e2",
+    "limits": "Synthetic selection/publication/physical-file compatibility. Originalsealedv1 unchanged; newv2clone/seal/PJS sourcepacket prepared but not executed."
+  },
+  "selected_candidates_post_ac85": {
+    "junit": {
+      "tests": "931",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "147.584"
+    },
+    "guard": "4c72e41912964f07ad63a37c93a0fee5",
+    "scope": "931 explicitly selected candidate cases; real-effects flag set by parent launch; not musical acceptance"
+  },
+  "incorrect_expanded_selector_attempt": {
+    "junit": {
+      "tests": "1198",
+      "failures": "39",
+      "errors": "0",
+      "skipped": "5",
+      "time": "152.134"
+    },
+    "guard_reported_by_parent": "bff4c249ce5f48fd9caf8fadda7b8a9b",
+    "guard_json_not_yet_local": false,
+    "failure_scope": "39 failures in historical staged-job-integrity/staged-structure/staged-worker-lifecycle; unintended selector includes unfinished staging job; original XML retained, no source repair attributed"
+  },
+  "arabic_comparison_driver_second_green": {
+    "junit": {
+      "tests": "49",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "32.677"
+    },
+    "guard_json_not_yet_local": false,
+    "scope": "unchanged 49 synthetic driver/reference contracts, not actual ASR",
+    "guard": "a2233b8d8d5e470cb1b47b3dfa90ac77"
+  },
+  "arabic_real_comparison_first_failure": {
+    "guard": "0c55537de7164f7f8f5f68c0187a0f2e",
+    "status": "failed",
+    "cases": 12,
+    "first_case": "base lyrics failed WorkerResourceError; diagnostic null",
+    "remaining_cases": "11 not_attempted_comparison_failure",
+    "actual_scores": 0,
+    "publisher_gold_protocol_retained_outside_git": true
+  },
+  "clone_manifest_buffer_red": {
+    "junit": {
+      "tests": "4",
+      "failures": "2",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.073"
+    },
+    "guard_reported_by_parent": "eaf079d59e5a4f3d9dd62bed50f9bffc",
+    "guard_json_not_yet_local": false,
+    "scope": "four pure physical-file clone preflight tests; no runtime copy",
+    "guard": "eaf079d59e5a4f3d9dd62bed50f9bffc"
+  },
+  "pjs_v2_publication_green": {
+    "junit": {
+      "tests": "10",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.500"
+    },
+    "guard_json_not_yet_local": false,
+    "scope": "ten unchanged publication test bodies with source-fixture selecting new prefix-only driver, not actual inference",
+    "guard": "80f9cada383543f9914c704581e45bcb"
+  },
+  "spleeter_automatic_bridge_hardening": {
+    "scope": "22 original automatic-bridge cases plus four artifact-final-closure hardening cases",
+    "green_junit": {
+      "tests": 26,
+      "passed": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 7.596
+    },
+    "guard": "c31c09006c72489ca551a5145f7baaf9",
+    "original_red": "22 collected, 21 failed, 1 passed",
+    "hardening_red": "4 collected, all four failed",
+    "red_guard_json_not_yet_local": true,
+    "not_actual_model_inference": true
+  },
+  "clone_manifest_buffer_green": {
+    "tests": 4,
+    "passed": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 0.048,
+    "guard_reported_by_parent": "f6d6682f946e451abe8d180ece026ff3",
+    "guard_json_not_yet_local": false,
+    "scope": "same frozen four pure preflight cases; no full runtime copy"
+  },
+  "spleeter_v2_actual_clone": {
+    "status": "copied_not_sealed_not_inference_verified",
+    "guard": "cca1c3666dea45f0abc869d85e833de7",
+    "guard_complete_exit0_source_unchanged": true,
+    "guard_seconds": 271.02291884999795,
+    "peak_rss_mib": 57.1640625,
+    "inner_seconds": 223.31729752200044,
+    "original_prefix_files": 19147,
+    "packages": 63,
+    "changed_file_keys": [
+      "external_contract.py",
+      "runtime_candidate.py"
+    ],
+    "logical_copied_bytes": 2263476769,
+    "original_manifest_sha256": "6af75cad58fa41e6b2863a88b46ad91be8416f30889dbdbe4479a584d5325822",
+    "receipt_sha256": "7fd516374e5ccca2dab7c2aaa672729b9366397cd5c16d64c4f7ecb430cf0acc",
+    "independent_metadata_comparison": "Exact19147-key map compared with original manifest: only two approved helper entries differ; replacement local source SHA/size and clone script SHA/size match",
+    "physical_cloud_rehash_by_preserver": false,
+    "inventory_or_inference_verified": false
+  },
+  "arabic_publication_eof_normalization": {
+    "original_bytes": 4120,
+    "original_sha256": "762b6b9479ac5fb4692b2b77caf35611e6925f237cef6d4c7f951671daa26bbe",
+    "current_bytes": 4118,
+    "current_sha256": "313ea5fbdb6178afb4058ee4144d1ed62b40544e3ea828d6b2688f26db131a28",
+    "independent_comparison": "Trailing newline bytes only; all other bytes and complete executable AST equal",
+    "source_change_by_parent": true
+  },
+  "spleeter_v2_actual_inventory": {
+    "guard": "af67edfa39a141158a9111a68fc34b2c",
+    "guard_complete_exit0_source_unchanged": true,
+    "guard_seconds": 215.9722481539975,
+    "peak_rss_mib": 108.62890625,
+    "inner_seconds": 163.75186868800301,
+    "prefix_files": 19147,
+    "packages": 63,
+    "external_files": 1126,
+    "native_targets": 441,
+    "runtime_manifest_reported_identity": {
+      "bytes": 3626548,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-runtime-v2/runtime-manifest.json",
+      "sha256": "daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975"
+    },
+    "runtime_manifest_not_yet_local": false,
+    "stdout_hash_matches_guard": true,
+    "not_inference_verified": true,
+    "subsequent_actual_pjs_status_reported_by_parent": "failed; cause receipts pending",
+    "independent_local_manifest_verification": "Exact original bytes SHA/size matches stdout;19147-entry full file map equals clone receipt;63 packages and inventory_complete true"
+  },
+  "spleeter_pjs_v2_first_timeout": {
+    "guard": "ad5f2503c24e4e8d85981df09d0e8109",
+    "status": "failed",
+    "error": "Check exceeded its 600-second deadline.",
+    "elapsed_seconds": 600.1393101920003,
+    "peak_process_tree_rss_mib": 1045.9921875,
+    "stderr_bytes": 0,
+    "saved_journal_status_preserved": "running",
+    "accepted_stem_result": false,
+    "inner_cleanup_verified": false,
+    "returncode_not_recorded": true
+  },
+  "arabic_pair_readiness_first_green_failed": {
+    "guard": "228b405ebdf54e49b48321b21e0e1ea2",
+    "tests": 24,
+    "passed": 23,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 6.622,
+    "guard_seconds": 7.231667813000968,
+    "scope": "failed mocked-first-worker fixture references absent state.first; fixture-only repair pending, no assertion change authorized; historical green filename preserved",
+    "not_actual_asr": true
+  },
+  "spleeter_structure_connected_red": {
+    "tests": 14,
+    "passed": 0,
+    "failures": 14,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.575,
+    "scope": "14 expected candidate stub failures; production implementation/connected acceptance not inferred",
+    "guard_json_not_yet_local": false,
+    "guard": "2906ae37a9ea4d06b94c4e987da08000",
+    "guard_seconds": 1.0048452539995196,
+    "guard_failed_exit1": true,
+    "final_source_unchanged_not_recorded": true
+  },
+  "arabic_pair_readiness_second_green": {
+    "tests": 24,
+    "passed": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 6.947,
+    "guard": "86f54aa46dd047c5859f21e22fb130d3",
+    "guard_seconds": 7.435663163996651,
+    "peak_process_tree_rss_mib": 57.37890625,
+    "complete_exit0_source_unchanged": true,
+    "scope": "fixture state.first initialization repair only, parent retains original snapshot and confirms unchanged assertions; no actual ASR acceptance",
+    "actual_pair_reported_by_parent": "currently running under original600-second guard; no result yet"
   }
 }
