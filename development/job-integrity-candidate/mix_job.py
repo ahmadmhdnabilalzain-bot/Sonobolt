@@ -179,21 +179,35 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             # the primary job failure. Keep an observed storage error even if
             # a subsequent write succeeds.
             try:
+                # A renderer can damage the shared planning object after
+                # writing media. Retain explicit invalid-field diagnostics,
+                # rather than publishing damaged evidence as valid planning
+                # or letting it make the failure envelope unserializable.
+                for field in list(result):
+                    try:
+                        json.dumps(result[field], ensure_ascii=False, allow_nan=False)
+                    except (TypeError, ValueError, OverflowError, RecursionError) as invalid:
+                        result.pop(field)
+                        result.setdefault('invalid_result_fields', {})[field] = {
+                            'status': 'invalid', 'reason': 'not_finite_json',
+                            'error': {'type': type(invalid).__name__, 'message': str(invalid)[:2000]}}
                 atomic_json(folder/'result.json', result)
                 saved_identity(folder/'result.json', result)
-            except (OSError, ValueError) as persistence_error:
+            except Exception as persistence_error:
                 result['persistence_error'] = {'type': type(persistence_error).__name__,
                     'message': str(persistence_error)[:2000]}
         # Attempt failed status first, but continue cleanup if storage rejects
         # this write. A locked WAV is recorded separately from the job error.
-        persist_failure()
-        if published is not None:
-            try:
-                published.unlink(missing_ok=True)
-                result['output_cleanup'] = {'status': 'removed'}
-            except OSError as cleanup_error:
-                result['output_cleanup'] = {'status': 'failed', 'retained_path': str(published),
-                    'error': {'type': type(cleanup_error).__name__, 'message': str(cleanup_error)[:2000]}}
+        try:
+            persist_failure()
+        finally:
+            if published is not None:
+                try:
+                    published.unlink(missing_ok=True)
+                    result['output_cleanup'] = {'status': 'removed'}
+                except OSError as cleanup_error:
+                    result['output_cleanup'] = {'status': 'failed', 'retained_path': str(published),
+                        'error': {'type': type(cleanup_error).__name__, 'message': str(cleanup_error)[:2000]}}
         persist_failure()
         if progress is not None and callable(progress):
             try:

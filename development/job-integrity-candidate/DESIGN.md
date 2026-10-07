@@ -33,11 +33,11 @@ persistence error; a durable final manifest cannot be guaranteed. A callback
 that deliberately tampers with a manifest plus rejected storage can leave stale
 bytes on disk, which must not be trusted as a successful returned job.
 
-Both test files remain byte-identical to the observed RED inputs. No local test,
-decoder or inference has run for this candidate. The root will execute the same
-51 job cases remotely, then independently review and run production integration
-gates before promotion. This is a technical integrity repair, not a music-quality
-or product-completion claim.
+The original 51 job cases passed in the parent's subsequent combined remote
+gate at `1e00572`. The parent then added one regression before its next observed
+RED. No local test, decoder or inference has run for this candidate. The current
+52-case job gate and production integration remain required. This is a technical
+integrity repair, not a music-quality or product-completion claim.
 
 Initial SHA256 identities:
 
@@ -65,10 +65,27 @@ One new stdlib isolation regression reproduces this through the real candidate
 orchestrator and existing planning/render boundaries. It requires removal of
 the already-written owned fixture output, a finite durable failed result equal
 to the returned record, and unchanged source bytes. It catches an escaping
-exception only to verify the cleanup boundary before reporting it. No source
-fix or test execution is claimed by this addition. The candidate now defines
-52 core cases; this new case awaits the parent's cloud RED run. Preserved
-original test/source files and their hash manifest remain unchanged.
+exception only to verify the cleanup boundary before reporting it. The parent
+executed it in cloud run `37632977280`, checkpoint `ddeac54`: the combined
+84-case gate produced 73 passes and 11 failures in 6.431 seconds. This job
+regression failed as intended with an escaping `TypeError` and retained owned
+WAV. Other failures belong to separately owned worker/branch changes.
+
+After that observed RED, this candidate makes owned-output cleanup a `finally`
+action independent of the initial failed-journal attempt. Failed publication
+handles ordinary secondary exceptions without replacing the primary job error.
+Every failed-record publication checks each top-level value for finite JSON;
+invalid values, including damaged planning, are removed and named explicitly
+under `invalid_result_fields` with status `invalid`. They are not converted into
+apparently valid plan controls or silently stringified. Unchanged finite source,
+request, render and artifact-path metadata remains available for diagnosis.
+The expected failed object is still reasserted after progress callbacks and
+verified by the existing single-buffer semantic/byte identity contract.
+
+Both test files remain unchanged by this repair. The 52-case candidate gate and
+integration checks await the root's remote GREEN. Local work is source/static
+review only; no local test, worker import, decoder or inference was launched.
+Preserved original test/source files and their hash manifest remain unchanged.
 
 7 October 2026. The waiting source freeze has released. This folder now holds reviewed staged identity fixes and updated/new tests. The production job is unchanged. Two cheap actual RED gates reproduced defects; later fixes still require a fresh successful gate. The latest11-case attempt failed prelaunch under memory pressure.
 

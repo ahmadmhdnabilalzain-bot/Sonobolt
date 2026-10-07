@@ -6,7 +6,7 @@ This private repository preserves the production source, tests, development plan
 
 Unfinished code is retained in `development/staged-*`, with original-path and SHA-256 provenance in [the transfer manifest](evidence/TRANSFER-MANIFEST.json). [Historical receipts](evidence/README.md) describe earlier checks. Required imported-source notices are retained in [third_party](third_party/README.md). Recordings, models, acquired datasets, installed environments and generated outputs remain outside Git.
 
-[The transfer record and first cloud results](docs/REPOSITORY-TRANSFER.md) distinguish preservation checks, the actual Linux base pass and the actual staged failures. A persistent Codespace still requires account access and a confirmed spending boundary.
+[The transfer record and first cloud results](docs/REPOSITORY-TRANSFER.md) distinguish preservation checks and actual cloud outcomes. A persistent Codespace is now available under the account's existing zero-dollar paid-usage cap; remote command access is being repaired. Read the [active checkpoint](docs/ACTIVE-CHECKPOINT.md) for the current integration state.
 
 ## Current development — Build 16: automatic technical mix path
 
@@ -199,7 +199,7 @@ Synthetic behavior checks and two Arabic speech reference examples exist. Two co
 
 ## Consolidated roadmap for review
 
-Revision 2 of [PLAN.md](PLAN.md) consolidates the full scope into B00–B16. B00 is implemented; B01–B08 and B13–B16 are partial prototypes, while B09–B12 remain planned. B16 provides exact duration allocation and explicit ordered-passage rendering; complete autonomous set planning remains unfinished. The [capability matrix](docs/CAPABILITIES.md) maps 25 capabilities to outputs, build steps and independent evidence.
+Revision 3 of [PLAN.md](PLAN.md) retains the full B00–B16 scope and the R0–R7 release sequence. B00 is implemented; all B01–B16 gates remain partial. B16 connects files and total duration to baseline analysis and a bounded automatic regular-pulse schedule. Reliable chorus instructions, comprehensive music understanding, autonomous technique selection and artistic acceptance remain unfinished. The [capability matrix](docs/CAPABILITIES.md) maps 25 capabilities to outputs, build steps and independent evidence. The earlier build sections above record historical checks and their limits.
 
 The scope includes multilingual timed lyrics, a cappella/instrumental/mixed passages, individual instruments, groove, melody/bass/harmony, phrases and chorus occurrences, detailed notes and expression, musical roles and development, lyrical meaning and style, energy/expectation, production properties and precise events. Later steps add passage compatibility, overlapping-deck rendering, candidate assessment/revision and complete-set duration/instruction handling. Only the explicitly documented subset is implemented; displayed candidates are not evidence that the full roadmap is complete.
 
@@ -211,7 +211,7 @@ Individual recordings: up to 20 minutes, 2 GB, 8–192 kHz and 1–8 channels. M
 
 ## Environment and maintenance
 
-Python 3.11 is isolated in `.venv`; local FFmpeg is in `.runtime/ffmpeg`. No GitHub remote exists. Optional model assets and small traceable development audio sets are installed locally; manifests record their provenance. Large-scale music evaluation remains pending. `Setup.ps1` can recreate the Python dependencies using `requirements-windows.lock.txt` and prepare FFmpeg if missing. Initial setup requires internet; normal analysis does not.
+Python 3.11 is isolated in `.venv`; local FFmpeg is in `.runtime/ffmpeg`. The private GitHub remote is [djai-engine](https://github.com/ahmadmhdnabilalzain-bot/djai-engine). Optional model assets and small traceable development audio sets are installed locally; manifests record their provenance. They are excluded from Git, so cloud source transfer does not transfer those assets. Large-scale music evaluation remains pending. `Setup.ps1` can recreate the Python dependencies using `requirements-windows.lock.txt` and prepare FFmpeg if missing. Initial setup requires internet; normal analysis does not.
 
 Run checks with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DJAI.ps1`. Test temporary files stay under `.runtime/temp`. Dependencies and FFmpeg provenance are recorded in [DEPENDENCIES.md](docs/DEPENDENCIES.md).
 

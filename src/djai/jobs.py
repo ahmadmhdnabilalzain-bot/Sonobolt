@@ -11,6 +11,22 @@ from .audio import ROOT, probe, _hidden
 from .cache import file_hash, atomic_json
 
 
+class WorkerFatalError(RuntimeError):
+    """An execution failure optional-model adapters must not suppress."""
+
+
+class WorkerIntegrityError(WorkerFatalError):
+    """Source, code, request, artifact or publication binding failed."""
+
+
+class WorkerResourceError(WorkerFatalError):
+    """The job exceeded a supervised memory, floor or wall-time budget."""
+
+
+class WorkerCleanupError(WorkerFatalError):
+    """Owned identity or bounded exit could not be verified."""
+
+
 def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, parameters: dict,
                timeout_seconds: float = 1800, memory_mib: int = 3072) -> dict:
     expected = {'djai.stems_worker':'separation.json','djai.htdemucs_worker':'separation.json','djai.lyrics_worker':'lyrics.json',

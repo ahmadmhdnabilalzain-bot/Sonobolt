@@ -92,7 +92,14 @@ class _ObservedTree:
                 self.owned[root.pid] = birth
             elif birth != self.root_birth:
                 return
-            for process in [root, *root.children(recursive=True)]:
+            children = root.children(recursive=True)
+            # Enumeration can race with root exit/PID replacement. Inspect a
+            # fresh root object after enumeration before adopting any rows;
+            # keep previously remembered genuine identities if it changed.
+            current_root = psutil.Process(self.process.pid)
+            if current_root.create_time() != self.root_birth or not current_root.is_running():
+                return
+            for process in [root, *children]:
                 try:
                     birth = process.create_time()
                     if process.pid not in self.owned:
@@ -236,7 +243,7 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
     primary_traceback = None
     secondary = []
 
-    def verify_authorities(result_hash=None):
+    def verify_authorities(result_hash=None, terminal_status_hash=None):
         try:
             if destination.resolve() != destination:
                 raise WorkerIntegrityError('Owned worker directory changed to an aliased path.')
@@ -253,6 +260,10 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 raise WorkerIntegrityError('Worker request changed during inference/publication.')
             if result_hash is not None and file_hash(result_path) != result_hash:
                 raise WorkerIntegrityError('Worker result changed during cleanup/publication.')
+            if terminal_status_hash is not None:
+                terminal, current = _read_bound(status_path)
+                if current != terminal_status_hash or terminal != status:
+                    raise WorkerIntegrityError('Terminal worker status changed after publication/observation.')
         except OSError as error:
             raise WorkerIntegrityError('Cannot verify worker input/code/result bindings.') from error
 
@@ -341,9 +352,11 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
             final_result_hash = _write_bound(result_path, result)
             verify_authorities(final_result_hash)
             status.update(status='complete', result_sha256=final_result_hash)
-            _write_bound(status_path, status)
-            verify_authorities(final_result_hash)  # Include final journal side effects.
+            final_status_hash = _write_bound(status_path, status)
+            # Resource/process observers are an executable boundary too. Run
+            # them before the last source/code/request/result/status binding.
             sample_and_guard()
+            verify_authorities(final_result_hash, final_status_hash)
             return result
         except BaseException as error:
             if isinstance(error, Exception) and not isinstance(error, WorkerFatalError):

@@ -23,10 +23,14 @@ The worker failures included a live child after successful root exit, root PID r
 
 No candidate tests, inference, FFmpeg, Python import or compile process has run locally. Local review consisted of source inspection, actual RED XML/log inspection, file edits and hashing. The parent subsequently executed the original 22 candidate cases remotely: all 22 passed in its 73-case combined GREEN. This establishes that specific synthetic gate, not Windows execution, whole-tree containment or production promotion.
 
-## Independent review regressions awaiting remote RED
+## Independent review regressions and second actual RED
 
-The worker implementation remains unchanged after that gate. Read-only review
-identified gaps beyond its original cases. Ten additional cases are prepared:
+Read-only review identified gaps beyond the original cases. Ten additional
+cases were prepared and the parent executed cloud RED run `37632977280` at
+`ddeac54`: the combined 84-case gate had 73 passes, 11 failures and zero errors
+in 6.431 seconds. Six failures belong to the worker implementation; four are
+the independently owned production optional-branch propagation gap; the final
+failure is the separate core serialization-cleanup regression.
 
 - One races root PID replacement during the second child enumeration, after a
   genuine child is already remembered. Replacement-root children must neither
@@ -43,10 +47,23 @@ identified gaps beyond its original cases. Ten additional cases are prepared:
   failed warning/partial map. The attachment boundary is explicitly substituted;
   no fusion/model/decoder execution is claimed by these cases.
 
-The new cases have not run locally or remotely at preparation time. They are
-intended for the parent's next cloud RED before any further implementation fix.
-Only this candidate's test source and review document changed during preparation;
-the preserved originals, implementation and production source remain untouched.
+The observed six worker failures are repaired in this candidate only:
+
+- Discovery now enumerates children into a temporary snapshot, then obtains a
+  fresh root Process object and verifies its birth identity/running state before
+  adopting snapshot rows. A replacement discards that discovery while retaining
+  earlier genuine child identities for cleanup.
+- The final resource observation now precedes the last authority checks. The
+  exact terminal status bytes/object are bound after the actual terminal write
+  and rechecked together with source/code/request/result after that observation.
+  A final observer mutation therefore cannot retain successful publication.
+
+The candidate's 32-case test file is unchanged by these repairs. Production
+optional-branch integration and the four exact-class propagation fixes are
+owned by the parent. No new local execution/import/test/compile process has run;
+these six fixes await fresh parent cloud GREEN. Preserved stage files and their
+hash manifest remain unchanged. Local verification is static source inspection
+and file hashing, not an AST execution or parser gate.
 
 ## Retained limits
 

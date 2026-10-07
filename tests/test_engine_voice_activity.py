@@ -21,11 +21,25 @@ def test_explicit_once_base_cache_path(monkeypatch):
 def test_failure_isolated(monkeypatch):
  original=engine.analyze
  monkeypatch.setattr(engine,'analyze',lambda *a,**kw:base())
- def fail(*a,**kw):raise RuntimeError('worker memory limit')
+ def fail(*a,**kw):raise RuntimeError('ordinary optional-model failure')
  monkeypatch.setattr('djai.jobs.run_worker',fail)
  r=original(Path('x'),voice_activity=True)
  assert r['processing']['status']=='partial'
  assert r['analysis']=={} and r['warnings']
+
+@pytest.mark.parametrize('class_name', [
+ 'WorkerFatalError', 'WorkerIntegrityError', 'WorkerResourceError', 'WorkerCleanupError',
+])
+def test_fatal_worker_stop_aborts_analysis(monkeypatch,class_name):
+ import djai.jobs as jobs
+ original=engine.analyze
+ monkeypatch.setattr(engine,'analyze',lambda *a,**kw:base())
+ fatal=getattr(jobs,class_name)('fatal worker supervision failure')
+ def fail(*a,**kw):raise fatal
+ monkeypatch.setattr(jobs,'run_worker',fail)
+ with pytest.raises(type(fatal)) as caught:
+  original(Path('x'),voice_activity=True)
+ assert caught.value is fatal
 
 def test_flag_type():
  with pytest.raises(ValueError):engine.analyze(Path('x'),voice_activity='yes')

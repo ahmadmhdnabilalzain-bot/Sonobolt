@@ -30,6 +30,12 @@ The requested host resources are four CPU cores, 8 GiB RAM and 32 GiB storage fo
 
 GitHub uses the `.devcontainer` configuration when a Codespace is created. Creation and billing remain separate account operations. [GitHub's development-container documentation](https://docs.github.com/en/codespaces/setting-up-your-project-for-codespaces/adding-a-dev-container-configuration/introduction-to-dev-containers) describes this setup.
 
+### Codespaces command access
+
+The first connection attempt to the created Codespace failed because its image lacked an SSH server. The [GitHub CLI SSH documentation](https://cli.github.com/manual/gh_codespace_ssh) requires a preinstalled server and supports installing it in the Dockerfile. The image now installs Debian's `openssh-server` through the existing signed package setup and checks that `/usr/sbin/sshd` is executable; [Debian's package file list](https://packages.debian.org/bookworm/amd64/openssh-server/filelist) identifies that binary. The project does not start a separate public SSH service or change SSH authentication settings. This source change does not prove that a connection succeeds.
+
+After publishing the change, update the checkout inside the existing Codespace through its browser terminal before rebuilding. Preserve any local edits and confirm the changed Dockerfile is present. The [CLI rebuild command](https://cli.github.com/manual/gh_codespace_rebuild) uses the Codespace's working-directory configuration, so pushing a commit alone does not update that configuration. Rebuild with `gh codespace rebuild -c CODESPACE_NAME --full`, or use the browser editor's Codespaces: Rebuild Container command. Once rebuilding completes, a fresh `gh codespace ssh -c CODESPACE_NAME -- true` and base environment check must establish actual access. A replacement Codespace created from the corrected commit also requires those checks; preserve the older workspace during replacement. No SSH connection, rebuild or replacement was executed as part of this source edit.
+
 Run the same base gate in a cloud terminal:
 
 ```bash

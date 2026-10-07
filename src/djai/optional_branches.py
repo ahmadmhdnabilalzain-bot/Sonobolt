@@ -2,6 +2,7 @@
 from copy import deepcopy
 import time
 from .fusion import attach_derived
+from .jobs import WorkerFatalError
 
 
 class OptionalBranches:
@@ -17,6 +18,8 @@ class OptionalBranches:
             if not isinstance(result,dict) or result.get('status')!='complete':
                 raise ValueError('Optional branch did not produce complete evidence.')
             attached=attach_derived(self.report,**{argument:result})
+        except WorkerFatalError:
+            raise
         except (ValueError,RuntimeError,OSError,ImportError,KeyError,TypeError) as error:
             self.statuses.append({'name':name,'status':'failed','error':str(error),
                                   'elapsed_seconds':time.monotonic()-started})
