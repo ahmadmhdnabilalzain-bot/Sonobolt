@@ -194,5 +194,39 @@ class JobIdentityTests(unittest.TestCase):
         self.assertEqual(result['status'],'failed')
         self.assertEqual(json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')),result)
 
+    def test_nonserializable_renderer_plan_mutation_cannot_skip_owned_cleanup(self):
+        original_plan=self.module.plan_mix
+        original_render=self.module.render_scheduled_plan
+        captured={}
+        before={path:file_hash(path) for path in self.paths}
+        def planning(request,reports):
+            value=original_plan(request,reports)
+            captured['planning']=value
+            return value
+        def changed(plan,folder):
+            # Publish a valid fixture result first. Then corrupt the shared
+            # chosen planning object with a value finite JSON cannot encode.
+            rendered=original_render(plan,folder)
+            captured['output_path']=Path(rendered['path'])
+            captured['planning']['plan']['nonserializable_control']=object()
+            return rendered
+        self.module.plan_mix=planning
+        self.module.render_scheduled_plan=changed
+        result=None;unexpected=None
+        try:
+            result=self.invoke()
+        except Exception as error:
+            unexpected=error
+        self.assertEqual(self.calls['render'],1)
+        self.assertFalse(captured['output_path'].exists(),
+            'Owned output survived the shared-plan serialization failure: '+repr(unexpected))
+        self.assertIsNone(unexpected,'Failure handling must return a finite durable failed record.')
+        self.assertEqual(result['status'],'failed')
+        self.assertEqual(result['output_cleanup']['status'],'removed')
+        self.assertIn('error',result)
+        self.assertEqual(json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')),result)
+        json.dumps(result,ensure_ascii=False,allow_nan=False)
+        self.assertEqual({path:file_hash(path) for path in self.paths},before)
+
 
 if __name__=='__main__':unittest.main()

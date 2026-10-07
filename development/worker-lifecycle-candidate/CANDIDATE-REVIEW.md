@@ -21,7 +21,32 @@ The worker failures included a live child after successful root exit, root PID r
 
 ## Verification boundary
 
-No candidate tests, inference, FFmpeg, Python import or compile process has run locally. Local review consisted of source inspection, actual RED XML/log inspection, file edits and hashing. The candidate is ready for the parent's remote execution of the unchanged 22 cases, followed by independent review and relevant production caller regressions. No GREEN or production promotion is claimed here.
+No candidate tests, inference, FFmpeg, Python import or compile process has run locally. Local review consisted of source inspection, actual RED XML/log inspection, file edits and hashing. The parent subsequently executed the original 22 candidate cases remotely: all 22 passed in its 73-case combined GREEN. This establishes that specific synthetic gate, not Windows execution, whole-tree containment or production promotion.
+
+## Independent review regressions awaiting remote RED
+
+The worker implementation remains unchanged after that gate. Read-only review
+identified gaps beyond its original cases. Ten additional cases are prepared:
+
+- One races root PID replacement during the second child enumeration, after a
+  genuine child is already remembered. Replacement-root children must neither
+  be recorded as owned nor killed. A fresh parent birth check must occur after
+  enumeration, rather than relying on the earlier observation or cached identity.
+- Five mutate the source, private implementation copy, request, result or final
+  status artifact during the resource observation after terminal publication.
+  Final success must follow resource observations with source/request/code/result
+  checks and a bound final status authority. These tests alter only private test
+  files, not candidate or production code.
+- Four load a clone of the actual production `OptionalBranches` source and bind
+  `djai.jobs` temporarily to the exact candidate module. Its base fatal type and
+  all three subclasses must propagate unchanged instead of becoming an optional
+  failed warning/partial map. The attachment boundary is explicitly substituted;
+  no fusion/model/decoder execution is claimed by these cases.
+
+The new cases have not run locally or remotely at preparation time. They are
+intended for the parent's next cloud RED before any further implementation fix.
+Only this candidate's test source and review document changed during preparation;
+the preserved originals, implementation and production source remain untouched.
 
 ## Retained limits
 

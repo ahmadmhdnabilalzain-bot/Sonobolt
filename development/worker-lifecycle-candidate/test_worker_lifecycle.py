@@ -349,3 +349,93 @@ def test_integrity_is_checked_even_when_child_exits_unsuccessfully(harness, targ
         harness.run()
     harness.assert_fault_identity(caught.value, 'WorkerIntegrityError')
     assert not harness.child.is_running()
+
+
+def test_root_replacement_during_child_enumeration_does_not_adopt_unrelated(harness, monkeypatch):
+    original_children = harness.root.children
+    enumerations = 0
+    def replace_during_enumeration(recursive=False):
+        nonlocal enumerations
+        enumerations += 1
+        if enumerations == 2:
+            # Initial discovery already remembered the genuine child. The
+            # later enumeration races with replacement of the root PID.
+            replacement = ProcessIdentity(harness, 10, 999.)
+            replacement.child_pids = [12]
+            harness.registry[10] = replacement
+            harness.root.alive = False
+            return [harness.unrelated]
+        return original_children(recursive=recursive)
+    monkeypatch.setattr(harness.root, 'children', replace_during_enumeration)
+    result = harness.run()
+    assert enumerations >= 2, 'The intended discovery race was not reached.'
+    assert result['status'] == 'complete'
+    assert not harness.child.is_running()
+    assert harness.registry[10].kill_calls == 0
+    assert harness.unrelated.kill_calls == 0, 'Replacement children must never become owned.'
+    assert 12 not in {row['pid'] for row in harness.status()['observed_process_identities']}
+
+
+@pytest.mark.parametrize('target', ['source', 'implementation', 'request', 'result', 'status'])
+def test_final_resource_observation_cannot_escape_authority_checks(harness, monkeypatch, target):
+    terminal_written = False
+    fired = False
+    original_observer = harness.module.psutil.virtual_memory
+    def arm_after_terminal_write(path, value):
+        nonlocal terminal_written
+        if path.name == 'job-status.json' and value['status'] == 'complete':
+            terminal_written = True
+    def observe_and_mutate():
+        nonlocal fired
+        if terminal_written and not fired:
+            fired = True
+            if target == 'source':
+                harness.source.write_bytes(harness.source.read_bytes()+b'final observation mutation')
+            elif target == 'implementation':
+                harness.implementation.write_bytes(harness.implementation.read_bytes()+b'\n# final observation mutation\n')
+            else:
+                name = {'request': 'job.json', 'result': 'voice-activity.json', 'status': 'job-status.json'}[target]
+                artifact = harness.destination/name
+                changed = json.loads(artifact.read_text(encoding='utf-8'))
+                changed['final_observation_fabricated'] = True
+                harness.original_write(artifact, changed)
+        return original_observer()
+    harness.on_write = arm_after_terminal_write
+    monkeypatch.setattr(harness.module.psutil, 'virtual_memory', observe_and_mutate)
+    with pytest.raises(Exception) as caught:
+        harness.run()
+    assert fired, 'The final post-publication resource observation was not reached.'
+    harness.assert_fault_identity(caught.value, 'WorkerIntegrityError')
+    assert not harness.child.is_running()
+    assert harness.status()['status'] == 'failed'
+
+
+@pytest.mark.parametrize('class_name', [
+    'WorkerFatalError', 'WorkerIntegrityError', 'WorkerResourceError', 'WorkerCleanupError',
+])
+def test_production_optional_branches_propagates_exact_worker_fatal_identity(harness, monkeypatch, class_name):
+    # Load the actual production wrapper, while replacing its attachment
+    # boundary and binding djai.jobs to this test's exact candidate module.
+    # A lookalike locally declared exception would not prove propagation.
+    fusion = ModuleType('djai.fusion')
+    fusion.attach_derived = lambda report, **artifacts: deepcopy(report)
+    monkeypatch.setitem(sys.modules, 'djai.fusion', fusion)
+    monkeypatch.setitem(sys.modules, 'djai.jobs', harness.module)
+    name = 'djai.optional_branches_worker_trial_'+uuid.uuid4().hex
+    spec = importlib.util.spec_from_file_location(name, ROOT/'src/djai/optional_branches.py')
+    optional = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, name, optional)
+    spec.loader.exec_module(optional)
+    report = {'processing': {'status': 'complete'}, 'warnings': [], 'capabilities': []}
+    branches = optional.OptionalBranches(report)
+    fatal_class = getattr(harness.module, class_name)
+    fatal = fatal_class('Observed fatal stop must not become an optional warning.')
+    def stopped():
+        raise fatal
+    with pytest.raises(fatal_class) as caught:
+        branches.run('Dedicated voice activity', 'dedicated_voice_activity', stopped)
+    assert caught.value is fatal
+    assert type(caught.value) is fatal_class
+    assert branches.report == report, 'A fatal stop must not be published as partial evidence.'
+    assert branches.outputs == {}
+    assert branches.statuses == []

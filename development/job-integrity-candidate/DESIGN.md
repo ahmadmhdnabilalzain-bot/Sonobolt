@@ -50,6 +50,26 @@ Initial SHA256 identities:
 
 ## Preserved predecessor notes
 
+### Next candidate RED: nonserializable shared-plan mutation
+
+After the parent reported the 22-worker/51-core candidate gate successful at
+commit `1e00572`, independent static review found another failure-cleanup
+boundary. The renderer receives the chosen plan from the same planning object
+retained in the result. A renderer can publish a valid fixture result, then
+mutate that shared plan to contain a nonserializable value. Canonical plan
+verification raises TypeError; the failure journal tries to serialize the same
+damaged planning object and raises TypeError again. The helper catches only
+OSError/ValueError, so that error can escape before owned WAV cleanup.
+
+One new stdlib isolation regression reproduces this through the real candidate
+orchestrator and existing planning/render boundaries. It requires removal of
+the already-written owned fixture output, a finite durable failed result equal
+to the returned record, and unchanged source bytes. It catches an escaping
+exception only to verify the cleanup boundary before reporting it. No source
+fix or test execution is claimed by this addition. The candidate now defines
+52 core cases; this new case awaits the parent's cloud RED run. Preserved
+original test/source files and their hash manifest remain unchanged.
+
 7 October 2026. The waiting source freeze has released. This folder now holds reviewed staged identity fixes and updated/new tests. The production job is unchanged. Two cheap actual RED gates reproduced defects; later fixes still require a fresh successful gate. The latest11-case attempt failed prelaunch under memory pressure.
 
 ## Observable contract
