@@ -2,7 +2,10 @@
 # capture actual versions; this is a repeatable setup recipe, not a binary lock.
 FROM mcr.microsoft.com/devcontainers/python:1-3.11-bookworm
 
-RUN apt-get update \
+# The inherited Node feature can leave Yarn's optional APT source behind.
+# DJAI does not use Yarn; keep normal signature verification on Debian sources.
+RUN rm -f /etc/apt/sources.list.d/yarn.list \
+    && apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6 nodejs npm \
     && rm -rf /var/lib/apt/lists/* \
     && python -c "import tkinter" \

@@ -1,0 +1,35 @@
+# Worker lifecycle candidate after actual RED
+
+Date: 2026-10-07. Ownership is limited to `development/worker-lifecycle-candidate/`. Original `development/staged-worker-lifecycle` source, tests, review and preserved hash manifest remain untouched. The candidate began as exact copies of jobs.py, its 22-case test file and REVIEW.md. Only candidate jobs.py is implemented; the copied regression file is unchanged.
+
+## Actual failing evidence
+
+Parent cloud run `37629210017`, main `95bf6b9`, completed the preserved worker gate: **all 22 worker cases failed**. The full staged run had 39 failures, 225 passes and 3 skips; that broader count is not the candidate result. Read from `.runtime/cloud-verification/staged-red/staged-tests.xml` and `.runtime/staged-ci-log.txt`.
+
+The worker failures included a live child after successful root exit, root PID reuse leaving its known child alive, descendant RSS after root exit escaping the limit, missing exact fatal classes, final-source/code/request/result mutations returning success, and final journal errors replacing the original resource failure. These are executed RED observations, not predictions.
+
+## Implemented candidate
+
+- Public `WorkerFatalError`, `WorkerIntegrityError`, `WorkerResourceError`, and `WorkerCleanupError` classes. Their intended production export is **djai.jobs**. Invalid requested module/resource options remain ValueError; operational source/header/code/publication failures now have explicit fatal identities. Unclassified nonzero child exits remain fatal. No message or arbitrary child exception-name classification grants model-local recovery.
+- Source stat/hash frozen before header probing and checked afterward; full source-code inventory plus the executing jobs.py snapshot, exact job request bytes/object and source binding rechecked before launch and on both successful/unsuccessful exit.
+- PID/birth map retaining observed child identities after root exit. Discovery does not adopt a reused root PID. Memory sampling includes retained descendants at the root-exit boundary; memory/floor/deadline violations use WorkerResourceError.
+- Unconditional independent cleanup before successful result publication. Every remembered identity is freshly checked before termination, the root wait and descendant exit checks use a five-second deadline, denied/unknown ownership fails closed, and the receipt records observed identities and cleanup outcome.
+- Bound JSON reads reject nonfinite constants, oversized/nonobject/aliased records and byte changes during semantic reads. Result bytes are bound before cleanup, checked after cleanup, and checked again after supervisor fields and final status publication. Intended objects are copied into a finite JSON value before comparing written records, so publication side effects cannot redefine the intended value.
+- Result SHA before supervisor augmentation is retained in the receipt. The final result SHA binds the persisted result after augmentation. Original raw JSON bytes are not separately archived by this candidate.
+- First fatal/cancellation exception is preserved across cleanup, invalid-result retraction and two bounded failure-journal attempts. Secondary failures are retained on receipts/exceptions. A failed owned result is removed only through the unchanged owned directory; source files and logs remain intact. Locked/aliased results produce explicit cleanup failure evidence, not a successful return.
+- Existing run_worker signature, module allowlist, named output artifact, source/status/result_path and resource fields remain available. Successful results add a supervision block; caller-specific music/timeline validation remains necessary.
+
+## Verification boundary
+
+No candidate tests, inference, FFmpeg, Python import or compile process has run locally. Local review consisted of source inspection, actual RED XML/log inspection, file edits and hashing. The candidate is ready for the parent's remote execution of the unchanged 22 cases, followed by independent review and relevant production caller regressions. No GREEN or production promotion is claimed here.
+
+## Retained limits
+
+- `containment_mode=observed_pid_birth` and `unobserved_descendants_excluded=True` are explicit. Successful cleanup covers remembered identities only. Fast-root/unseen-child and teardown/unseen-grandchild gaps remain until the separately reviewed pre-execution Windows Job Object boundary is implemented and tested. This candidate does not prove whole-tree containment or a security sandbox.
+- RSS is a sampled remembered-process value, not a continuous kernel maximum. Source/implementation hashing and final JSON writes are checked before/after finite operations, not interruptible halfway through each hash. Final deadline/floor checks reject success if the sampled total budget has expired.
+- The real Windows Popen handle, AccessDenied behavior, root launch/discovery race, unclassified real worker failures, and actual installed-model execution remain runtime gates. The deterministic cloud harness substitutes those process/audio boundaries.
+- Fatal worker types must be propagated by R5 adapters and by any legacy optional-branch wrapper before branch-isolation acceptance. Adding types alone does not correct wrappers that catch every Exception and mark the failure partial.
+- Runtime/model-file inventory closure is owned by the R5 adapter's separate final physical-asset checks; the generic worker code/source/request/result contract does not assert every model or external library file was immutable.
+- Initial source/header or owned-directory/status preparation failures can occur before a running job receipt exists; the raised exact fatal exception is authoritative. A failed journal may leave stale on-disk running state. Consumers must require a successful execution result plus bound final artifacts, not infer success from the existence of a JSON file.
+
+The parent retains production integration, workflow and remote-gate ownership. Full musical understanding, autonomous artistic selection and full-target readiness are unchanged by this infrastructure candidate.
