@@ -1247,3 +1247,224 @@ pair repeat XML/guard and connected RED guard. This section supersedes the earli
 manifest-unavailable and pair-repeat-pending statements without removing history.
 
 Exact copies: [v2 manifest](post-ac85/spleeter-v2-runtime-manifest.json), [pair repeat XML](post-ac85/arabic-pair-readiness-second-green.xml), [pair repeat guard](post-ac85/arabic-pair-readiness-second-green-guard.json), [connected RED guard](post-ac85/spleeter-structure-connected-red-guard.json).
+
+## Post-4945154: actual first-source Arabic pair and connected contract
+
+The private source snapshot `4945154140512760e341c212daf728fb83930409` is
+published and verified by the parent. New receipts below are a subsequent
+uncommitted evidence addition until the next explicit publication.
+
+The actual fixed first-source pair completed sound and lyrics branches for both
+base and turbo-int8. Source family `fleurs-ar_eg-1995` is the **previously attempted
+16.02-second read-speech source**, selected before this pilot's predictions; all six
+original reference authorities remain retained. Driver time is **153.104823 seconds**.
+Guard `47384fcc9a4441e5a4a53cb25126b49d` completed exit 0/source unchanged in
+**171.055472 seconds**, peak **1,493.488281 MiB**. The separate prelaunch receipt
+binds 120 original source identities and reports child finished with code unchanged;
+its file keys and physical byte counts agree. This is file authority, not loaded
+instruction or full operating-system attestation.
+
+| Decoder | Raw CER | Normalized CER | Whitespace WER |
+|---|---:|---:|---:|
+| Base | 13/150 = 8.6667% | 9/126 = 7.1429% | 7/24 = 29.1667% |
+| Turbo-int8 | 11/150 = 7.3333% | 9/126 = 7.1429% | 6/24 = 25.0000% |
+
+CER counts Unicode codepoints; WER uses explicit whitespace segmentation. Existing
+normalization remains NFC/casefold/punctuation-to-spaces/whitespace handling,
+retaining diacritics and letter forms. This single-source pilot establishes
+execution readiness and these exact diagnostic measurements. **No model-selection,
+Arabic music/singing, population accuracy or word-timing acceptance follows.**
+Training overlap is unknown. The earlier actual comparison failure remains preserved.
+The new raw result contains model-generated accepted text and its candidate windows;
+no publisher gold text, gold-bearing protocol, recording or signed source URL was
+copied into Git.
+
+Attribution: **FLEURS: Few-shot Learning Evaluation of Universal Representations of
+Speech, Google and contributors; CC BY 4.0.** The original six-source inventory and
+reference freeze identify the fixed dataset edition, source hashes and rights.
+
+The connected structure repeat passed **14/14**, zero failures/errors/skips, in
+**6.520 seconds**. Guard `62d1ff6869244818819fedef4c924507` completed exit 0/source
+unchanged in **7.437218 seconds**, peak **78.671875 MiB**. This candidate exercises
+genuine recurrence/fusion with expensive model boundaries replaced. It is not actual
+stem inference or production promotion; the fourteen-case original RED is retained.
+
+The manifest now holds **354 unique exact files**, including all original 349 plus
+five post-publication receipts. All byte counts and SHA-256 values were checked.
+The successful inventory does not override the separate actual PJS timeout.
+
+Original attribution/geometry: [SOURCE-INVENTORY.json](../../../development/arabic-backend-comparison-candidate/SOURCE-INVENTORY.json), [reference freeze](../../../development/arabic-backend-comparison-candidate/REFERENCE-FREEZE.json).
+
+Exact receipts: [pair result](post494/arabic-pair-real-first-results.json), [pair guard](post494/arabic-pair-real-first-guard.json), [prelaunch](post494/arabic-pair-real-first-prelaunch.json), [connected XML](post494/spleeter-structure-connected-green.xml), [connected guard](post494/spleeter-structure-connected-green-guard.json).
+
+## Original dependency-audit profile retained
+
+The fixed audit-only probe completed under guard
+`3b7decfbe9094c57b5e3fa70de192b67`: exit 0/source unchanged,
+**119.534998 seconds**, peak **101.921875 MiB**. Its exact JSON stdout SHA
+matches the guard. It measured the unchanged original `installed_selection`
+(**61.911999 seconds**) and unchanged original `assert_frozen`
+(**57.203637 seconds**) with cProfile enabled. Both complete full-byte/physical
+inventory audits remain; the exact serialized original selection was unchanged.
+The report covers 19,147 prefix files, 1,126 external files and 20,285 local asset
+rows. The only newly imported module root reported by the probe is `math`.
+
+These are **profiled audit costs**, with profiler overhead and potential filesystem
+cache benefit on the second pass. They do not measure unprofiled startup, physical
+disk I/O or inference. Cumulative function times overlap and must not be summed.
+No numerical/model import, source decode, provider, graph, model prediction or audio
+publication was performed. No integrity shortcut or stat-only caching was implemented;
+file hashes still do not attest loaded instructions or exhaustive OS/loader closure.
+
+The manifest now retains **356 unique exact receipts**, all size/SHA checked,
+including all prior 354 plus these two selected probe metadata files. The profile
+is an observation for bounded design work, not an implemented performance repair.
+
+Exact copies: [profile JSON](post494/spleeter-audit-profile-first-stdout.json), [guard](post494/spleeter-audit-profile-first-guard.json).
+
+## Manual CI at published 4945154 and new bounded regression gates
+
+The parent verified successful manual GitHub Actions run **37697370851** at
+published commit `4945154140512760e341c212daf728fb83930409`. Its retained
+Windows/Linux XML each records **1,429 collected: 1,423 passes, six skips,
+zero failures/errors**, in **153.210 / 83.321 seconds** respectively. The parent
+separately reports two configured deselections per base job; those are not JUnit
+passes. Runtime JSON retains actual Python/package/FFmpeg/Node observations.
+The selected candidate job passed **969/969**, zero errors/failures/skips, in
+**111.799 seconds**. **Native, public-path and Torch checks were not requested**
+in this manual run; it supplies no new coverage for those gates.
+
+The distinct push run beginning `376966...` is reported by the parent as
+1,420 base passes, nine skips and two deselections per platform; it did not select
+the 969-candidate gate. These scopes are not combined. No push artifacts are added
+by this batch. CI results do not establish musical or model accuracy acceptance.
+
+New actual development gates retained separately:
+
+- **Membership RED:** three cases, **two failures/one pass**, zero errors/skips,
+  **2.320 seconds**; guard `93359960553248e9b678cd983362a6be` failed exit 1,
+  **3.013118 seconds**. It isolates complete stem name membership.
+- **Connected plus membership GREEN:** **17/17**, zero failures/errors/skips,
+  **8.623 seconds**; guard `683b2e502834491a9a6fa53b2386e8f6` completed exit 0,
+  source unchanged, **9.243385 seconds**, peak **79.550781 MiB**. These are the
+  original fourteen candidate contracts plus three membership regressions, with
+  expensive boundaries controlled. No actual inference or production promotion follows.
+- **Fixed-entry RED:** **27/27 expected stub failures**, zero errors/skips,
+  **1.081 seconds**. Guard metadata was unavailable at that checkpoint; no implementation
+  claim is made before the actual repaired gate.
+- **Selection-verifier RED:** **19 failures/22 controls passing** across 41 cases,
+  zero errors/skips, **3.225 seconds**; guard
+  `a7579a5e1f5f4b4ca0e2df619a0c1004` failed exit 1 in **3.617066 seconds**. The
+  stub delegates to the original complete verifier. No optimized implementation,
+  stat-only byte proof or acceptance is inferred from this RED. The original
+  full-byte/schema protections and immutable-selection controls remain requirements.
+
+Failed guards do not record a final source-unchanged observation. Original REDs
+and passing controls remain preserved rather than replaced by the later GREEN.
+The manifest now retains **368 unique exact receipts**, all sizes/SHA-256 checked:
+all prior 356 plus seven regression files and five explicit manual CI metadata files.
+No deleted cleanup source is reread; verification uses preserved evidence copies.
+
+Manual run: [GitHub Actions](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37697370851). Exact [Linux XML](post494/ci-4945154-manual/base-verification-ubuntu-24.04/verification/base-tests.xml), [Windows XML](post494/ci-4945154-manual/base-verification-windows-2022/verification/base-tests.xml), [candidate XML](post494/ci-4945154-manual/repair-candidate-verification/candidate-tests.xml), [membership RED](post494/spleeter-structure-membership-red.xml), [hardening GREEN](post494/spleeter-structure-connected-hardening-green.xml), [fixed-entry RED](post494/spleeter-structure-fixed-entry-red.xml), [selection-verifier RED](post494/spleeter-selection-verifier-red.xml).
+
+## Bounded verifier GREEN, connected entry GREEN and rejected dependency plan
+
+The original selection-verifier case set passed **41/41**, zero failures/errors/skips,
+**3.000 seconds**. Guard `2ad8fe179df448edb4ae8a8eae44c847` completed exit 0,
+source unchanged, **3.420045 seconds**, peak **40.902344 MiB**. This verifies the
+candidate's scoped immutable-selection/full-byte/physical contract cases; it does
+not promote the verifier into the sealed runtime or establish numerical inference.
+The original 19-failure/22-control RED remains preserved.
+
+The combined connected/membership/fixed-entry candidate gate passed **44/44**,
+zero failures/errors/skips, **17.442 seconds**. Guard
+`2ab5e5e7386f4843903deb0ebeb0eeef` completed exit 0/source unchanged,
+**17.891287 seconds**, peak **82.234375 MiB**. These are fourteen connected,
+three membership and twenty-seven fixed-entry contracts with controlled expensive
+boundaries. The original fixed-entry RED guard is now retained separately:
+`9268901d743f414e9a9882cb598c0b6e`, failed exit 1 in **1.606935 seconds**,
+peak **54.785156 MiB**, corresponding to the previously preserved 27-failure XML.
+That failed guard does not assert a final source-unchanged observation.
+
+The first structure pip dry-run completed successfully under guard
+`06fa28767671426a92d7f1d80cd55250`, exit 0/source unchanged, **7.639137 seconds**,
+peak **89.980469 MiB**. Its exact report selected **Hydra 0.11.3, OmegaConf 1.4.1
+and demucs-infer 4.4.0**. The plan was **rejected without installation**: resolving
+unconstrained metadata and backtracking under binary-only constraints does not
+prove the project's ConfigStore/dataclass API compatibility or bind the reviewed
+Demucs 4.2.2 proposal. Modern Hydra/OmegaConf and the separately reviewed source-only
+ANTLR 4.9.3 build are pending bounded build/resolution/startup gates. A successful
+pip dry-run is neither an installed dependency closure nor model execution.
+
+### Actual three-phase verifier lifecycle measurement
+
+Guard `2cd8af2407664ef8b46508eb561f6313` completed exit 0/source unchanged,
+**156.095195 seconds**, peak **145.093750 MiB**. The exact JSON stdout SHA matches
+the guard's stdout SHA. On the same sealed v2 inventory, the probe measured:
+
+| Profiled phase | Seconds | Original `_file` calls |
+|---|---:|---:|
+| Original `installed_selection` discovery | 55.834870 | 41,696 |
+| Candidate constructor with genuine original full baseline | 66.051238 | 41,702 |
+| One candidate full original-byte repeat | 33.187346 | 20,286 |
+
+The original selection remained unchanged: **8,358,375 bytes**, SHA-256
+`c1b2043e9418daeb7d4cb71c2ec61a9a7eb1b7d248d4701fd49189b4475bbdd3`.
+The inventory still includes **19,147 prefix files, 1,126 external files and
+20,285 local asset rows**. Only the `math` module root was newly imported.
+No numerical/model import, recording decode, provider/graph execution or audio
+publication occurred. The observed repeat cost retains full original bytes;
+there is no cached-content or physical-stat-only proof.
+
+These are **profiled lifecycle measurements**, subject to profiler overhead and
+filesystem cache effects, not inference time or physical disk I/O. Baseline cost
+is reported separately. Cumulative function times overlap and must not be summed.
+After stdout/flush the probe rechecks original code/receipt pins, the immutable
+selection buffer, guard identity, numerical absence and deadline; it deliberately
+does not perform an unreported fourth full asset pass. File identity does not
+attest every loaded instruction/callable or exhaustive OS/loader closure.
+The sealed v2 runtime is unchanged. This success does not override the earlier
+PJS timeout or establish connected inference within the whole-job budget.
+
+The manifest now holds **377 unique exact receipts**: all prior 368 plus nine
+selected metadata files. All recorded sizes and SHA-256 values were rechecked
+against preserved evidence copies; deleted cleanup originals were not reread.
+
+Exact [41-case XML](post494/spleeter-selection-verifier-green.xml), [41-case guard](post494/spleeter-selection-verifier-green-guard.json), [original fixed-entry RED guard](post494/spleeter-structure-fixed-entry-red-guard.json), [44-case XML](post494/spleeter-structure-fixed-entry-green.xml), [44-case guard](post494/spleeter-structure-fixed-entry-green-guard.json), [rejected pip plan](post494/structure-pip-plan.json), [dry-run guard](post494/structure-pip-plan-first-guard.json), [lifecycle JSON](post494/spleeter-verifier-lifecycle-first-stdout.json) and [lifecycle guard](post494/spleeter-verifier-lifecycle-first-guard.json) remain distinct original receipts.
+
+## Actual isolated ANTLR wheel build retained
+
+The corrected fixed builder completed under guard
+`89b6d25b93bb48e0a41bc0778111af1c`: exit 0/source unchanged,
+**6.234275 seconds**, peak **107.835938 MiB**. Its own elapsed time was
+**5.492686 seconds**. The exact stdout SHA matches the guard, and the separately
+retained complete provider inventory's size/SHA matches the stdout receipt.
+
+The new owned prefix is `antlr-builder-4d795997fca9413eb6670b3310eb3715`.
+It reused original **pip 24.0 / setuptools 65.5.1** through explicit primary-site
+PYTHONPATH read-only, installed reviewed wheel 0.45.1 only into the new builder,
+and used no index/dependencies/cache/build isolation for the ANTLR build.
+The original interpreter and **1,490 declared provider files** (**1,024 pip /
+466 setuptools**) were fully hashed before/after and unchanged. The runner also
+retained **67 installed builder wheel files** and their unchanged membership/bytes.
+This is write isolation with explicitly reused providers, not a hermetic build.
+
+The generated `antlr4_python3_runtime-4.9.3-py3-none-any.whl` is
+**144,555 bytes**, SHA-256
+`21e16d33ade396f39415748216d0a27ed9d4053f31607f450b765f56ed269d9d`.
+The receipt remains **built_not_installed_or_runtime_verified**. Safe output
+ZIP/RECORD/source correspondence review, strictly pinned modern dependency
+resolution and authentic CPU section-model startup are separate gates.
+No primary package installation or model/inference acceptance follows.
+
+The exact reviewed builder/source proposal/hash locks and static inventories are
+preserved under `development/structure-package-build-candidate/`: eight byte-exact
+source copies plus a source-origin manifest. The original superseded venv proposal
+is retained. Package archives remain ignored; original wheel/ANTLR licenses and
+component notices are preserved separately in their third-party directories.
+
+The cloud manifest now records **380 unique exact files**: the prior 377 plus
+builder stdout, guard and original complete provider inventory. All recorded
+sizes and SHA-256 values were checked against preserved evidence copies.
+
+Exact [builder stdout](post494/antlr-builder-first-stdout.json), [guard](post494/antlr-builder-first-guard.json), [provider inventory](post494/antlr-builder-first-providers.json) and [source-origin manifest](../../../development/structure-package-build-candidate/SOURCE-ORIGIN.json).

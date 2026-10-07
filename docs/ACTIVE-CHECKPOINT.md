@@ -4,6 +4,89 @@
 
 ## Current cloud continuation
 
+### Latest preserved snapshot and live verification
+
+Private GitHub main and local HEAD now match
+`4945154140512760e341c212daf728fb83930409`. The static publication check verified
+1,674 tracked files, 36,565,026 bytes, 1,062 Python syntax files and all 769
+original preservation records; index bytes matched working files, 76 local links
+resolved and no errors were reported. Both working and cached documentation
+whitespace checks passed. Push-triggered run `37696646663` completed both base
+platforms with 1,420 passed, nine skipped and two configured deselections;
+manual candidate/native/public/PyTorch jobs were not selected in that run.
+Fresh manual candidate and real-effect run `37697370851` completed successfully:
+969 candidate checks passed in 111.799 seconds; both bases passed 1,423 with six
+skips and two configured deselections. Native/public/PyTorch checks were not
+requested in this later run; their earlier exact-snapshot receipts remain distinct.
+
+The fixed first-source Arabic pair completed under guard
+`47384fcc9a4441e5a4a53cb25126b49d`: exit zero, production source unchanged,
+171.055472 seconds, 1,493.488281 MiB peak. Both sound and lyrics branches
+completed for both profiles. On the same previously attempted 16.02-second
+read-speech recording, raw/normalized CER and whitespace WER were
+8.6667%/7.1429%/29.1667% for base and 7.3333%/7.1429%/25% for turbo-int8.
+This is a reused single-source readiness check, not model selection, singing,
+population accuracy or training-disjoint evidence. The original six-reference
+freeze remains unchanged; gold-bearing records remain outside Git.
+
+Audit-only probe `3b7decfbe9094c57b5e3fa70de192b67` completed exit zero with
+unchanged production sources: 119.534998 seconds, 101.921875 MiB peak. The
+unchanged installed-selection and frozen-selection passes took 61.911999 and
+57.203637 seconds with profiling enabled; each called `_file` 41,696 times and
+`_path` 84,524 times. It imported no numerical runtime and ran no model. Profiling
+adds overhead; cumulative times overlap. A separate performance candidate is
+being prepared against genuine byte/membership/callback protections.
+
+The connected stem/section helper passed its initial 14 cases. Independent
+review then exposed missing terminal exact-tree enforcement. The separate three
+cases reproduced two failures and one control in 2.320 seconds. The repaired
+original-selection terminal fence completed its combined 17-case gate under
+guard `683b2e502834491a9a6fa53b2386e8f6`: 17 passed, 8.623 seconds, guard complete
+zero/source unchanged. The separate fixed-entrypoint/preflight packet reproduced
+all 27 expected stub failures in 1.081 seconds; its repair completed the combined
+44-case gate: all 44 passed, zero errors/skips, 17.442 seconds. The exact guard
+`2ab5e5e7386f4843903deb0ebeb0eeef` completed exit zero/source unchanged in
+17.891287 seconds with 82.234375 MiB sampled peak. These checks exercise controlled
+expensive boundaries; authentic separation and section inference remain required.
+The repeated byte-verifier packet reproduced 19 failures and 22 controls, then
+passed all 41 unchanged tests in 3.000 seconds under guard
+`2ad8fe179df448edb4ae8a8eae44c847`. It is not wired into the sealed runtime yet.
+No real stem or structure success follows from these fixture checks.
+
+The separate three-phase lifecycle measurement completed under the original
+600-second/3072-MiB guard `2cd8af2407664ef8b46508eb561f6313`: exit zero/source
+unchanged, 156.095195 seconds, 145.093750 MiB sampled peak. Original discovery took
+55.834870 seconds, the genuine original full baseline 66.051238 seconds, and the
+complete original-byte repeat 33.187346 seconds under profiling. The repeat made
+20,286 original `_file` calls; the original selection remained byte-identical.
+Its reviewed probe is 9,537 bytes / SHA-256
+`18edf66895cea474fb60df18d66fcca0e2082c7c4056f2772cd8726bf428d513`.
+No fourth full asset audit is hidden after stdout; terminal checks cover the fixed
+small authorities, selection buffer, guard and deadline. Actual model publication
+still requires its separately defined full final closure.
+
+The initial binary-only structure dependency plan was rejected before installation:
+it backtracked to Hydra 0.11.3 / OmegaConf 1.4.1 despite the current package's
+structured ConfigStore API. The replacement plan pins Hydra 1.3.2, OmegaConf 2.3.0,
+Demucs-Infer 4.2.2 and Madmom-Infer 0.2.0 while preserving existing numerical
+versions. ANTLR 4.9.3 publishes only a source archive; the exact 117,034-byte source
+and publisher notice have been reviewed. A separate write-isolated offline builder
+completed using reviewed wheel 0.45.1 and the original setuptools 65.5.1.
+Guard `89b6d25b93bb48e0a41bc0778111af1c` completed exit zero/source unchanged in
+6.234275 seconds, with 107.835938 MiB sampled peak. All 1,490 declared original
+pip/setuptools files and the interpreter stayed unchanged. The output is 144,555
+bytes / SHA-256 `21e16d33ade396f39415748216d0a27ed9d4053f31607f450b765f56ed269d9d`.
+This proves the recorded isolated build, not runtime compatibility. The generated
+wheel review and strict modern resolution precede installation/model startup.
+
+The second local cleanup is verified complete: 297 individual metadata duplicates,
+12,819,486 logical bytes, no directories. Exact committed counterparts, all target
+absences and 23 retained local authorities passed postflight. The combined two
+cleanups removed 861 files / 179,113,804 logical bytes (170.816 MiB), with no
+measured disk-free delta. See `evidence/cleanup/post494/` for the seven records.
+
+The following section records the preceding publication state for recovery.
+
 ### Current state before the next publication
 
 **Fresh continuation, 8 October:** private local/remote main and the active

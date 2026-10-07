@@ -11,7 +11,19 @@
     "bytes": 1400571,
     "sha256": "0db596dfb0995f41d62f6267d76a9d54c046f1649bd35e1dbeca0c5f9a7b8acd",
     "rights_basis": "Publisher weight-repository model-card metadata declares MIT independently of original code MIT.",
-    "notice_retention": "pending dedicated All-In-One notice package before evaluation transfer"
+    "notice_retention": "Requested original-code MIT text and separate fixed weights MIT publisher metadata retained in third_party/allinone; must bind exact notice SHA/size in evaluation preflight. Full runtime/fork/dependency notices remain independent.",
+    "notice_package": {
+      "path": "third_party/allinone/ACQUISITION.json",
+      "bytes": 3878,
+      "sha256": "58322244164a0920b3ceb9f26d3d091d82dd43ce13d5513c5c725321c7bd4fda",
+      "code_commit": "18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+      "weight_card_file": "third_party/allinone/README.weights.publisher.md",
+      "weight_card_bytes": 21,
+      "weight_card_sha256": "3e0e15fa0c5cc81675bd69af8eb469d128a725c1a7bfc71f03b7877b7b650567",
+      "source_code_license_file": "third_party/allinone/LICENSE.code.MIT",
+      "source_code_license_bytes": 1066,
+      "source_code_license_sha256": "f75e7cd094466fd9a06b31eff35068d07f120fcd0c04e2893df75384ae1c4abf"
+    }
   },
   "runtime_wheel_proposal": {
     "name": "all-in-one-infer",

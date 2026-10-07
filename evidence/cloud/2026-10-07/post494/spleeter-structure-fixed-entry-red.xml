@@ -1,0 +1,777 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="27" skipped="0" tests="27" time="1.081" timestamp="2026-10-07T22:49:19.981985+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_returns_complete_original_geometry_real_selection_and_separate_rights" time="0.029"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b2f750&gt;
+
+    def test_fixed_preflight_returns_complete_original_geometry_real_selection_and_separate_rights(harness):
+&gt;       value = preflight(harness)
+                ^^^^^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:75: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_returns_c0/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x79961b28dc10&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[source_sha]" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bd4f10&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bd48d0&gt;
+damage = 'source_sha'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d0/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bd7c90&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[geometry]" time="0.022"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b27e90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b27090&gt;
+damage = 'geometry'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d1/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x79961b286b50&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[checkpoint_sha]" time="0.022"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b33b50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b33f90&gt;
+damage = 'checkpoint_sha'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d2/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bc1890&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[checkpoint_bytes]" time="0.022"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b39fd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b3a790&gt;
+damage = 'checkpoint_bytes'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d3/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613b3b090&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[revision]" time="0.022"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b26690&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b27090&gt;
+damage = 'revision'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d4/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x79961b6a6390&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[publisher_notice_sha]" time="0.022"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b91890&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b91910&gt;
+damage = 'publisher_notice_sha'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d5/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613b92e50&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[publisher_notice_missing]" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b2e410&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b2e3d0&gt;
+damage = 'publisher_notice_missing'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d6/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613b88290&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[source_notice_sha]" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bc1cd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bc0750&gt;
+damage = 'source_notice_sha'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d7/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bc2710&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice[runtime_missing]" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b97390&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b94dd0&gt;
+damage = 'runtime_missing'
+
+    @pytest.mark.parametrize('damage',['source_sha','geometry','checkpoint_sha','checkpoint_bytes',
+        'revision','publisher_notice_sha','publisher_notice_missing','source_notice_sha','runtime_missing'])
+    def test_fixed_preflight_rejects_damaged_original_source_model_runtime_or_notice(harness,monkeypatch,damage):
+        if damage == 'source_sha':subject.SOURCE_IDENTITY['sha256']='0'*64
+        elif damage == 'geometry':subject.EXPECTED_SOURCE_GEOMETRY['frames'] -= 1
+        elif damage == 'checkpoint_sha':subject.STRUCTURE_CHECKPOINT_IDENTITY['sha256']='0'*64
+        elif damage == 'checkpoint_bytes':subject.STRUCTURE_CHECKPOINT_IDENTITY['bytes'] += 1
+        elif damage == 'revision':
+            manifest=deepcopy(harness.fake_section_manifest);manifest['revision']='0'*40
+            harness.manifest.write_text(json.dumps(manifest))
+        elif damage == 'publisher_notice_sha':subject.PUBLISHER_NOTICES[0]['sha256']='0'*64
+        elif damage == 'publisher_notice_missing':subject.PUBLISHER_NOTICES=[]
+        elif damage == 'source_notice_sha':subject.SOURCE_NOTICES[0]['sha256']='0'*64
+        else:(harness.runtime/'runtime-manifest.json').unlink()
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_d8/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x7996187359d0&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_rejects_arbitrary_source_path" time="0.024"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bd2c10&gt;
+
+    def test_fixed_preflight_rejects_arbitrary_source_path(harness):
+        other=harness.root/'other.wav';other.write_bytes(harness.source.read_bytes())
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.preflight_inputs(other,harness.adapter)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_rejects_a0/other.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bd2290&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_static_notice_validation_precedes_installed_selection_or_registry_callback" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bcc690&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bcc390&gt;
+
+    def test_static_notice_validation_precedes_installed_selection_or_registry_callback(harness,monkeypatch):
+        subject.PUBLISHER_NOTICES=[]
+        calls=[]
+        def forbidden(*args,**kwargs):
+            calls.append('unexpected registry/helper callback')
+            raise AssertionError('Damaged original static authority must reject before selected-runtime callbacks.')
+        monkeypatch.setattr(subject._contract,'installed_selection',forbidden)
+        monkeypatch.setattr(harness.adapter,'discover',forbidden)
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_static_notice_validation_0/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bccb50&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_fixed_preflight_does_not_rebase_checkpoint_after_registry_callback" time="0.023"><failure message="NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bf2790&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bf0410&gt;
+
+    def test_fixed_preflight_does_not_rebase_checkpoint_after_registry_callback(harness,monkeypatch):
+        original=harness.adapter.discover
+        def changed(branch):
+            result=original(branch)
+            if branch.name=='sections':
+                subject.STRUCTURE_CHECKPOINT.write_bytes(b'Replaced during original functional registry callback.')
+            return result
+        monkeypatch.setattr(harness.adapter,'discover',changed)
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           preflight(harness)
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:55: in preflight
+    return subject.preflight_inputs(h.source,h.adapter)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+source_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-91/test_fixed_preflight_does_not_0/original.wav')
+adapters = &lt;_connected_spleeter_bridge_red.EvaluationSpleeterAdapters object at 0x799613bf36d0&gt;
+
+    def preflight_inputs(source_path, adapters):
+        """Bind actual full original source and installed runtime/functional weights.
+    
+        Require retained publisher weights/license notices independently of code;
+        no downloads, install functions, default model changes or graph imports.
+        """
+&gt;       raise NotImplementedError('Actual source/model/runtime/publisher preflight is not implemented.')
+E       NotImplementedError: Actual source/model/runtime/publisher preflight is not implemented.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:155: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_requires_exact_explicit_linux_no_bytecode_protocol[argv0-linux-True]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x7996187c7390&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7996187c4050&gt;
+argv = [], platform = 'linux', bytecode = True
+
+    @pytest.mark.parametrize('argv,platform,bytecode',[
+        ([], 'linux', True), (['--run','--source','other.wav'],'linux',True),
+        (['--run'],'win32',True), (['--run'],'linux',False)])
+    def test_main_requires_exact_explicit_linux_no_bytecode_protocol(harness,monkeypatch,argv,platform,bytecode):
+        setup_main(harness,monkeypatch,argv=argv,platform=platform,bytecode=bytecode)
+&gt;       with pytest.raises(ValueError):subject.main()
+                                       ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_requires_exact_explicit_linux_no_bytecode_protocol[argv1-linux-True]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b88490&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b8b4d0&gt;
+argv = ['--run', '--source', 'other.wav'], platform = 'linux', bytecode = True
+
+    @pytest.mark.parametrize('argv,platform,bytecode',[
+        ([], 'linux', True), (['--run','--source','other.wav'],'linux',True),
+        (['--run'],'win32',True), (['--run'],'linux',False)])
+    def test_main_requires_exact_explicit_linux_no_bytecode_protocol(harness,monkeypatch,argv,platform,bytecode):
+        setup_main(harness,monkeypatch,argv=argv,platform=platform,bytecode=bytecode)
+&gt;       with pytest.raises(ValueError):subject.main()
+                                       ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_requires_exact_explicit_linux_no_bytecode_protocol[argv2-win32-True]" time="0.027"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bd1250&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bd35d0&gt;
+argv = ['--run'], platform = 'win32', bytecode = True
+
+    @pytest.mark.parametrize('argv,platform,bytecode',[
+        ([], 'linux', True), (['--run','--source','other.wav'],'linux',True),
+        (['--run'],'win32',True), (['--run'],'linux',False)])
+    def test_main_requires_exact_explicit_linux_no_bytecode_protocol(harness,monkeypatch,argv,platform,bytecode):
+        setup_main(harness,monkeypatch,argv=argv,platform=platform,bytecode=bytecode)
+&gt;       with pytest.raises(ValueError):subject.main()
+                                       ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_requires_exact_explicit_linux_no_bytecode_protocol[argv3-linux-False]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b38310&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b39090&gt;
+argv = ['--run'], platform = 'linux', bytecode = False
+
+    @pytest.mark.parametrize('argv,platform,bytecode',[
+        ([], 'linux', True), (['--run','--source','other.wav'],'linux',True),
+        (['--run'],'win32',True), (['--run'],'linux',False)])
+    def test_main_requires_exact_explicit_linux_no_bytecode_protocol(harness,monkeypatch,argv,platform,bytecode):
+        setup_main(harness,monkeypatch,argv=argv,platform=platform,bytecode=bytecode)
+&gt;       with pytest.raises(ValueError):subject.main()
+                                       ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_requires_actual_enclosing_guard_before_model_preflight" time="0.023"><failure message="AssertionError: Regex pattern did not match.&#10; Regex: 'actual enclosing'&#10; Input: 'Fixed-source guarded entrypoint remains blocked pending connected RED.'">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613be5b50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613be7190&gt;
+
+    def test_main_requires_actual_enclosing_guard_before_model_preflight(harness,monkeypatch):
+        setup_main(harness,monkeypatch)
+        def missing():raise RuntimeError('No actual enclosing project resource guard.')
+        monkeypatch.setattr(subject,'enclosing_guard',missing)
+&gt;       with pytest.raises(RuntimeError,match='actual enclosing'):subject.main()
+                                                                  ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:150: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError
+
+During handling of the above exception, another exception occurred:
+
+harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613be5b50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613be7190&gt;
+
+    def test_main_requires_actual_enclosing_guard_before_model_preflight(harness,monkeypatch):
+        setup_main(harness,monkeypatch)
+        def missing():raise RuntimeError('No actual enclosing project resource guard.')
+        monkeypatch.setattr(subject,'enclosing_guard',missing)
+&gt;       with pytest.raises(RuntimeError,match='actual enclosing'):subject.main()
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'actual enclosing'
+E        Input: 'Fixed-source guarded entrypoint remains blocked pending connected RED.'
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:150: AssertionError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_rejects_changed_original_enclosing_guard_process_identity" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b87210&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b87510&gt;
+
+    def test_main_rejects_changed_original_enclosing_guard_process_identity(harness,monkeypatch):
+        setup_main(harness,monkeypatch)
+        monkeypatch.setattr(subject,'process_identity',lambda pid:{**harness.owner,'birth_ticks':5679})
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_preserves_original_available_floor_and_process_tree_ceiling[resources0]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bd43d0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bd4c50&gt;
+resources = {'available_mib': 255.0, 'process_tree_mib': 64.0}
+
+    @pytest.mark.parametrize('resources',[
+        {'available_mib':255.,'process_tree_mib':64.},
+        {'available_mib':4096.,'process_tree_mib':3073.}])
+    def test_main_preserves_original_available_floor_and_process_tree_ceiling(harness,monkeypatch,resources):
+        setup_main(harness,monkeypatch)
+        monkeypatch.setattr(harness.adapter,'resources',lambda:deepcopy(resources))
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_preserves_original_available_floor_and_process_tree_ceiling[resources1]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bdbf10&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bd8390&gt;
+resources = {'available_mib': 4096.0, 'process_tree_mib': 3073.0}
+
+    @pytest.mark.parametrize('resources',[
+        {'available_mib':255.,'process_tree_mib':64.},
+        {'available_mib':4096.,'process_tree_mib':3073.}])
+    def test_main_preserves_original_available_floor_and_process_tree_ceiling(harness,monkeypatch,resources):
+        setup_main(harness,monkeypatch)
+        monkeypatch.setattr(harness.adapter,'resources',lambda:deepcopy(resources))
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_starts_one_original_budget_before_preflight_and_publishes_genuine_map" time="0.022"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bc2790&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x79961b4cf250&gt;
+
+    def test_main_starts_one_original_budget_before_preflight_and_publishes_genuine_map(harness,monkeypatch):
+        setup_main(harness,monkeypatch)
+        original=subject.preflight_inputs
+        observed=[]
+        def timed(source,adapters):
+            observed.append(harness.clock.now)
+            harness.clock.now += 12.
+            return original(source,adapters)
+        monkeypatch.setattr(subject,'preflight_inputs',timed)
+&gt;       returned=subject.main()
+                 ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:182: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_cannot_reset_allowance_after_expensive_preflight" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bf3f10&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bf0450&gt;
+
+    def test_main_cannot_reset_allowance_after_expensive_preflight(harness,monkeypatch):
+        setup_main(harness,monkeypatch)
+        original=subject.preflight_inputs
+        def timed(source,adapters):
+            value=original(source,adapters);harness.clock.now=615.;return value
+        monkeypatch.setattr(subject,'preflight_inputs',timed)
+&gt;       with pytest.raises(automatic.BudgetExceeded):subject.main()
+                                                     ^^^^^^^^^^^^^^
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership[source]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x79961b4e8510&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x79961b4e8310&gt;
+damage = 'source'
+
+    @pytest.mark.parametrize('damage',['source','runtime_member','saved_summary'])
+    def test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership(harness,monkeypatch,damage):
+        calls=[]
+        class Changed(io.StringIO):
+            def write(self,text):
+                result=super().write(text)
+                if text.strip() and not calls:
+                    calls.append(damage)
+                    if damage=='source':harness.source.write_bytes(b'Changed during protocol callback.')
+                    elif damage=='runtime_member':(harness.runtime/'unexpected-protocol-member.dat').write_bytes(b'Added after summary proof.')
+                    else:
+                        path,_=connected.summary(harness);path.write_text('{"status":"complete_technical_execution_only","changed":true}')
+                return result
+        setup_main(harness,monkeypatch,stream=Changed())
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership[runtime_member]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613b98d90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613b9b850&gt;
+damage = 'runtime_member'
+
+    @pytest.mark.parametrize('damage',['source','runtime_member','saved_summary'])
+    def test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership(harness,monkeypatch,damage):
+        calls=[]
+        class Changed(io.StringIO):
+            def write(self,text):
+                result=super().write(text)
+                if text.strip() and not calls:
+                    calls.append(damage)
+                    if damage=='source':harness.source.write_bytes(b'Changed during protocol callback.')
+                    elif damage=='runtime_member':(harness.runtime/'unexpected-protocol-member.dat').write_bytes(b'Added after summary proof.')
+                    else:
+                        path,_=connected.summary(harness);path.write_text('{"status":"complete_technical_execution_only","changed":true}')
+                return result
+        setup_main(harness,monkeypatch,stream=Changed())
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership[saved_summary]" time="0.023"><failure message="NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613bd7c90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613bd5790&gt;
+damage = 'saved_summary'
+
+    @pytest.mark.parametrize('damage',['source','runtime_member','saved_summary'])
+    def test_main_protocol_callback_cannot_corrupt_original_publication_or_sealed_membership(harness,monkeypatch,damage):
+        calls=[]
+        class Changed(io.StringIO):
+            def write(self,text):
+                result=super().write(text)
+                if text.strip() and not calls:
+                    calls.append(damage)
+                    if damage=='source':harness.source.write_bytes(b'Changed during protocol callback.')
+                    elif damage=='runtime_member':(harness.runtime/'unexpected-protocol-member.dat').write_bytes(b'Added after summary proof.')
+                    else:
+                        path,_=connected.summary(harness);path.write_text('{"status":"complete_technical_execution_only","changed":true}')
+                return result
+        setup_main(harness,monkeypatch,stream=Changed())
+        with pytest.raises((jobs.WorkerFatalError,automatic.FatalAnalysisError)):
+&gt;           subject.main()
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+&gt;       raise NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.')
+E       NotImplementedError: Fixed-source guarded entrypoint remains blocked pending connected RED.
+
+development/spleeter-structure-evaluation-candidate/evaluate_candidate.py:265: NotImplementedError</failure></testcase><testcase classname="development.spleeter-structure-evaluation-candidate.test_fixed_entry" name="test_main_protocol_failure_retracts_owned_complete_summary_and_preserves_primary" time="0.023"><failure message="AssertionError: assert NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') is RuntimeError('Original fixed protocol publication failure')&#10; +  where NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') = &lt;ExceptionInfo NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') tblen=2&gt;.value">harness = &lt;_connected_structure_bridge_harness.Harness object at 0x799613a72510&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x799613a70e10&gt;
+
+    def test_main_protocol_failure_retracts_owned_complete_summary_and_preserves_primary(harness,monkeypatch):
+        primary=RuntimeError('Original fixed protocol publication failure')
+        class Failed(io.StringIO):
+            def write(self,text):raise primary
+        setup_main(harness,monkeypatch,stream=Failed())
+        with pytest.raises(RuntimeError) as captured:subject.main()
+&gt;       assert captured.value is primary
+E       AssertionError: assert NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') is RuntimeError('Original fixed protocol publication failure')
+E        +  where NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') = &lt;ExceptionInfo NotImplementedError('Fixed-source guarded entrypoint remains blocked pending connected RED.') tblen=2&gt;.value
+
+development/spleeter-structure-evaluation-candidate/test_fixed_entry.py:231: AssertionError</failure></testcase></testsuite></testsuites>

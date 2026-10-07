@@ -123,3 +123,22 @@ held-out acceptance result. Jam-ALT line timings also cannot fill that role gap.
 
 **This packet prepares an actual bounded branch experiment. It changes no default
 model, confidence guard, planner permission or customer instruction claim.**
+
+## Notice-only publisher intake retained
+
+The requested original code MIT license and separate weight-repository MIT
+metadata are now retained in [third_party/allinone](../../third_party/allinone/NOTICE.md).
+Original code is pinned to Git commit `18e78903c0365147a2c5d4e5e57ebf88cb7d800e`;
+its exact LICENSE is 1,066 bytes, SHA-256 `f75e7cd094466fd9a06b31eff35068d07f120fcd0c04e2893df75384ae1c4abf`.
+The fixed weights revision remains `379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19`.
+Its exact 21-byte README, SHA-256 `3e0e15fa0c5cc81675bd69af8eb469d128a725c1a7bfc71f03b7877b7b650567`,
+and independent fixed model API explicitly declare MIT. The model API LFS fields
+match the proposed 1,400,571-byte checkpoint SHA `0db596df...`.
+
+Code license and weight declaration remain distinct. The weight card supplies
+no additional copyright or standalone license text; none is invented. Exact
+API/raw responses and notice SHA/size receipts are retained. This notice-only
+intake downloaded no weight, audio or package, and executed no model or cloud job.
+Bind notice identities in the actual preflight before model use. Fork/package and
+installed dependency notice closure remain separate; the existing model, CPU,
+resource, unknown-role and second-chorus acceptance gates are unchanged.

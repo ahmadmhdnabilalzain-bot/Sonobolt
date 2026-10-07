@@ -1,0 +1,70 @@
+{
+  "schema": "djai.structure-package-build-source-freeze.v1",
+  "status": "reviewed_source_packet_not_build_or_runtime_acceptance",
+  "files": [
+    {
+      "file": "build_antlr.py",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\build_antlr.py",
+      "bytes": 12678,
+      "sha256": "20e6a924fa139096f36f8ca2ee18358aaf847d70f1a29972098a2f22f4f8ff5c"
+    },
+    {
+      "file": "ISOLATED-BUILDER-PROPOSAL.md",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\ISOLATED-BUILDER-PROPOSAL.md",
+      "bytes": 2882,
+      "sha256": "0e669e8573961f24e353f7a8f09134b3c9cb42778931ad9c2c48a82bafd7d090"
+    },
+    {
+      "file": "frozen-original-isolated-builder-proposal.md",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\frozen-original-isolated-builder-proposal.md",
+      "bytes": 2611,
+      "sha256": "482abdfb607270b9320a2f10ba8bc57d1442a2e7df73460f2c491e977bd87547"
+    },
+    {
+      "file": "BUILDER-WHEEL-REVIEW.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\BUILDER-WHEEL-REVIEW.json",
+      "bytes": 16771,
+      "sha256": "1eaa60a553214d2ee30e3cf450a62e4013d79bc9d6fc382fc9fc661ebbe66c2f"
+    },
+    {
+      "file": "builder-wheel.requirements.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\builder-wheel.requirements.txt",
+      "bytes": 94,
+      "sha256": "94df4af6bdb68d75015d211f3a45b91a702fb29243d2abc0c31f8f931cdeb294"
+    },
+    {
+      "file": "antlr-source-build.requirements.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\antlr-source-build.requirements.txt",
+      "bytes": 109,
+      "sha256": "5337ee15de86c33a4e119827bfa1355ad621415d6050beaf6619e112630e20e5"
+    },
+    {
+      "file": "MODERN-RUNTIME-PROPOSAL.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\MODERN-RUNTIME-PROPOSAL.json",
+      "bytes": 2829,
+      "sha256": "6c807fe525165b1f8be2d27b1673f0c8c4af5dfad0f7a149262ae17bb5e72eba"
+    },
+    {
+      "file": "ANTLR-SOURCE-INVENTORY.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\structure-package-review\\ANTLR-SOURCE-INVENTORY.json",
+      "bytes": 18167,
+      "sha256": "9b6d1576715d2152c968b4268255f1dcfac6f6c30e7a58d23f2bb7fcd77272e3"
+    }
+  ],
+  "scope": "Exact original frozen builder source/proposal/static reviews/hash locks, modern dependency proposal and ANTLR source member inventory. Package/model archives stay ignored and are not copied here. Stage exact reviewed source plus its four original pinned inputs together under .runtime/structure-package-review before guarded execution; publication of this packet does not establish a successful build. The parent currently owns actual serial build and any resulting receipt.",
+  "notice_directories": [
+    "third_party/wheel",
+    "third_party/antlr4-python3-runtime",
+    "third_party/allinone-infer"
+  ],
+  "archive_pins": {
+    "wheel-0.45.1-py3-none-any.whl": {
+      "bytes": 72494,
+      "sha256": "708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+    },
+    "antlr4-python3-runtime-4.9.3.tar.gz": {
+      "bytes": 117034,
+      "sha256": "f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b"
+    }
+  }
+}

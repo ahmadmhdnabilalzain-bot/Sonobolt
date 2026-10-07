@@ -1,0 +1,73 @@
+{
+  "schema": "djai.allinone-notice-intake.v1",
+  "status": "publisher_notices_retained_no_model_execution",
+  "code_repository": "mir-aidj/all-in-one",
+  "code_commit": "18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+  "weight_repository": "taejunkim/allinone",
+  "weight_revision": "379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19",
+  "weight_file": {
+    "rfilename": "harmonix-fold0-0vra4ys2.pth",
+    "blobId": "72447019155e2fa6df08c384aef908f2ca0e0172",
+    "size": 1400571,
+    "lfs": {
+      "sha256": "0db596dfb0995f41d62f6267d76a9d54c046f1649bd35e1dbeca0c5f9a7b8acd",
+      "size": 1400571,
+      "pointerSize": 132
+    }
+  },
+  "rights_scope": "Original code exact MIT text is separate from weights publisher model-card metadata MIT declaration. Weight card supplies no separate copyright/license text; none fabricated. No third-party package/dependency notice closure inferred.",
+  "files": [
+    {
+      "filename": "code-commit.publisher.json",
+      "requested_url": "https://api.github.com/repos/mir-aidj/all-in-one/commits/18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+      "response_url": "https://api.github.com/repos/mir-aidj/all-in-one/commits/18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+      "http_status": 200,
+      "bytes": 4320,
+      "sha256": "0a685cd61c82b6230c842d94fb4abd21fef2752084d214262968a7da900f1b15",
+      "fetched_utc": "2026-10-07T22:47:35.621838+00:00",
+      "etag": "W/\"414c2a75c8c0a26ac120efbf983716ec6ecd4f5358af0bb638d9ce69209ecd23\""
+    },
+    {
+      "filename": "code-license.publisher.json",
+      "requested_url": "https://api.github.com/repos/mir-aidj/all-in-one/license?ref=18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+      "response_url": "https://api.github.com/repos/mir-aidj/all-in-one/license?ref=18e78903c0365147a2c5d4e5e57ebf88cb7d800e",
+      "http_status": 200,
+      "bytes": 2547,
+      "sha256": "38d776aace28013590c9727c78dd216bff186116a4d2719b039b1e5e74bb6372",
+      "fetched_utc": "2026-10-07T22:47:36.010518+00:00",
+      "etag": "W/\"718a212d7ac83700b3b4434cf587f2c4ac35a5908c1faea9fb31bc43ab3d99fa\""
+    },
+    {
+      "filename": "LICENSE.code.MIT",
+      "requested_url": "https://raw.githubusercontent.com/mir-aidj/all-in-one/18e78903c0365147a2c5d4e5e57ebf88cb7d800e/LICENSE",
+      "response_url": "https://raw.githubusercontent.com/mir-aidj/all-in-one/18e78903c0365147a2c5d4e5e57ebf88cb7d800e/LICENSE",
+      "http_status": 200,
+      "bytes": 1066,
+      "sha256": "f75e7cd094466fd9a06b31eff35068d07f120fcd0c04e2893df75384ae1c4abf",
+      "fetched_utc": "2026-10-07T22:47:36.352977+00:00",
+      "etag": "\"ed9f361aa1c3fbc952656ea48a1ac17a5557b9628487f2864a4d8ca1bc10df6a\""
+    },
+    {
+      "filename": "weights-model.publisher.json",
+      "requested_url": "https://huggingface.co/api/models/taejunkim/allinone/revision/379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19?blobs=true",
+      "response_url": "https://huggingface.co/api/models/taejunkim/allinone/revision/379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19?blobs=true",
+      "http_status": 200,
+      "bytes": 4475,
+      "sha256": "5dcc4d5c8f0d15ef17fffda773a0bed8aad73c2def741619a85125c920e7d32a",
+      "fetched_utc": "2026-10-07T22:47:36.691966+00:00",
+      "etag": "W/\"117b-jc5yZTRBVSo+TM5Gua3ENNSLd38\""
+    },
+    {
+      "filename": "README.weights.publisher.md",
+      "requested_url": "https://huggingface.co/taejunkim/allinone/raw/379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19/README.md",
+      "response_url": "https://huggingface.co/taejunkim/allinone/raw/379e5fd010b3fdd0ee8381ff8cbcfa51d70b5c19/README.md",
+      "http_status": 200,
+      "bytes": 21,
+      "sha256": "3e0e15fa0c5cc81675bd69af8eb469d128a725c1a7bfc71f03b7877b7b650567",
+      "fetched_utc": "2026-10-07T22:47:36.977203+00:00",
+      "etag": "\"32897cd3e640101ba184f8c4ccd896981de3804a\""
+    }
+  ],
+  "no_weights_audio_package_downloaded": true,
+  "no_model_use_or_inference": true
+}

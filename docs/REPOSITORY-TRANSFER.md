@@ -52,3 +52,18 @@ whose redundancy has not been established. Actual disk free-space change and
 unobserved process open handles were not measured. Future cleanup must use a
 fresh exact allowlist and preservation check; this snapshot's script cannot be
 replayed after its selected paths have been removed.
+
+After verified publication of `4945154140512760e341c212daf728fb83930409`,
+a second allowlist removed 297 individual metadata duplicates under
+`.runtime/cloud-reports`: 12,819,486 logical bytes, with no directory deletion.
+Preflight verified each original against its exact committed counterpart;
+each deletion repeated physical identity and full hash checks and a native
+process-use observation. Postflight verified all 297 paths absent, all published
+counterparts unchanged and 23 selected local authorities retained unchanged.
+[The seven exact cleanup records](../evidence/cleanup/post494/post494-cleanup-result.json)
+include the fixed allowlist, retained snapshot, read-only validator, native
+PowerShell executor, preflight, deletion journal and postflight.
+
+Across both cleanups, 861 files and 179,113,804 logical bytes (170.816 MiB)
+were removed. Disk free-space change was not measured. Both old allowlists
+are historical receipts and must not be replayed against their absent targets.
