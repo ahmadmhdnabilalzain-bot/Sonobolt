@@ -1,0 +1,48 @@
+{
+  "status": "earned_implementation_pending_actual_36_green_and_independent_review",
+  "actual_red": {
+    "tests": 36,
+    "failures": 34,
+    "passes": 2,
+    "errors": 0,
+    "skips": 0,
+    "pytest_seconds": 19.12,
+    "guard": "d9ea1afd4d554e15aafb7d8c5b57ce3a"
+  },
+  "four_original_nonmain_forward_functions_unchanged": true,
+  "original_nested_audit_retained_as_exact_prefix": true,
+  "files": {
+    "forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "db2fa711fb8f72932b954fbb7f1d016f7c251b3c57e4f55fb4d8c360accd0616"
+    },
+    "frozen-original-forward_candidate.py": {
+      "bytes": 19687,
+      "sha256": "d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef"
+    },
+    "stem_admission.py": {
+      "bytes": 12562,
+      "sha256": "ea788df624015d70448dce807f59d5aa8bfea394f0714a701a708b22f8e89700"
+    },
+    "frozen-original-stem_admission.py": {
+      "bytes": 2294,
+      "sha256": "69dd33b4cce73b95b9fafaf2f1ec0acc0fddf9836d558f5202a0ed9b33bb5155"
+    },
+    "test_stem_admission.py": {
+      "bytes": 9747,
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    "DESIGN.md": {
+      "bytes": 5758,
+      "sha256": "713235da468408088b6085739553f0f7f18263c8e1afd07b0f3178dfc1c63607"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1166,
+      "sha256": "91ed9228ea3eeaaaceb625911f1bc36f046fa79a134d86f8b28286493311ef10"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 4916,
+      "sha256": "8c9ef64ef3d091af35bcd738afb436c8d7f8452eb5ad907e3c5337f65c5ca67b"
+    }
+  }
+}

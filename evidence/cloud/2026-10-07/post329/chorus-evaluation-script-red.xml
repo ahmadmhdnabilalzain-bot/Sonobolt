@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="7" skipped="0" tests="10" time="0.928" timestamp="2026-10-08T02:48:18.084272+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_saves_occurrence_metrics_alongside_existing_scores" time="0.631"><failure message="KeyError: 'occurrence_evaluation'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3f6dd74d0&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_script_saves_occur0')
+
+    def test_actual_script_saves_occurrence_metrics_alongside_existing_scores(monkeypatch,tmp_path):
+     fixture=case(tmp_path)
+     result=run(monkeypatch,fixture)
+     assert result['status']=='development_comparison' and result['label_policy']=='guarded'
+     assert result['source_sha256']==sha(fixture['source'])
+     assert result['results'][0]['scores']['chorus_f1']==1
+&gt;    selected=result['results'][0]['occurrence_evaluation']['selected']
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'occurrence_evaluation'
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:50: KeyError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_preserves_separate_annotation_end_errors" time="0.007"><failure message="KeyError: 'occurrence_evaluation'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3f6dd7150&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_script_preserves_s0')
+
+    def test_actual_script_preserves_separate_annotation_end_errors(monkeypatch,tmp_path):
+     result=run(monkeypatch,case(tmp_path,alternate=True))
+     assert [r['annotator'] for r in result['results']]==[1,2]
+&gt;    first,second=[r['occurrence_evaluation']['selected'] for r in result['results']]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = &lt;list_iterator object at 0x76b3e4a36110&gt;
+
+&gt;   first,second=[r['occurrence_evaluation']['selected'] for r in result['results']]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'occurrence_evaluation'
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:61: KeyError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_default_guarded_policy_does_not_promote_unknown_raw_chorus" time="0.006"><failure message="KeyError: 'occurrence_evaluation'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3e4a41cd0&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_default_guarded_po0')
+
+    def test_actual_default_guarded_policy_does_not_promote_unknown_raw_chorus(monkeypatch,tmp_path):
+     result=run(monkeypatch,case(tmp_path,uncertain=True))
+&gt;    occurrence=result['results'][0]['occurrence_evaluation']
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'occurrence_evaluation'
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:69: KeyError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_explicit_raw_policy_is_separate_occurrence_diagnostic" time="0.006"><failure message="KeyError: 'occurrence_evaluation'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3e4ad2910&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_explicit_raw_polic0')
+
+    def test_actual_explicit_raw_policy_is_separate_occurrence_diagnostic(monkeypatch,tmp_path):
+     result=run(monkeypatch,case(tmp_path,uncertain=True),'--labels','raw')
+&gt;    occurrence=result['results'][0]['occurrence_evaluation']
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'occurrence_evaluation'
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:77: KeyError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_propagates_selected_observed_ordinal" time="0.003"><failure message="SystemExit: 2">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3e4ad41d0&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_script_propagates_0')
+
+    def test_actual_script_propagates_selected_observed_ordinal(monkeypatch,tmp_path):
+&gt;    result=run(monkeypatch,case(tmp_path),'--occurrence-number','1')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:40: in run
+    runpy.run_path(str(SCRIPT),run_name='__main__')
+&lt;frozen runpy&gt;:291: in run_path
+    ???
+&lt;frozen runpy&gt;:98: in _run_module_code
+    ???
+&lt;frozen runpy&gt;:88: in _run_code
+    ???
+scripts/evaluate_structure_pilot.py:13: in &lt;module&gt;
+    args=parser.parse_args()
+         ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:1877: in parse_args
+    self.error(msg % ' '.join(argv))
+/usr/local/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ArgumentParser(prog='evaluate_structure_pilot.py', usage=None, description=None, formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+status = 2
+message = 'evaluate_structure_pilot.py: error: unrecognized arguments: --occurrence-number 1\n'
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+&gt;       _sys.exit(status)
+E       SystemExit: 2
+
+/usr/local/lib/python3.11/argparse.py:2627: SystemExit</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_propagates_proposed_switch_end_without_threshold" time="0.003"><failure message="SystemExit: 2">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3e4aa4910&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_script_propagates_1')
+
+    def test_actual_script_propagates_proposed_switch_end_without_threshold(monkeypatch,tmp_path):
+&gt;    result=run(monkeypatch,case(tmp_path),'--selected-end-seconds','7.4')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:40: in run
+    runpy.run_path(str(SCRIPT),run_name='__main__')
+&lt;frozen runpy&gt;:291: in run_path
+    ???
+&lt;frozen runpy&gt;:98: in _run_module_code
+    ???
+&lt;frozen runpy&gt;:88: in _run_code
+    ???
+scripts/evaluate_structure_pilot.py:13: in &lt;module&gt;
+    args=parser.parse_args()
+         ^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/argparse.py:1877: in parse_args
+    self.error(msg % ' '.join(argv))
+/usr/local/lib/python3.11/argparse.py:2640: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ArgumentParser(prog='evaluate_structure_pilot.py', usage=None, description=None, formatter_class=&lt;class 'argparse.HelpFormatter'&gt;, conflict_handler='error', add_help=True)
+status = 2
+message = 'evaluate_structure_pilot.py: error: unrecognized arguments: --selected-end-seconds 7.4\n'
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+&gt;       _sys.exit(status)
+E       SystemExit: 2
+
+/usr/local/lib/python3.11/argparse.py:2627: SystemExit</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_exports_unknown_ordinal_qualification" time="0.007"><failure message="KeyError: 'occurrence_evaluation'">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x76b3e4ad24d0&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-120/test_actual_script_exports_unk0')
+
+    def test_actual_script_exports_unknown_ordinal_qualification(monkeypatch,tmp_path):
+     fixture=case(tmp_path)
+     fixture['reference'].write_text('0\tno_function\n.5\tVerse\n1\tChorus\n3\tVerse\n5\tChorus\n7\tVerse\n12\tEnd',encoding='utf-8')
+     value=json.loads(fixture['manifest'].read_bytes());value['annotations'][0]['sha256']=sha(fixture['reference'])
+     fixture['manifest'].write_text(json.dumps(value),encoding='utf-8')
+     result=run(monkeypatch,fixture)
+&gt;    assert result['results'][0]['occurrence_evaluation']['selected']['ordinal_is_qualified'] is False
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E    KeyError: 'occurrence_evaluation'
+
+development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py:103: KeyError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_rejects_changed_source_before_output_control" time="0.003" /><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_rejects_changed_reference_before_output_control" time="0.003" /><testcase classname="development.chorus-occurrence-evaluation-candidate.test_evaluation_script" name="test_actual_script_preserves_existing_output_control" time="0.002" /></testsuite></testsuites>

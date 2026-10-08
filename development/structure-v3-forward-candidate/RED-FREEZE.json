@@ -1,0 +1,33 @@
+{
+  "status": "metadata_admission_stub_actual_red_pending_forward_not_connected",
+  "static_tests": 36,
+  "predicted_failures": 34,
+  "preservation_controls": 2,
+  "original_forward_source": {
+    "bytes": 19687,
+    "sha256": "d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef"
+  },
+  "files": {
+    "forward_candidate.py": {
+      "bytes": 19687,
+      "sha256": "d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef"
+    },
+    "frozen-original-forward_candidate.py": {
+      "bytes": 19687,
+      "sha256": "d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef"
+    },
+    "stem_admission.py": {
+      "bytes": 2294,
+      "sha256": "69dd33b4cce73b95b9fafaf2f1ec0acc0fddf9836d558f5202a0ed9b33bb5155"
+    },
+    "test_stem_admission.py": {
+      "bytes": 9747,
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    "DESIGN.md": {
+      "bytes": 5758,
+      "sha256": "713235da468408088b6085739553f0f7f18263c8e1afd07b0f3178dfc1c63607"
+    }
+  },
+  "input_scope": "Five already acquired exact original JSON receipts; no raw audio/model assets copied"
+}

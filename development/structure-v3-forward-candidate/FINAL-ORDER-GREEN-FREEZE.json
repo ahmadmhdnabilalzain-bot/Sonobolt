@@ -1,0 +1,55 @@
+{
+  "status": "earned_one_call_order_repair_pending_actual_combined_41_green",
+  "actual_admission_green": {
+    "tests": 36,
+    "passes": 36,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "pytest_seconds": 31.361,
+    "guard": "04bb92997f154d7c852c432466727eb1"
+  },
+  "parent_observed_order_red": {
+    "tests": 5,
+    "failures": 4,
+    "passes": 1,
+    "errors": 0,
+    "skips": 0,
+    "pytest_seconds": 1.16,
+    "guard": "cd7ad1e107784beeb7496312e617e48c"
+  },
+  "all_41_test_bytes_unchanged": true,
+  "original_four_helpers_ast_unchanged": true,
+  "complete_module_ast_equal_excluding_only_moved_call": true,
+  "local_verification": "AST/compile without target execution; no tests/imports/cloud/model",
+  "files": {
+    "forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e"
+    },
+    "frozen-before-final-order-forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "db2fa711fb8f72932b954fbb7f1d016f7c251b3c57e4f55fb4d8c360accd0616"
+    },
+    "stem_admission.py": {
+      "bytes": 12562,
+      "sha256": "ea788df624015d70448dce807f59d5aa8bfea394f0714a701a708b22f8e89700"
+    },
+    "test_stem_admission.py": {
+      "bytes": 9747,
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    "test_final_input_order.py": {
+      "bytes": 4096,
+      "sha256": "78ef0386b7a95b5bf8f7ffc06460d5e78698109b8685dad2ed0c3b3c93c4fb4b"
+    },
+    "FINAL-ORDER-RED-FREEZE.json": {
+      "bytes": 895,
+      "sha256": "b339ddfbb73233643ac134fe15658c7c59f59d8d144b9aad296ba3978836c8d8"
+    },
+    "FINAL-ORDER-IMPLEMENTATION.md": {
+      "bytes": 3875,
+      "sha256": "72fd3874de29a151112368a268eda315445336ca57b57e71f4b98137ffcc9103"
+    }
+  }
+}

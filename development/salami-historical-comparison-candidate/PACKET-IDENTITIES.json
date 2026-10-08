@@ -1,0 +1,18 @@
+{
+  "ignored_packet_root": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d",
+  "packet": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\packet.json",
+    "bytes": 72853,
+    "sha256": "36494451cb497c1a35ee762071342477b6d5aa4dac087589209082866d2102f5"
+  },
+  "originals": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\originals.json",
+    "bytes": 7166,
+    "sha256": "406ed5d128b090174eaedcf661feb786cb247b3e0cb96614dcfedb34548c94c2"
+  },
+  "sample_count": 2,
+  "prediction_count": 4,
+  "original_count": 27,
+  "witness_status": "not executed; root owns genuine local pre/post witnesses",
+  "raw_data_policy": "Only identity metadata in this tracked record; packet raw buffers ignored under .runtime. No audio bytes included."
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "djai.chorus-evaluation-green-candidate.v1",
+  "state": "implemented_actual_green_pending",
+  "actual_red_guard": "69382df36e1849fbbfd1dd628e52e117",
+  "red_cases": 24,
+  "red_failed_new_behavior": 23,
+  "original_control_passes": 1,
+  "original_module_byte_prefix_retained": true,
+  "source_modules_executed_locally": false,
+  "test_sha256_unchanged": "72da41223b703320180e31e79bbb99381a3d7f66cd684dce5eeeaa038afdef08",
+  "files": [
+    {
+      "path": "structure_evaluation.py",
+      "bytes": 12559,
+      "sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    {
+      "path": "test_chorus_occurrences.py",
+      "bytes": 10922,
+      "sha256": "72da41223b703320180e31e79bbb99381a3d7f66cd684dce5eeeaa038afdef08"
+    },
+    {
+      "path": "IMPLEMENTATION.md",
+      "bytes": 1898,
+      "sha256": "b4b7c2ce2ddbb1fda971331da0396802a32ed2f4e2ae8970433e3462e29ddef6"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 4495,
+      "sha256": "29e9abf8e4a7e021cfc822aae20430fdd5d8c557ea019ceaad6adb60453a7e72"
+    }
+  ]
+}

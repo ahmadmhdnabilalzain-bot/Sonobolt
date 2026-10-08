@@ -1,10 +1,18 @@
 # Automatic files and duration build
 
-7 October 2026. Full expert DJ product acceptance remains open. This checkpoint covers the first connected technical path, not every language, style, effect or artistic gate in [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md).
+8 October 2026. Full expert DJ product acceptance remains open. This document describes the connected technical path and its explicitly dated evidence. [The active checkpoint](ACTIVE-CHECKPOINT.md) and [progress](PROGRESS.md) contain later execution results. The full language, style, effect and artistic gates remain in [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md).
 
 ## Connected path
 
 `create-mix` accepts local files, a total duration and optional instruction text. The request preserves all source identities and exact text. A durable job saves request, source-bound maps, planning and final result. Unsupported instructions or timing conditions yield an explicit incomplete result instead of a claimed compliant mix.
+
+The supervised CLI and native worker supply one `ExecutionContext` to `create_mix`.
+That path already calls `analyze_automatic` for every source with a shared analysis
+budget and rendering reserve, retains each evidence closure, and calls
+`select_techniques` before rendering. Missing models, deferred work and provisional
+analysis remain explicit. Context-free library calls retain baseline analysis.
+Later recorded public 2-/3-/20-source synthetic successes exercised this partial
+optional routing; the original verification history below predates that source.
 
 The first automatic planner supports regular estimated 30–400 BPM pulse clocks with a common output tempo within each deck's 0.8–1.25 tempo multiplier. It selects a stable source-tempo order unless upload order is requested, four-pulse overlaps and source-pulse exits jointly with output duration. Search is bounded to 32 retained states and at most 51 exits per state. Source-tail capacity participates in candidate selection. Exhausting this search is not proof that no possible DJ performance can fit the request.
 
@@ -25,7 +33,25 @@ The renderer executes one global timeline with at most two active decks, continu
 
 ## Limits that remain material
 
-The customer path currently selects baseline pulse analysis and no optional model branches. Estimated beats are not verified downbeats or phrases. Ordering and overlap selection have no artistic preference calibration. The final unprotected tail can end between pulses or interrupt lyrics; exact duration alone does not certify a musical ending. Only bass exchange is currently scheduled. Installed effect primitives and explicit analysis tools have not all been connected to automatic technique decisions. The true-peak publication policy has one real waveform regression; it is a finite scanner measurement, not perfect continuous-time or broad export evidence. General natural-language instructions, reliable second-chorus switching, all-language singing, individual world instruments, expert judging and automatic artistic revision remain open.
+The supervised customer path admits installed optional evidence, but completed
+software routing does not establish accurate music analysis. Its production stems
+branch still selects HDemucs; the newly earned isolated Spleeter-v3 runtime and
+standalone forward are not yet connected to that branch. Existing sections reuse
+successful production stems. Current retained closures do not yet cover the full
+isolated request/runtime/canonical/four-stem authority needed for the v3 handoff.
+The next connected gate targets that specific seam without replacing the
+orchestrator or weakening its grants.
+
+Estimated beats are not verified downbeats or phrases. Ordering, overlap and
+automatic cut/echo/blend choice have no independent artistic preference
+calibration. The final unprotected tail can end between pulses or interrupt lyrics;
+exact duration alone does not certify a musical ending. Real effect and true-peak
+checks establish only their exercised technical behavior. General natural-language
+instructions, reliable second-chorus switching, all-language singing, individual
+world instruments, expert judging and automatic artistic revision remain open.
+In particular, `set_planner` still returns unsupported for section-exit constraints;
+the new chorus occurrence evaluator measures errors and does not make those
+instructions supported.
 
 ## Next integrated work
 

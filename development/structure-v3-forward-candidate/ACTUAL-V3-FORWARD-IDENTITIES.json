@@ -1,0 +1,254 @@
+{
+  "status": "authentic_cpu_forward_technical_execution_only",
+  "guard": "d5aa018b149646758bcbe8c3fc61cab0",
+  "receipt_identities": {
+    "structure-v3-forward-first-guard.json": {
+      "bytes": 14965,
+      "sha256": "f12a5116f4e687558d7dc44f21660dafa11b8b952ef1dc83227ceb18688d9ded"
+    },
+    "structure-v3-forward-first-stdout.json": {
+      "bytes": 111897,
+      "sha256": "de198c153b39c2488f3ac7fbbdc8139e36d5b09815ae37518894e23b9608a904"
+    },
+    "structure-v3-forward-first-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "guard_result": {
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "elapsed_seconds": 205.52302469699498,
+    "peak_process_tree_rss_mib": 698.09375,
+    "minimum_sampled_available_memory_mib": 13971.453125,
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "development/structure-v3-forward-candidate/forward_candidate.py",
+      "--run"
+    ]
+  },
+  "original_source": {
+    "bytes": 23558,
+    "path": "/workspaces/djai-engine/development/structure-v3-forward-candidate/forward_candidate.py",
+    "sha256": "7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e",
+    "stamp": [
+      1796,
+      1853972,
+      23558,
+      1791429244838687507,
+      1791429244838687507
+    ]
+  },
+  "checks": {
+    "complete_zero_exit_unchanged_recorded_source": true,
+    "raw_stdout_buffer_equals_guard_hash": true,
+    "empty_stderr_buffer_equals_guard_hash": true,
+    "actual_forward_source_equals_released_source": true,
+    "technical_status_without_label_or_quality_promotion": true,
+    "finite_shapes_and_probability_sum_checks_reported": true,
+    "authentic_v3_input_scope": true,
+    "original_full_pjs_geometry": true,
+    "upper_band_uncertainty_retained": true,
+    "original_producer_guard_receipt_byte_identity": true,
+    "original_producer_summary_receipt_byte_identity": true,
+    "original_producer_separation_receipt_byte_identity": true,
+    "original_producer_request_receipt_byte_identity": true,
+    "original_producer_status_receipt_byte_identity": true,
+    "derived_original_worker_identity_retained": true,
+    "all_four_full_feature_inputs_reported": true
+  },
+  "forward": {
+    "input_kind": "authenticated_supervised_spleeter_v3",
+    "source_geometry": {
+      "bits_per_sample": 24,
+      "bytes": 1599172,
+      "channels": 1,
+      "expected_canonical_frames": 488493,
+      "format_tag": 1,
+      "frames": 531692,
+      "sample_rate_hz": 48000,
+      "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+    },
+    "source_license": "PJS CC BY-SA 4.0",
+    "input_shape": [
+      4,
+      1108,
+      81
+    ],
+    "function_shape": [
+      10,
+      1108
+    ],
+    "boundary_shape": [
+      1108
+    ],
+    "finite": true,
+    "probability_column_sums_verified": true,
+    "functions_sha256": "1e9d99544f035b50bad9a2ff6b8c9c029278d57aa392dd276a85acec8943df06",
+    "boundaries_sha256": "5f274ccab5fafb511a6196bf45fca83183ac944c88fbfd389772cb59bac04a7e",
+    "input_selection_sha256": "16a5f4c6d86ab7e6cf1c99675ba547d08b57e5407409cf2f4b36f37e006d5725",
+    "input_dependency_count": 20298,
+    "derived_original_worker_identity": {
+      "bytes": 3630395,
+      "sha256": "e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"
+    },
+    "input_receipt_identities": [
+      {
+        "bytes": 14971,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-b535539914e24ed1b5a44d95663bb9c5/result.json",
+        "sha256": "a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46",
+        "stamp": [
+          1796,
+          1967243,
+          14971,
+          1791426270800718265,
+          1791426270800718265
+        ]
+      },
+      {
+        "bytes": 8380330,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/results.json",
+        "sha256": "90fafe7262d79964e7e62eeec0b06438598ae098b4229f3031ea03a4bb1fbd47",
+        "stamp": [
+          1796,
+          1853936,
+          8380330,
+          1791426260315718374,
+          1791426260315718374
+        ]
+      },
+      {
+        "bytes": 10011681,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/separation.json",
+        "sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662",
+        "stamp": [
+          1796,
+          1853944,
+          10011681,
+          1791426221051718780,
+          1791426221213718778
+        ]
+      },
+      {
+        "bytes": 10158242,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/job.json",
+        "sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc",
+        "stamp": [
+          1796,
+          1853935,
+          10158242,
+          1791425902678722072,
+          1791425902845722071
+        ]
+      },
+      {
+        "bytes": 16607,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/job-status.json",
+        "sha256": "3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068",
+        "stamp": [
+          1796,
+          1853943,
+          16607,
+          1791426237947718605,
+          1791426237950718605
+        ]
+      }
+    ],
+    "direct_input_identities": [
+      {
+        "bytes": 1599172,
+        "path": "/workspaces/djai-engine/benchmarks/pjs-pilot/original/PJS_corpus_ver1.1/pjs100/pjs100_song.wav",
+        "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+      },
+      {
+        "bytes": 3907988,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/canonical.wav",
+        "sha256": "1c1e2b462a17caafcf783f3922c72f6f2a9105dc71affc8d3d6396f9b6eefc3b"
+      },
+      {
+        "bytes": 3907988,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/drums.wav",
+        "sha256": "78ffb131d8b6a67f60a36d27eb94266cc1f55d3b5b2706cfbb0ae38237b19c69"
+      },
+      {
+        "bytes": 3907988,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/bass.wav",
+        "sha256": "7a1e5adee7446e95503ca0c5acdf841b1b50961125c6252383445b07f79d04f7"
+      },
+      {
+        "bytes": 3907988,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/other.wav",
+        "sha256": "fbf0a01a55bc591e605a87ef3a0c5108003436e5dfbdbc6f5cdba00bf8f2c503"
+      },
+      {
+        "bytes": 3907988,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/vocals.wav",
+        "sha256": "1d95433834450507fad743fa54d3745dee5bb2a621272d8ad115f088293df652"
+      }
+    ],
+    "feature_seconds": 0.3081174709950574,
+    "forward_seconds": 0.4132801770028891,
+    "spleeter_band_hz": 11025,
+    "frontend_frequency_coverage_compatibility": "unvalidated",
+    "musical_accuracy_verified": false,
+    "section_labels_evaluated": false
+  },
+  "primary_dependency_files": 33735,
+  "current_primary_source_files": 113,
+  "prior_direct_v2_observation": {
+    "identity": {
+      "bytes": 97776,
+      "sha256": "a41c360701295d40613357f7dd94ce7735165b2e15f4a44c52b1d1790aaa97a1"
+    },
+    "path": "evidence\\cloud\\2026-10-07\\post07b\\structure-forward-bounded-stdout.json",
+    "comparisons": {
+      "functions_sha256": {
+        "same": true,
+        "value": "1e9d99544f035b50bad9a2ff6b8c9c029278d57aa392dd276a85acec8943df06"
+      },
+      "boundaries_sha256": {
+        "same": true,
+        "value": "5f274ccab5fafb511a6196bf45fca83183ac944c88fbfd389772cb59bac04a7e"
+      },
+      "input_shape": {
+        "same": true,
+        "value": [
+          4,
+          1108,
+          81
+        ]
+      },
+      "function_shape": {
+        "same": true,
+        "value": [
+          10,
+          1108
+        ]
+      },
+      "boundary_shape": {
+        "same": true,
+        "value": [
+          1108
+        ]
+      }
+    },
+    "scope": "Recorded tensor hashes and shapes match; reproducibility observation only, not independent measurement or accuracy proof."
+  },
+  "limits": [
+    "Genuine forward on one reused Japanese solo singing recording using original Spleeter stems; no section labels or upstream analyze/load_pretrained/model download.",
+    "Package file/version/origin proof is not exhaustive OS/loader/ABI closure or loaded instruction/callable attestation.",
+    "Finite forward activations do not establish musical accuracy, Arabic coverage, chorus roles, occurrence instructions or compatibility with Spleeter upper-band loss.",
+    "Requires successful final audits/stdout flush and enclosing original600s/3072MiB guard completion.",
+    "Local documentation checks parsed original metadata buffers only; no tensors, audio, runtime or model were replayed.",
+    "Historical producer code is retained separately from the current forward source closure.",
+    "Outer elapsed includes final publication/audits; per-stage times are not total workload latency."
+  ]
+}

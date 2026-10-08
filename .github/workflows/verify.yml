@@ -131,6 +131,8 @@ jobs:
           development/spleeter-stem-only-evaluation-candidate/test_driver_candidate.py
           development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py
           development/spleeter-stem-loader-candidate/test_actual_loader.py
+          development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py
+          development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py
       - name: Verify direct publication and original stdout authority
         # These 16 software cases require authentic guard stdout, without pytest
         # FD capture. This does not invoke the actual model diagnostic --run.

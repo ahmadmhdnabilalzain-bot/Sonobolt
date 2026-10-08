@@ -1,0 +1,22 @@
+{
+  "schema_version": "djai.chorus-script-integration-red.v1",
+  "state": "actual_red_pending",
+  "cases_static": 10,
+  "expected_feature_failures_static": 7,
+  "expected_existing_integrity_controls_static": 3,
+  "execution_boundary": "actual runpy.run_path scripts/evaluate_structure_pilot.py; real files/hash/parser/evaluator/atomic publisher; no model or worker",
+  "fixtures": "all temporary source-identity bytes/predicted segments/reference texts synthetic; no raw gold in source",
+  "new_public_api": "production source exact9cf prerequisite",
+  "script_before_repair": {
+    "path": "scripts/evaluate_structure_pilot.py",
+    "bytes": 2121,
+    "sha256": "1b2dba13c4dd9d38cd0d5cb1562d8ad357c06c2c3821ca8df911ccbb566d7575"
+  },
+  "test": {
+    "path": "test_evaluation_script.py",
+    "bytes": 6426,
+    "sha256": "4b3912021f8d51ddbfad901ed1bb19629a08534b672c657f3facb28ff138e51a"
+  },
+  "candidate_evaluator_source_sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093",
+  "local_target_execution": false
+}

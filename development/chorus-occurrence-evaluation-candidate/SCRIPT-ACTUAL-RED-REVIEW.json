@@ -1,0 +1,32 @@
+{
+  "schema_version": "djai.chorus-script-actual-red-review.v1",
+  "actual_cases": 10,
+  "expected_feature_failures": 7,
+  "existing_integrity_controls_passed": 3,
+  "errors": 0,
+  "skips": 0,
+  "tests_seconds": 0.928,
+  "guard_id": "27c3b4b488a64ff29d2cc8fd4c409c65",
+  "guard_elapsed_seconds": 2.210160457,
+  "worker_peak_mib": 128.2421875,
+  "reviewed_repair": {
+    "path": "scripts/evaluate_structure_pilot.py",
+    "bytes": 2625,
+    "sha256": "3f98e1fb29855a8952a5f12792b815802a15a0c0959266c923608dcdb5995bee"
+  },
+  "source_review": "No new scoped blocker; retains source/reference identity checks, no-overwrite guard, explicit raw policy, existing scores and publication. Adds only helper import/2CLIoptions/per-annotator occurrence metrics/2rootconfigurationfields. Original unbounded JSON reads and callback-free publication qualification remain inherited scope, not changed by this diff.",
+  "target_source_executed_locally": false,
+  "actual_green": "parent_gate_pending",
+  "receipts": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-red.xml",
+      "bytes": 10301,
+      "sha256": "89390eb0a59a60337b56004d891e578458dc59c7897eda95b39b39806c53ba34"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-red-guard.json",
+      "bytes": 14982,
+      "sha256": "e0651e77b2cd9b4eb6359764ba99615d116648420146c13368b955c8a0c082df"
+    }
+  ]
+}

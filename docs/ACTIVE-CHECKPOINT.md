@@ -6,6 +6,93 @@
 
 ### Latest preserved snapshot and live verification
 
+The separate final input-order gate reproduced four reached late-mutation
+failures and one unchanged control (guard cd7ad1e, failed exit1,
+2.209819253 seconds /52.76953125 MiB). Moving only the existing selected
+verification call ahead of the final nonselected proofs preserved the remaining
+program. Both independent source reviews cleared that change. Combined admission
+and order tests then passed all41 with zero other outcomes (guard fef6a23c,
+complete exit0/source unchanged,33.548541016 seconds /255.94921875 MiB).
+Genuine repaired7574b9b1 v3-derived forward then completed with --run under the
+unchanged600-second /3072-MiB sampled guard: d5aa018b complete exit0/source
+unchanged,205.523024697 seconds /698.09375 MiB. Exact stdout is111,897 bytes,
+SHAde198c153b39c2488f3ac7fbbdc8139e36d5b09815ae37518894e23b9608a904.
+Input shape4x1108x81 and outputs10x1108/1108 are finite with verified function
+probability sums;20,298 input proof rows were retained. This is one reused
+Japanese solo recording's genuine CPU execution. No section labels, chorus
+accuracy, Spleeter frontend compatibility, Arabic coverage or musical quality
+follow from finite tensor output. Exact result preservation is in progress.
+
+The separate historical SALAMI metadata comparison reproduced23 missing-API
+failures (guard4d6c1ee0 failed exit1,2.008944676 seconds /125.2265625 MiB).
+Its additive diagnostic/witness implementation then passed23 cases under
+1ed75d5c complete exit0/source unchanged,2.214115535 seconds /126.64453125 MiB.
+Actual standard-library local preflight and postflight both completed exit0,
+rehashing28 original authorities plus both diagnostic code files. Only exact
+saved prediction/manifest/annotation metadata traveled to cloud; original media
+stayed local. Actual eight-policy/sixteen-annotator scoring completed under
+058754f9 complete exit0/source unchanged,0.808028562 seconds /102.28125 MiB.
+Result4c1bc7d7 and guard22f91e4f are bound by the witnessed postflight.
+The production evaluation CLI retains its actual source-file verification.
+All three1054 guarded routes lack a correctly matched second chorus. The
+ensemble raw route overlaps that reference, but begins approximately21.7 seconds
+early; end errors are +9.694 seconds and -0.080 seconds against separate
+annotators.1078 has no predicted chorus in known regions; its unknown tail means
+the absolute absence remains unqualified. These are historical developmental
+measurements, not promotion or instruction compliance. Old producer grants,
+edition alignment, prior reuse and training overlap remain explicit limitations.
+
+Fresh source inspection confirms supervised customer jobs already call
+analyze_automatic with one shared ExecutionContext and select_techniques.
+WorkerFatalError also exists in current production. Older baseline-only/missing
+class paragraphs below are retained historical snapshots. The exact next
+connection is isolated Spleeter-v3 selection/optimized context/full retained
+request/runtime/source/canonical/stem closure through that existing path;
+production still selects HDemucs. A small connected RED packet is being prepared.
+No new grant, guard weakening or fit claim is authorized by standalone461.9-second
+stem and205.5-second forward measurements. set_planner still rejects section
+exit constraints; occurrence measurement alone does not enable second-chorus
+requests. AUTONOMOUS-MIX-BUILD.md now describes the current routing explicitly.
+
+Later publication3297612db7fe6572c619058b413b532d96133c0b is independently
+verified: local HEAD/origin/main, actual remote main and GitHub commit API agree.
+Streamed static checks covered2,130 files /105,252,782 bytes /1,160 Python ASTs,
+all769 original preservation records,500 exact cloud receipts and88 selected
+document links, with zero errors and exact index/working bytes. Working and
+cached diff checks passed. Push37719200583 succeeded on both base platforms;
+expanded manual37719597529 subsequently succeeded: ordinary1,297 passed,
+247.552 seconds; separate guarded16 passed,0.494 seconds; both base platforms
+1,423 passed/six skipped (Windows148.670/Linux69.031 seconds). Actual cut/echo/
+scratch software checks passed on both. Nine exact CI metadata files make the
+next frozen registry509; the new domain checks below remain a subsequent scope.
+
+Subsequent chorus measurement candidate9cf1014a passed all24 new cases plus
+the original evaluator case (25/zero other outcomes,0.665 seconds; outer6762f9e3
+complete0/source unchanged1.610841 seconds /123.863281 MiB). Independent source
+reviews cleared its additive scope. Exact12,559-byte source is copied into local
+and cloud src/djai/structure_evaluation.py. The original3132-byte prefix and old
+function ASTs remain exact.
+Code fields measure occurrence/endpoint error without an accuracy threshold.
+Raw acquired labels remain ignored outside Git. The actual evaluation CLI gate
+reproduced seven missing-feature failures with three identity/no-overwrite
+controls; the minimal2625-byte script3f98e1fb then passed all35 combined cases
+(10 actual CLI,24 candidate and original evaluator) in0.743 seconds, under
+a2fa912d complete0/source unchanged1.812642 seconds /124.90625 MiB. Independent
+source review cleared the script. This installed measurement path remains
+pending publication; it introduces no music accuracy or compliance threshold.
+
+New downstream v3 stem metadata admission reproduced34 intended stub failures
+and two controls (36/zero errors/skips,19.120 seconds; outerd9ea1afd failed1
+/20.087200 seconds /250.515625 MiB). Admissionea788df6 then passed all36,
+31.361 seconds; outer04bb9299 complete0/source unchanged32.147857 seconds
+/252.226563 MiB. Independent review found a separate main audit-ordering gap:
+selected verification can mutate a nonselected input after its last proof.
+Genuine v3-derived forward is held until the causal regression and order repair
+pass; metadata admission GREEN does not close that gap. Preserve both successful
+upstream artifacts and the distinction between its historical primary source
+inventory and the consumer's newly captured9cf evaluator. Heavy cloud work is
+serialized; current local work is metadata/source only.
+
 Last independently verified predecessor publication is
 4fede71aaa46b19e81be8336c9481a3c019e14a4; HEAD/origin/native remote ref/GitHub
 commit API agreed. Its static publication verified2,065 files /74,296,006 bytes

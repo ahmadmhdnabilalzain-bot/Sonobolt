@@ -1,0 +1,82 @@
+{
+  "status": "actual_41_green_technical_contract_only",
+  "guard": "fef6a23ca77147b588252d817bedae87",
+  "tests": 41,
+  "admission_tests": 36,
+  "actual_nested_audit_order_tests": 5,
+  "passed": 41,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "pytest_seconds": 32.727,
+  "guard_status": "complete",
+  "returncode": 0,
+  "elapsed_seconds": 33.54854101599631,
+  "peak_process_tree_rss_mib": 255.94921875,
+  "minimum_sampled_available_memory_mib": 14298.4375,
+  "source_inventory_unchanged": true,
+  "limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536
+  },
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=importlib",
+    "development/structure-v3-forward-candidate/test_stem_admission.py",
+    "development/structure-v3-forward-candidate/test_final_input_order.py",
+    "--junitxml=.runtime/cloud-reports/structure-v3-forward-41-green.xml"
+  ],
+  "receipts": {
+    "structure-v3-forward-41-green.xml": {
+      "bytes": 8160,
+      "sha256": "b993e250ebfaf82b678031706747afb941198a9d25057c44c2167b9af6473756"
+    },
+    "structure-v3-forward-41-green-guard.json": {
+      "bytes": 15170,
+      "sha256": "93b629668400a17c483e244521060558c27d236c1dcce102849feb8c053f1e86"
+    },
+    "structure-v3-final-order-red.xml": {
+      "bytes": 5538,
+      "sha256": "1a2b102f9658d05ebe4d02a665576408fc25060c05bec4bd6b8c7a574a2a1abe"
+    },
+    "structure-v3-final-order-red-guard.json": {
+      "bytes": 14973,
+      "sha256": "f76a32d9c13fa13bc63a81b5e44137472b49767b313c6ab912eb0fdf790a1d01"
+    }
+  },
+  "files": {
+    "forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e"
+    },
+    "stem_admission.py": {
+      "bytes": 12562,
+      "sha256": "ea788df624015d70448dce807f59d5aa8bfea394f0714a701a708b22f8e89700"
+    },
+    "test_stem_admission.py": {
+      "bytes": 9747,
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    "test_final_input_order.py": {
+      "bytes": 4096,
+      "sha256": "78ef0386b7a95b5bf8f7ffc06460d5e78698109b8685dad2ed0c3b3c93c4fb4b"
+    },
+    "frozen-before-final-order-forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "db2fa711fb8f72932b954fbb7f1d016f7c251b3c57e4f55fb4d8c360accd0616"
+    }
+  },
+  "scope": [
+    "Actual metadata admission and exact nested audit order with genuine tiny selected context/full selected byte reads.",
+    "No local tests or target imports performed.",
+    "No authentic forward result or chorus/separation/music accuracy claim from these tests.",
+    "Guard source_inventory_unchanged covers its recorded primary code inventory; explicit candidate identities are listed separately.",
+    "Source hashes do not attest loaded instructions; sequential checks are not an atomic filesystem snapshot."
+  ]
+}

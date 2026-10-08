@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="23" skipped="0" tests="23" time="1.134" timestamp="2026-10-08T03:11:54.521079+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_actual_parser_frame_and_occurrence_results_per_annotator" time="0.546"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_actual_parser_frame_and_o0/packet.json'), ...}
+
+    def test_actual_parser_frame_and_occurrence_results_per_annotator(case):
+        from djai.structure_evaluation import parse_function_reference, evaluate_functions, evaluate_chorus_occurrences
+&gt;       result = run(case)
+                 ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_actual_parser_frame_and_o0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_actual_parser_frame_and_o0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_actual_parser_frame_and_o0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_unknown_guarded_second_chorus_not_replaced_by_raw_label" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_unknown_guarded_second_ch0/packet.json'), ...}
+
+    def test_unknown_guarded_second_chorus_not_replaced_by_raw_label(case):
+&gt;       result = run(case)
+                 ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:144: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_unknown_guarded_second_ch0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_unknown_guarded_second_ch0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_unknown_guarded_second_ch0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_cloud_scores_original_buffers_without_reading_or_including_media" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_cloud_scores_original_buf0/packet.json'), ...}
+
+    def test_cloud_scores_original_buffers_without_reading_or_including_media(case):
+        for sample in case['packet']['samples']:
+            assert 'data_b64' not in sample['source']
+            Path(sample['source']['path']).unlink()
+&gt;       result = run(case)
+                 ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:156: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_cloud_scores_original_buf0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_cloud_scores_original_buf0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_cloud_scores_original_buf0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_changed_packet_after_expected_hash_rejected" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_changed_packet_after_expe0/packet.json'), ...}
+
+    def test_changed_packet_after_expected_hash_rejected(case):
+        expected = sha(case['packet_path'].read_bytes())
+        case['packet_path'].write_bytes(case['packet_path'].read_bytes() + b' ')
+        with pytest.raises(ValueError):
+&gt;           case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+                expected_packet_sha256=expected, expected_witness_sha256=sha(case['witness_path'].read_bytes()))
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:168: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_changed_packet_after_expe0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_changed_packet_after_expe0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_changed_packet_after_expe0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_original_annotation_buffer_digest_not_just_reissued_packet_hash" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_original_annotation_buffe0/packet.json'), ...}
+
+    def test_original_annotation_buffer_digest_not_just_reissued_packet_hash(case):
+        case['packet']['samples'][0]['annotations'][0]['data_b64'] = base64.b64encode(b'0\tverse\n8\tend\n').decode()
+        save(case['packet_path'], case['packet'])
+        case['witness']['packet_sha256'] = sha(case['packet_path'].read_bytes()); save(case['witness_path'], case['witness'])
+&gt;       with pytest.raises(ValueError): run(case)
+                                        ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_original_annotation_buffe0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_original_annotation_buffe0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_original_annotation_buffe0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_coherently_reissued_prediction_with_wrong_source_rejected" time="0.007"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_predi0/packet.json'), ...}
+
+    def test_coherently_reissued_prediction_with_wrong_source_rejected(case):
+        item = case['packet']['samples'][0]['predictions'][0]
+        data = json.loads(base64.b64decode(item['data_b64'])); data['source_sha256'] = '0' * 64
+        update(case, item, data)
+&gt;       with pytest.raises(ValueError): run(case)
+                                        ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_predi0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_predi0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_predi0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_coherently_reissued_manifest_annotation_association_rejected" time="0.007"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_manif0/packet.json'), ...}
+
+    def test_coherently_reissued_manifest_annotation_association_rejected(case):
+        item = case['packet']['samples'][0]['manifest']
+        data = json.loads(base64.b64decode(item['data_b64'])); data['annotations'][0]['sha256'] = '0' * 64
+        update(case, item, data)
+&gt;       with pytest.raises(ValueError): run(case)
+                                        ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:191: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_manif0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_manif0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_coherently_reissued_manif0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_failed_historical_producer_cannot_be_scored_as_complete" time="0.007"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_failed_historical_produce0/packet.json'), ...}
+
+    def test_failed_historical_producer_cannot_be_scored_as_complete(case):
+        item = case['packet']['samples'][0]['predictions'][0]
+        data = json.loads(base64.b64decode(item['data_b64'])); data['status'] = 'failed'
+        update(case, item, data)
+&gt;       with pytest.raises(ValueError): run(case)
+                                        ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_failed_historical_produce0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_failed_historical_produce0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_failed_historical_produce0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_publication_callback_cannot_change_packet_after_scoring" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann0/packet.json'), ...}
+
+    def test_publication_callback_cannot_change_packet_after_scoring(case):
+        reached = []
+        def publish(path, record):
+            reached.append(True); save(path, record)
+            case['packet_path'].write_bytes(case['packet_path'].read_bytes() + b' ')
+&gt;       with pytest.raises(ValueError): run(case, publish=publish)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:206: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_publication_callback_cannot_change_saved_comparison" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann1/packet.json'), ...}
+
+    def test_publication_callback_cannot_change_saved_comparison(case):
+        reached = []
+        def publish(path, record):
+            reached.append(True); save(path, dict(record, current_producer_verified=True))
+&gt;       with pytest.raises(ValueError): run(case, publish=publish)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:214: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann1/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann1/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_publication_callback_cann1/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_prior_output_preserved" time="0.006"><failure message="NotImplementedError: Earn historical metadata scoring after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...ath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_prior_output_preserved0/packet.json'), ...}
+
+    def test_prior_output_preserved(case):
+        case['output'].write_bytes(b'prior result')
+&gt;       with pytest.raises(ValueError): run(case)
+                                        ^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:220: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:108: in run
+    return case['scorer'].score_packet(case['packet_path'], case['witness_path'], case['output'],
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_prior_output_preserved0/packet.json')
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_prior_output_preserved0/witness.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_prior_output_preserved0/scores.json')
+
+    def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha256,
+                     expected_witness_sha256, publish=None):
+        """Bind exact original buffers and score guarded/raw rows per annotator."""
+&gt;       raise NotImplementedError('Earn historical metadata scoring after actual RED.')
+E       NotImplementedError: Earn historical metadata scoring after actual RED.
+
+development/salami-historical-comparison-candidate/cloud_scorer.py:14: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_local_preflight_genuine_original_bytes_and_physical_stamps" time="0.005"><failure message="NotImplementedError: Earn local preflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_genuine_o0/packet.json'), ...}
+
+    def test_local_preflight_genuine_original_bytes_and_physical_stamps(case):
+&gt;       result = case['local'].make_witness(case['packet_path'], case['witness']['originals'],
+            case['root'] / 'fresh-witness.json', code_paths=[FOLDER / 'local_witness.py', FOLDER / 'cloud_scorer.py'])
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_genuine_o0/packet.json')
+original_rows = [{'bytes': 45, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_genuine...1.json', 'role': 'prediction', 'sha256': '9f5211d6a09c0c192861effbf2d1da93e0f0daf9c3bae4ee864dc36f54f8acc1', ...}, ...]
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_genuine_o0/fresh-witness.json')
+
+    def make_witness(packet_path, original_rows, output_path, *, code_paths=()):
+        """Bind physical original files and packet, rechecking after owned publication."""
+&gt;       raise NotImplementedError('Earn local preflight witness after actual RED.')
+E       NotImplementedError: Earn local preflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:6: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_local_preflight_rejects_changed_source" time="0.006"><failure message="NotImplementedError: Earn local preflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_rejects_c0/packet.json'), ...}
+
+    def test_local_preflight_rejects_changed_source(case):
+        Path(case['packet']['samples'][0]['source']['path']).write_bytes(b'changed original')
+        with pytest.raises(ValueError):
+&gt;           case['local'].make_witness(case['packet_path'], case['witness']['originals'], case['root'] / 'fresh-witness.json')
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:238: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_rejects_c0/packet.json')
+original_rows = [{'bytes': 45, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_rejects...1.json', 'role': 'prediction', 'sha256': '9f5211d6a09c0c192861effbf2d1da93e0f0daf9c3bae4ee864dc36f54f8acc1', ...}, ...]
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_local_preflight_rejects_c0/fresh-witness.json')
+
+    def make_witness(packet_path, original_rows, output_path, *, code_paths=()):
+        """Bind physical original files and packet, rechecking after owned publication."""
+&gt;       raise NotImplementedError('Earn local preflight witness after actual RED.')
+E       NotImplementedError: Earn local preflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:6: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_rehashes_all_originals_and_retains_historical_scope" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/packet.json'), ...}
+
+    def test_postflight_rehashes_all_originals_and_retains_historical_scope(case):
+        guard, pins = post_case(case)
+&gt;       result = post(case, guard, pins)
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:282: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_rehashes_all_o0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_changed_original_invalidates_cloud_result[source]" time="0.012"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/packet.json'), ...}
+role = 'source'
+
+    @pytest.mark.parametrize('role', ['source', 'annotation', 'prediction', 'manifest'])
+    def test_postflight_changed_original_invalidates_cloud_result(case, role):
+        guard, pins = post_case(case)
+        row = next(r for r in case['witness']['originals'] if r['role'] == role)
+        Path(row['path']).write_bytes(b'late original mutation')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_changed_original_invalidates_cloud_result[annotation]" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/packet.json'), ...}
+role = 'annotation'
+
+    @pytest.mark.parametrize('role', ['source', 'annotation', 'prediction', 'manifest'])
+    def test_postflight_changed_original_invalidates_cloud_result(case, role):
+        guard, pins = post_case(case)
+        row = next(r for r in case['witness']['originals'] if r['role'] == role)
+        Path(row['path']).write_bytes(b'late original mutation')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin1/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_changed_original_invalidates_cloud_result[prediction]" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/packet.json'), ...}
+role = 'prediction'
+
+    @pytest.mark.parametrize('role', ['source', 'annotation', 'prediction', 'manifest'])
+    def test_postflight_changed_original_invalidates_cloud_result(case, role):
+        guard, pins = post_case(case)
+        row = next(r for r in case['witness']['originals'] if r['role'] == role)
+        Path(row['path']).write_bytes(b'late original mutation')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin2/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_changed_original_invalidates_cloud_result[manifest]" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/packet.json'), ...}
+role = 'manifest'
+
+    @pytest.mark.parametrize('role', ['source', 'annotation', 'prediction', 'manifest'])
+    def test_postflight_changed_original_invalidates_cloud_result(case, role):
+        guard, pins = post_case(case)
+        row = next(r for r in case['witness']['originals'] if r['role'] == role)
+        Path(row['path']).write_bytes(b'late original mutation')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin3/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_failed_actual_outer_guard_rejected" time="0.012"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/packet.json'), ...}
+
+    def test_postflight_failed_actual_outer_guard_rejected(case):
+        guard, pins = post_case(case)
+        data = json.loads(guard.read_bytes()); data.update(status='failed', returncode=1)
+        pins['expected_guard_sha256'] = save(guard, data)
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_failed_actual_0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_result_with_another_witness_rejected" time="0.013"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/packet.json'), ...}
+
+    def test_postflight_result_with_another_witness_rejected(case):
+        guard, pins = post_case(case)
+        data = json.loads(case['output'].read_bytes()); data['witness_sha256'] = '0' * 64
+        pins['expected_result_sha256'] = save(case['output'], data)
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:309: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_result_with_an0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_callback_cannot_mutate_previously_checked_source" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/packet.json'), ...}
+
+    def test_postflight_callback_cannot_mutate_previously_checked_source(case):
+        guard, pins = post_case(case); reached = []
+        def publish(path, record):
+            reached.append(True); save(path, record)
+            Path(case['packet']['samples'][0]['source']['path']).write_bytes(b'late source')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins, publish=publish)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:317: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_callback_canno0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_changed_original_code_invalidates_receipt" time="0.011"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/packet.json'), ...}
+
+    def test_postflight_changed_original_code_invalidates_receipt(case):
+        guard, pins = post_case(case)
+        Path(case['witness']['code'][0]['path']).write_bytes(b'changed witness code')
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:324: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_changed_origin4/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_historical_comparison" name="test_postflight_empty_comparison_receipt_rejected" time="0.012"><failure message="NotImplementedError: Earn local postflight witness after actual RED.">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/packet.json'), ...}
+
+    def test_postflight_empty_comparison_receipt_rejected(case):
+        guard, pins = post_case(case)
+        data = json.loads(case['output'].read_bytes()); data['comparisons'] = []
+        pins['expected_result_sha256'] = save(case['output'], data)
+&gt;       with pytest.raises(ValueError): post(case, guard, pins)
+                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/salami-historical-comparison-candidate/test_historical_comparison.py:331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/salami-historical-comparison-candidate/test_historical_comparison.py:276: in post
+    return case['local'].postflight(case['witness_path'], case['packet_path'], case['output'], guard,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+witness_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/witness.json')
+packet_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/packet.json')
+result_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/scores.json')
+guard_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/guard.json')
+output_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-123/test_postflight_empty_comparis0/postflight.json')
+
+    def postflight(witness_path, packet_path, result_path, guard_path, output_path, *,
+                   expected_witness_sha256, expected_packet_sha256, expected_result_sha256,
+                   expected_guard_sha256, publish=None):
+        """Invalidate changed originals/results; preserve historical-only scope."""
+&gt;       raise NotImplementedError('Earn local postflight witness after actual RED.')
+E       NotImplementedError: Earn local postflight witness after actual RED.
+
+development/salami-historical-comparison-candidate/local_witness.py:13: NotImplementedError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,9 @@
+# Earned additive implementation
+
+Actual guarded RED69382df36e1849fbbfd1dd628e52e117:24cases,23NotImplementedError failures,1original parser/frame-score control pass,0errors/skips,1.014s tests. Outer2.010552047s/124.69921875MiB. Local XML inspected before implementation. No setup/import failure was counted as a feature failure.
+
+The candidate appends only measurement APIs/helpers after the exact3132B original module. Original imports/parser/evaluate_functions statement/function ASTs remain identical. Source validates finite ordered geometry, retains unknown/uncovered regions, extracts maximal contiguous chorus runs, matches them in temporal order by maximum positive overlap, and reports observed selected-ordinal correspondence/raw endpoint error. It never reads candidate_occurrence_number as authority, merges unknown gaps, maps postchorus to chorus, or creates a compliance threshold. Absolute ordinal qualification is a separate flag. Match weights are temporal overlap, not calibrated model probabilities. The straightforward correspondence table is O(reference_occurrences*prediction_occurrences); authentic long-corpus cost has not been measured.
+
+Connected evaluate_function_reference calls the existing report validator, parser and frame scorer and returns both metric groups plus the bound source SHA/duration. It reads independent labels only in evaluation; no inference path or source publication is changed. Gold texts remain ignored benchmark assets and only the five opted-in cases use them. All24 test cases, bodies, assertions and current72da bytes remain unchanged. Original RED stub600ff6 is retained uncollected.
+
+Verification here is source AST/hash inspection only. Parent must run actual24GREEN with DJAI_CHORUS_REFERENCE_GOLD=1 and original production test before promotion. Functional/Arabic/music-quality acceptance and audio-edition alignment remain unresolved.

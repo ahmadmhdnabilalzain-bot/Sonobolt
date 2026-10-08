@@ -1,0 +1,38 @@
+{
+  "status": "implementation_ready_for_parent_GREEN_not_executed_locally",
+  "files": {
+    "cloud_scorer.py": {
+      "bytes": 8547,
+      "sha256": "522425219c8bfb75be1832944383e30c196743b70fdd25efaedf78f7accde46c"
+    },
+    "local_witness.py": {
+      "bytes": 20813,
+      "sha256": "01d593977737c2ef99cf347524fe8478eabe2789f5e547e4654e542e939d1ef9"
+    },
+    "test_historical_comparison.py": {
+      "bytes": 17539,
+      "sha256": "b8a207ab8f7539950c3e73f6aa32dc2956a9472583dba82e8660ca3c3127c224"
+    },
+    "frozen-original-cloud_scorer.py": {
+      "bytes": 905,
+      "sha256": "7101295b9f220a5b28766ee48dad78c723c094938fee63b4ab8d58d8e688d354"
+    },
+    "frozen-original-local_witness.py": {
+      "bytes": 920,
+      "sha256": "92169e1bed1a322caed747ef01399500eb177063dd08c890f6a1220d98581c75"
+    }
+  },
+  "actual_RED": {
+    "cases": 23,
+    "failed": 23,
+    "errors": 0,
+    "guard_id": "4d6c1ee0f41c4d7babd59e5609c80e71",
+    "elapsed_seconds": 2.008944676,
+    "peak_process_tree_mib": 125.2265625,
+    "xml_sha256": "edf6353ea0a08eab376fcbd6e2c4e408c70ed58de82fd38d1d2cd38e9de91685",
+    "guard_sha256": "f30daf3e2c03cb33e5e6bf75d003a5ccd5687402c22c1ca23ccb6fbe3cb356af"
+  },
+  "command": ".venv/bin/python -B -m pytest -q --import-mode=importlib development/salami-historical-comparison-candidate/test_historical_comparison.py --junitxml=.runtime/cloud-reports/salami-historical-comparison-green.xml",
+  "verification": "AST only locally; no target imports/tests/witness/media execution",
+  "raw_packet_and_originals": "unchanged ignored original buffers; no fresh preflight/postflight yet"
+}

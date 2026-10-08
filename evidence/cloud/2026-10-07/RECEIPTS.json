@@ -3238,6 +3238,210 @@
       "tracked_path": "evidence/cloud/2026-10-07/post4fede/chorus-occurrence-red-guard.json",
       "bytes": 14981,
       "sha256": "f17df347f0bd1bf03fc95c73e628f1e25369a99eaac3fef1632a9a9ba34954da"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/windows/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "b350ad86267472d531f321b368a514853e0164ea717d438bfa2b9b6032e2fcff"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/windows/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/linux/base-tests.xml",
+      "bytes": 220467,
+      "sha256": "2a52b85f19f4658de932138d56e4d90205ba2b0679f01bc5c805bc7bee048687"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/linux/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-candidates\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/candidates/candidate-tests.xml",
+      "bytes": 282320,
+      "sha256": "f63caf9c9a43dbd95bd6ce4f35013930a5c5a99b3df3dee50bf0b5a3f0e11072"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-candidates\\verification\\direct-publication-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/candidates/direct-publication-tests.xml",
+      "bytes": 3142,
+      "sha256": "39f3fb6c5cfbc0872cf15553a9687430fcf16f6f6062ac443754b6242adfb169"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-candidates\\.runtime\\verification\\guarded-f04fdf37c2d84c0fb13cba00700e5f85\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/candidates/direct-guard/result.json",
+      "bytes": 17226,
+      "sha256": "e3c09197329bd18ecf8d56cab915b2eb62953f7b9d0c0adf68dc7f2aede87328"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-candidates\\.runtime\\verification\\guarded-f04fdf37c2d84c0fb13cba00700e5f85\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/candidates/direct-guard/stdout.txt",
+      "bytes": 975,
+      "sha256": "357ee34bca7838867f283bc5f2ff86a931d216f1485c1fc14d12b8a1e89d327d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-3297612-candidates\\.runtime\\verification\\guarded-f04fdf37c2d84c0fb13cba00700e5f85\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/ci/candidates/direct-guard/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-occurrence-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-occurrence-green.xml",
+      "bytes": 4991,
+      "sha256": "364fd9ccdd00d6b0f40cb8baa497366f9229867ce213acb2eec055019772be39"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-occurrence-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-occurrence-green-guard.json",
+      "bytes": 15147,
+      "sha256": "e4aded153d126d437246c8028b937e56b07a0bf1a5f0436ab18072a8f3e1ec64"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-evaluation-script-red.xml",
+      "bytes": 10301,
+      "sha256": "89390eb0a59a60337b56004d891e578458dc59c7897eda95b39b39806c53ba34"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-evaluation-script-red-guard.json",
+      "bytes": 14982,
+      "sha256": "e0651e77b2cd9b4eb6359764ba99615d116648420146c13368b955c8a0c082df"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-evaluation-script-green.xml",
+      "bytes": 6803,
+      "sha256": "72a20eafe2da5cb2299a9396fef9a5fd31f471e7b87786eb6ed9537765b770ca"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/chorus-evaluation-script-green-guard.json",
+      "bytes": 15234,
+      "sha256": "d133648ef2134aefde5e5655334d497cd94f41239436600a2e70d656034226bd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-admission-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-admission-red.xml",
+      "bytes": 125368,
+      "sha256": "1a21a811328e709ac259941e491b733cedea3c9e993f33d5ec0799d47ec09d7a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-admission-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-admission-red-guard.json",
+      "bytes": 14972,
+      "sha256": "b5bb1675f751837700103679c114c1ee867673a5ea7fedf5e39389733523ea12"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-admission-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-admission-green.xml",
+      "bytes": 7175,
+      "sha256": "239fd7d539a23c776848660b91c80d7929707c997248833002594f7848b20041"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-admission-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-admission-green-guard.json",
+      "bytes": 15095,
+      "sha256": "1218443dd44cc967c359e4c1750c3471d1dcad3340a9360fad0912a668333eb5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-final-order-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-final-order-red.xml",
+      "bytes": 5538,
+      "sha256": "1a2b102f9658d05ebe4d02a665576408fc25060c05bec4bd6b8c7a574a2a1abe"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-final-order-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-final-order-red-guard.json",
+      "bytes": 14973,
+      "sha256": "f76a32d9c13fa13bc63a81b5e44137472b49767b313c6ab912eb0fdf790a1d01"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\salami-historical-comparison-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/salami-historical-comparison-red.xml",
+      "bytes": 55209,
+      "sha256": "edf6353ea0a08eab376fcbd6e2c4e408c70ed58de82fd38d1d2cd38e9de91685"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\salami-historical-comparison-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/salami-historical-comparison-red-guard.json",
+      "bytes": 14993,
+      "sha256": "f30daf3e2c03cb33e5e6bf75d003a5ccd5687402c22c1ca23ccb6fbe3cb356af"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-forward-41-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-forward-41-green.xml",
+      "bytes": 8160,
+      "sha256": "b993e250ebfaf82b678031706747afb941198a9d25057c44c2167b9af6473756"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-forward-41-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-forward-41-green-guard.json",
+      "bytes": 15170,
+      "sha256": "93b629668400a17c483e244521060558c27d236c1dcce102849feb8c053f1e86"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-forward-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-forward-first-guard.json",
+      "bytes": 14965,
+      "sha256": "f12a5116f4e687558d7dc44f21660dafa11b8b952ef1dc83227ceb18688d9ded"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-forward-first-stdout.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-forward-first-stdout.json",
+      "bytes": 111897,
+      "sha256": "de198c153b39c2488f3ac7fbbdc8139e36d5b09815ae37518894e23b9608a904"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-v3-forward-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/structure-v3-forward-first-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\salami-historical-comparison-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/salami-historical-comparison-green.xml",
+      "bytes": 4434,
+      "sha256": "c63ac71d04455ea73ef9a4c1ee63b48fec3105d0309ff05a863c4ebd11800856"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\salami-historical-comparison-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/salami-historical-comparison-green-guard.json",
+      "bytes": 15117,
+      "sha256": "c7a4fca13c7bfdb4148a81543029097551e47d532085a1670e32b6d464f4093a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\comparison-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/historical-scoring/comparison-first-guard.json",
+      "bytes": 15457,
+      "sha256": "22f91e4f4f1b1d84a9696ac76442142344d2355e0bceb588cac48a7586a4f32d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\comparison-first.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/historical-scoring/comparison-first.json",
+      "bytes": 54186,
+      "sha256": "4c1bc7d7fa32242fdd181d21580033cab166e7ac1eda1b629aa2bd5f3e01a33e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\preflight-first.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/historical-scoring/preflight-first.json",
+      "bytes": 11110,
+      "sha256": "0170f4d066b3d962737c282ec870c071311989ee305ec7d094f228ae1c72a91e"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\postflight-first.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post329/historical-scoring/postflight-first.json",
+      "bytes": 882,
+      "sha256": "e3df3718a6aa51aba953e730c7379e755ec8c880e4a591e75cecf4649348370f"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -5485,5 +5689,540 @@
     "scope": "Configuration extension only, no postpublication expanded CI run yet.",
     "lightweight_pyyaml_semantic_comparison": "passed: exactly two ordinary test paths appended; all other parsed values identical",
     "exact_local_paths_exist": true
+  },
+  "ci_37719597529_manual": {
+    "status": "completed_success",
+    "run_id": 37719597529,
+    "source_commit": "3297612db7fe6572c619058b413b532d96133c0b",
+    "url": "https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37719597529",
+    "event": "workflow_dispatch",
+    "inputs": {
+      "check_candidates": true,
+      "check_effects": true,
+      "check_staged": false,
+      "check_container": false,
+      "check_native": false,
+      "check_public_path": false,
+      "check_torch": false
+    },
+    "ordinary_candidates": {
+      "collected": 1297,
+      "passed": 1297,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 247.552
+    },
+    "guarded_direct16": {
+      "collected": 16,
+      "passed": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 0.494
+    },
+    "windows_base": {
+      "collected": 1429,
+      "passed": 1423,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "junit_seconds": 148.67
+    },
+    "linux_base": {
+      "collected": 1429,
+      "passed": 1423,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "junit_seconds": 69.031
+    },
+    "direct_guard": {
+      "output_directory": "/home/runner/work/djai-engine/djai-engine/.runtime/verification/guarded-f04fdf37c2d84c0fb13cba00700e5f85",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 0.8280849710000098,
+      "peak_process_tree_rss_mib": 37.26171875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "direct_stdout_stderr_hashes_match_guard": true,
+    "real_ffmpeg_cut_echo_scratch_present_passed_both_bases": true,
+    "preceding_push_run": {
+      "run_id": 37719200583,
+      "status": "completed_success",
+      "terminal_before_manual_dispatch": true,
+      "no_cancellation": true
+    },
+    "scope": "Explicit published ordinary1297 plus separate direct16 software cases and both base/effects gates. Expensive numerical/model boundaries controlled. Native/public/Torch/container/staged flagsfalse. Unpublished chorus/forward candidates excluded. No inference or musical acceptance."
+  },
+  "chorus_occurrence_green": {
+    "collected": 25,
+    "passed": 25,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.665,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py",
+      "tests/test_structure_evaluation.py",
+      "--junitxml=.runtime/cloud-reports/chorus-occurrence-green.xml"
+    ],
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-6762f9e3e5fd47ab8c138ace4e619040",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 1.6108407100036857,
+      "peak_process_tree_rss_mib": 123.86328125,
+      "minimum_sampled_available_memory_mib": 14513.94921875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Evaluation contract/script gate with no authentic prediction accuracy; acquired reference files remain outside Git."
+  },
+  "chorus_evaluation_script_red": {
+    "collected": 10,
+    "passed": 3,
+    "failed": 7,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.928,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py",
+      "--junitxml=.runtime/cloud-reports/chorus-evaluation-script-red.xml"
+    ],
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-27c3b4b488a64ff29d2cc8fd4c409c65",
+      "elapsed_seconds": 2.2101604569979827,
+      "peak_process_tree_rss_mib": 128.2421875,
+      "minimum_sampled_available_memory_mib": 14493.6875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Evaluation contract/script gate with no authentic prediction accuracy; acquired reference files remain outside Git."
+  },
+  "chorus_evaluation_script_green": {
+    "collected": 35,
+    "passed": 35,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.743,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py",
+      "development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py",
+      "tests/test_structure_evaluation.py",
+      "--junitxml=.runtime/cloud-reports/chorus-evaluation-script-green.xml"
+    ],
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-a2fa912df30447f28385d743d61ac89b",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 1.8126416450031684,
+      "peak_process_tree_rss_mib": 124.90625,
+      "minimum_sampled_available_memory_mib": 14506.9609375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Evaluation contract/script gate with no authentic prediction accuracy; acquired reference files remain outside Git."
+  },
+  "structure_v3_admission_red": {
+    "collected": 36,
+    "passed": 2,
+    "failed": 34,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 19.12,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/structure-v3-forward-candidate/test_stem_admission.py",
+      "--junitxml=.runtime/cloud-reports/structure-v3-admission-red.xml"
+    ],
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-d9ea1afd4d554e15aafb7d8c5b57ce3a",
+      "elapsed_seconds": 20.087199872999918,
+      "peak_process_tree_rss_mib": 250.515625,
+      "minimum_sampled_available_memory_mib": 14273.95703125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries for36 stem-admission software cases. A separately found main-order gap still blocks authentic forward; this gate does not prove the unrepaired main boundary."
+  },
+  "structure_v3_admission_green": {
+    "collected": 36,
+    "passed": 36,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 31.361,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/structure-v3-forward-candidate/test_stem_admission.py",
+      "--junitxml=.runtime/cloud-reports/structure-v3-admission-green.xml"
+    ],
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-04bb92997f154d7c852c432466727eb1",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 32.14785683200171,
+      "peak_process_tree_rss_mib": 252.2265625,
+      "minimum_sampled_available_memory_mib": 14302.5078125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries for36 stem-admission software cases. A separately found main-order gap still blocks authentic forward; this gate does not prove the unrepaired main boundary."
+  },
+  "structure_v3_final_order_red": {
+    "collected": 5,
+    "passed": 1,
+    "failed": 4,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 1.158,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/structure-v3-forward-candidate/test_final_input_order.py",
+      "--junitxml=.runtime/cloud-reports/structure-v3-final-order-red.xml"
+    ],
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-cd7ad1e107784beeb7496312e617e48c",
+      "elapsed_seconds": 2.2098192530029337,
+      "peak_process_tree_rss_mib": 52.76953125,
+      "minimum_sampled_available_memory_mib": 14539.375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "final_source_identity_asserted": false,
+    "scope": "Original expected RED software gate, not implemented success or actual model/reference accuracy. Ordering repair and historical comparison remain independent development scopes; no acquired raw annotation text included."
+  },
+  "salami_historical_comparison_red": {
+    "collected": 23,
+    "passed": 0,
+    "failed": 23,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 1.134,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/salami-historical-comparison-candidate/test_historical_comparison.py",
+      "--junitxml=.runtime/cloud-reports/salami-historical-comparison-red.xml"
+    ],
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-4d6c1ee0f41c4d7babd59e5609c80e71",
+      "elapsed_seconds": 2.0089446759957355,
+      "peak_process_tree_rss_mib": 125.2265625,
+      "minimum_sampled_available_memory_mib": 14507.3828125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "final_source_identity_asserted": false,
+    "scope": "Original expected RED software gate, not implemented success or actual model/reference accuracy. Ordering repair and historical comparison remain independent development scopes; no acquired raw annotation text included."
+  },
+  "workflow_pending_domain_extension": {
+    "comparison_commit": "3297612db7fe6572c619058b413b532d96133c0b",
+    "current_bytes": 20405,
+    "current_sha256": "f35dd62e520eb97aee46d7e40570ce86bae31aafb337d9db3ae83eec4f3ab768",
+    "added_paths": [
+      "development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py",
+      "development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py"
+    ],
+    "lightweight_pyyaml_semantic_comparison": "passed: exactly two ordinary test paths appended; all other parsed values and steps identical",
+    "exact_local_paths_exist": true,
+    "expected_ordinary_collected": 1331,
+    "expected_ordinary_passed": 1326,
+    "expected_raw_gold_skipped": 5,
+    "separate_guarded_direct_cases": 16,
+    "scope": "Pending configuration only. Expected counts require actual postpublication CI; raw reference files intentionally excluded from Git. No new dispatch/test/model execution from this parse."
+  },
+  "structure_v3_forward_41_green": {
+    "collected": 41,
+    "passed": 41,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.727,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/structure-v3-forward-candidate/test_stem_admission.py",
+      "development/structure-v3-forward-candidate/test_final_input_order.py",
+      "--junitxml=.runtime/cloud-reports/structure-v3-forward-41-green.xml"
+    ],
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-fef6a23ca77147b588252d817bedae87",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 33.54854101599631,
+      "peak_process_tree_rss_mib": 255.94921875,
+      "minimum_sampled_available_memory_mib": 14298.4375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Combined36 original admission plus5 final ordering software cases, unchanged assertions; expensive numerical/model boundaries controlled. Separate genuine repaired-source forward is currently running; no result or accuracy inferred from this software GREEN."
+  },
+  "genuine_authenticated_v3_structure_forward_first": {
+    "status": "complete_cpu_forward_technical_execution_only",
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-d5aa018b149646758bcbe8c3fc61cab0",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 205.52302469699498,
+      "peak_process_tree_rss_mib": 698.09375,
+      "minimum_sampled_available_memory_mib": 13971.453125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "stdout_bytes": 111897,
+    "stdout_sha256_matches_guard": true,
+    "stderr_empty_sha256_matches_guard": true,
+    "probe_source": {
+      "bytes": 23558,
+      "path": "/workspaces/djai-engine/development/structure-v3-forward-candidate/forward_candidate.py",
+      "sha256": "7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e",
+      "stamp": [
+        1796,
+        1853972,
+        23558,
+        1791429244838687507,
+        1791429244838687507
+      ]
+    },
+    "closure_identity": {
+      "bytes": 9522407,
+      "path": "/workspaces/djai-engine/.runtime/structure-runtime-installed.json",
+      "sha256": "6b5b4fd10a9990534f28def0a61d1928fa7acec8609719a843909a6b038209e1",
+      "stamp": [
+        1796,
+        1618378,
+        9522407,
+        1791415929011825221,
+        1791415929011825221
+      ]
+    },
+    "dependency_files_reported": 33735,
+    "production_source_files_reported": 113,
+    "input_kind": "authenticated_supervised_spleeter_v3",
+    "input_dependency_count_reported": 20298,
+    "input_selection_sha256": "16a5f4c6d86ab7e6cf1c99675ba547d08b57e5407409cf2f4b36f37e006d5725",
+    "input_receipt_identities_match_five_preserved_authentic_v3_receipts": true,
+    "derived_original_worker_identity": {
+      "bytes": 3630395,
+      "sha256": "e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"
+    },
+    "source_geometry": {
+      "bits_per_sample": 24,
+      "bytes": 1599172,
+      "channels": 1,
+      "expected_canonical_frames": 488493,
+      "format_tag": 1,
+      "frames": 531692,
+      "sample_rate_hz": 48000,
+      "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+    },
+    "feature_seconds": 0.3081174709950574,
+    "forward_seconds": 0.4132801770028891,
+    "input_shape": [
+      4,
+      1108,
+      81
+    ],
+    "function_shape": [
+      10,
+      1108
+    ],
+    "boundary_shape": [
+      1108
+    ],
+    "finite": true,
+    "probability_column_sums_verified": true,
+    "functions_sha256": "1e9d99544f035b50bad9a2ff6b8c9c029278d57aa392dd276a85acec8943df06",
+    "boundaries_sha256": "5f274ccab5fafb511a6196bf45fca83183ac944c88fbfd389772cb59bac04a7e",
+    "output_hashes_equal_prior_bounded_direct_stem_forward": true,
+    "parameter_numel": 300631,
+    "model_eval": true,
+    "frontend_frequency_coverage_compatibility": "unvalidated",
+    "section_labels_evaluated": false,
+    "musical_accuracy_verified": false,
+    "attribution": "PJS corpus ver1.1; Junya Koguchi and Shinnosuke Takamichi",
+    "source_license": "CC BY-SA 4.0",
+    "scope": "Genuine CPU forward using authenticated saved supervised-v3 stem inputs, original core/asset/file closure. Reported audit coverage preserved; local receipt bindings checked, no preserver cloud dependency/media rehash. Technical finite forward only; no section/chorus/Arabic/broad music/artistic accuracy or JD claim. Resource observation sampled, not OS containment."
+  },
+  "salami_historical_comparison_green": {
+    "collected": 23,
+    "passed": 23,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 1.135,
+    "actual_command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib",
+      "development/salami-historical-comparison-candidate/test_historical_comparison.py",
+      "--junitxml=.runtime/cloud-reports/salami-historical-comparison-green.xml"
+    ],
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-1ed75d5c0d764349bd81260115bdfacd",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 2.214115535003657,
+      "peak_process_tree_rss_mib": 126.64453125,
+      "minimum_sampled_available_memory_mib": 14523.1640625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Unchanged23 software contracts after original23 RED; no producer/model accuracy acceptance from gate."
+  },
+  "actual_historical_structure_metadata_scoring_first": {
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-058754f98a9d413c8808b82b2688935e",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 0.8080285619944334,
+      "peak_process_tree_rss_mib": 102.28125,
+      "minimum_sampled_available_memory_mib": 14538.5234375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "result_status": "historical_metadata_comparison",
+    "postflight_status": "historical_metadata_comparison_witnessed",
+    "result_initial_local_postflight_verified": false,
+    "separate_postflight_local_postflight_verified": true,
+    "originals_witnessed": 28,
+    "report_entries": 8,
+    "prediction_ids": [
+      "job-38b00af004db40f9be3d8a4865bbaee2",
+      "job-4db968d4ff7f496090604fe4c6f526ea",
+      "job-7fe1a38f61154e8f914bcbcd1679ebac",
+      "job-b57c3eca5a2446d783822ac6c350d128"
+    ],
+    "reference_ids": [
+      "SALAMI-1054",
+      "SALAMI-1078"
+    ],
+    "label_policies": [
+      "guarded",
+      "raw"
+    ],
+    "guard_result_and_preflight_witness_hashes_match_postflight": true,
+    "packet_sha256": "36494451cb497c1a35ee762071342477b6d5aa4dac087589209082866d2102f5",
+    "witness_sha256": "0170f4d066b3d962737c282ec870c071311989ee305ec7d094f228ae1c72a91e",
+    "source_read_in_cloud": false,
+    "current_producer_verified": false,
+    "promotion_decision": "No promotion: historical development metadata; edition/training/producer acceptance unresolved.",
+    "api_pins": {
+      "src/djai/evaluation.py": "8fd0e54a782b669c62d4cddc64aa14532585b5175f1a8ca7240d2ad039f1aa5f",
+      "src/djai/structure_evaluation.py": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    "scope": "Actual scoring of exact historical metadata through installed APIs; original-host28-byte/stamp witness and separate postflight, no new audio decoding/inference. Former_vbr/currentMP3 edition/timeline equivalence unproven; training overlap unknown; legacy grants/cleanup/stem bytes not current acceptance. Raw packet/original acquired annotation buffers are not preserved here; guarded/raw policies and alternate annotations stay separate, no timing threshold or producer/musical promotion."
   }
 }

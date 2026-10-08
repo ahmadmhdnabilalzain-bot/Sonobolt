@@ -1,0 +1,8 @@
+....{"schema":"djai.spleeter-direct-phase.v1","phase":"original_terminal_full_assert_frozen","status":"terminal_complete","seconds":0.0026455880000071375}
+.......{"elapsed_seconds": 0.005831448000037653, "phase": "original_final_full_assert_frozen", "schema": "djai.spleeter-direct-phase.v1", "status": "starting"}
+{"elapsed_seconds": 0.005875004000017725, "phase": "original_final_full_assert_frozen", "schema": "djai.spleeter-direct-phase.v1", "seconds": 9.519999935037049e-07, "status": "returned"}
+...{"elapsed_seconds": 0.004029078999963076, "phase": "original_final_full_assert_frozen", "schema": "djai.spleeter-direct-phase.v1", "status": "starting"}
+{"elapsed_seconds": 0.004062608999959139, "phase": "original_final_full_assert_frozen", "schema": "djai.spleeter-direct-phase.v1", "seconds": 7.410000080199097e-07, "status": "returned"}
+..
+- generated xml file: /home/runner/work/djai-engine/djai-engine/verification/direct-publication-tests.xml -
+16 passed in 0.49s

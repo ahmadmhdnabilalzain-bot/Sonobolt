@@ -1,0 +1,39 @@
+{
+  "schema_version": "djai.chorus-installed-script-green.v1",
+  "tests_passed": 35,
+  "scope": "10actualscriptintegration+24candidateincl5optedignoredgold+originalinstalledlegacytest",
+  "errors": 0,
+  "failures": 0,
+  "skips": 0,
+  "test_seconds": 0.743,
+  "guard_id": "a2fa912df30447f28385d743d61ac89b",
+  "guard_status": "complete",
+  "source_unchanged": true,
+  "elapsed_seconds": 1.812641645,
+  "peak_worker_tree_mib": 124.90625,
+  "artifacts": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-green.xml",
+      "bytes": 6803,
+      "sha256": "72a20eafe2da5cb2299a9396fef9a5fd31f471e7b87786eb6ed9537765b770ca"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-evaluation-script-green-guard.json",
+      "bytes": 15234,
+      "sha256": "d133648ef2134aefde5e5655334d497cd94f41239436600a2e70d656034226bd"
+    }
+  ],
+  "production_paths": [
+    {
+      "path": "src/djai/structure_evaluation.py",
+      "bytes": 12559,
+      "sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    {
+      "path": "scripts/evaluate_structure_pilot.py",
+      "bytes": 2625,
+      "sha256": "3f98e1fb29855a8952a5f12792b815802a15a0c0959266c923608dcdb5995bee"
+    }
+  ],
+  "acceptance": "Measured existing evaluator/script behavior, not musical-model/edition/Arabic/artist-DJ acceptance"
+}

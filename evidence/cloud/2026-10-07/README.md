@@ -2307,3 +2307,227 @@ result and applying the released canonical JSON serialization produces
 matching the recorded original worker hash. This is a derivation from the saved
 dictionary; the historical original raw worker buffer was not downloaded or
 reread, and no redundant3.6-MB derived copy was preserved.
+
+## Published329 manual CI: ordinary1297 and guarded16 passed
+
+[Manual CI37719597529](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37719597529)
+completed successfully at exact publication
+`3297612db7fe6572c619058b413b532d96133c0b`. Both base jobs in push37719200583
+reached terminal success before dispatch, and a fresh remote-main check matched
+that SHA. Neither run was cancelled. Only candidates/effects flags were enabled;
+native, public-path, Torch, container and unfinished-stage flags were false.
+
+| Actual selected gate | Collected | Passed | Skipped | Failures/errors | JUnit seconds |
+|---|---:|---:|---:|---:|---:|
+| Ordinary repair candidates |1297|1297|0|0/0|247.552|
+| Separate guarded direct publication/stdout |16|16|0|0/0|0.494|
+| Windows base |1429|1423|6|0/0|148.670|
+| Linux base |1429|1423|6|0/0|69.031|
+
+The ordinary1297 retains all previous1267 and adds the published bootstrap22
+and actual-loader8 files. The separate direct16 retains the original guard and
+pytest -s. Guard `f04fdf37c2d84c0fb13cba00700e5f85` completed exit0/source
+unchanged in **0.828085 seconds**, sampled process-tree peak **37.261719 MiB**;
+exact preserved stdout/stderr hashes match that guard. Both base XMLs include
+passing actual FFmpeg cut, echo and scratch cases. Existing base exclusions and
+two explicit deselections remain separate from each JUnit's six recorded skips.
+
+This verifies the stated published software scope. Expensive numerical/model
+boundaries remain controlled; no new actual-model or musical/chorus/artistic
+acceptance follows from these tests. Unpublished forward/chorus candidates are
+outside this source snapshot and CI selection. The separately preserved genuine
+v3 stem-only attempt retains its own actual technical execution evidence.
+
+The registry now retains **509 unique exact files**, all prior500 plus nine
+selected CI originals: two candidate XMLs, direct guard/stdout/stderr and each
+base XML/runtime JSON. No media, models, reference text or FFmpeg archive was
+copied. These newnine metadata receipts are local pending publication.
+
+Exact [ordinary1297 XML](post329/ci/candidates/candidate-tests.xml), [direct16 XML](post329/ci/candidates/direct-publication-tests.xml), [guard](post329/ci/candidates/direct-guard/result.json), [Windows XML](post329/ci/windows/base-tests.xml) and [Linux XML](post329/ci/linux/base-tests.xml).
+
+## Domain evaluation and v3 stem-admission software gates
+
+The original gates retain their exact commands and distinct coverage:
+
+| Gate | Collected | Passed | Failed | Errors/skips | JUnit seconds | Outer seconds | Peak tree MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Chorus occurrence plus existing evaluation GREEN |25|25|0|0/0|0.665|1.610841|123.863281|
+| Evaluation script original RED |10|3|7|0/0|0.928|2.210160|128.242188|
+| Script plus occurrence/existing evaluation GREEN |35|35|0|0/0|0.743|1.812642|124.906250|
+| V3 stem admission original RED |36|2|34|0/0|19.120|20.087200|250.515625|
+| V3 stem admission unchanged GREEN |36|36|0|0/0|31.361|32.147857|252.226563|
+
+All GREEN guards completed exit0/source unchanged. RED guards failed exit1 and
+do not assert final source identity. The25 and35 combined counts include their
+stated existing tests; they are not25/35 new independent capability cases. The
+production evaluation helper and CLI were copied into the cloud installed gate,
+which passed35. These checks verify evaluation/scoring/reference contracts and
+script behavior, not actual-model chorus or second-chorus prediction accuracy.
+Acquired raw SALAMI references remain ignored; no reference text, media or model
+bytes were included in this metadata preservation.
+
+The36-case v3 admission gate exercises its declared software boundary with
+expensive numerical/model boundaries controlled. A separate main-order gap was
+found after this gate; an authentic forward has **not been launched** while its
+causal repair gate is pending. This36 GREEN does not verify that missing main
+boundary, nor establish genuine connected structure inference, music coverage
+or artistic acceptance. The earlier authentic stem-only v3 and bounded direct
+structure-forward receipts retain their narrower independent scopes.
+
+The cloud registry now retains **519 unique exact files**, all prior509 plus
+six original domain XML/guards and four original admission RED/GREEN XML/guards.
+The newten files are local pending publication. Future CI selector changes and
+unpublished forward work are not represented as executed CI coverage here.
+
+Exact [chorus25 GREEN](post329/chorus-occurrence-green.xml), [script RED](post329/chorus-evaluation-script-red.xml), [script35 GREEN](post329/chorus-evaluation-script-green.xml), [admission RED](post329/structure-v3-admission-red.xml) and [admission GREEN](post329/structure-v3-admission-green.xml). Guards and exact identities are recorded in [RECEIPTS.json](RECEIPTS.json).
+
+## Original ordering5 and historical-comparison23 RED; pending domain CI
+
+The original final-input-order gate collected **5 cases:4 failures/1 control
+passing**, zero errors/skips, **1.158 seconds**. Guard
+`cd7ad1e107784beeb7496312e617e48c` failed exit1 in **2.209819 seconds**,
+sampled process-tree peak **52.769531 MiB**. This is the causal ordering failure,
+separate from the earlier36 admission GREEN and any later repaired main result.
+
+The original historical-comparison gate collected **23 cases:23 failures**,
+zero errors/skips, **1.134 seconds**. Guard
+`4d6c1ee0f41c4d7babd59e5609c80e71` failed exit1 in **2.008945 seconds**,
+sampled process-tree peak **125.226563 MiB**. This is an original expected RED
+software gate, not a historical-score result, implemented success or actual
+model accuracy measurement. Both failed guards omit a final unchanged-source
+assertion; no unchanged-source claim is made for either RED. Exact original
+commands, XML and guards are retained. No acquired raw annotation text, model
+or media bytes were copied.
+
+Independent lightweight PyYAML parsing/semantic comparison against published
+`3297612db7fe6572c619058b413b532d96133c0b` passed. Current workflow SHA
+`f35dd62e520eb97aee46d7e40570ce86bae31aafb337d9db3ae83eec4f3ab768`
+adds only the exact chorus-occurrence and evaluation-script test paths. All
+previous selectors, separate direct guard, artifacts, flags and other parsed
+values match. Both exact local paths exist. The expected future ordinary scope
+is **1331 collected:1326 passed/5 raw-gold skips**, plus **16 separately guarded
+direct cases**. These are expected counts, not an executed expanded CI result;
+raw gold stays outside Git. No tests, model jobs or workflow dispatch occurred
+in this source check.
+
+The registry now retains **523 unique exact files**, all prior519 plus these
+four original RED metadata files. New metadata is local pending publication;
+future repaired/actual results will be retained under distinct receipt identities.
+
+Exact [ordering RED XML](post329/structure-v3-final-order-red.xml), [ordering guard](post329/structure-v3-final-order-red-guard.json), [historical RED XML](post329/salami-historical-comparison-red.xml) and [historical guard](post329/salami-historical-comparison-red-guard.json).
+
+## Combined v3 admission and final ordering: actual41 GREEN
+
+The combined software gate passed **41 cases**, zero failures/errors/skips,
+**32.727 seconds**. Guard `fef6a23ca77147b588252d817bedae87` completed
+exit0/source unchanged in **33.548541 seconds**, sampled process-tree
+peak **255.949219 MiB**. Its exact command covers the36
+admission cases and five final-ordering cases together. Both original RED gates
+remain preserved under their original identities and outcomes.
+
+This verifies the repaired admission/order software contract with expensive
+numerical/model boundaries controlled. A separate genuine repaired-source
+forward is currently running; its result is not claimed here. These41 cases do
+not establish model/section/chorus accuracy, broad music coverage or artistic
+acceptance. No source was copied or modified during metadata preservation.
+
+The registry now retains **525 unique exact files**, all prior523 plus the
+original41 GREEN XML/guard. New metadata remains local pending publication.
+
+Exact [combined41 GREEN XML](post329/structure-v3-forward-41-green.xml) and [guard](post329/structure-v3-forward-41-green-guard.json).
+
+## Genuine authenticated-v3 input structure forward completed
+
+Guard `d5aa018b149646758bcbe8c3fc61cab0` completed exit0/source unchanged,
+**205.523025 seconds**, sampled process-tree peak **698.093750 MiB**,
+minimum sampled available memory **13971.453125 MiB**. The exact111,897-byte
+stdout SHA `de198c153b39c2488f3ac7fbbdc8139e36d5b09815ae37518894e23b9608a904`
+and empty stderr SHA match the guard; both hashes were checked before parsing.
+
+The genuine CPU/eval AllInOne forward used **authenticated saved supervised-v3
+Spleeter inputs**, with the repaired final admission/order boundary. Its input
+receipt identities match all five separately preserved authentic-v3 originals;
+the derived original worker hash and original PJS source identity also match.
+The report retains **33,735 primary dependency files /113 production source
+files /20,298 input dependency rows**, original pinned core/model/notice and
+file-closure observations. These are the probe's reported audits; preservation
+independently checked the metadata bindings, without rehashing cloud package or
+media files. Actual probe SHA is
+`7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e`.
+
+Feature construction took **0.308117 seconds**, genuine forward **0.413280
+seconds**. Input **4 x 1108 x 81**, function output **10 x 1108**, boundary
+output **1108** were finite and probability column sums passed. Both output
+hashes equal the earlier bounded forward on the separately generated original
+stems. These phase costs exclude startup/full closure audits/publication; the
+outer guard measures the complete attempt. No section/chorus labels were
+evaluated, and frontend frequency-coverage compatibility remains unvalidated.
+
+This is a genuine connected-input technical forward on one reused Japanese
+PJS solo singing recording, not section/chorus prediction accuracy, Arabic,
+broad music/language or artistic acceptance. Original PJS corpus ver1.1
+attribution to Junya Koguchi and Shinnosuke Takamichi and CC BY-SA4.0 applies;
+outside the11.025-kHz Spleeter band remains unknown. Sampled resource/observed
+process supervision does not establish OS containment. No media/model or raw
+reference text was copied in this preservation.
+
+The registry now retains **528 unique exact files**, all prior525 plus the
+original guard/stdout/empty stderr. Earlier software RED/GREEN and direct-stem
+forward receipts remain distinct, unchanged. New metadata is local pending
+publication; pending CI coverage remains expected until actually run.
+
+Exact [authentic v3 forward guard](post329/structure-v3-forward-first-guard.json), [stdout](post329/structure-v3-forward-first-stdout.json) and [empty stderr](post329/structure-v3-forward-first-stderr.txt).
+
+## Historical comparison: unchanged23 GREEN and actual witnessed metadata scoring
+
+The unchanged historical-comparison software gate passed **23 cases**, zero
+failures/errors/skips, **1.135 seconds**. Guard
+`1ed75d5c0d764349bd81260115bdfacd` completed exit0/source unchanged in
+**2.214116 seconds**, sampled process-tree peak
+**126.644531 MiB**. The original23 RED remains preserved
+under its original identity and outcome. This is software-contract verification.
+
+A separate actual historical scoring run completed under guard
+`058754f98a9d413c8808b82b2688935e`: exit0/source unchanged,
+**0.808029 seconds**, sampled process-tree peak
+**102.281250 MiB**. It scored exact historical metadata
+through the installed evaluation APIs. Its eight report entries retain four
+prediction identities, two SALAMI recording references, guarded/raw policies
+and separate alternate annotations. It did not decode source audio or execute
+new model inference in the cloud.
+
+Independent receipt bindings passed: the saved result/guard hashes match the
+separate postflight, all packet identities agree, and the exact preflight bytes
+match the recorded witness hash. The preflight retains **28 original-host
+byte/stamp witnesses**; the separate postflight verifies28 originals. The initial
+result correctly retains local_postflight_verified=false; the later separate
+postflight records true. Its status is historical_metadata_comparison_witnessed.
+No result was rewritten to manufacture a postflight or producer success.
+
+No promotion follows: **current_producer_verified=false** and
+**source_read_in_cloud=false**. Former_vbr/current MP3 encoder/timeline equivalence
+is not independently proven; training overlap is unknown. Legacy producer
+grants/cleanup and stem bytes are not current600-second acceptance. Guarded/raw
+outputs and alternate annotations remain separate; no timing pass threshold,
+chorus/model quality or artistic acceptance is claimed. Raw transfer packet and
+original acquired annotation buffers were excluded from this preservation.
+
+The registry now retains **534 unique exact files**, all prior528 plus two
+original GREEN metadata files and four actual scoring/preflight/postflight
+receipts. These new files are local pending publication. Workflow selection
+remains the expected1326 pass/five raw-gold skips plus guarded16; historical23
+is not newly added to that selector, and no new CI execution is inferred here.
+
+Exact [historical23 GREEN XML](post329/salami-historical-comparison-green.xml), [guard](post329/salami-historical-comparison-green-guard.json), [actual result](post329/historical-scoring/comparison-first.json), [actual guard](post329/historical-scoring/comparison-first-guard.json), [preflight](post329/historical-scoring/preflight-first.json) and [postflight](post329/historical-scoring/postflight-first.json).
+
+### Historical postflight helper: full argument binding remains pending
+
+Independent source review found that the generic postflight _guard checks the
+scorer token, completion status and API pins, but does not bind the full
+packet/witness/output argument association. The actual058754 invocation was
+separately observed and manually tied to exact packet36494451..., witness
+0170f4d0... and result4c1bc7d7... identities, so this particular historical
+measurement remains traceable. That observation does not establish generic
+full-command protocol hardening. A separate causal RED/repair for the helper is
+pending; no new result or additional acceptance is claimed here. The534 exact
+preserved receipts and their bytes remain unchanged.

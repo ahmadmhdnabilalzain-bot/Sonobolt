@@ -1,0 +1,1359 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="34" skipped="0" tests="36" time="19.120" timestamp="2026-10-08T02:44:06.038794+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_original_forward_and_four_original_helpers_are_preserved_control" time="0.011" /><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_five_metadata_buffers_match_fixed_published_receipt_identities_control" time="0.055" /><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_authenticated_v3_source_stems_selection_and_all_proofs_are_admitted" time="0.001"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+
+    def test_actual_authenticated_v3_source_stems_selection_and_all_proofs_are_admitted(payloads):
+&gt;       original=dict(payloads);buffer=subject.admit_stem_metadata(payloads)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:77: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_parsed_buffer_itself_must_match_original_receipt_hash[guard]" time="0.001"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+role = 'guard'
+
+    @pytest.mark.parametrize('role',['guard','summary','separation','request','status'])
+    def test_actual_parsed_buffer_itself_must_match_original_receipt_hash(payloads,role):
+        changed=dict(payloads);raw=changed[role]
+        changed[role]=raw[:-1]+bytes([raw[-1]^1])
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_parsed_buffer_itself_must_match_original_receipt_hash[summary]" time="0.005"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+role = 'summary'
+
+    @pytest.mark.parametrize('role',['guard','summary','separation','request','status'])
+    def test_actual_parsed_buffer_itself_must_match_original_receipt_hash(payloads,role):
+        changed=dict(payloads);raw=changed[role]
+        changed[role]=raw[:-1]+bytes([raw[-1]^1])
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_parsed_buffer_itself_must_match_original_receipt_hash[separation]" time="0.008"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+role = 'separation'
+
+    @pytest.mark.parametrize('role',['guard','summary','separation','request','status'])
+    def test_actual_parsed_buffer_itself_must_match_original_receipt_hash(payloads,role):
+        changed=dict(payloads);raw=changed[role]
+        changed[role]=raw[:-1]+bytes([raw[-1]^1])
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_parsed_buffer_itself_must_match_original_receipt_hash[request]" time="0.002"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+role = 'request'
+
+    @pytest.mark.parametrize('role',['guard','summary','separation','request','status'])
+    def test_actual_parsed_buffer_itself_must_match_original_receipt_hash(payloads,role):
+        changed=dict(payloads);raw=changed[role]
+        changed[role]=raw[:-1]+bytes([raw[-1]^1])
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_actual_parsed_buffer_itself_must_match_original_receipt_hash[status]" time="0.001"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+role = 'status'
+
+    @pytest.mark.parametrize('role',['guard','summary','separation','request','status'])
+    def test_actual_parsed_buffer_itself_must_match_original_receipt_hash(payloads,role):
+        changed=dict(payloads);raw=changed[role]
+        changed[role]=raw[:-1]+bytes([raw[-1]^1])
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n|', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_exact_five_original_roles_are_required[missing]" time="0.012"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'missing'
+
+    @pytest.mark.parametrize('damage',['missing','extra'])
+    def test_exact_five_original_roles_are_required(payloads,damage):
+        changed=dict(payloads)
+        if damage=='missing':changed.pop('request')
+        else:changed['unrelated']=b'{}'
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...es/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/results.json"}'}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'separation'...1f8f068'}, 'summary': {'bytes': 8380330, 'sha256': '90fafe7262d79964e7e62eeec0b06438598ae098b4229f3031ea03a4bb1fbd47'}}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_exact_five_original_roles_are_required[extra]" time="0.019"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'extra'
+
+    @pytest.mark.parametrize('damage',['missing','extra'])
+    def test_exact_five_original_roles_are_required(payloads,damage):
+        changed=dict(payloads)
+        if damage=='missing':changed.pop('request')
+        else:changed['unrelated']=b'{}'
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 14971, 'sha256': 'a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46'}, 'request': {...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[guard-failed]" time="0.638"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'guard-failed'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14189, 'sha256': '91c9389fe8a1d7bcfb8a924570f8db70b1c69df19fa8f17840b33780417ba7e2'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '5d728d5b3f492a3ca0f9f090fc5c56b0f04c8fa340f71450ebea8fd8b994ea27'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[guard-nonzero]" time="0.607"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'guard-nonzero'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '5c682bf3cd5eab6e728f737419b440cf281e8a0c9af256e6d4cef4ac7b0d72e8'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '5d728d5b3f492a3ca0f9f090fc5c56b0f04c8fa340f71450ebea8fd8b994ea27'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[guard-source-changed]" time="0.628"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'guard-source-changed'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14192, 'sha256': '5542a91ed54250551b622a32101940eef39e047113ceab75fdc45d3af3e8b332'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '5d728d5b3f492a3ca0f9f090fc5c56b0f04c8fa340f71450ebea8fd8b994ea27'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[guard-cap-widened]" time="0.606"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'guard-cap-widened'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'bb42af2582f8b6f6e18697db5fd1987cd86a393c2fd1edebbc169d20cee4d501'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '5d728d5b3f492a3ca0f9f090fc5c56b0f04c8fa340f71450ebea8fd8b994ea27'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[cleanup-incomplete]" time="0.624"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'cleanup-incomplete'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '9354d9e14f8b564e9580c0c8b8527e9b69d6f879997ee05ff490ace5c925405d'}, 'request': {...4e3d5'}, 'status': {'bytes': 15724, 'sha256': '36bfc40d2bfb80051318358c087187c8b5c9ea366f07151e77cd726b8e3d9083'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[cleanup-truthy-number]" time="0.623"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'cleanup-truthy-number'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'bd44661d606e900a0fd193720da7da03b7468eede3d4d57782d7830a5f1702b0'}, 'request': {...fe255'}, 'status': {'bytes': 15723, 'sha256': '206044e3658c6827b1c7a6a33a7974adfd823b2474686993f59f746ee8c6dd37'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[raw-worker-chain]" time="0.559"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'raw-worker-chain'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"0000000000000000000000000000000000000000000000000000000000000000"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '9354d9e14f8b564e9580c0c8b8527e9b69d6f879997ee05ff490ace5c925405d'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '14c2af026b423c859e691f70b2b24b57b24ae5eb1d2a1966e11498aaead3111e'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[source-geometry]" time="0.605"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'source-geometry'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '32cc305a58f9f792b0ad77ff5563a003a23dbaa750001bf90c7bfdfddf841c42'}, 'request': {...4e3d5'}, 'status': {'bytes': 15723, 'sha256': '5d728d5b3f492a3ca0f9f090fc5c56b0f04c8fa340f71450ebea8fd8b994ea27'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[duplicate-name]" time="0.575"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'duplicate-name'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"f3a63f308d04c62ce039ba67bbcd75063a7afce73e007dbe5f9e0b3ee37ee010"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '0f8a121089ced3fb1bad72f8cb557d8fd2f1950f4e6e2d70446e4e86d27ff0d3'}, 'request': {...95aad'}, 'status': {'bytes': 15723, 'sha256': 'cd96a03643af307ec38f2957f7477a0398149a9fb012638e376f58edbc74a29a'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[stem-frames]" time="0.630"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'stem-frames'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"dae410c016d841473b7b5d530fb8916fc95ba255ca464baa0d7c842731f079cb"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '176d45ed7f45da18ec08dea5c770ec943cf0fe4513f64e67dd431b96daa5862e'}, 'request': {...6e485'}, 'status': {'bytes': 15723, 'sha256': '4c562df8c7bd8f83827176ff20974ada14e0713d33f510d1ac6659bbb6514ebc'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[stem-gain]" time="0.613"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'stem-gain'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"6a59b9c732dd989c6e8bd5bbd0c4e22f57f109846ed5a5e9f1ca2e92db638be0"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '228569206a9760b26f2621666eeb84adc13bb3c5aa30c42e3657d39d872f1abb'}, 'request': {...a31aa'}, 'status': {'bytes': 15723, 'sha256': 'a802184326d5f4b1812c3f8dde977ef21e3e8cd2548639584ea883d76bbfb6aa'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[stem-origin]" time="0.616"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'stem-origin'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"a10f656ff61d0ab38ff08ee13836f69619ddfe76ef8e701cf904895633f04883"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'e4baacc1a2c302b8f83d46b915254db1b1f10ec9173fbd90281c738924fa88c7'}, 'request': {...60dc4'}, 'status': {'bytes': 15723, 'sha256': 'cd726c5ce6728c3316b3586f508b503830847d3ca7f0fba6cc3080a740bc9091'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[band-widened]" time="0.614"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'band-widened'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"653674f4d04e1502b0d37ab93501d3bfd8e5195cf77007358d45f9940400bdee"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '8a40d9970761bc83982bbbc2e59029367a4d581beb6b10437df9f0f3d989eb55'}, 'request': {...bdde0'}, 'status': {'bytes': 15723, 'sha256': 'd5b25f092a13667c4e2c3871dec543900433ed2912c57baddaf4f37e3f5ccb71'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[missing-selected-dependency]" time="0.623"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'missing-selected-dependency'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'aaffd84182a24f9bd9cd5004d485da89598fa761e4b5f9d764cafee25d4dd0f5'}, 'request': {...4224e'}, 'status': {'bytes': 15723, 'sha256': '29e457998f65bf6bf41b62649a8d4b2e613606a4b5e9de51023241efd9d0c628'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[duplicate-dependency]" time="0.617"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'duplicate-dependency'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'bc301f0891e8ef282d1c51844c7662fe6bfc6e5c7837a412f4af1b4b09b3917c'}, 'request': {...322df'}, 'status': {'bytes': 15723, 'sha256': '890743278bb44b5a958803766ed20d7662119bae971417e382d750004e42c636'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[extra-dependency]" time="0.618"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'extra-dependency'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'c0df9a285fde4eb17e0f3f8a1addb95da2f14abe711fb3a20c35f57184e0a5d4'}, 'request': {...a82db'}, 'status': {'bytes': 15723, 'sha256': 'eadf56fe873d25aa868288e3ada8010d28317552bbe5c27a73f30024aece263e'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[changed-selected-identity]" time="0.589"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'changed-selected-identity'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '4b484742b19db68c8df5f5929fc31023bc8a6249dab8b691fe47076617a5c12a'}, 'request': {...eb5c3'}, 'status': {'bytes': 15723, 'sha256': '93d0f949a9c41b6276e755efceb5e5208fc444ff9c8d303d4978a9949b4b97e8'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[substituted-model-root]" time="0.590"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'substituted-model-root'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'c6505bc5d4d124942d2d8e48aaa92675690c00b87a8cd736e3ce88d9badfefa7'}, 'request': {...ed942'}, 'status': {'bytes': 15723, 'sha256': '2b8abcaac258441aeb052d6570fefd52f94ca6697cabc69382c18ede7b6359ac'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract[runtime-result-mismatch]" time="0.638"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'runtime-result-mismatch'
+
+    @pytest.mark.parametrize('damage',[
+        'guard-failed','guard-nonzero','guard-source-changed','guard-cap-widened',
+        'cleanup-incomplete','cleanup-truthy-number','raw-worker-chain',
+        'source-geometry','duplicate-name','stem-frames','stem-gain','stem-origin','band-widened',
+        'missing-selected-dependency','duplicate-dependency','extra-dependency',
+        'changed-selected-identity','substituted-model-root','runtime-result-mismatch'])
+    def test_reissued_outer_fixture_hashes_cannot_legitimize_invalid_original_contract(payloads,damage):
+        value=values(payloads);q,r,s,t,g=(value[n] for n in ('request','separation','summary','status','guard'))
+        if damage=='guard-failed':g['status']='failed'
+        elif damage=='guard-nonzero':g['returncode']=1
+        elif damage=='guard-source-changed':g['source_inventory_unchanged']=False
+        elif damage=='guard-cap-widened':g['limits']['deadline_seconds']=601
+        elif damage=='cleanup-incomplete':t['cleanup_complete']=False
+        elif damage=='cleanup-truthy-number':r['supervision']['cleanup_complete']=1
+        elif damage=='raw-worker-chain':t['worker_result_sha256_before_supervisor_fields']='0'*64
+        elif damage=='source-geometry':s['source_geometry']['frames']-=1
+        elif damage=='duplicate-name':r['stems'][0]['name']=r['stems'][1]['name']
+        elif damage=='stem-frames':r['stems'][0]['frames']-=1
+        elif damage=='stem-gain':r['stems'][0]['normalization_applied']=True
+        elif damage=='stem-origin':r['stems'][0]['time_origin_seconds']=1
+        elif damage=='band-widened':r['configuration']['model_band_ceiling_hz']=22050;q['configuration']=deepcopy(r['configuration'])
+        elif damage=='missing-selected-dependency':r['isolated_execution']['dependencies'].pop(0)
+        elif damage=='duplicate-dependency':r['isolated_execution']['dependencies'].append(deepcopy(r['isolated_execution']['dependencies'][0]))
+        elif damage=='extra-dependency':r['isolated_execution']['dependencies'].append({'path':subject.WORKER+'/unapproved.wav','bytes':1,'sha256':'0'*64})
+        elif damage=='changed-selected-identity':q['selection']['local_assets'][0]['sha256']='0'*64
+        elif damage=='substituted-model-root':q['selection']['model_root']=subject.PROJECT_ROOT+'/.runtime/other-model'
+        else:r['runtime']['device']='gpu'
+        changed=coherent(value,rebind_worker=damage!='raw-worker-chain')
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"8b1494c1545b7ef839b78736c37b5acf05a5de35a2c85148d2e92e4f20d3554a"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '91cafa927ee48aea5dec904b3d6283c168f7e4c253bded7009076e7aaac8d947'}, 'request': {...02e12'}, 'status': {'bytes': 15723, 'sha256': 'ffd880b2490b458e6847a657e35a6292346c975999983f26c45a5ece2a8db1ad'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_and_parsed_authorities_must_not_be_interchanged[summary-separation]" time="0.366"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'summary-separation'
+
+    @pytest.mark.parametrize('damage',['summary-separation','request-hash','result-hash','stdout-hash','selection-hash'])
+    def test_raw_and_parsed_authorities_must_not_be_interchanged(payloads,damage):
+        value=values(payloads)
+        if damage=='summary-separation':value['summary']['separation']['duration_seconds']+=.01
+        elif damage=='request-hash':value['separation']['supervision']['request_sha256']='0'*64
+        elif damage=='result-hash':value['status']['result_sha256']='0'*64
+        elif damage=='stdout-hash':value['guard']['stdout_sha256']='0'*64
+        else:value['separation']['isolated_execution']['selection_sha256']='0'*64
+        changed={name:encoded(item) for name,item in value.items()}
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '97a9428d03a67f57fb0adec5b50da34b4314310bb3022cf153112420a1f859af'}, 'request': {...fcfbd'}, 'status': {'bytes': 15723, 'sha256': 'fb11397e13dd1e8bde9ae303dedab104e2d0e4728028a2d222ce7ef801b06400'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_and_parsed_authorities_must_not_be_interchanged[request-hash]" time="0.377"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'request-hash'
+
+    @pytest.mark.parametrize('damage',['summary-separation','request-hash','result-hash','stdout-hash','selection-hash'])
+    def test_raw_and_parsed_authorities_must_not_be_interchanged(payloads,damage):
+        value=values(payloads)
+        if damage=='summary-separation':value['summary']['separation']['duration_seconds']+=.01
+        elif damage=='request-hash':value['separation']['supervision']['request_sha256']='0'*64
+        elif damage=='result-hash':value['status']['result_sha256']='0'*64
+        elif damage=='stdout-hash':value['guard']['stdout_sha256']='0'*64
+        else:value['separation']['isolated_execution']['selection_sha256']='0'*64
+        changed={name:encoded(item) for name,item in value.items()}
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '97a9428d03a67f57fb0adec5b50da34b4314310bb3022cf153112420a1f859af'}, 'request': {...1c8bf'}, 'status': {'bytes': 15723, 'sha256': 'fb11397e13dd1e8bde9ae303dedab104e2d0e4728028a2d222ce7ef801b06400'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_and_parsed_authorities_must_not_be_interchanged[result-hash]" time="0.360"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'result-hash'
+
+    @pytest.mark.parametrize('damage',['summary-separation','request-hash','result-hash','stdout-hash','selection-hash'])
+    def test_raw_and_parsed_authorities_must_not_be_interchanged(payloads,damage):
+        value=values(payloads)
+        if damage=='summary-separation':value['summary']['separation']['duration_seconds']+=.01
+        elif damage=='request-hash':value['separation']['supervision']['request_sha256']='0'*64
+        elif damage=='result-hash':value['status']['result_sha256']='0'*64
+        elif damage=='stdout-hash':value['guard']['stdout_sha256']='0'*64
+        else:value['separation']['isolated_execution']['selection_sha256']='0'*64
+        changed={name:encoded(item) for name,item in value.items()}
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '97a9428d03a67f57fb0adec5b50da34b4314310bb3022cf153112420a1f859af'}, 'request': {...fcfbd'}, 'status': {'bytes': 15723, 'sha256': '8b3618b3f3e7125f2cce28e9ac2b08402391607b760cea5de6c0dee6852ce9fc'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_and_parsed_authorities_must_not_be_interchanged[stdout-hash]" time="0.361"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'stdout-hash'
+
+    @pytest.mark.parametrize('damage',['summary-separation','request-hash','result-hash','stdout-hash','selection-hash'])
+    def test_raw_and_parsed_authorities_must_not_be_interchanged(payloads,damage):
+        value=values(payloads)
+        if damage=='summary-separation':value['summary']['separation']['duration_seconds']+=.01
+        elif damage=='request-hash':value['separation']['supervision']['request_sha256']='0'*64
+        elif damage=='result-hash':value['status']['result_sha256']='0'*64
+        elif damage=='stdout-hash':value['guard']['stdout_sha256']='0'*64
+        else:value['separation']['isolated_execution']['selection_sha256']='0'*64
+        changed={name:encoded(item) for name,item in value.items()}
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'e34518c290e49985f8996860ab26e3bba11769601da1b2fada5566bead1ee651'}, 'request': {...fcfbd'}, 'status': {'bytes': 15723, 'sha256': 'fb11397e13dd1e8bde9ae303dedab104e2d0e4728028a2d222ce7ef801b06400'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_and_parsed_authorities_must_not_be_interchanged[selection-hash]" time="0.366"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+damage = 'selection-hash'
+
+    @pytest.mark.parametrize('damage',['summary-separation','request-hash','result-hash','stdout-hash','selection-hash'])
+    def test_raw_and_parsed_authorities_must_not_be_interchanged(payloads,damage):
+        value=values(payloads)
+        if damage=='summary-separation':value['summary']['separation']['duration_seconds']+=.01
+        elif damage=='request-hash':value['separation']['supervision']['request_sha256']='0'*64
+        elif damage=='result-hash':value['status']['result_sha256']='0'*64
+        elif damage=='stdout-hash':value['guard']['stdout_sha256']='0'*64
+        else:value['separation']['isolated_execution']['selection_sha256']='0'*64
+        changed={name:encoded(item) for name,item in value.items()}
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': '97a9428d03a67f57fb0adec5b50da34b4314310bb3022cf153112420a1f859af'}, 'request': {...c46bf'}, 'status': {'bytes': 15723, 'sha256': 'fb11397e13dd1e8bde9ae303dedab104e2d0e4728028a2d222ce7ef801b06400'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_bound_metadata_size_rejects_over_limit_buffer" time="0.039"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+
+    def test_bound_metadata_size_rejects_over_limit_buffer(payloads):
+        changed=dict(payloads);changed['guard']=b' '*(subject.MAX_METADATA_BYTES+1)
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'                                                                                                          ...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+expected_pins = {'guard': {'bytes': 16777217, 'sha256': '2b818dc07b8a40bde72f742d0d7b43dd14a118ba98d47dae563f0b9ff5b89227'}, 'request'...dd662'}, 'status': {'bytes': 16607, 'sha256': '3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase><testcase classname="development.structure-v3-forward-candidate.test_stem_admission" name="test_raw_worker_field_tampering_is_rejected_after_outer_result_chains_are_reissued" time="0.585"><failure message="NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.">payloads = {'guard': b'{\n  "status": "complete",\n  "command": [\n    ".venv/bin/python",\n    "-B",\n    "development/spleeter-...1425909.5\n    }\n  ],\n  "result_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"\n}', ...}
+
+    def test_raw_worker_field_tampering_is_rejected_after_outer_result_chains_are_reissued(payloads):
+        value=values(payloads);value['separation']['implementation_fingerprint']='0'*64
+        changed=coherent(value,rebind_worker=False)
+&gt;       with pytest.raises(ValueError):subject.admit_stem_metadata(changed,pins(changed))
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/structure-v3-forward-candidate/test_stem_admission.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+payloads = {'guard': b'{"command":[".venv/bin/python","-B","development/spleeter-stem-loader-candidate/bootstrap_candidate.py","-...rker_result_sha256_before_supervisor_fields":"e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2"}', ...}
+expected_pins = {'guard': {'bytes': 14191, 'sha256': 'f604bb2001362e0f31342a9c0d96710a448336d9833bbbdf6a551266e9d99c51'}, 'request': {...b4916'}, 'status': {'bytes': 15723, 'sha256': '02e057c77137483f5316e72bbe0dedd313f98255c85938aa914bebef9048715b'}, ...}
+
+    def admit_stem_metadata(payloads, expected_pins=RECEIPT_PINS):
+        """Return immutable admitted-view/selection/proof JSON from five bound buffers.
+    
+        This checks metadata, not remote files or audio. The prospective forward
+        main must separately read original files and retain genuine selected-context
+        and derivative/receipt/helper proofs at every existing audit boundary.
+        """
+&gt;       raise NotImplementedError('Authentic supervised-v3 metadata admission awaits actual RED.')
+E       NotImplementedError: Authentic supervised-v3 metadata admission awaits actual RED.
+
+development/structure-v3-forward-candidate/stem_admission.py:33: NotImplementedError</failure></testcase></testsuite></testsuites>
