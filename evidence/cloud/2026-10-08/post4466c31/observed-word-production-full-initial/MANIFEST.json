@@ -1,0 +1,236 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--junitxml=.runtime/cloud-reports/observed-word-production-full-tests.xml"
+  ],
+  "counts": {
+    "collected": 1599,
+    "errors": 0,
+    "failed": 32,
+    "passed": 1565,
+    "skipped": 2
+  },
+  "elapsed_seconds": 212.02020965099973,
+  "failed_guard_limitations": {
+    "guard_source_final_assertion_present": false,
+    "guard_terminal_stream_digest_present": false,
+    "separate_root_remote_pre_post_240": {
+      "independent_remote_replay": false,
+      "reported_match": true
+    }
+  },
+  "failure_attribution_scope": "Six fixture test classes failed with missing planning_evidence, differing observed-word evidence, or earlier fixture failure preventing render/mutation hooks. This receipt preserves literal failures; it does not by itself prove the future fixture repairs correct or classify every failure as harmless.",
+  "failure_classes": {
+    "tests.test_compact_analysis": [
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_large_canonical_copy_reaches_genuine_parent_metadata_admission"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_small_same_core_parent_pipeline_is_a_compatibility_control"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_parent_still_rejects_late_bound_map_byte_changes[original]"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_parent_still_rejects_late_bound_map_byte_changes[canonical]"
+      }
+    ],
+    "tests.test_mix_automatic_job": [
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_supervised_core_reuses_one_budget_and_counts_all_uploads[2]"
+      },
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_supervised_core_reuses_one_budget_and_counts_all_uploads[3]"
+      },
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_supervised_core_reuses_one_budget_and_counts_all_uploads[20]"
+      },
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_early_source_delay_reduces_later_optional_allowance"
+      },
+      {
+        "message": "AssertionError: Damage must occur inside the actual final source-header validation.\nassert [] == ['output']\n  \n  Right contains one more item: 'output'\n  Use -v to get more diff",
+        "name": "test_final_v2_probe_cannot_mutate_an_already_checked_authority[output]"
+      },
+      {
+        "message": "AssertionError: Damage must occur inside the actual final source-header validation.\nassert [] == ['canonical_plan']\n  \n  Right contains one more item: 'canonical_plan'\n  Use -v to get more diff",
+        "name": "test_final_v2_probe_cannot_mutate_an_already_checked_authority[canonical_plan]"
+      },
+      {
+        "message": "AssertionError: Damage must occur inside the actual final source-header validation.\nassert [] == ['saved_planning']\n  \n  Right contains one more item: 'saved_planning'\n  Use -v to get more diff",
+        "name": "test_final_v2_probe_cannot_mutate_an_already_checked_authority[saved_planning]"
+      },
+      {
+        "message": "AssertionError: Damage must occur inside the actual final source-header validation.\nassert [] == ['earlier_source']\n  \n  Right contains one more item: 'earlier_source'\n  Use -v to get more diff",
+        "name": "test_final_v2_probe_cannot_mutate_an_already_checked_authority[earlier_source]"
+      }
+    ],
+    "tests.test_mix_controller": [
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_actual_context_core_parent_retains_bound_maps_and_planning"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_actual_context_parent_binds_canonical_copies_through_terminal_publication[before_parent_acceptance-copied_map]"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_actual_context_parent_binds_canonical_copies_through_terminal_publication[before_parent_acceptance-saved_planning]"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_actual_context_parent_binds_canonical_copies_through_terminal_publication[terminal_write-copied_map]"
+      },
+      {
+        "message": "AssertionError: {'message': 'Observed-word evidence differs from original full reports or actual plan.', 'type': 'ValueError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_actual_context_parent_binds_canonical_copies_through_terminal_publication[terminal_write-saved_planning]"
+      }
+    ],
+    "tests.test_mix_job": [
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_mix_job_persists_reviewable_request_maps_plan_and_result"
+      },
+      {
+        "message": "assert 'output' in \"'planning_evidence'\"\n +  where \"'planning_evidence'\" = <built-in method lower of str object at 0x7a210ef3d840>()\n +    where <built-in method lower of str object at 0x7a210ef3d840> = \"'planning_evidence'\".lower",
+        "name": "test_completion_callback_cannot_leave_a_changed_output_claimed_complete"
+      },
+      {
+        "message": "AssertionError: assert ('failed' == 'complete'\n  \n  - complete\n  + failed)",
+        "name": "test_callback_receives_snapshot_without_mutating_job"
+      },
+      {
+        "message": "AssertionError: assert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_small_decoded_header_clock_difference_uses_shared_tolerance"
+      }
+    ],
+    "tests.test_mix_job_integrity.JobIdentityTests": [
+      {
+        "message": "KeyError: 'output_cleanup'",
+        "name": "test_locked_invalid_output_still_has_durable_failed_result"
+      },
+      {
+        "message": "AssertionError: 0 != 1",
+        "name": "test_nonserializable_renderer_plan_mutation_cannot_skip_owned_cleanup"
+      },
+      {
+        "message": "KeyError: 'render'",
+        "name": "test_one_shot_failure_journal_error_cannot_skip_output_cleanup"
+      },
+      {
+        "message": "KeyError: 'render'",
+        "name": "test_renderer_plan_identity"
+      },
+      {
+        "message": "KeyError: 'render'",
+        "name": "test_saved_planning_mutation_at_completion"
+      },
+      {
+        "message": "AssertionError: 'failed' != 'complete'\n- failed\n+ complete",
+        "name": "test_unchanged_valid_fixture_completes"
+      }
+    ],
+    "tests.test_mix_performance_contract": [
+      {
+        "message": "AssertionError: {'message': \"'planning_evidence'\", 'type': 'KeyError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_valid_v2_job_accepts_the_bound_execution_manifest[bass]"
+      },
+      {
+        "message": "AssertionError: {'message': \"'planning_evidence'\", 'type': 'KeyError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_valid_v2_job_accepts_the_bound_execution_manifest[cut]"
+      },
+      {
+        "message": "AssertionError: {'message': \"'planning_evidence'\", 'type': 'KeyError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_valid_v2_job_accepts_the_bound_execution_manifest[echo]"
+      },
+      {
+        "message": "AssertionError: {'message': \"'planning_evidence'\", 'type': 'KeyError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_valid_v2_job_accepts_the_bound_execution_manifest[scratch]"
+      },
+      {
+        "message": "AssertionError: {'message': \"'planning_evidence'\", 'type': 'KeyError'}\nassert 'failed' == 'complete'\n  \n  - complete\n  + failed",
+        "name": "test_baseline_v1_keeps_existing_minimal_renderer_contract"
+      }
+    ]
+  },
+  "files": {
+    "observed-word-production-full-initial-result.json": {
+      "bytes": 15003,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-result.json",
+      "sha256": "7f8fb8dd3f506cf1c4d956e2431c55974427113b1a936f7ca79df0496f49776b"
+    },
+    "observed-word-production-full-initial-stderr.txt": {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "observed-word-production-full-initial-stdout.txt": {
+      "bytes": 71933,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stdout.txt",
+      "sha256": "814cf1ce8beacd6dc073292b00c95f150b4af1b7bab02d4b4e0f2a76d8574e64"
+    },
+    "observed-word-production-full-initial-tests.xml": {
+      "bytes": 312844,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-tests.xml",
+      "sha256": "49b14c67135c350462cde05f5afe7bb42d6e43bab9b58eb36e8f69365cef1271"
+    }
+  },
+  "guard_id": "d8b9109da5fa493b9d595d1731e45028",
+  "junit_seconds": 209.161,
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "observed_word_production_29_in_this_full_run": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 29,
+    "skipped": 0
+  },
+  "peak_process_tree_rss_mib": 697.6796875,
+  "schema": "observed-word-production-full-initial-evidence-v1",
+  "scope": [
+    "Literal failed software gate only; no full-suite pass, model accuracy, artistic quality or product acceptance claim.",
+    "Separate earlier passing production29 receipt remains distinct.",
+    "No project imports, numerical execution, source/fixture/registry/docs edits or media reads during preservation."
+  ],
+  "skips": [
+    {
+      "classname": "tests.test_basic_pitch",
+      "message": "No prior actual inference activations",
+      "name": "test_indexed_decoder_matches_real_saved_activations"
+    },
+    {
+      "classname": "tests.test_htdemucs_model",
+      "message": "Explicitly installed original checkpoint unavailable",
+      "name": "test_installed_original_checkpoint_loads_restricted_cpu"
+    }
+  ],
+  "source_epoch_closed_before_fixture_repairs": {
+    "bound_members": 240,
+    "bytes": 36217,
+    "core_members": 114,
+    "guard_launch_core_matches_closed_manifest": true,
+    "path": "development/observed-word-production-integration/FULL-SUITE-PINS.json",
+    "qualification": "Manifest bytes and guard launch hashes independently checked; historical test/source members are not compared against live files after authorized fixture repairs. Root separately observed matching remote 240 preflight and postflight.",
+    "regression_members": 126,
+    "sha256": "1bfde010e032becd490be029f6eeca3645e97e1fa9c5f5a122384ce0c10c445b"
+  },
+  "status": "failed_initial_full_suite_literal_preserved",
+  "stdout_reported_seconds": 209.25
+}

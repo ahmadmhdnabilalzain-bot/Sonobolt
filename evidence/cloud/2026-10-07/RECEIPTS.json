@@ -10227,6 +10227,228 @@
       "bytes": 3101,
       "sha256": "2ec1ceae6dfaf261cc290e01bd4c130d943a27a9653a253380898502d979f47f",
       "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-comparison-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-result.json",
+      "bytes": 15017,
+      "sha256": "2d9d482108b4e873117247c690157babaec05b1a7bfd30a6dbf94be79b260115"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-comparison-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-comparison-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-comparison-summary.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-summary.json",
+      "bytes": 8478,
+      "sha256": "53694fbfcd56a482caf599ae82acace44e2c1fdbbc83b35f3bd0797444372aff"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-runtime-observation.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-runtime-observation.json",
+      "bytes": 1216904,
+      "sha256": "54d7c4bf9be22962fa52647d4e73556c343263d9783909be8b51c6fc7eee16b2"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/retained-word-runtime-observation.stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-runtime-observation.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\register_retained_word_comparison.py",
+      "bytes": 12069,
+      "sha256": "1393026d747691ab6f998d6a29b88477b05652ab57f64d4b632df42e05fa1c2a",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-result.json",
+      "bytes": 15273,
+      "sha256": "df0e6d54b168553d8bb59c2f0d10df087d892989a93625c7c08391c00cedf915"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stdout.txt",
+      "bytes": 218,
+      "sha256": "efbeef052cfa7bc1a6b7e70c774412c12676e314b39073af9d07dbc979acab1d"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-tests.xml",
+      "bytes": 4620,
+      "sha256": "cfe45ef1475771c6ec6b8685b4c352c003d3ba65a5b7e90765159e77b28c2d9d"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\register_word_production_29.py",
+      "bytes": 7673,
+      "sha256": "d977fb3618332ec6a5fb631d2204b0ccea506def7889bb5ac6bd0b75238c5e7e",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-result.json",
+      "bytes": 15003,
+      "sha256": "7f8fb8dd3f506cf1c4d956e2431c55974427113b1a936f7ca79df0496f49776b"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stdout.txt",
+      "bytes": 71933,
+      "sha256": "814cf1ce8beacd6dc073292b00c95f150b4af1b7bab02d4b4e0f2a76d8574e64"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-tests.xml",
+      "bytes": 312844,
+      "sha256": "49b14c67135c350462cde05f5afe7bb42d6e43bab9b58eb36e8f69365cef1271"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\register_word_full_initial.py",
+      "bytes": 12499,
+      "sha256": "cf60eff0697ba9294c0f1890d9c705c266fc356d9ae57d12a3e5d96d0823ba79",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-result.json",
+      "bytes": 15353,
+      "sha256": "67fa0790c4b495e3cbd4439090e9c723953e45f877f3b68294ce4909640b6d93"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stdout.txt",
+      "bytes": 388,
+      "sha256": "8e274636ccca8877d5645d9f93e93617a07dcc1f0bf46416b4ba9e9eeec671b7"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-tests.xml",
+      "bytes": 21034,
+      "sha256": "5e0dd10aa104e5f9c829b7f99a2378366c870293e2685bbe438e4cae01a05183"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_fixture_compatibility_pass.py",
+      "bytes": 2644,
+      "sha256": "024b2a255411ed785bbed0e6a684241344632d0586eacf88aecb317b75057c85",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/observed-word-production-full-compatible-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-compatible-result.json",
+      "bytes": 15133,
+      "sha256": "52e43a9ade050d9e60a912fca97639ec683e068ccef6dd06dd8abc67dad5a991"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/observed-word-production-full-compatible-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-compatible-stdout.txt",
+      "bytes": 2266,
+      "sha256": "6cbf4aa3e3615b32eb79bdb7047a1aefa819943dde01eb23ea058b2ae274c7f5"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/observed-word-production-full-compatible-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-compatible-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/observed-word-production-full-compatible-tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-compatible-tests.xml",
+      "bytes": 243438,
+      "sha256": "86e3986b9a41409e3ac5afd299bbeae4160ef33dc8fc2a3e9e5ac7f8fcbb1216"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_full_word_compatibility_pass.py",
+      "bytes": 2783,
+      "sha256": "d4bd20145dd3514aae3682c85bebd086a31d4e517fc446cc8c6a8f0ae04dda36",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-result.json",
+      "bytes": 15092,
+      "sha256": "9d405148d9a853727fb4918416bd2a97c81b5837fc957eeefaf0dab0d00017d2"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-stdout.txt",
+      "bytes": 107,
+      "sha256": "2f2fe070f4d9077793b7c338c767a664ec5911e83b1565b1e11fec0cf8b7373c"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-results.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-results.json",
+      "bytes": 90178,
+      "sha256": "6f438a9a51b904e283268b427b2c8ecbe6919a453f2b57144ceae5f540aca21e"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-worker-results.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-worker-results.json",
+      "bytes": 89424,
+      "sha256": "9ec651c5bee56221fb4b32e55ab8be4ad1ab225ed6e4f7c283df46c35a492c00"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-protocol.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-protocol.json",
+      "bytes": 36848,
+      "sha256": "3e11f528411e20d3136d21c2f6dad903d4f709fd2364214a39f23958252cde07"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-cli-stdout.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-cli-stdout.json",
+      "bytes": 382685,
+      "sha256": "791e0a8195a3ba0730153f838dfa54c0c6da6b05cfa64a872e82cf74c65a221c"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/public-twenty-word-production-cli-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-cli-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_public20_word_pass.py",
+      "bytes": 3976,
+      "sha256": "5ab537760de95b7fab523fc284e70fcb69a17cd7a11649348774e20a9505bfe5",
+      "copy_kind": "explicitly_derived_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {

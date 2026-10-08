@@ -1,0 +1,298 @@
+{
+  "schema": "retained-word-comparison-preservation-v1",
+  "kind": "derived_manifest_not_original_driver_output",
+  "status": "literal_metadata_preserved",
+  "files": {
+    "retained-word-comparison-result.json": {
+      "bytes": 15017,
+      "sha256": "2d9d482108b4e873117247c690157babaec05b1a7bfd30a6dbf94be79b260115",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/verification/guarded-2051c8d5377b4f9895825cc1eba7b4d8/result.json",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-result.json",
+      "kind": "literal_original_metadata"
+    },
+    "retained-word-comparison-stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/verification/guarded-2051c8d5377b4f9895825cc1eba7b4d8/stdout.txt",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-stdout.txt",
+      "kind": "literal_original_metadata"
+    },
+    "retained-word-comparison-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/verification/guarded-2051c8d5377b4f9895825cc1eba7b4d8/stderr.txt",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-stderr.txt",
+      "kind": "literal_original_metadata"
+    },
+    "retained-word-comparison-summary.json": {
+      "bytes": 8478,
+      "sha256": "53694fbfcd56a482caf599ae82acace44e2c1fdbbc83b35f3bd0797444372aff",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/summary.json",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-comparison-summary.json",
+      "kind": "literal_original_metadata"
+    },
+    "retained-word-runtime-observation.json": {
+      "bytes": 1216904,
+      "sha256": "54d7c4bf9be22962fa52647d4e73556c343263d9783909be8b51c6fc7eee16b2",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/cloud-reports/retained-word-runtime-observation.json",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-runtime-observation.json",
+      "kind": "literal_original_metadata"
+    },
+    "retained-word-runtime-observation.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_cloud_path": "/workspaces/djai-engine/.runtime/cloud-reports/retained-word-runtime-observation.stderr.txt",
+      "copied_from_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\retained-word-runtime-observation.stderr.txt",
+      "kind": "literal_original_metadata"
+    }
+  },
+  "literal_file_count": 6,
+  "literal_bytes": 1240399,
+  "actual_guard": {
+    "id": "2051c8d5377b4f9895825cc1eba7b4d8",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "production_source_count": 113,
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "elapsed_seconds": 71.13947709000013,
+    "peak_process_tree_rss_mib": 292.3671875,
+    "minimum_sampled_available_memory_mib": 14431.32421875,
+    "command": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "-B",
+      "/workspaces/djai-engine/development/retained-word-decision-comparison/entry_candidate.py",
+      "--run"
+    ]
+  },
+  "actual_result": {
+    "status": "complete_technical_diagnostic",
+    "evaluated_comparisons": 1,
+    "schedule_changed": true,
+    "evidence_of_artistic_improvement": false,
+    "renders": {
+      "baseline": {
+        "path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/baseline/scheduled-set-1fd2eeba80a840d0b6e61675ac875e63/mix.wav",
+        "bytes": 21168088,
+        "sha256": "6ce34006b4fede52d3d288c5abf15ea90835515c3f9cacc370e9073b0ec11f98"
+      },
+      "candidate": {
+        "path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/candidate/scheduled-set-44e25f36e2454f60aa196742321f7e8c/mix.wav",
+        "bytes": 21168088,
+        "sha256": "b6c365bd205e0668a4141956d0a29775216d0016533ea5d6bc29b7e8ce22fb67"
+      }
+    },
+    "second_track_dry_exit": {
+      "baseline": {
+        "id": "dry_exit",
+        "time_seconds": 30.32489782086168,
+        "status": "estimated",
+        "count": 1
+      },
+      "candidate": {
+        "id": "dry_exit",
+        "time_seconds": 38.82340122222222,
+        "status": "estimated",
+        "count": 0
+      }
+    },
+    "second_track_final_fade": {
+      "baseline": {
+        "kind": "master_fade_out",
+        "output_start_frame": 2641590,
+        "output_end_frame": 2646000,
+        "start_seconds": 30.224897820861678,
+        "end_seconds": 30.32489782086168,
+        "status": "estimated",
+        "intersection_count": 1,
+        "covered_seconds": 0.10000000000000142,
+        "unknown_seconds": 0.0
+      },
+      "candidate": {
+        "kind": "master_fade_out",
+        "output_start_frame": 2641590,
+        "output_end_frame": 2646000,
+        "start_seconds": 38.72340122222222,
+        "end_seconds": 38.82340122222222,
+        "status": "estimated",
+        "intersection_count": 0,
+        "covered_seconds": 0.10000000000000142,
+        "unknown_seconds": 0.0
+      }
+    },
+    "analysis_statuses": [
+      {
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "music_understanding_status": "partial",
+        "full_music_understanding": false,
+        "branch_statuses": [
+          {
+            "name": "dedicated_voice",
+            "status": "complete"
+          },
+          {
+            "name": "sound_candidates",
+            "status": "complete"
+          },
+          {
+            "name": "lyrics",
+            "status": "complete"
+          },
+          {
+            "name": "stems",
+            "status": "unavailable"
+          },
+          {
+            "name": "sections",
+            "status": "dependency_unavailable"
+          },
+          {
+            "name": "pitch",
+            "status": "complete"
+          },
+          {
+            "name": "notes",
+            "status": "complete"
+          }
+        ],
+        "lyric_coverage_status": "unknown_missing"
+      },
+      {
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+        "music_understanding_status": "partial",
+        "full_music_understanding": false,
+        "branch_statuses": [
+          {
+            "name": "dedicated_voice",
+            "status": "complete"
+          },
+          {
+            "name": "sound_candidates",
+            "status": "complete"
+          },
+          {
+            "name": "lyrics",
+            "status": "complete"
+          },
+          {
+            "name": "stems",
+            "status": "unavailable"
+          },
+          {
+            "name": "sections",
+            "status": "dependency_unavailable"
+          },
+          {
+            "name": "pitch",
+            "status": "complete"
+          },
+          {
+            "name": "notes",
+            "status": "complete"
+          }
+        ],
+        "lyric_coverage_status": "unknown_missing"
+      }
+    ]
+  },
+  "geometry": {
+    "renders": 2,
+    "duration_seconds": 60,
+    "frames": 2646000,
+    "channels": 2,
+    "sample_rate_hz": 44100,
+    "subtype": "FLOAT",
+    "basis": "Original driver successful render/performance checks and root actual observation; WAVs remain on cloud and were not copied or independently read by preservation agent."
+  },
+  "runtime_scope": {
+    "selected_files": 2645,
+    "logical_bytes": 186201855,
+    "execution_distributions": {
+      "cffi": {
+        "declared_non_bytecode_files": 33,
+        "record": {
+          "bytes": 3515,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/cffi-2.1.1.dist-info/RECORD",
+          "sha256": "fbf89837961bfc22263b5a41cf3f279addc8f8a2c984929fea0107e8c6516746"
+        },
+        "version": "2.1.1"
+      },
+      "numpy": {
+        "declared_non_bytecode_files": 1006,
+        "record": {
+          "bytes": 123788,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/numpy-2.2.6.dist-info/RECORD",
+          "sha256": "50dae5fa20532e2542534888eac73747c8a34e31a3e66e0b72ea64cd0c885d19"
+        },
+        "version": "2.2.6"
+      },
+      "psutil": {
+        "declared_non_bytecode_files": 17,
+        "record": {
+          "bytes": 1792,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/psutil-7.2.2.dist-info/RECORD",
+          "sha256": "a7286fe860dbdfc2679e5184f0e49cad7d7bd9426dbc246bdeb959c34a97578a"
+        },
+        "version": "7.2.2"
+      },
+      "pycparser": {
+        "declared_non_bytecode_files": 14,
+        "record": {
+          "bytes": 1484,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/pycparser-3.0.dist-info/RECORD",
+          "sha256": "422460c1a116078dd249b6fde592def7d049f04d33149ac8dbaf5425a185268f"
+        },
+        "version": "3.0"
+      },
+      "scipy": {
+        "declared_non_bytecode_files": 1425,
+        "record": {
+          "bytes": 193586,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/scipy-1.15.3.dist-info/RECORD",
+          "sha256": "b228220d90ab14a1792a4e72aa7d784f02a3a08da933c5a170dc5ca94168300b"
+        },
+        "version": "1.15.3"
+      },
+      "soundfile": {
+        "declared_non_bytecode_files": 11,
+        "record": {
+          "bytes": 1043,
+          "path": "/workspaces/djai-engine/.venv/lib/python3.11/site-packages/soundfile-0.13.1.dist-info/RECORD",
+          "sha256": "4763c964403fb47372a653f7b8f5899d52412b52d3f18ce923da4743a7ca7d49"
+        },
+        "version": "0.13.1"
+      }
+    },
+    "fingerprint_metadata_states": 18,
+    "limitations": [
+      "No exhaustive OS/stdlib/dynamic-loader closure.",
+      "Package versions/origins are current observations, not historical package qualification.",
+      "Protocol remains inactive until root reviews and pins this exact receipt."
+    ]
+  },
+  "separate_root_postflight": {
+    "final_candidate_members": 215,
+    "ready_proposal_members": 23,
+    "errors": 0,
+    "basis": "Root reports actual remote postflight success; distinct from original guard production113 assertion."
+  },
+  "limitations": [
+    "One fixed retained-source singing decision comparison; accepted word timings are model estimates, not verified word accuracy.",
+    "Other ingress/dry-exit unknown observations remain unknown, not silence or absence.",
+    "Both full music maps remain partial; stems unavailable and sections dependency_unavailable.",
+    "No gold, reanalysis, new model selection, generalization, artistic improvement or production-default qualification.",
+    "Sampled guard resource observations do not establish exhaustive operating-system, native-loader or process containment proof.",
+    "Manifest is derived metadata; six preserved source files retain literal original bytes."
+  ],
+  "rights_reference": "development/retained-word-decision-comparison/HISTORICAL-INPUTS.json; JAM-ALT original public source revision28302224954ef050fe752d1628dd9bac4fc8c02b; CC BY3.0.",
+  "source_epoch": {
+    "status": "closed_before_later_production_integration",
+    "scope": "Guard production113 and separate candidate215/proposal23 postflight refer to the completed retained comparison before root integrated new production sources. They are not assertions about the later current checkout.",
+    "replay": "Original protocol and observation remain historical exact authorities; do not rebaseline them or replay them against changed production."
+  }
+}

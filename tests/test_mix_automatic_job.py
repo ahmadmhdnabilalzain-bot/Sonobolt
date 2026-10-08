@@ -26,6 +26,7 @@ def execution_context(now):
 
 def automatic_boundary(monkeypatch):
     module, calls = setup_job(monkeypatch)
+    from djai.word_execution import observe_word_plan
     baseline = module.analyze
     original_planner = module.plan_mix
     def planner(request, reports):
@@ -46,6 +47,10 @@ def automatic_boundary(monkeypatch):
             planning_evidence={'policy': 'regular-pulse-set-planner-v1', 'tracks': [
                 {'track_id': track['track_id'], 'analysis_sha256': digest(report)}
                 for track, report in zip(request['tracks'], reports)]})
+        # Geometry and evidence above replace the base fixture's plan, so bind
+        # the genuine unknown observations only after that final replacement.
+        result['plan']['planning_evidence']['observed_word_boundaries'] = observe_word_plan(
+            request, reports, result['plan'])
         result['plan_sha256'] = digest(result['plan'])
         return result
     monkeypatch.setattr(module, 'plan_mix', planner)

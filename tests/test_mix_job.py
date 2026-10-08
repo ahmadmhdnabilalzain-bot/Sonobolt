@@ -29,6 +29,7 @@ def recordings(tmp_path):
 def setup_job(monkeypatch):
     assert importlib.util.find_spec('djai.mix_job') is not None, 'Files-plus-duration mix job is missing'
     module = importlib.import_module('djai.mix_job')
+    from djai.word_execution import observe_word_plan
     calls = {'analyze': [], 'plan': [], 'render': []}
     def analyze(path, **kwargs):
         calls['analyze'].append((str(path), kwargs))
@@ -52,6 +53,9 @@ def setup_job(monkeypatch):
                          'target_frames': request['target_frames'], 'tracks': tracks, 'transitions': [{
                          'outgoing_track_id': 'track-001', 'incoming_track_id': 'track-002',
                          'start_frame': 22050, 'frames': 22050, 'technique': 'bass_exchange'}]}}
+        # Keep the real word audit enabled for this unknown-evidence fixture.
+        result['plan']['planning_evidence'] = {
+            'observed_word_boundaries': observe_word_plan(request, reports, result['plan'])}
         result['plan_sha256'] = digest(result['plan'])
         return result
     def renderer(plan, output_root):

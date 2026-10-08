@@ -37,7 +37,7 @@ Duration is the final playback timeline including overlaps, stretched excerpts, 
 | P17: integrated understanding | All required branches bind the same source timeline, retain contradictions/unknown coverage and actually inform or explain performance choices | C20/C21; B12/B13 | R3/R5 |
 | P18: autonomous expert choices | Bounded generation/render/assessment/revision selects techniques and set arc without customer sample selection; independent quality gates exceed declared weak baselines | C21–C24; B13–B16 | R4/R7 |
 | P19: duration/export | Exact canonical sample count, playable stereo export, verified decoded metadata/hash and constraint accounting including tails/tempo/overlap | C01/C22/C24; B02/B14/B16 | R2/R6 |
-| P20: local unattended operation | Job survives permitted restart/resume, cancels cleanly, honors CPU/RAM/disk budgets and fails truthfully; no required network/audio upload/API, no GitHub remote | C00/C01/C24; B01/B02/B16 | R0/R2/R6 |
+| P20: local unattended operation | Job survives permitted restart/resume, cancels cleanly, honors CPU/RAM/disk budgets and fails truthfully; no required network/audio upload/API during a customer request | C00/C01/C24; B01/B02/B16 | R0/R2/R6 |
 | P21: independent development | Reference acquisition/evaluation is developer work; customer is never required to rate samples, label tracks or coach the engine | C00/C23; B01/B15 | Every release |
 
 Every row is required full-scope work. A coverage limitation stays visible and prevents a corresponding broad claim. Simply returning `unknown` for all examples does not satisfy an understanding requirement. Acceptance must measure useful supported coverage as well as error and abstention.

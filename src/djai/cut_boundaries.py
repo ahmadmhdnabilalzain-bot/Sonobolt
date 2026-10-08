@@ -114,6 +114,7 @@ def _event_intervals(branch, kind, identity, duration):
         coverage = [(0., duration)]
     else:
         rows = []
+        accepted_word_indices = set()
         windows = branch.get('windows', [])
         if not isinstance(windows, list) or len(windows) > MAX_EVENTS:
             raise ValueError('Invalid lyric windows.')
@@ -131,6 +132,7 @@ def _event_intervals(branch, kind, identity, duration):
                     raise ValueError('Too many or invalid lyric words.')
                 rows.extend(words)
                 if words and window.get('status') in (None, 'transcribed_candidate') and segment.get('status') in (None, 'estimated'):
+                    accepted_word_indices.update(range(len(rows)-len(words), len(rows)))
                     # Only regions with explicit word timing provide crossing coverage.
                     # Skipped windows and gaps between segments remain unknown.
                     begin = segment.get('start_seconds', min(word['start_seconds'] for word in words))
@@ -142,12 +144,15 @@ def _event_intervals(branch, kind, identity, duration):
     if not isinstance(rows, list) or len(rows) > MAX_EVENTS:
         raise ValueError('Too many or invalid event intervals.')
     intervals = []
-    for row in rows:
+    for index, row in enumerate(rows):
         start = _number(row.get('start_seconds'), 'Event start')
         end = _number(row.get('end_seconds'), 'Event end')
         if not 0 <= start < end <= duration + .001:
             raise ValueError('Event outside source timeline.')
-        intervals.append((start, end))
+        # Validate every retained word, including unaccepted rows, but only
+        # the same accepted rows that supply coverage may become events.
+        if kind != 'words' or index in accepted_word_indices:
+            intervals.append((start, end))
     # Empty word output is not evidence that the recording has no lyrics.
     if kind == 'words' and not intervals:
         return None

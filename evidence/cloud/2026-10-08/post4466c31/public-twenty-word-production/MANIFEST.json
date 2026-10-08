@@ -1,0 +1,78 @@
+{
+  "schema": "actual-public-twenty-word-production-receipts-v1",
+  "guard_id": "ca4742c56a3d49f8b687d7679be07445",
+  "guard_complete_exit_zero_source_unchanged": true,
+  "guard_seconds": 249.8036004350006,
+  "sampled_peak_tree_mib": 770.05078125,
+  "inner_driver_seconds": 246.00676310899962,
+  "inner_sampled_peak_tree_mib": 732.328125,
+  "counts": {
+    "sources": 20,
+    "actual_carrier_checks": 20,
+    "requested_frames": 5312110,
+    "actual_frames": 5312110
+  },
+  "source_packet": {
+    "path": "development/public-twenty-word-production-candidate/CURRENT-FREEZE.json",
+    "bytes": 27986,
+    "sha256": "76d9607a0a679f561b01f4208dae34f223d2342ef30268c994dac51d4f5a49af",
+    "members": 143
+  },
+  "separate_cloud_preflight_postflight": {
+    "checked": 143,
+    "errors": 0,
+    "independent_physical_byte_checker_passed": true
+  },
+  "eleven_source_and_eight_literal_receipt_transfers_actual_exit_zero": true,
+  "sampled_process_cleanup": {
+    "observed_process_count": 217,
+    "alive_before_cleanup": [],
+    "remaining_observed_pids": [],
+    "errors": [],
+    "cleanup_complete": true,
+    "scope": "Observed matching PID/birth pairs only; unobserved descendants excluded."
+  },
+  "scope": "Genuine public CLI/controller/worker/core using the same twenty owned synthetic regular-pulse carriers in original order. Exact output duration and source contribution checks. Partial music maps, unavailable model branches, estimated-word recognition accuracy, real-song/Arabic quality and artistic acceptance remain outside this synthetic software result.",
+  "files": {
+    "public-twenty-word-production-result.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-result.json",
+      "bytes": 15092,
+      "sha256": "9d405148d9a853727fb4918416bd2a97c81b5837fc957eeefaf0dab0d00017d2"
+    },
+    "public-twenty-word-production-stdout.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-stdout.txt",
+      "bytes": 107,
+      "sha256": "2f2fe070f4d9077793b7c338c767a664ec5911e83b1565b1e11fec0cf8b7373c"
+    },
+    "public-twenty-word-production-stderr.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "public-twenty-word-production-results.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-results.json",
+      "bytes": 90178,
+      "sha256": "6f438a9a51b904e283268b427b2c8ecbe6919a453f2b57144ceae5f540aca21e"
+    },
+    "public-twenty-word-production-worker-results.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-worker-results.json",
+      "bytes": 89424,
+      "sha256": "9ec651c5bee56221fb4b32e55ab8be4ad1ab225ed6e4f7c283df46c35a492c00"
+    },
+    "public-twenty-word-production-protocol.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-protocol.json",
+      "bytes": 36848,
+      "sha256": "3e11f528411e20d3136d21c2f6dad903d4f709fd2364214a39f23958252cde07"
+    },
+    "public-twenty-word-production-cli-stdout.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-cli-stdout.json",
+      "bytes": 382685,
+      "sha256": "791e0a8195a3ba0730153f838dfa54c0c6da6b05cfa64a872e82cf74c65a221c"
+    },
+    "public-twenty-word-production-cli-stderr.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public-twenty-word-production-cli-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

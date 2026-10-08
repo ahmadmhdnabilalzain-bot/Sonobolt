@@ -1,0 +1,148 @@
+{
+  "schema": "observed-word-production-regression-preparation-freeze-v1",
+  "status": "unexecuted_no_production_integration",
+  "case_counts": {
+    "projection": 10,
+    "connected": 16,
+    "unknown_coverage": 3,
+    "total": 29
+  },
+  "files": {
+    "AST-ADAPTATION.json": {
+      "bytes": 4898,
+      "sha256": "b290a10c2fc0eda8914a9224f44f50392e8e5558eadf04f50479aa2f977f1fba"
+    },
+    "README.md": {
+      "bytes": 5128,
+      "sha256": "0ffccd219a3cb1a54730f31f5d96cdcf63fdbf6f0833d8091c9b3393450968a8"
+    },
+    "tests/fixtures/observed-word/FIXTURE-REFERENCE.json": {
+      "bytes": 1054,
+      "sha256": "108b88d42668aec40d8104933784650f82e254b5a37bbf99a0b09ed93feff9f2"
+    },
+    "tests/fixtures/observed-word/original-set_planner.py.txt": {
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+    },
+    "tests/test_accepted_word_projection.py": {
+      "bytes": 9608,
+      "sha256": "ff33504ad12b8d97e420e9047948d9ad1dc84da2a670b31e7f1e61a328bd8913"
+    },
+    "tests/test_observed_word_planner.py": {
+      "bytes": 26655,
+      "sha256": "23a913111cd8e85030f2368ce9f369e1f4b4750560fca820a7b585676b4a770e"
+    },
+    "tests/test_observed_word_unknown_coverage.py": {
+      "bytes": 9403,
+      "sha256": "03cc6901b2d60419407e1b4a65cf87f4a7feb7017aaf5c13625dcbdca55ba67b"
+    }
+  },
+  "external_files": {
+    ".runtime/MUSIC-PLANNING-PRODUCTION-PINS.json": {
+      "bytes": 19585,
+      "sha256": "db4ae1ce37ff97b6859df61e0d0709fe8b61358bf05fb30627c57ed9be1b6c5d"
+    },
+    ".runtime/cloud-reports/accepted-word-fixed-green-result.json": {
+      "bytes": 15077,
+      "sha256": "d6e9b21a64acbb983306a90c32ee72a76444ce960a434cebe6520e4d72419113"
+    },
+    ".runtime/cloud-reports/accepted-word-fixed-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/accepted-word-fixed-green-stdout.txt": {
+      "bytes": 211,
+      "sha256": "755f1d304e31385f19bb7604a218c319df1d515c5339c059d437a01279c13f58"
+    },
+    ".runtime/cloud-reports/accepted-word-fixed-green-tests.xml": {
+      "bytes": 2163,
+      "sha256": "a7fcc4e583e39253e1725fe91ac40cd93b42f2c014400a322c225c4f7bce1620"
+    },
+    "development/MUSIC-PLANNING-PRODUCTION-PINS.json": {
+      "bytes": 19585,
+      "sha256": "db4ae1ce37ff97b6859df61e0d0709fe8b61358bf05fb30627c57ed9be1b6c5d"
+    },
+    "development/accepted-word-projection-candidate/GREEN-FREEZE.json": {
+      "bytes": 23509,
+      "sha256": "749b27568fd83f41663cb96743710974393dc4b5a01644b93fd246a789d473d8"
+    },
+    "development/accepted-word-projection-candidate/test_accepted_word_projection.py": {
+      "bytes": 9664,
+      "sha256": "8bf8f2f514397bc30c7ab4d31c2fefef05657c5382704cd8681fad69556c8448"
+    },
+    "development/observed-word-planner-candidate/originals/set_planner.py": {
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+    },
+    "development/observed-word-unknown-coverage-candidate/ACTUAL-GREEN.json": {
+      "bytes": 4687,
+      "sha256": "9dfc375e07521e92f3391da8aeb644fd6854c5f0e69490fc5660afaae3602e27"
+    },
+    "development/observed-word-unknown-coverage-candidate/FIXTURE-REFERENCE.json": {
+      "bytes": 1054,
+      "sha256": "108b88d42668aec40d8104933784650f82e254b5a37bbf99a0b09ed93feff9f2"
+    },
+    "development/observed-word-unknown-coverage-candidate/GREEN-FREEZE.json": {
+      "bytes": 38314,
+      "sha256": "ea7440e5e9b0d7fcb029dfaf3623a8ee4be9a9b945fd44acc2038d9444a5f90d"
+    },
+    "development/observed-word-unknown-coverage-candidate/VERIFIED-RELEASE.json": {
+      "bytes": 1715,
+      "sha256": "0e7e9a3df01b2353734eda8eb796225624aa8d6cbb1827a990f8c6eea57110d3"
+    },
+    "development/observed-word-unknown-coverage-candidate/cut_boundaries.py": {
+      "bytes": 14731,
+      "sha256": "2d339e3eeddd8972ae37d1c4dbfbe33aa6e9433dd98b959f4f2278b45b6edd24"
+    },
+    "development/observed-word-unknown-coverage-candidate/mix_job.py": {
+      "bytes": 17653,
+      "sha256": "102a82c94fbb6e3949046965cfe3f037a1c0d5474a0cfe240607861ececd0b36"
+    },
+    "development/observed-word-unknown-coverage-candidate/set_planner.py": {
+      "bytes": 13984,
+      "sha256": "b833d6dcf7e4ee1992ba2cee52b93fb7fb27778d13733548cc627cdbf07beb22"
+    },
+    "development/observed-word-unknown-coverage-candidate/test_base16.py": {
+      "bytes": 24887,
+      "sha256": "cf01f58ae692de2df4808c241e17cf76dfa68b973f8724b3a9d07ef2178995a9"
+    },
+    "development/observed-word-unknown-coverage-candidate/test_unknown_coverage.py": {
+      "bytes": 9839,
+      "sha256": "715e82dfb01f4c4868d314f4965073a6ee138adfe902c478c4cff55858d9a6c4"
+    },
+    "development/observed-word-unknown-coverage-candidate/word_execution.py": {
+      "bytes": 7665,
+      "sha256": "c86a6d70b61eb464a7865efeafe01c6fd47922fed3f28afa0943190e8194164c"
+    }
+  },
+  "current_source_origin_note": "The historical 127-row origin matched at preparation. Test fixtures use a new current source snapshot at actual execution, not these historical pins.",
+  "integration_targets": {
+    "src/djai/cut_boundaries.py": {
+      "from": "development/observed-word-unknown-coverage-candidate/cut_boundaries.py",
+      "bytes": 14731,
+      "sha256": "2d339e3eeddd8972ae37d1c4dbfbe33aa6e9433dd98b959f4f2278b45b6edd24"
+    },
+    "src/djai/set_planner.py": {
+      "from": "development/observed-word-unknown-coverage-candidate/set_planner.py",
+      "bytes": 13984,
+      "sha256": "b833d6dcf7e4ee1992ba2cee52b93fb7fb27778d13733548cc627cdbf07beb22"
+    },
+    "src/djai/word_execution.py": {
+      "from": "development/observed-word-unknown-coverage-candidate/word_execution.py",
+      "bytes": 7665,
+      "sha256": "c86a6d70b61eb464a7865efeafe01c6fd47922fed3f28afa0943190e8194164c"
+    },
+    "src/djai/mix_job.py": {
+      "from": "development/observed-word-unknown-coverage-candidate/mix_job.py",
+      "bytes": 17653,
+      "sha256": "102a82c94fbb6e3949046965cfe3f037a1c0d5474a0cfe240607861ececd0b36"
+    }
+  },
+  "claims": {
+    "executed": false,
+    "production_modified": false,
+    "all_test_assertions_unchanged": true,
+    "baseline_import_module_changes": 6,
+    "artistic_or_inference_accuracy": false
+  }
+}

@@ -2,7 +2,9 @@
 
 No decoder, music model or actual WAV is exercised here. Source/artifact bytes
 and canonical hashes are real; fake audio info describes fixture output. The
-production performance validator and its numeric dependencies are reused.
+production performance and word validators are reused. The source-header
+probe is an explicit cheap boundary for the opaque input bytes; source hashes,
+valid schedule geometry, observation projection and terminal checks stay real.
 """
 from copy import deepcopy
 import hashlib
@@ -38,9 +40,18 @@ class JobIdentityTests(unittest.TestCase):
         # or execute actual audio to satisfy that separate boundary.
         from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
         from djai.automatic_analysis import write_json as write_analysis_json
+        from djai import scheduled_render, word_execution
+        # The genuine word audit validates source hashes and plan geometry;
+        # only media-header discovery is substituted for these opaque inputs.
+        def source_header(path):
+            if Path(path).resolve() not in {source.resolve() for source in self.paths}:
+                raise AssertionError('Unexpected source-header fixture path')
+            return {'duration_seconds':2.}
+        self.probe_patch=patch.object(scheduled_render,'probe',source_header)
+        self.probe_patch.start();self.addCleanup(self.probe_patch.stop)
         namespace = 'djai_job_integrity_fixture'
         package = ModuleType(namespace);package.__path__=[]
-        modules = {namespace:package}
+        modules = {namespace:package, namespace+'.word_execution':word_execution}
         def dependency(name, **values):
             module = ModuleType(namespace+'.'+name)
             for key,value in values.items():setattr(module,key,value)
@@ -59,7 +70,13 @@ class JobIdentityTests(unittest.TestCase):
             request['request_sha256']=digest(request)
             return request
         def parse(text):return {'status':'none_requested','clauses':[]}
-        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def analyze(path,**kwargs):
+            return {'schema_version':'0.2.0',
+                'source':{'sha256':file_hash(path),'duration_seconds':2.},
+                'analysis':{'rhythm':{'status':'unavailable','bpm':None,
+                    'beats_seconds':[],'downbeats_seconds':[]},
+                    'timbre':{'frames':[]},'structure':{'boundary_candidates':[]}},
+                'evidence':[],'capabilities':[],'warnings':[],'processing':{}}
         def unexpected_automatic_analysis(*args,**kwargs):
             raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
         def unexpected_technique_selection(*args,**kwargs):
@@ -67,9 +84,13 @@ class JobIdentityTests(unittest.TestCase):
         def plan(request,reports):
             chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
                 'target_frames':66150,'request_sha256':request['request_sha256'],
-                'tracks':deepcopy(request['tracks']),'transitions':[{
+                'tracks':[{**deepcopy(row),'source_start_seconds':0.,'tempo_multiplier':1.,
+                    'start_frame':index*22050,'frames':44100}
+                    for index,row in enumerate(request['tracks'])],'transitions':[{
                     'outgoing_track_id':'track-001','incoming_track_id':'track-002',
                     'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            chosen['planning_evidence'] = {'observed_word_boundaries':
+                word_execution.observe_word_plan(request,reports,chosen)}
             return {'status':'planned','request_sha256':request['request_sha256'],
                 'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
         def render(plan,folder):

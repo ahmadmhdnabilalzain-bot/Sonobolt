@@ -1,0 +1,74 @@
+{
+  "schema_version": "retained-word-source-proposal-v5",
+  "status": "final19_bound_runtime_admission_pending",
+  "files": {
+    "DESIGN.md": {
+      "bytes": 11274,
+      "sha256": "ff06510f78f2261efb75b3d2765214f254d4ebe57bbd6e43f06c56c0e667605d"
+    },
+    "driver_candidate.py": {
+      "bytes": 30111,
+      "sha256": "5a15e269d9ecafbf67c1c8d5ee4319522a78cb0b5642947cc390c43bd6328388"
+    },
+    "entry_candidate.py": {
+      "bytes": 6487,
+      "sha256": "8e5da95abf97f9c1a4d2ba16965459b08defd354b36b33f11b9dd9856ca1ac8c"
+    },
+    "HISTORICAL-INPUTS.json": {
+      "bytes": 1743,
+      "sha256": "9db754258debab2bf3fc8915eeccee88ff3daf9c056eb46aca537289d6dd8570"
+    },
+    "inspect_runtime_metadata.py": {
+      "bytes": 9878,
+      "sha256": "46fb9d34d9707362504a29a0f562bee948089d78f96a8d47b342a8c12fd1f2e2"
+    },
+    "original-fourth-proposal-PROTOCOL.json.txt": {
+      "bytes": 4005,
+      "sha256": "006b7da42299289da20381cbd88c510e1b2f40c4789fc0bf915e508b6e74f6f3"
+    },
+    "original-fourth-proposal-SOURCE-PROPOSAL.json.txt": {
+      "bytes": 2065,
+      "sha256": "a6123ff37bb945c2dc2c55ad080a713d4598cad239cd1661ff82c765c149b05e"
+    },
+    "original-proposal-driver_candidate.py.txt": {
+      "bytes": 20427,
+      "sha256": "69c4bf999a65ed3048d497d569ff8d75a3d78725483bdeade5af12bb5ca69053"
+    },
+    "original-proposal-SOURCE-PROPOSAL.json.txt": {
+      "bytes": 874,
+      "sha256": "e5acfbfa7563f9eca00fb0fc3dd63c98028da3409b1102ee3329aea0937bd065"
+    },
+    "original-second-proposal-driver_candidate.py.txt": {
+      "bytes": 23918,
+      "sha256": "84727f3dc50e31b35d904b8138f0d5db54a680cfc93f802255d786f53a789352"
+    },
+    "original-second-proposal-SOURCE-PROPOSAL.json.txt": {
+      "bytes": 1361,
+      "sha256": "757b437d85c866e7ba73c46cae18ec1b28418e88f7a3dafb33bbee649429fbf6"
+    },
+    "original-third-proposal-driver_candidate.py.txt": {
+      "bytes": 29277,
+      "sha256": "0e673ca9c6c26d8f6012f0348ed7ee2c3000da2ec14fcda34500243483561a3b"
+    },
+    "original-third-proposal-SOURCE-PROPOSAL.json.txt": {
+      "bytes": 1739,
+      "sha256": "0bdff3d410747004c4545dae557291f5367f9b02e3c7b574d327064177e61f26"
+    },
+    "PROTOCOL.json": {
+      "bytes": 6396,
+      "sha256": "3f454d0cc54baa8889a9cf242e98332e3565eff4a7b24a8088ba92f029aa3ac2"
+    },
+    "RUNTIME-ADMISSION.md": {
+      "bytes": 3476,
+      "sha256": "021d0671938cd9db5eec3bdd24078ab150a2f234d49f1e2d6b892b014da504d6"
+    }
+  },
+  "execution": "Not executed. Final combined19 gate is bound; selected runtime metadata inspection and entry pre-import admission are pending. Root alone may authorize the original guarded numerical command.",
+  "excluded": [
+    "original media",
+    "full maps/transcripts",
+    "gold",
+    "models",
+    "rendered WAVs"
+  ]
+}

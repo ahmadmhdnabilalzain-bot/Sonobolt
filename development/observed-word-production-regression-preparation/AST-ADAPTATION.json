@@ -1,0 +1,107 @@
+{
+  "schema": "observed-word-permanent-test-preparation-v1",
+  "status": "source_only_unexecuted_no_production_integration",
+  "test_cases": 29,
+  "files": [
+    {
+      "origin": "development/accepted-word-projection-candidate/test_accepted_word_projection.py",
+      "origin_identity": {
+        "bytes": 9664,
+        "sha256": "8bf8f2f514397bc30c7ab4d31c2fefef05657c5382704cd8681fad69556c8448"
+      },
+      "prepared": "tests/test_accepted_word_projection.py",
+      "prepared_identity": {
+        "bytes": 9608,
+        "sha256": "ff33504ad12b8d97e420e9047948d9ad1dc84da2a670b31e7f1e61a328bd8913"
+      },
+      "test_functions": 8,
+      "cases": 10,
+      "all_assertions_and_parameter_decorators_ast_unchanged": true,
+      "test_body_changes_only_baseline_import_module": [],
+      "changed_top_level_functions": [
+        "original_source_epoch",
+        "cuts"
+      ]
+    },
+    {
+      "origin": "development/observed-word-unknown-coverage-candidate/test_base16.py",
+      "origin_identity": {
+        "bytes": 24887,
+        "sha256": "cf01f58ae692de2df4808c241e17cf76dfa68b973f8724b3a9d07ef2178995a9"
+      },
+      "prepared": "tests/test_observed_word_planner.py",
+      "prepared_identity": {
+        "bytes": 26655,
+        "sha256": "23a913111cd8e85030f2368ce9f369e1f4b4750560fca820a7b585676b4a770e"
+      },
+      "test_functions": 11,
+      "cases": 16,
+      "all_assertions_and_parameter_decorators_ast_unchanged": true,
+      "test_body_changes_only_baseline_import_module": [
+        "test_original_exit_crossing_uses_another_original_pulse",
+        "test_forced_exact_target_master_fade_cannot_overlap_observed_word",
+        "test_unavailable_empty_and_gap_evidence_stays_explicitly_unknown",
+        "test_actual_integer_frame_exit_is_checked_in_native_seconds"
+      ],
+      "changed_top_level_functions": [
+        "source_epoch",
+        "reference",
+        "basic_sources",
+        "modules",
+        "test_original_exit_crossing_uses_another_original_pulse",
+        "test_forced_exact_target_master_fade_cannot_overlap_observed_word",
+        "test_unavailable_empty_and_gap_evidence_stays_explicitly_unknown",
+        "test_actual_integer_frame_exit_is_checked_in_native_seconds"
+      ]
+    },
+    {
+      "origin": "development/observed-word-unknown-coverage-candidate/test_unknown_coverage.py",
+      "origin_identity": {
+        "bytes": 9839,
+        "sha256": "715e82dfb01f4c4868d314f4965073a6ee138adfe902c478c4cff55858d9a6c4"
+      },
+      "prepared": "tests/test_observed_word_unknown_coverage.py",
+      "prepared_identity": {
+        "bytes": 9403,
+        "sha256": "03cc6901b2d60419407e1b4a65cf87f4a7feb7017aaf5c13625dcbdca55ba67b"
+      },
+      "test_functions": 2,
+      "cases": 3,
+      "all_assertions_and_parameter_decorators_ast_unchanged": true,
+      "test_body_changes_only_baseline_import_module": [
+        "test_planner_avoids_positive_accepted_crossing_when_coverage_is_unknown",
+        "test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence"
+      ],
+      "changed_top_level_functions": [
+        "exact",
+        "immutable_fixture_epoch",
+        "test_planner_avoids_positive_accepted_crossing_when_coverage_is_unknown",
+        "test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence"
+      ]
+    }
+  ],
+  "baseline_witness": {
+    "prepared": "tests/fixtures/observed-word/original-set_planner.py.txt",
+    "identity": {
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+    },
+    "origin": "development/observed-word-planner-candidate/originals/set_planner.py",
+    "execution": "Test-only djai._test_original_pulse_planner; compile the verified original source buffer, alias genuine public relative dependencies, never replace production set_planner."
+  },
+  "reference": {
+    "prepared": "tests/fixtures/observed-word/FIXTURE-REFERENCE.json",
+    "identity": {
+      "bytes": 1054,
+      "sha256": "108b88d42668aec40d8104933784650f82e254b5a37bbf99a0b09ed93feff9f2"
+    },
+    "origin": "development/observed-word-unknown-coverage-candidate/FIXTURE-REFERENCE.json",
+    "byte_exact": true
+  },
+  "scope": [
+    "Actual production cut_boundaries, set_planner, word_execution and mix_job objects; original case reports/render/publication assertions retained.",
+    "Current recursive src/djai .py membership/full bytes/hash captured before fixture-controlled project imports, checked in finally after function-scoped monkeypatch restoration.",
+    "No fixed historical source count or candidate production implementation loaded; adding word_execution naturally becomes part of current membership.",
+    "No local tests, project imports, audio generation, rendering, model or cloud jobs performed."
+  ]
+}

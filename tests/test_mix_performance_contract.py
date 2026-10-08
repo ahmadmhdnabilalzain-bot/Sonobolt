@@ -89,6 +89,7 @@ def make_controls(plan, kind):
 def setup_job(monkeypatch, *, schema=V2, kind='scratch', schema_acceptance_only=False,
               mutate_render=None, mutate_plan=None):
     module = clone_job(monkeypatch, schema_acceptance_only=schema_acceptance_only)
+    from djai.word_execution import observe_word_plan
     calls = {'render': [], 'validated_fixture': 0, 'output': None}
     def analyze(path, **kwargs):
         info = sf.info(path)
@@ -117,6 +118,10 @@ def setup_job(monkeypatch, *, schema=V2, kind='scratch', schema_acceptance_only=
         calls['validated_fixture'] += 1
         calls['execution'] = {'transitions': edges, 'effect_execution_policy': POLICY,
             'effect_automation': [{**item, 'prepared_return_sha256': 'a'*64} for item in controls]}
+        # Real observations bind the valid fixture before deliberate damage.
+        # The actual execution audit remains active for both v1 and v2.
+        plan['planning_evidence'] = {
+            'observed_word_boundaries': observe_word_plan(request, reports, plan)}
         if mutate_plan:
             mutate_plan(plan)
         return {'status': 'planned', 'request_sha256': request['request_sha256'],

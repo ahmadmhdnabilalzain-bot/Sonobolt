@@ -7,10 +7,12 @@ from statistics import median
 
 from .contracts import validate_report
 from .mix_instructions import parse_mix_instructions
+from .cut_boundaries import prepare_cut_evidence
+from .word_execution import _cut_conflict, _fade_conflict
 
 RATE = 44100
 PULSES = 4
-POLICY = 'local-transition-pulse-set-planner-v1'
+POLICY = 'observed-word-boundary-set-planner-v1'
 
 
 def _digest(value):
@@ -64,6 +66,15 @@ def _candidate_indices(beats, tempo, cursor, target, remaining, suffix_capacity,
 
 
 def _solve(ordered, target):
+    # Cues remain the original first pulses; no later-entry search is introduced.
+    if any(_cut_conflict(item['word_context'], item['beats'][0]) for item in ordered):
+        return None
+    fade_in = min(RATE//100, target//4)
+    fade_out = min(RATE//10, target//4)
+    first = ordered[0]
+    if _fade_conflict(first['word_context'], first['beats'][0],
+                      first['beats'][0]+fade_in/RATE*first['tempo']):
+        return None
     # cursor, previous overlap, fairness cost, chosen (length,overlap,exit-index)
     beam = [(0, 0, 0., [])]
     ideal = target/len(ordered)
@@ -91,6 +102,10 @@ def _solve(ordered, target):
                     continue
                 overlap = round((beats[k]-beats[k-PULSES])/tempo*RATE)
                 if length < 2 or overlap < 2:
+                    continue
+                # The renderer consumes integer frames, not the nominal pulse.
+                native_exit = beats[0]+length/RATE*tempo
+                if _cut_conflict(item['word_context'], native_exit):
                     continue
                 if length < previous+overlap+round(2*item['period']/tempo*RATE):
                     continue
@@ -128,6 +143,11 @@ def _solve(ordered, target):
         minimum = previous+round(2*last['period']/last['tempo']*RATE)
         available = math.floor((last['duration']-last['beats'][0])/last['tempo']*RATE)
         if minimum <= length <= available:
+            native_exit = last['beats'][0]+length/RATE*last['tempo']
+            fade_start = last['beats'][0]+(length-fade_out)/RATE*last['tempo']
+            if (_cut_conflict(last['word_context'], native_exit)
+                    or _fade_conflict(last['word_context'], fade_start, native_exit)):
+                continue
             feasible.append((cost+((length-ideal)/ideal)**2, cursor, choices, length))
     if not feasible:
         return None
@@ -158,10 +178,11 @@ def plan_mix(request, reports):
             return {**base, 'status': 'unsupported', 'reason': 'Every source requires a usable estimated pulse grid.'}
         period = median(b-a for a, b in zip(beats, beats[1:]))
         if not .15 <= period <= 2 or len(beats) > 12000:
-            return {**base, 'status': 'unsupported', 'reason': 'Pulse clock is outside the bounded 30–400 BPM technical policy.'}
+            return {**base, 'status': 'unsupported', 'reason': 'Pulse clock is outside the bounded 30â€“400 BPM technical policy.'}
         items.append({'track': track, 'beats': beats, 'period': period,
                       'bpm': 60/period, 'duration': duration,
-                      'report_sha256': _digest(report)})
+                      'report_sha256': _digest(report),
+                      'word_context': prepare_cut_evidence(report)})
     low = max(.8*i['bpm'] for i in items)
     high = min(1.25*i['bpm'] for i in items)
     if low > high:
@@ -204,7 +225,8 @@ def plan_mix(request, reports):
     limitations = ['Estimated pulse grids are not verified downbeats or phrases.',
                    'Ordering, four-pulse overlaps and bass exchange are uncalibrated technical policies.',
                    'Pulse stability is checked only in used overlaps; irregular timing elsewhere is not corrected.',
-                   'Final unprotected tail ends at the exact requested sample and may cut musical or lyrical content.',
+                   'Observed accepted-word ingress/dry-exit crossings and master-fade intersections are avoided; unknown coverage remains unknown.',
+                   'The exact final tail may still cut unobserved or incorrectly estimated musical or lyrical content.',
                    'Instrument, lyric, harmonic, stylistic and artistic compatibility are not established.']
     plan = {'plan_schema_version': 'scheduled-performance-plan-v1', 'sample_rate_hz': RATE,
             'target_frames': target, 'request_sha256': request['request_sha256'],
@@ -214,5 +236,7 @@ def plan_mix(request, reports):
             'planning_evidence': {'policy': POLICY, 'common_output_bpm': common,
                                   'tracks': evidence, 'limits': {'beam_width': 32, 'maximum_exit_candidates': 51}},
             'limitations': limitations}
+    from .word_execution import observe_word_plan
+    plan['planning_evidence']['observed_word_boundaries'] = observe_word_plan(request, reports, plan)
     return {**base, 'status': 'planned', 'plan': deepcopy(plan), 'plan_sha256': _digest(plan),
             'limitations': limitations}

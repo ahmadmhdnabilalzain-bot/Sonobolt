@@ -147,10 +147,13 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             result['completed_analyses'] = len(reports)
             stage('analyzing')
         stage('planning')
+        word_request = deepcopy(request)
+        word_reports = deepcopy(reports)
+        word_original_digest = _digest({'request':word_request, 'reports':word_reports})
         planning = plan_mix(deepcopy(request), deepcopy(reports))
         if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
             raise ValueError('Planner returned an unsupported result contract.')
-        if execution_context is not None and planning['status'] == 'planned':
+        if (execution_context is not None or any(report['analysis'].get('lyrics') is not None for report in reports)) and planning['status'] == 'planned':
             execution_guard()
             planning = select_techniques(deepcopy(planning), {
                 track['track_id']: deepcopy(report)
@@ -201,6 +204,8 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             raise ValueError('Render result exceeds the 2 MiB contract budget.')
         result['render'] = rendered
         verify_performance_execution(plan, rendered)
+        from .word_execution import verify_observed_word_execution
+        verify_observed_word_execution(plan, rendered, request=word_request, reports=word_reports)
         if (not isinstance(rendered, dict) or _digest(plan) != chosen_digest
                 or rendered.get('plan_sha256') != chosen_digest):
             raise ValueError('Rendered output is not bound to the unchanged complete chosen plan.')
@@ -232,6 +237,13 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         verify_execution()
         if execution_context is not None:
             execution_context.check_deadline()
+        verify_observed_word_execution(plan, rendered, request=word_request, reports=word_reports)
+        if _digest({'request':word_request, 'reports':word_reports}) != word_original_digest:
+            raise ValueError('Original observed-word request/report snapshots changed.')
+        verify_sources(request)
+        verify_saved()
+        if _digest(plan) != chosen_digest or file_hash(published) != rendered['output_sha256']:
+            raise ValueError('Observed-word chosen plan or published output changed.')
         return result
     except BaseException as error:
         result.update(status='failed', failed_at_stage=result['stage'], stage='failed',

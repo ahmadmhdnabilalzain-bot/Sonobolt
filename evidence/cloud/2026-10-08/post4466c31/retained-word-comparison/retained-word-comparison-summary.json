@@ -1,0 +1,278 @@
+{
+  "status": "complete_technical_diagnostic",
+  "evaluated_comparisons": 1,
+  "evidence_of_artistic_improvement": false,
+  "scope": "reused accepted-estimate decision/carrier diagnostic; no gold or accuracy claim",
+  "decisions": {
+    "baseline": {
+      "status": "planned",
+      "reason": null,
+      "plan_sha256": "dd14cddc7ee67aae9141fea187042f3133a88e1c311bfd035397a9b3bf5e804b",
+      "tracks": [
+        {
+          "track_id": "track-001",
+          "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+          "source_start_seconds": 0.417959,
+          "tempo_multiplier": 1.0,
+          "start_frame": 0,
+          "frames": 1401856
+        },
+        {
+          "track_id": "track-002",
+          "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+          "source_start_seconds": 0.441179,
+          "tempo_multiplier": 1.0,
+          "start_frame": 1328128,
+          "frames": 1317872
+        }
+      ]
+    },
+    "candidate": {
+      "status": "planned",
+      "reason": null,
+      "plan_sha256": "0308aa2337fc5e4fdd5ce686db3bd1f75f5b2349acd22b6c1f90d14481801b80",
+      "tracks": [
+        {
+          "track_id": "track-001",
+          "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+          "source_start_seconds": 0.417959,
+          "tempo_multiplier": 1.0,
+          "start_frame": 0,
+          "frames": 1028096
+        },
+        {
+          "track_id": "track-002",
+          "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+          "source_start_seconds": 0.441179,
+          "tempo_multiplier": 1.0,
+          "start_frame": 953344,
+          "frames": 1692656
+        }
+      ]
+    }
+  },
+  "renders": {
+    "baseline": {
+      "path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/baseline/scheduled-set-1fd2eeba80a840d0b6e61675ac875e63/mix.wav",
+      "bytes": 21168088,
+      "sha256": "6ce34006b4fede52d3d288c5abf15ea90835515c3f9cacc370e9073b0ec11f98"
+    },
+    "candidate": {
+      "path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/candidate/scheduled-set-44e25f36e2454f60aa196742321f7e8c/mix.wav",
+      "bytes": 21168088,
+      "sha256": "b6c365bd205e0668a4141956d0a29775216d0016533ea5d6bc29b7e8ce22fb67"
+    }
+  },
+  "word_observations": {
+    "baseline": {
+      "policy": "observed-word-boundary-planner-v1",
+      "tracks": [
+        {
+          "track_id": "track-001",
+          "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+          "cuts": [
+            {
+              "id": "ingress",
+              "time_seconds": 0.417959,
+              "status": "unknown",
+              "count": null
+            },
+            {
+              "id": "dry_exit",
+              "time_seconds": 32.2060769138322,
+              "status": "unknown",
+              "count": null
+            }
+          ],
+          "fade_regions": [
+            {
+              "kind": "master_fade_in",
+              "output_start_frame": 0,
+              "output_end_frame": 441,
+              "start_seconds": 0.417959,
+              "end_seconds": 0.42795900000000003,
+              "status": "unknown",
+              "intersection_count": 0,
+              "covered_seconds": 0.0,
+              "unknown_seconds": 0.010000000000000009
+            }
+          ]
+        },
+        {
+          "track_id": "track-002",
+          "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+          "cuts": [
+            {
+              "id": "ingress",
+              "time_seconds": 0.441179,
+              "status": "unknown",
+              "count": null
+            },
+            {
+              "id": "dry_exit",
+              "time_seconds": 30.32489782086168,
+              "status": "estimated",
+              "count": 1
+            }
+          ],
+          "fade_regions": [
+            {
+              "kind": "master_fade_out",
+              "output_start_frame": 2641590,
+              "output_end_frame": 2646000,
+              "start_seconds": 30.224897820861678,
+              "end_seconds": 30.32489782086168,
+              "status": "estimated",
+              "intersection_count": 1,
+              "covered_seconds": 0.10000000000000142,
+              "unknown_seconds": 0.0
+            }
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "policy": "observed-word-boundary-planner-v1",
+      "tracks": [
+        {
+          "track_id": "track-001",
+          "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+          "cuts": [
+            {
+              "id": "ingress",
+              "time_seconds": 0.417959,
+              "status": "unknown",
+              "count": null
+            },
+            {
+              "id": "dry_exit",
+              "time_seconds": 23.730793467120183,
+              "status": "unknown",
+              "count": null
+            }
+          ],
+          "fade_regions": [
+            {
+              "kind": "master_fade_in",
+              "output_start_frame": 0,
+              "output_end_frame": 441,
+              "start_seconds": 0.417959,
+              "end_seconds": 0.42795900000000003,
+              "status": "unknown",
+              "intersection_count": 0,
+              "covered_seconds": 0.0,
+              "unknown_seconds": 0.010000000000000009
+            }
+          ]
+        },
+        {
+          "track_id": "track-002",
+          "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+          "cuts": [
+            {
+              "id": "ingress",
+              "time_seconds": 0.441179,
+              "status": "unknown",
+              "count": null
+            },
+            {
+              "id": "dry_exit",
+              "time_seconds": 38.82340122222222,
+              "status": "estimated",
+              "count": 0
+            }
+          ],
+          "fade_regions": [
+            {
+              "kind": "master_fade_out",
+              "output_start_frame": 2641590,
+              "output_end_frame": 2646000,
+              "start_seconds": 38.72340122222222,
+              "end_seconds": 38.82340122222222,
+              "status": "estimated",
+              "intersection_count": 0,
+              "covered_seconds": 0.10000000000000142,
+              "unknown_seconds": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "summary_path": "/workspaces/djai-engine/.runtime/retained-word-comparison/evaluation-c9b0dc2af4d944cbabbfc62a03fb75c9/summary.json",
+  "schedule_changed": true,
+  "analysis_statuses": [
+    {
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "music_understanding_status": "partial",
+      "full_music_understanding": false,
+      "branch_statuses": [
+        {
+          "name": "dedicated_voice",
+          "status": "complete"
+        },
+        {
+          "name": "sound_candidates",
+          "status": "complete"
+        },
+        {
+          "name": "lyrics",
+          "status": "complete"
+        },
+        {
+          "name": "stems",
+          "status": "unavailable"
+        },
+        {
+          "name": "sections",
+          "status": "dependency_unavailable"
+        },
+        {
+          "name": "pitch",
+          "status": "complete"
+        },
+        {
+          "name": "notes",
+          "status": "complete"
+        }
+      ],
+      "lyric_coverage_status": "unknown_missing"
+    },
+    {
+      "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "music_understanding_status": "partial",
+      "full_music_understanding": false,
+      "branch_statuses": [
+        {
+          "name": "dedicated_voice",
+          "status": "complete"
+        },
+        {
+          "name": "sound_candidates",
+          "status": "complete"
+        },
+        {
+          "name": "lyrics",
+          "status": "complete"
+        },
+        {
+          "name": "stems",
+          "status": "unavailable"
+        },
+        {
+          "name": "sections",
+          "status": "dependency_unavailable"
+        },
+        {
+          "name": "pitch",
+          "status": "complete"
+        },
+        {
+          "name": "notes",
+          "status": "complete"
+        }
+      ],
+      "lyric_coverage_status": "unknown_missing"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "status": "exact_executed_full_suite_fixture_epoch_before_repair",
+  "files": {
+    "tests/test_mix_job.py": {
+      "archive": "originals/test_mix_job.py",
+      "bytes": 19786,
+      "sha256": "25655b6da7e5c5d952393409d4590824fd2d06819dc1524925b30bc952de8bd9"
+    },
+    "tests/test_mix_automatic_job.py": {
+      "archive": "originals/test_mix_automatic_job.py",
+      "bytes": 13709,
+      "sha256": "2cc03945f6667a09757cf10ac4435223857f1eafecb4dc3fd86e3bedefae5b3f"
+    },
+    "tests/test_mix_job_integrity.py": {
+      "archive": "originals/test_mix_job_integrity.py",
+      "bytes": 13193,
+      "sha256": "194433eac633ac605be78f694cd7ae08d255b955e9dc6b9f4e9cf2e96ecc2b09"
+    },
+    "tests/test_mix_performance_contract.py": {
+      "archive": "originals/test_mix_performance_contract.py",
+      "bytes": 11977,
+      "sha256": "b902ad4e2273724891c1ba267e5d670682d4510481e4aba003ab475b1c6b6659"
+    }
+  }
+}

@@ -4,6 +4,118 @@
 
 ## Current cloud continuation
 
+### Integrated word protection: complete suite and public twenty-source run passed
+
+The genuine public twenty-source replay completed under guard
+`ca4742c56a3d49f8b687d7679be07445`: complete exit zero, unchanged
+114-source inventory, 249.803600435s and 770.05078125MiB sampled peak.
+The inner driver completed in 246.006763109s. Its sole public case produced
+exactly 5,312,110 stereo frames at 44,100Hz for the 120.456-second request;
+all twenty original synthetic carriers were identified in dry output intervals.
+Both 143-member postflight checks passed. All eight literal records transferred
+with actual exit zero; nine preserved records bring the registry to 1,198.
+The 217 observed PID/birth pairs have no remaining matches; this is sampled
+process cleanup, not operating-system containment or an unobserved-process proof.
+The maps are partial, and this run does not establish real-song or Arabic
+recognition quality, artistic improvement, or full product acceptance.
+Publication of the verified integrated source, tests and receipts is next.
+
+[Public twenty-source receipts](../evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/MANIFEST.json).
+
+The complete real-effects cloud suite passed under guard
+`bf370d77ad154c9eb202218ac9660720`: 1,599 collected, 1,597 passed,
+two skipped, zero failures/errors, XML 198.624s, guard 201.444805054s,
+sampled peak 731.3359375MiB, exit zero and unchanged 114-source inventory.
+Both literal stream hashes match; separate 20/240-member postflight passed.
+One result-file transfer failed because its SSH connection closed, then the
+same file transferred successfully; the numerical run was not repeated.
+The two skips are unavailable prior Basic Pitch activations and unavailable
+original HTDemucs checkpoint. Five preserved records bring the registry to
+1,189. Independent metadata qualification confirms the result and all 47
+original fixture test-function ASTs remain intact.
+
+After that closed gate and another fresh 143-member source check, the genuine
+public twenty-source replay ran under the original 600-second/3072MiB/
+256MiB floor and unchanged driver 1536MiB headroom checks. Its PASS is above.
+The same existing twenty carriers are retained; no media was regenerated.
+
+[Complete suite receipts](../evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/MANIFEST.json).
+
+The fixture-only compatibility run completed under guard
+`136dc511bcf944eb8aacaee2a3362e52`: all 149 cases passed, zero failures,
+errors or skips; stdout 64.37s, guard 65.323767123s, unchanged 114-source
+inventory. Separate cloud pre/post checks matched the 20-member fixture packet
+and complete 240-member source/test manifest. The four fixture changes retain
+all 47 original test-function ASTs and genuine word observation/terminal audit.
+Five preserved records brought the registry to 1,184 before the complete-suite
+records above. This focused PASS and the later complete-suite PASS are separate.
+
+The compatible full manifest is 37,734 bytes, SHA-256
+`d97b16f62746b85fb0bc29a09aaed609324801cacdb5e2455a72eccbd4ccad42`.
+The selected 133-member manifest is 21,832 bytes, SHA-256
+`685e733fea89acb2213155da86849e9ae2af1a3d2b823478061b73855008c024`.
+The refreshed public twenty-source packet preserves the original driver,
+protocol, twenty carriers and limits. All eleven packet files transferred with
+actual exit zero; both independent cloud checks of its 143 identities passed.
+Its 27,986-byte freeze is SHA-256
+`76d9607a0a679f561b01f4208dae34f223d2342ef30268c994dac51d4f5a49af`.
+The public numerical replay passed after the full-suite PASS. Historical
+140-member/133-member manifests remain exact preserved records.
+
+[Focused compatibility receipts](../evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/MANIFEST.json).
+
+The four exact earned modules are now integrated in production, alongside five
+permanent test/fixture files. The fresh 133-member epoch is 20,902 bytes,
+SHA-256 `dbe852ff73f4795d75b716a821a22b5498a3647f7335800fa44caec00690a164`.
+The actual 29-case production gate passed under
+`9edf4ed244ef4af59136cbcd68432a03`: zero failures/errors/skips, XML 36.437s,
+guard 39.601971598s, sampled peak 318.1328125MiB, exit zero and unchanged
+114-source inventory. All 133 identities matched remotely before and after.
+Five literal/derived records extend the registry to 1,174 after the seven
+retained-comparison records extended it from 1,162 to 1,169.
+Five separately preserved initial-full-failure records subsequently bring the
+registry to 1,179 without changing any earlier row.
+
+The retained original pair comparison completed earlier, before integration:
+guard `2051c8d5377b4f9895825cc1eba7b4d8`, exit zero, 71.139477090s,
+292.3671875MiB and unchanged 113-source inventory. Both actual renders are 60s;
+track 2's accepted estimated dry-exit crossing and final-fade intersection each
+changed from one to zero. The other three cut observations remain unknown and
+both maps remain partial. Artistic improvement is explicitly false.
+
+The first broader real-effects suite then collected 1,599 cases: 1,565 passed,
+32 failed, two skipped, zero errors; XML 209.161s. Guard
+`d8b9109da5fa493b9d595d1731e45028` failed with exit one after 212.020209651s,
+sampled peak 697.6796875MiB. The failed guard has no final source assertion or
+terminal stream digests. Separate pre/post checks of the exact 240-member full
+source/test manifest passed. That source epoch closed before fixture repair.
+All 32 failures involve four older helper fixtures and their inherited compact
+and controller cases. Exact originals are preserved in
+`development/observed-word-fixture-compatibility/originals`; Audio owns only
+the four test helper changes, retaining genuine word observation/audit and all
+test assertions. Production source is unchanged by that repair.
+
+The public twenty-source packet is source-admitted and verified. Its exact old
+driver and source protocol reuse the same twenty carriers and limits. Its
+initial 140-member freeze is historical; the refreshed 143-member packet above
+is source-admitted. Root's next steps are exact release publication and
+justified local cleanup, then the seven causal paired-word controls.
+Do not repeat the
+retained pair, rebase historical maps/grants, or replay
+any consumed cleanup, integration, registration or transfer executor.
+
+After that release, the next bounded decision gap is simultaneous accepted-word
+co-occurrence in an actual blend. Current per-deck cut/fade protection does not
+project both decks' word intervals into the same overlap timeline. Baseline
+bass exchange remains eligible regardless of that co-occurrence. The next
+causal scope is a generic alternate-pulse control, exact-touch/one-sided/unknown
+controls, and a real selected/rendered intrusive-overlap rejection. Do not infer
+true silence, phrase roles or artistic superiority from an estimated word map.
+No new implementation or numerical run for this gap has started.
+
+[Retained comparison](../evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/MANIFEST.json).
+[Production 29-case gate](../evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/MANIFEST.json).
+
 ### Confirmed publication and completed cleanup-nine
 
 Commit `483593aebbc51daa6104b607c8b46f914726fff3` publishes the 107-file

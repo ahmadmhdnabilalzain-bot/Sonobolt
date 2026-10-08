@@ -1,5 +1,84 @@
 # Implementation and verification record
 
+## 8 October 2026 — Integrated public twenty-source replay passed
+
+The public CLI/controller/worker/core completed the same twenty original
+synthetic carriers with no regeneration. Requested and actual output each
+contain 5,312,110 stereo frames at 44,100Hz, with twenty dry-interval carrier
+checks. The outer guard completed exit zero with unchanged 114-source inventory
+in 249.803600435s at 770.05078125MiB sampled peak; inner driver 246.006763109s.
+Both separate 143-member postflight checks passed; all eight literal metadata
+records transferred with actual exit zero. Nine preserved records bring the
+registry to 1,198. All 217 observed PID/birth pairs have no remaining matches;
+unobserved descendants and OS containment remain outside this sampled check.
+Maps remain partial. Synthetic workflow verification does not establish
+real-song/Arabic understanding, artistic improvement or full product acceptance.
+
+[Integrated public twenty-source metadata](../evidence/cloud/2026-10-08/post4466c31/public-twenty-word-production/MANIFEST.json).
+
+## 8 October 2026 — Complete real-effects suite passed
+
+The repaired complete installed cloud suite passed: 1,599 collected,
+1,597 passed, two skipped, zero failures/errors; XML 198.624s, guard
+201.444805054s, sampled peak 731.3359375MiB, complete exit zero and unchanged
+114-source inventory. Exact stream hashes and all 20/240 postflight identities
+match. Independent metadata qualification also confirms all 47 original test
+ASTs remain intact. The skips retain their actual limitations: no prior actual
+Basic Pitch activations and original HTDemucs checkpoint unavailable. One
+closed SSH result transfer was retried; the numerical suite ran once.
+Five preserved records bring the registry to 1,189. The public twenty-source
+run is active after fresh 143-member source admission; its result is pending.
+
+[Complete suite metadata](../evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-compatible/MANIFEST.json).
+
+## 8 October 2026 — Focused fixture compatibility passed
+
+The six affected modules completed an actual cloud run with all 149 cases
+passing, zero failures/errors/skips, stdout 64.37s and guard 65.323767123s.
+The 114-source inventory stayed unchanged; separate cloud pre/post checks of
+the 20-member fixture packet and complete 240-member manifest passed.
+All 47 original test-function ASTs and assertions remain intact, and genuine
+word observation and terminal verification remain enabled. Five preserved
+records bring the registry to 1,184. The full repaired real-effects suite is
+running; the public twenty-source replay remains pending. The refreshed
+143-member public packet passed both cloud source checks and retains the
+original driver, source protocol, carriers and limits. Neither source admission
+nor the focused PASS establishes musical accuracy or artistic acceptance.
+
+[Focused compatibility metadata](../evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/MANIFEST.json).
+
+## 8 October 2026 — Retained comparison and integrated word gate
+
+The unchanged original pair and saved full inference maps completed one actual
+60-second baseline/candidate comparison under guard 2051c8d5377b4f9895825cc1eba7b4d8,
+exit zero, 71.139477090s and unchanged old 113-source inventory. The corrected
+planner moved track 2's dry exit from 30.324897821s to 38.823401222s; its accepted
+estimated crossing and final-fade intersection each changed one to zero. Three
+other cuts remain unknown. Both actual render hashes differ; maps are partial
+and artistic improvement remains false. Seven metadata records bring the
+registry to 1,169 while preserving every earlier row.
+
+Four earned modules and five permanent test/fixture files are integrated. The
+actual production 29-case gate passed, zero other outcomes, XML 36.437s,
+guard 39.601971598s and 318.1328125MiB sampled peak, with unchanged current
+114-source inventory and separate 133-member pre/post checks. Five further
+records bring the registry to 1,174. These are actual production controls,
+not a broader-suite or musical-accuracy claim.
+
+The broader initial real-effects run collected 1,599 cases: 1,565 passed,
+32 failed, two skipped, no errors, XML 209.161s. Its guard failed with exit one
+after 212.020209651s at 697.6796875MiB peak and has no final source assertion.
+The separate 240-member pre/post byte checks passed before fixture changes.
+Failures are confined to older fabricated-plan/report helpers and their shared
+compact/controller tests. Fixture-only adaptation is active; originals and
+test assertions are preserved, and the genuine word audit stays enabled.
+The broader repaired gate and public twenty-source replay remain pending.
+Five separately preserved initial failure records bring the registry to 1,179
+without changing prior rows.
+
+[Retained comparison metadata](../evidence/cloud/2026-10-08/post4466c31/retained-word-comparison/MANIFEST.json).
+[Actual production 29-case metadata](../evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/MANIFEST.json).
+
 ## 8 October 2026 — Verified word publication and cleanup-nine
 
 The 107-file word-protection slice is published at
