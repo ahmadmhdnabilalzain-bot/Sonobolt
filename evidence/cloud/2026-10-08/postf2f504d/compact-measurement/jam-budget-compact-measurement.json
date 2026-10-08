@@ -1,0 +1,28 @@
+{
+  "status": "lossless_formatting_measurement_only",
+  "files": [
+    {
+      "original_path": "/workspaces/djai-engine/.runtime/verification/guarded-5e3c13382b7f4eb98ff677a39b40a3fa/worker/analysis/automatic-map-644635955dd944769fff6d06098f2c22/analysis.json",
+      "original_bytes": 15732147,
+      "original_sha256": "a224962b875dd325182b8dd36732e96fc54a9441f6f06fcbd679c67aa2afb38b",
+      "compact_bytes": 9044275,
+      "compact_sha256": "ae8a9eeaa60973de1bc068c78bd065e94b1b5e9ae10becfcc28e721d33297bdc",
+      "semantic_sha256": "2b13631fe3944317eebada79b1b12ca436652783381510b423b93c91bf0b8d0d",
+      "semantic_matches_bound_manifest": true,
+      "round_trip_exact": true,
+      "compact_fits_16_mib": true
+    },
+    {
+      "original_path": "/workspaces/djai-engine/.runtime/verification/guarded-5e3c13382b7f4eb98ff677a39b40a3fa/worker/analysis/automatic-map-1ef3c95e7421437a96d18ab2a2515cb4/analysis.json",
+      "original_bytes": 17082786,
+      "original_sha256": "90ad7105b67a44ec7e4ae3f5593af45db567fcab02acc6c42f92746940b6933a",
+      "compact_bytes": 9993395,
+      "compact_sha256": "13a8f12fd1d15f8010e7680ba9e16ef6ed7091173e4568533be29895026bd047",
+      "semantic_sha256": "fd4afa9e63c0918325a3367db832f820d974e163e7cfeae14cb7445229f90e8b",
+      "semantic_matches_bound_manifest": true,
+      "round_trip_exact": true,
+      "compact_fits_16_mib": true
+    }
+  ],
+  "limits": "No production write, transcript emission, gold read, model execution or accepted mix. Original maps unchanged; both full arrays and unknown fields retained."
+}

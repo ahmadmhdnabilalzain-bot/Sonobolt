@@ -1,0 +1,19 @@
+{
+  "guard": "/workspaces/djai-engine/.runtime/verification/guarded-5e3c13382b7f4eb98ff677a39b40a3fa",
+  "status": "read_only_terminal_size_and_source_audit",
+  "oversized_or_analysis_json": [
+    {
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-5e3c13382b7f4eb98ff677a39b40a3fa/worker/analysis/automatic-map-1ef3c95e7421437a96d18ab2a2515cb4/analysis.json",
+      "bytes": 17082786,
+      "sha256": "90ad7105b67a44ec7e4ae3f5593af45db567fcab02acc6c42f92746940b6933a"
+    },
+    {
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-5e3c13382b7f4eb98ff677a39b40a3fa/worker/analysis/automatic-map-644635955dd944769fff6d06098f2c22/analysis.json",
+      "bytes": 15732147,
+      "sha256": "a224962b875dd325182b8dd36732e96fc54a9441f6f06fcbd679c67aa2afb38b"
+    }
+  ],
+  "source_hashes_checked": 113,
+  "source_hash_errors": [],
+  "limits": "File size and hashes only; no transcript, gold, musical correctness or successful mix claim."
+}

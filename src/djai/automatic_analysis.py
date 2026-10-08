@@ -95,7 +95,7 @@ def file_digest(path):
 def write_json(path, value):
     temporary = Path(path).with_name(Path(path).name+'.'+uuid.uuid4().hex+'.tmp')
     try:
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
+        temporary.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False), encoding='utf-8')
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)

@@ -3368,3 +3368,97 @@ The parent source remains unchanged; only two child admission pins were refreshe
 Four exact guard/stdout/stderr/XML receipts bring982→986 while all982prior records remain unchanged. Registry/README/PROGRESS are frozen after validation.
 
 [Exact separate current alias7 XML](../evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-tests.xml).
+
+## Currentf2f504d CI: both base platforms succeeded (992 receipts)
+
+Fresh GitHub run37779983148 completed SUCCESS at exactf2f504df4d954c188a2b7ce8c67158d2a0112b70. Linux collected1491: 1479passed/12skipped/0failures/errors, JUnit98.171s. Windows collected1491: 1479passed/12skipped/0failures/errors, JUnit201.262s. Fresh XML/runtime/acquisition and structured API metadata are preserved byte-exact.
+
+The two base software jobs include the committed allocation/preflight integration and permanent regression. Five optional manual jobs were skipped (connected transport/timing, repair candidates, CPU PyTorch, development container, unfinished staging); native/public-path steps were skipped too. This is base software CI scope, not a new optional-model or artistic gate. Existing native-clock core remains unchanged. Parent's authentic guard5e3c was still running when this checkpoint was recorded; intermediate lyric completions do not establish a final mix result, so no authentic paired success is claimed.
+
+Six exact metadata receipts bring986→992 while all986prior records remain unchanged. Registry/README/PROGRESS are frozen after receipt hash, document-link and whitespace checks.
+
+[Final run API](../evidence/cloud/2026-10-08/postf2f504d/ci/optional-budget-f2f504d-ci-run.json), [Linux XML](../evidence/cloud/2026-10-08/postf2f504d/ci/ubuntu-24.04/verification/base-tests.xml), [Windows XML](../evidence/cloud/2026-10-08/postf2f504d/ci/windows-2022/verification/base-tests.xml).
+
+## Authentic fourth trial FAILED at dependency JSON budget (999 receipts)
+
+This terminal result supersedes the earlier running observation. Guard5e3c13382b7f4eb98ff677a39b40a3fa FAILED with returncode2 after371.6100232179997s, sampled tree peak1353.58203125MiB/minimum available13328.22265625MiB under original600-second/3072-MiB limits. The failed guard has no successful final source-inventory assertion. A separate read-only size audit checked113launch core hashes with0errors; parent's separate103family postcheck is not substituted for a successful guard assertion.
+
+Both source manifests record dedicatedvoice/sound/lyrics/pitch/notes complete; stems remain unavailable and dependent sections unavailable, so maps are partial. Wholetrial failed with WorkerIntegrityError: Automatic whole-job dependency closure is invalid: Automatic dependency exceeds its JSON budget. Summary records0evaluated transitions, empty prediction references/scores and only the first analysis path. Intermediate completed branches do not establish accuracy, accepted final paired predictions or a mix/artistic outcome.
+
+The size audit records first combined analysis15,732,147bytes/SHAa224962b875dd325182b8dd36732e96fc54a9441f6f06fcbd679c67aa2afb38b and second17,082,786bytes/SHA90ad7105b67a44ec7e4ae3f5593af45db567fcab02acc6c42f92746940b6933a. The second exceeds16MiB by305,570bytes. Parent's investigation found no individual worker JSON above16MiB. Full combined maps and transcripts remain outsideGit; retained files named first/second-analysis-map.json are small branch/status manifest metadata only (25,877/25,900bytes), with no transcript/text/segments/words payload. No gold reference or model/audio buffer is copied.
+
+Seven literal guard/empty stdout/empty stderr/summary/two branch metadata manifests/size-audit receipts bring992→999 while all992earlier records remain unchanged. Lossless serialization diagnosis remains separate pending work, not a claimed repair. Registry/README/PROGRESS are frozen after validation.
+
+[Literal failed summary](../evidence/cloud/2026-10-08/postf2f504d/authentic-fourth/jam-budget-authentic-fourth-summary.json), [separate size audit](../evidence/cloud/2026-10-08/postf2f504d/authentic-fourth/jam-budget-authentic-fourth-size-audit.json).
+
+## Lossless compact-format measurement only (1,003 receipts)
+
+Guardd37f202180564d21a99e0ccf4da1c72e completed0 with source_inventory_unchanged=true; outer1.8123776639986318s, sampled tree peak97.3203125MiB/minimum available14479.71875MiB. Literal stdout/stderr hashes match the successful guard; stdout is an83-byte receipt-path message, not a fullmap or transcript.
+
+Pure stdlib serialization measured the original first combined map15,732,147→9,044,275bytes and second17,082,786→9,993,395bytes. Both compact buffers fit the same16MiB bound. Each fullJSON round trip equals the original object and its semantic SHA matches the bound manifest; arrays and unknown fields are retained. Original fullmap bytes remain unchanged. No fullmap was overwritten/written, transcript emitted, gold/model read or numerical model executed.
+
+This is a formatting feasibility observation, not a production implementation or acceptedmix result. A coherent repair must cover the automatic-map writer and the mix-job canonical copy; the global cache's diagnostic indent2 format remains untouched. Causal source/test work is separate and not claimedGREEN here. The fourth authentic trial remains a failed JSON-budget outcome until a fresh integrated repair and authentic rerun succeed.
+
+Four exact measurement/guard/stdout/stderr metadata receipts bring999→1,003, preserving all999earlier rows unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact lossless-format measurement](../evidence/cloud/2026-10-08/postf2f504d/compact-measurement/jam-budget-compact-measurement.json).
+
+## Compact-analysis two-site original causal RED (1,007 receipts)
+
+Guardcbbad51758f04291ac1bdbb806eb01b5 FAILED1. Actual XML collected11cases:2intended failures/9passing controls/0errors/skips, JUnit13.246s; outer14.464272936998896s, sampled tree peak303.39453125MiB/minimum available14203.1640625MiB. The failed guard has no final source_inventory_unchanged assertion; parent's separate119postfreeze match does not replace one.
+
+Both failures reached genuine boundaries: the automatic writer/capture failed dependency closure with Automatic dependency exceeds its JSON budget, and the canonical copy reached parent metadata admission then failed Job JSON exceeds the16MiB artifact limit. The nine controls passed. This is the source repair's original RED, separate from the prior pure formatting feasibility measurement. No implementation/GREEN, numerical model or acceptedmix result is claimed.
+
+Four exact guard/stdout/stderr/XML metadata receipts bring1,003→1,007, preserving all1,003prior rows unchanged. Raw streams were independently hashed and copied byte-exact. Registry/README/PROGRESS are frozen after validation.
+
+[Exact original compact-analysis RED XML](../evidence/cloud/2026-10-08/postf2f504d/compact-red/compact-analysis-red-tests.xml).
+
+## Compact-analysis candidate11GREEN (1,011 receipts)
+
+Guarddf9c3c41caf94bd1a11d0c4b58c2cb31 completed0 with source_inventory_unchanged=true. All11cases passed with0failures/errors/skips, exact JUnit12.173s; outer13.260912720998022s, sampled tree peak294.640625MiB/minimum available14238.5234375MiB. Literal stdout/stderr hashes match the successful guard. Original two reached RED failures remain preserved.
+
+This earns the selected two-site compact-analysis software repair, including genuine automatic capture and parent canonical admission with the retained controls. Parent separately verified131postfreeze hashes and integrated two exact core files plus a permanent regression adapted only for HERE/ROOT geometry with other executable AST unchanged. An initial LF/CRLF mapping assertion failed before mutation, then the mapping was corrected; this is integration preparation, not a test verdict. The fresh integrated production gate remains pending. No authentic paired-mix, model runtime-fit or music accuracy conclusion follows from candidate11.
+
+Four exact guard/stdout/stderr/XML metadata receipts bring1,007→1,011 with all1,007prior rows unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact candidate11 compact GREEN XML](../evidence/cloud/2026-10-08/postf2f504d/compact-green/compact-analysis-green-tests.xml).
+
+## Initial compact production gate:12fixture import failures (1,015 receipts)
+
+Guard619743c3d5224e37bc2458377f5aa3b4 FAILED1. Actual XML collected196cases:184passed/12failures/0errors/skips, exact JUnit34.954s; outer35.968088608999096s, sampled tree peak341.12890625MiB/minimum available14237.86328125MiB. The failed guard has no final source-inventory assertion; parent's separate121postfreeze match is distinct.
+
+All12failures are the same fixture ImportError before their assertions: isolated fake automatic_analysis lacks the newly imported write_json symbol. These are fixture compatibility failures, not12reached production integrity regressions; the unchanged valid-positive case also failed at import. The fixture is being adapted to the actual writer, with the original13,064-byte fixture archived and all12test-method ASTs retained. Core code remains unchanged and a fresh196selection is pending. No integratedGREEN or authenticmix success is claimed here.
+
+Four exact guard/stdout/stderr/XML metadata receipts bring1,011→1,015, preserving every1,011prior row unchanged. Literal failures remain separate from the candidate11GREEN and original two-site RED. Registry/README/PROGRESS are frozen after validation.
+
+[Exact initial production fixture-failure XML](../evidence/cloud/2026-10-08/postf2f504d/compact-production-initial/compact-analysis-production-initial-tests.xml).
+
+## Final compact-analysis production gate:196passed (1,019 receipts)
+
+Guardddb087a1ce3947868e522da2bc76f11d completed0 with source_inventory_unchanged=true. All196selected production cases passed with0failures/errors/skips, exact JUnit34.668s; outer35.7743888110017s, sampled tree peak335.9140625MiB/minimum available14272.51171875MiB. Literal stdout/stderr hashes match the successful guard.
+
+This fresh integrated software result supersedes the pending production gate after fixture adaptation supplied the genuine write_json import. The same two core files remain unchanged, and all12original integrity test-method ASTs remain unchanged. Parent separately matched121current authority pins after execution. The initial12fixture ImportErrors and candidate11RED/GREEN remain literal separate records. This verifies the selected production software path; it does not establish authentic paired-mix success, model accuracy or artistic quality.
+
+Four exact guard/stdout/stderr/XML receipts bring1,015→1,019 while all1,015prior rows remain unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact final production196 XML](../evidence/cloud/2026-10-08/postf2f504d/compact-production-final/compact-analysis-production-final-tests.xml).
+
+## Compact-family default10 configuration gate (1,023 receipts)
+
+Guardeaf5be670244416fafef4a27a0d99c57 completed0 with source_inventory_unchanged=true. All10cases passed with0failures/errors/skips, exact JUnit0.728s; outer1.6112987140004407s, sampled tree peak123.82421875MiB/minimum available14503.9296875MiB. Literal stdout/stderr hashes match the successful guard.
+
+The new family's CODE30 explicitly adds mix_job authority; SOURCE21 retains the same keys with its automatic-analysis pin refreshed. Parent separately verified175postfreeze identities. This earns only the current configuration/default-loader10 software scope. Alias7 and a full-song authentic retry remain pending; no model runtime-fit, paired-mix success or artistic acceptance is claimed. Earlier family results and failed trials remain literal unchanged histories.
+
+Four exact guard/stdout/stderr/XML receipts bring1,019→1,023 while all1,019prior rows remain unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact compact-family default10 XML](../evidence/cloud/2026-10-08/postf2f504d/compact-default10/jam-compact-default10-tests.xml).
+
+## Compact-family alias7 software gate (1,027 receipts)
+
+Guard71d96653473343359e65f221de7c34af completed0 with source_inventory_unchanged=true. All7cases passed with0failures/errors/skips, exact JUnit0.484s; outer1.611609834999399s, sampled tree peak61.76953125MiB/minimum available14513.79296875MiB. Literal stdout/stderr hashes match the successful guard; parent separately matched185postfreeze identities.
+
+This earns only the current alias admission software gate. Compact-family default10 and alias7 were executed separately; no combined17run or aggregate unique-test claim is made. Authentic full-song paired retry remains pending. Configuration success does not establish actual model runtime-fit, accepted paired predictions, mix success or artistic quality.
+
+Four exact guard/stdout/stderr/XML metadata receipts bring1,023→1,027, preserving all1,023prior rows unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact separate compact-family alias7 XML](../evidence/cloud/2026-10-08/postf2f504d/compact-alias7/jam-compact-alias7-tests.xml).

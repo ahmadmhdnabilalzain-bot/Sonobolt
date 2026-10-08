@@ -13,7 +13,7 @@ from .mix_instructions import parse_mix_instructions
 from .mix_request import prepare_mix_request
 from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
-from .automatic_analysis import analyze_automatic
+from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
 from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
 from .technique_selection import select_techniques
 
@@ -133,7 +133,8 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
                 closure = execution_context.retain_analysis(report, source_path=Path(track['source_path']), owned_root=folder)
                 result['automatic_analysis'].append({'track_id': track['track_id'], 'closure': closure})
             path = folder/'maps'/(track['track_id']+'.json')
-            atomic_json(path, report)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_analysis_json(path, report)
             identity = bind_saved(path, report)
             if execution_context is not None:
                 originals = [row for row in closure['dependencies'] if row['role'] == 'automatic_map']

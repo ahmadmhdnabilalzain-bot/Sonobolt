@@ -1,0 +1,128 @@
+{
+  "status": "configuration_only_compact_candidate11_green_integrated_sources_current_production_and_default10_separate",
+  "final_folder": "development/jam-alt-compact-pilot-candidate",
+  "preparation_folder": ".runtime/staged-compact-pilot",
+  "implementation_changes": "Launcher two configuration assignments; child three inactive configuration assignments; default10 PREFIX only. All function/class ASTs unchanged. No source/runtime/grant/model policy change.",
+  "code_paths": 30,
+  "source_paths": 21,
+  "refreshed_existing_core_rows": [
+    "src/djai/automatic_analysis.py"
+  ],
+  "added_code_authority": {
+    "path": "src/djai/mix_job.py",
+    "bytes": 16719,
+    "sha256": "eac46bdef2c48ca3425dce2977392acee55d4db16eebf746caf5c833c2c5777b"
+  },
+  "inventory_correction": "Neither old CODE29 nor SOURCE21 contained mix_job.py. Root explicitly authorized adding it to fresh CODE30 and matching comparison30. SOURCE21 membership stays exact; only automatic analysis changes.",
+  "selected_helpers": {
+    "driver_candidate.py": {
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    }
+  },
+  "launcher": {
+    "bytes": 28990,
+    "sha256": "efa6027be592f756979f40e5b2c0ca5802067a2a31b958b8c3dba0ac4292cc09"
+  },
+  "parent_exact": {
+    "bytes": 17222,
+    "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+  },
+  "activation": "Both child admission pins are None, no VERIFIED-RELEASE. Only actual new default10 may earn a fresh launcher-only release, followed by unchanged alias7.",
+  "comparison_inventory": "Same new30 keys/current non-helper rows; historical ae1 helper-driver comparison retained explicitly, never runtime authority.",
+  "source_origins": {
+    "supervisor_candidate.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    "driver_candidate.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/driver_candidate.py",
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "publisher_reference.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "FIXED-PROTOCOL.json": {
+      "source": "development/jam-alt-budget-pilot-candidate/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "PAIR-PINS.json": {
+      "source": "development/jam-alt-budget-pilot-candidate/PAIR-PINS.json",
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    "UPSTREAM20-PINS.json": {
+      "source": "development/jam-alt-budget-pilot-candidate/UPSTREAM20-PINS.json",
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97"
+    },
+    "frozen-original-child_candidate.py.txt": {
+      "source": "development/jam-alt-budget-pilot-candidate/frozen-original-child_candidate.py.txt",
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+    },
+    "test_child_alias.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/test_child_alias.py",
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137"
+    },
+    "source-origin-inventory/fixture.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/source-origin-inventory/fixture.py",
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "launcher_candidate.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/launcher_candidate.py",
+      "bytes": 28989,
+      "sha256": "1875bb3d0642ee14ffa1613c0b6fce1b7421b4b1f916c7d0cc13fe6ad22dc6db"
+    },
+    "child_candidate.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/child_candidate.py",
+      "bytes": 16588,
+      "sha256": "4d93b0380b03753cc851b360a78f1e90ff8d2427bd79a992700a521be21b5a11"
+    },
+    "test_default_loader.py": {
+      "source": "development/jam-alt-budget-pilot-candidate/test_default_loader.py",
+      "bytes": 6024,
+      "sha256": "296de18ccc4417dd9934348b3d7a659f7a724957b2d38dee794a9ff8862e15b4"
+    }
+  },
+  "prior_compact_implementation_gate": {
+    "status": "complete",
+    "returncode": 0,
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-df9c3c41caf94bd1a11d0c4b58c2cb31",
+    "junit": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "11",
+      "time": "12.173",
+      "timestamp": "2026-10-08T13:29:01.095901+00:00",
+      "hostname": "codespaces-9bbbbb"
+    },
+    "scope": "Actual synthetic lossless metadata11 only, not this new default10 or authentic music run."
+  },
+  "old_budget_family": {
+    "bytes": 17493,
+    "sha256": "b9584ccb2ab1bf55b3aad78ed4e8aadd1f15782037c2da4ea886a3a00908c0f5"
+  }
+}

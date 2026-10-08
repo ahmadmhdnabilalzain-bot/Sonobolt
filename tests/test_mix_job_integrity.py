@@ -37,6 +37,7 @@ class JobIdentityTests(unittest.TestCase):
         # real versioned control validation; these identity tests do not infer
         # or execute actual audio to satisfy that separate boundary.
         from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        from djai.automatic_analysis import write_json as write_analysis_json
         namespace = 'djai_job_integrity_fixture'
         package = ModuleType(namespace);package.__path__=[]
         modules = {namespace:package}
@@ -80,7 +81,8 @@ class JobIdentityTests(unittest.TestCase):
         dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
         dependency('contracts',validate_report=lambda report:None)
         dependency('engine',analyze=analyze)
-        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis,
+                   write_json=write_analysis_json)
         dependency('technique_selection',select_techniques=unexpected_technique_selection)
         dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
                    verify_performance_execution=verify_performance_execution)

@@ -1,0 +1,1243 @@
+........................................................................ [ 36%]
+.........................................................FFFFFFFFFFFF... [ 73%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+_ JobIdentityTests.test_authority_bytes_change_between_semantic_read_and_hash __
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_authority_bytes_change_between_semantic_read_and_hash>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+__________________ JobIdentityTests.test_complete_plan_digest __________________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_complete_plan_digest>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+___ JobIdentityTests.test_completion_manifest_must_represent_expected_object ___
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_completion_manifest_must_represent_expected_object>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_____________ JobIdentityTests.test_embedded_plan_request_identity _____________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_embedded_plan_request_identity>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+___ JobIdentityTests.test_failure_callback_cannot_publish_a_success_manifest ___
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_failure_callback_cannot_publish_a_success_manifest>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_ JobIdentityTests.test_locked_invalid_output_still_has_durable_failed_result __
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_locked_invalid_output_still_has_durable_failed_result>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_ JobIdentityTests.test_nonserializable_renderer_plan_mutation_cannot_skip_owned_cleanup _
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_nonserializable_renderer_plan_mutation_cannot_skip_owned_cleanup>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_ JobIdentityTests.test_one_shot_failure_journal_error_cannot_skip_output_cleanup _
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_one_shot_failure_journal_error_cannot_skip_output_cleanup>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_______________ JobIdentityTests.test_planning_request_identity ________________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_planning_request_identity>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_________________ JobIdentityTests.test_renderer_plan_identity _________________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_renderer_plan_identity>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+_________ JobIdentityTests.test_saved_planning_mutation_at_completion __________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_saved_planning_mutation_at_completion>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+___________ JobIdentityTests.test_unchanged_valid_fixture_completes ____________
+
+self = <test_mix_job_integrity.JobIdentityTests testMethod=test_unchanged_valid_fixture_completes>
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.paths = [self.root/'a.input', self.root/'b.input']
+        for index,path in enumerate(self.paths):path.write_bytes(('original '+str(index)).encode())
+        self.calls = {'render':0}
+        # Import before patching the lightweight fixture dependencies. Reuse
+        # real versioned control validation; these identity tests do not infer
+        # or execute actual audio to satisfy that separate boundary.
+        from djai.performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
+        namespace = 'djai_job_integrity_fixture'
+        package = ModuleType(namespace);package.__path__=[]
+        modules = {namespace:package}
+        def dependency(name, **values):
+            module = ModuleType(namespace+'.'+name)
+            for key,value in values.items():setattr(module,key,value)
+            modules[module.__name__] = module
+        def atomic_json(path,value):
+            path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+            staging=path.with_suffix('.tmp')
+            staging.write_text(json.dumps(value,ensure_ascii=False,allow_nan=False),encoding='utf-8')
+            staging.replace(path)
+        def prepare(paths,**kwargs):
+            request={'request_schema_version':'1.0','sample_rate_hz':44100,'target_frames':66150,
+                'instructions':{'text':kwargs.get('instructions') or ''},'tracks':[
+                {'track_id':f'track-{index+1:03d}','source_path':str(path),
+                 'source_sha256':file_hash(path),'source_header':{'duration_seconds':2.}}
+                 for index,path in enumerate(paths)]}
+            request['request_sha256']=digest(request)
+            return request
+        def parse(text):return {'status':'none_requested','clauses':[]}
+        def analyze(path,**kwargs):return {'source':{'sha256':file_hash(path),'duration_seconds':2.}}
+        def unexpected_automatic_analysis(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered automatic model analysis')
+        def unexpected_technique_selection(*args,**kwargs):
+            raise AssertionError('Context-free identity fixture unexpectedly entered supervised technique selection')
+        def plan(request,reports):
+            chosen={'plan_schema_version':'scheduled-performance-plan-v1','sample_rate_hz':44100,
+                'target_frames':66150,'request_sha256':request['request_sha256'],
+                'tracks':deepcopy(request['tracks']),'transitions':[{
+                    'outgoing_track_id':'track-001','incoming_track_id':'track-002',
+                    'start_frame':22050,'frames':22050,'technique':'bass_exchange'}]}
+            return {'status':'planned','request_sha256':request['request_sha256'],
+                'instructions':parse(request['instructions']['text']),'plan':chosen,'plan_sha256':digest(chosen)}
+        def render(plan,folder):
+            self.calls['render']+=1
+            path=Path(folder)/'mix.wav';path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(b'fixture output; no actual audio')
+            return {'status':'complete','path':str(path),'frames':66150,'sample_rate_hz':44100,
+                'output_sha256':file_hash(path),'plan_sha256':digest(plan)}
+        dependency('cache',atomic_json=atomic_json,file_hash=file_hash)
+        dependency('contracts',validate_report=lambda report:None)
+        dependency('engine',analyze=analyze)
+        dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis)
+        dependency('technique_selection',select_techniques=unexpected_technique_selection)
+        dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,
+                   verify_performance_execution=verify_performance_execution)
+        dependency('mix_instructions',parse_mix_instructions=parse)
+        dependency('mix_request',prepare_mix_request=prepare)
+        dependency('set_planner',plan_mix=plan)
+        dependency('scheduled_render',render_scheduled_plan=render)
+        soundfile=ModuleType('soundfile')
+        soundfile.info=lambda path:SimpleNamespace(frames=66150,samplerate=44100,channels=2)
+        modules['soundfile']=soundfile
+        self.module_patch=patch.dict(sys.modules,modules)
+        self.module_patch.start();self.addCleanup(self.module_patch.stop)
+        spec=importlib.util.spec_from_file_location(namespace+'.mix_job',Path(__file__).resolve().parents[1]/'src/djai/mix_job.py')
+>       self.module=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.module)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_mix_job_integrity.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:940: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Persist a local files-plus-duration mix job through analysis and rendering."""
+    from copy import deepcopy
+    from pathlib import Path
+    import hashlib
+    import json
+    import uuid
+    import soundfile as sf
+    
+    from .cache import atomic_json, file_hash
+    from .contracts import validate_report
+    from .engine import analyze
+    from .mix_instructions import parse_mix_instructions
+    from .mix_request import prepare_mix_request
+    from .scheduled_render import render_scheduled_plan
+    from .set_planner import plan_mix
+>   from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+E   ImportError: cannot import name 'write_json' from 'djai_job_integrity_fixture.automatic_analysis' (unknown location)
+
+src/djai/mix_job.py:16: ImportError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/compact-analysis-production-tests.xml -
+=========================== short test summary info ============================
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_authority_bytes_change_between_semantic_read_and_hash
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_complete_plan_digest
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_completion_manifest_must_represent_expected_object
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_embedded_plan_request_identity
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_failure_callback_cannot_publish_a_success_manifest
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_locked_invalid_output_still_has_durable_failed_result
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_nonserializable_renderer_plan_mutation_cannot_skip_owned_cleanup
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_one_shot_failure_journal_error_cannot_skip_output_cleanup
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_planning_request_identity
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_renderer_plan_identity
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_saved_planning_mutation_at_completion
+FAILED tests/test_mix_job_integrity.py::JobIdentityTests::test_unchanged_valid_fixture_completes
+12 failed, 184 passed in 34.98s

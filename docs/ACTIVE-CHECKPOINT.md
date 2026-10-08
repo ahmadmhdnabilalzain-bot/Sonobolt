@@ -6,19 +6,102 @@
 
 ### Current integrated source and next actual trial
 
-Current publication:6920b30c7aba34be50ef5d65801825bbb22455f3. LocalHEAD,
+Last verified publication before the compact repair:f2f504df4d954c188a2b7ce8c67158d2a0112b70. LocalHEAD,
 origin/main, native remote and GitHubAPI main matched after push; worktree was
-clean. Static3417 tracked files/1394 Python ASTs/769 preserved originals/960
-cloud receipts/90 selected-document links passed with zero errors and identical
+clean. Static3487 tracked files/1410 Python ASTs/769 preserved originals/986
+cloud receipts/91 selected-document links passed with zero errors and identical
 index/working bytes; working and staged diff checks exited0. Fresh push CI
-37774719502 completed SUCCESS at that exact commit. Linux and Windows each
+37779983148 completed SUCCESS at that exact commit; both base jobs succeeded
+and five optional jobs were skipped. Both fresh artifacts collected1491 cases:
+1479pass/12skip/0fail/error (XML98.171s Linux/201.262s Windows).
+Six literal metadata files preserve the result; native/public flow steps were
+skipped and no optional-model or musical acceptance follows.
+Previous push CI37774719502 at6920b30 completed SUCCESS. Linux and Windows each
 collected1470 cases:1458pass/12skip/0fail/error (XML108.196s/166.568s).
 Five optional jobs and native/public flow steps were skipped. Six literal
 metadata files preserve that result; no learned-model/music acceptance follows.
 The old79a8 Windows failure,
 third authentic failure, standalone runtime observation, new41 gate and sixth
 cleanup are all published literally. Root is preserving the single serial
-cloud slot for the reviewed budget candidate; no numerical job is running.
+cloud slot for the next compact-map candidate. SSH76225 ended1; the original
+absolute parent trial5e3c13382b7f4eb98ff677a39b40a3fa completed FAILED2
+at371.610023218s/1353.58203125MiB/min13328.22265625MiB under the same
+600s/3072MiB/256MiB limits. Its summary records WorkerIntegrityError:
+automatic dependency exceeds its16MiB JSON budget, zero evaluated transitions,
+empty prediction references/scores and only the first analysis path.
+Both partial maps completed voice/sound/lyrics/pitch/notes, with stems
+unavailable and sections dependent-unavailable. The failed guard has no final
+source-unchanged assertion. A separate read-only terminal audit checked113
+launch-core hashes with zero mismatches;103 family/external hashes also matched.
+Seven exact metadata copies ended0; no full maps, transcripts or gold were copied.
+The first map was15732147B/a224962b875dd325182b8dd36732e96fc54a9441f6f06fcbd679c67aa2afb38b;
+second17082786B/90ad7105b67a44ec7e4ae3f5593af45db567fcab02acc6c42f92746940b6933a,
+305570B over the per-file16MiB limit. No individual worker JSON exceeded it.
+A read-only intermediate snapshot observed
+first-song lyric completion74.354758457s/grant96.386313035s, pitch completion
+70.317478043s/grant75.372311347s and note completion11.236292325s.
+Second-song lyrics completed62.619285531s/grant124.451922541s. Stems were
+unavailable and dependent sections unknown on both. These are intermediate
+branch observations, not full-map accuracy or a completed mix.
+Bounded pure serialization measurementd37f202180564d21a99e0ccf4da1c72e
+completed0/source unchanged1.812377664s/97.3203125MiB. The first/second maps
+compact to9044275/9993395B; both full parsed buffers equal originals and match
+their original semantic hashes. Original bytes remain unchanged; all four
+literal metadata copies ended0. No production write or new model/gold run.
+The frozen compact REDcbbad51758f04291ac1bdbb806eb01b5 now reached both
+intended failures: genuine automatic capture JSON budget and genuine parent
+canonical-map16MiB admission. Eleven cases:2 intendedfail/9pass/0error/skip,
+XML13.246s; guardFAILED1 at14.464272937s/303.39453125MiB. Its failed guard
+has no final source-unchanged assertion; separate119 frozen identities matched
+before/after. All four literal raw copies ended0 and1007 registry rows preserve
+all1003 prior rows unchanged. This authorizes the staged smallest two-site
+repair. Candidate GREENdf9c3c41caf94bd1a11d0c4b58c2cb31 passed11/0other,
+XML12.173s; complete0/source unchanged13.260912721s/294.640625MiB.
+Four exact raw copies ended0 and131 frozen identities matched remotely afterward.
+The two exact sources are integrated locally/cloud: automatic43520B/a1221dbd,
+mix_job16719B/eac46bde; permanent test13800B/9b078009 changes only ROOT/HERE
+constants and all other AST nodes equal the earned unchanged candidate test.
+One initial integration LF/CRLF assertion failed before mutation; exact LF
+mapping then succeeded. No local target imports, tests or model work.
+Initial production196 gate619743c3d5224e37bc2458377f5aa3b4 failed12 fixture
+imports/184pass/0error/skip, XML34.954s; FAILED1 guard35.968088609s/341.12890625MiB.
+The private automatic-analysis fixture omitted the newly imported real writer.
+All four raw copies ended0; separate121 source/test identities matched afterward,
+with no final unchanged-source claim from the failed guard. Root preserved the
+original fixture13064B/1e71302e as development/compact-integrity-initial-fixture.py.txt
+and added the real writer to fixture setup before patching. All12 test methods
+and assertions remain AST-identical; both repaired core sources are unchanged.
+Current production pin18608B/bcbd3d82 binds113core+8test rows; historical a2aab195
+pin remains immutable. Fresh same196 gateddb087a1ce3947868e522da2bc76f11d
+passed196/0other, XML34.668s; complete0/source unchanged35.774388811s/
+335.9140625MiB. SSH64654 ended0; four exact raw copies ended0 and121 current
+source/test identities matched remotely afterward. No numerical job is running.
+The fresh compact pilot is mirrored byte-exact to development/jam-alt-compact-pilot-candidate
+locally/cloud. Its CODE30 adds explicit mix_job authority, refreshes automatic
+and relocates three unchanged helper paths; SOURCE21 retains its membership,
+refreshing only automatic. Parent/driver/parser/scorer/protocol and test bodies
+are unchanged. GATE10 freeze28752B/eabef5cc binds18own+157external identities.
+Actual default10 eaf5be670244416fafef4a27a0d99c57 passed10/0other XML0.728s;
+complete0/source unchanged1.611298714s/123.82421875MiB. Four exact raw copies
+ended0 and175 identities matched remotely afterward. No old earned releases
+were copied. The fresh compatible launcher-only release1542B/e84ef3e6 derives
+solely from actual10, then only the child's two admission tuples changed;
+inactive child98c42f remains archived and GATE10 reconstructible.
+GATE7 freeze29635B/1b03adb9 binds24own+161external identities. Actual alias7
+71d96653473343359e65f221de7c34af passed7/0other XML0.484s; complete0/source
+unchanged1.611609835s/61.76953125MiB. All four raw copies ended0 and185
+identities matched remotely afterward. Independent configuration/release review
+passed. Final family28files/192 own-and-external identities is frozen in
+FAMILY-VERIFIED-RELEASE.json30724B/ac35e0f7; all192 identities matched locally
+and remotely after all six final metadata/raw copies ended0. The old25 files
+are unchanged and source/evidence publication is ready. No numerical job is
+running. Next: publish source/evidence, then the changed fixed authentic pair
+under the original600/3072 allowance. Default10 and alias7 are separate actual
+scopes, never a combined17 claim; four prior failed actual trials remain literal.
+Keep the16MiB cap, full detail, source/semantic/raw hash fences and two-argument
+writer hooks. Global cache.atomic_json must retain indent2 because diagnostic
+summary admission explicitly reconstructs those bytes. Audio owns only new
+ignored staged-compact-analysis; architecture reviews; root owns serial cloud.
 
 Optional-allocation RED e5d2776abe3f479d9ec77192a62cc86c reached all13 intended
 failures and8 controls passed;21cases/0errors/skips (XML1.061s). GuardFAILED1
@@ -54,12 +137,14 @@ executions, not a combined17 gate. The inactive child bytes and original
 GATE10 remain preserved; the prior29-file family is unchanged. The new28-file
 family is frozen in FAMILY-VERIFIED-RELEASE.json17493B/b9584ccb2ab1bf55b3aad78ed4e8aadd1f15782037c2da4ea886a3a00908c0f5.
 All103 current-family/external identities matched locally and remotely after
-seven exact final-release/raw metadata copies ended0. Next: publish it with
-the repair/evidence, then invoke
-the original absolute parent CLI for the materially changed authentic pair.
+seven exact final-release/raw metadata copies ended0. The coherent packet is
+published atf2f504d; the original absolute parent trial has now failed at the
+combined-map persistence boundary as recorded above.
 No real-song fit, accuracy or musical acceptance follows from these gates.
 
-The six reviewed files are now integrated byte-exact in local and cloud core:
+### Historical source and cleanup sequence before the current f2f504d epoch
+
+The six reviewed files were integrated byte-exact in local and cloud core:
 `audio.py`9f7651b6, `lyrics_worker.py`7907b1b7, `vocal_worker.py`e11417f2,
 `turbo_probe_worker.py`68e69712, `veracity_activity_worker.py`f268cd18 and
 `veracity_probe_worker.py`67efce67. Originals were compared before every write
@@ -152,7 +237,7 @@ preserve14 byte-exact records and historical execution scripts: never replay.
 Cumulative1120 files/209180569 logical bytes (199.490136MiB). No physical disk-free
 or exhaustive filesystem/model-leaf/open-handle claim. All originals,
 models, environments, active/unpublished work and current authorities remain
-protected. All three authentic attempts failed without predictions or a mix;
+protected. All four authentic attempts failed without predictions or an accepted mix;
 expert/universal/Arabic and independent artistic acceptance remain open.
 
 ### Historical 8 October checkpoint: shared native clock repair
