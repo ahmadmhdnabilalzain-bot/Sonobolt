@@ -1,0 +1,79 @@
+{
+  "status": "implemented_after_actual_red_before_actual_green",
+  "actual_red_guard": "45c51d4adff5448a9932618304aecd3f",
+  "actual_red": {
+    "tests": 24,
+    "failures": 22,
+    "passes": 2,
+    "errors": 0,
+    "skips": 0,
+    "pytest_seconds": 32.359
+  },
+  "unchanged_tests": 24,
+  "scope": "candidate-only source implementation; no authentic songs/model run, no artistic acceptance",
+  "local_validation": "stdlib AST and compile without execution, exact small-file identities only; no project imports/tests",
+  "command": "PYTHONPATH=src .venv/bin/python -B -m pytest --import-mode=importlib -q development/jam-alt-transition-diagnostic-candidate/test_interval_observations.py development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py --junitxml=.runtime/cloud-reports/jam-alt-transition-diagnostic-green.xml",
+  "source_pin_count": 21,
+  "files": {
+    "ACTUAL-RED.json": {
+      "bytes": 1045,
+      "sha256": "0d072254246607e2e77ee5e6a9c6d46200c064856cba703174eef8229664b410"
+    },
+    "CONTRACT.md": {
+      "bytes": 11116,
+      "sha256": "73b2d486ff5d4972fb98aa384987418e5c0d2639a5c27c0dabbb109cae38d4c5"
+    },
+    "driver_candidate.py": {
+      "bytes": 18144,
+      "sha256": "b0ad4c482e30cc6519bebdb7df3365913d281e6a3b86db76bfa2d8c8a1366463"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-before-implementation-CONTRACT.md": {
+      "bytes": 11116,
+      "sha256": "73b2d486ff5d4972fb98aa384987418e5c0d2639a5c27c0dabbb109cae38d4c5"
+    },
+    "frozen-before-implementation-driver_candidate.py": {
+      "bytes": 1256,
+      "sha256": "ca9fb696d1e83a7843d852af652a684a61a6b65dcbcd4436a5adbb51a2a89397"
+    },
+    "frozen-before-implementation-RED-FREEZE.json": {
+      "bytes": 1857,
+      "sha256": "1ca786c65eeb4467049a3d7a7b66e1418593efb9c29b5635715cf7c147d16a4a"
+    },
+    "frozen-before-implementation-scorer_candidate.py": {
+      "bytes": 733,
+      "sha256": "0108954b54b9a45291947de563282664fbd69f5a148fdb1415b382ad069fd43e"
+    },
+    "harness.py": {
+      "bytes": 11323,
+      "sha256": "79726e1c31f5ab3dfb4ddc49dbef87c78fdecb0925e94b3ecdff9f1e8e3c52eb"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 6193,
+      "sha256": "18b362ebdcbbf47b91334427752920556345beafd205ba245c776aeeeacf16b4"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1857,
+      "sha256": "1ca786c65eeb4467049a3d7a7b66e1418593efb9c29b5635715cf7c147d16a4a"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "test_connected_pair.py": {
+      "bytes": 8620,
+      "sha256": "a8f0e627606192e83fe8632bcc81e8cc14075672dead9a3c8ab06dc3a69ed9c3"
+    },
+    "test_interval_observations.py": {
+      "bytes": 9511,
+      "sha256": "7a94c36a3c42d28b2580fd0c3d13034050f8a388f3ff9cae89a93156f45ad50e"
+    }
+  }
+}

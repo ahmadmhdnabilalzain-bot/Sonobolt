@@ -1,0 +1,73 @@
+{
+  "schema": "linked-product-producer-actual18-v1",
+  "status": "actual_candidate_software_gate_verified_not_production_promoted",
+  "source_freeze": {
+    "bytes": 11151,
+    "sha256": "ed0cb48991d30bb7e61d370963d869c995210a596fbd878106a1c8f29b8158df"
+  },
+  "actual_guard": "a93f3bc0536a416fab70fa3754d2ba96",
+  "cases": 18,
+  "passed": 18,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suite_seconds": 202.86,
+  "outer_elapsed_seconds": 205.092343583,
+  "peak_process_tree_rss_mib": 544.58984375,
+  "minimum_sampled_available_memory_mib": 14114.25,
+  "source_inventory_unchanged": true,
+  "limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536
+  },
+  "command": [
+    "env",
+    "DJAI_LINKED_GENUINE_METADATA=1",
+    "PYTHONPATH=src",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "--import-mode=importlib",
+    "-q",
+    "development/linked-product-producer-candidate/test_connected_producer.py",
+    "development/linked-product-producer-candidate/test_cold_admission.py",
+    "development/linked-product-producer-candidate/test_metadata_transport.py",
+    "development/linked-product-producer-candidate/test_transport_scope.py",
+    "--junitxml=.runtime/cloud-reports/linked-product-transport-scope-green.xml"
+  ],
+  "receipts": {
+    ".runtime/cloud-reports/linked-product-transport-scope-green-guard.json": {
+      "bytes": 15406,
+      "sha256": "0a23f7320a3f91410613f8308852519dc5b8e60333101170efb4ecabf20e6862"
+    },
+    ".runtime/cloud-reports/linked-product-transport-scope-green-stdout.txt": {
+      "bytes": 223,
+      "sha256": "da69050f4f4ea57f8eda65324fd1f558dc137e691ec49ea3659f88310852e4f3"
+    },
+    ".runtime/cloud-reports/linked-product-transport-scope-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/linked-product-transport-scope-green-tests.xml": {
+      "bytes": 3495,
+      "sha256": "d6dd8a3e564a3de1100ba83667f6c109f643f188c1638756487374a6d49b9f18"
+    }
+  },
+  "coverage": [
+    "Actual automatic/core/private-worker/parent connected fixture with immutable native source/request/status/result/dependency contracts; numerical, model and process boundaries explicitly substituted.",
+    "Exact owned 20,286-row selection and ten-megabyte separation metadata preserved through bounded linked projection and 2/20 occurrence transport; foreign leaf bytes not verified in metadata replay.",
+    "Current unqualified cold profile defers before isolated launch under unchanged original budgets; synthetic admitted readiness is fixture-only.",
+    "Original unlinked 2-16 MiB serializer/core behavior preserved; linked oversize rejected without partial stdout; marked all-linked completion requires its original compact graph."
+  ],
+  "not_verified": [
+    "Production integration/default activation",
+    "Real cold admission fit or measured real full-job performance",
+    "New model or musical inference",
+    "Stem/section/Arabic/artistic quality",
+    "Twenty-track musical mix"
+  ],
+  "local_verification": "Stdlib XML/JSON/hash/AST only; no local project imports, tests, inference or cloud launch."
+}

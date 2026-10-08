@@ -2922,3 +2922,276 @@ Four exact XML/guard/stdout/stderr records bring the registry to **619 unique
 files**. No source/Git/cleanup mutation or heavy execution occurred in preservation.
 
 Exact [runtime-association GREEN XML](post585/linked-product/linked-product-runtime-association-green-tests.xml), [guard](post585/linked-product/linked-product-runtime-association-green-guard.json), [stdout](post585/linked-product/linked-product-runtime-association-green-stdout.txt) and [stderr](post585/linked-product/linked-product-runtime-association-green-stderr.txt).
+
+## Published 63b manual CI: all 26 genuine linked cases passed
+
+Manual **37733122744** succeeded at exact published commit
+63b5491f60c13c4fbf2fd1d6da1ca63449940010. Ordinary JUnit records **1464 cases:
+1459 passed, five declared owned-gold skips, zero failures/errors**, in
+**632.999 s**. This ordinary suite is unwrapped under the hosted job's 15-minute
+bound; its completion is not a 600-second customer/model-route or cold-fit claim.
+
+All **26 linked cases passed**, none skipped, including
+ test_genuine_20286_asset_and_ten_megabyte_record_projection_is_lossless.
+The successful preparation step copied only the published original request and
+separation JSON receipts into the expected local metadata paths, then enabled
+DJAI_LINKED_GENUINE_METADATA=1. Tests retained their exact original byte/hash
+assertions. No physical runtime leaf, audio or model was acquired.
+
+The separate archived-original causal4 retained **three failures/one control**,
+zero errors/skips, **0.436 s**. Failed guard f02e7a60492548e4a37dc366f2f14e12
+returned 1 in **1.027934809 s**, **99.21484375 MiB** peak tree RSS, with no final
+unchanged-source assertion. The wrapper verified the expected RED and passed;
+its original-only flag remained separate from ordinary tests. Direct16 passed
+all 16 in **0.644 s**; guard bea0e29b819d43fea326f47b3698b52c completed 0/source
+unchanged in **1.031446544 s**, **37.41796875 MiB** peak tree RSS. Raw stdout
+and empty stderr hashes match the guard.
+
+Both bases passed **1423 cases, six skips and two deselections**, with zero
+failures/errors: JUnit **90.979 s Linux**, **172.731 s Windows**. Logs confirm
+the deselections; all three real FFmpeg cut/echo/scratch cases passed on both.
+Candidates/effects were selected; native/public/CPU/container/staged were not.
+Same-commit push 37733053195 was canceled on both bases under shared workflow/ref
+concurrency; raw cancellation metadata remains separate from test verdicts.
+
+Sixteen exact new records preserve the original causal/direct XMLs and separate
+raw guards/outputs, ordinary XML, base XML/runtime and terminal/cancellation
+metadata. Earlier failed phases remain untouched. The registry now retains
+**635 unique exact files**. These are hosted metadata/software scopes, with no
+production activation, model membership, cold-runtime fit or musical promotion.
+No additional launch, source edit, Git mutation or cleanup occurred.
+
+Exact [ordinary XML](post63b/ci/candidates/candidate-tests.xml), [original causal XML](post63b/ci/candidates/receipt-portability-original.xml), [causal guard](post63b/ci/original-fixture-causal-red/result.json), [stdout](post63b/ci/original-fixture-causal-red/stdout.txt), [stderr](post63b/ci/original-fixture-causal-red/stderr.txt), [direct XML](post63b/ci/candidates/direct-publication-tests.xml), [direct guard](post63b/ci/direct-publication-green/result.json), [stdout](post63b/ci/direct-publication-green/stdout.txt), [stderr](post63b/ci/direct-publication-green/stderr.txt), [Linux XML](post63b/ci/linux/base-tests.xml), [runtime](post63b/ci/linux/runtime.json), [Windows XML](post63b/ci/windows/base-tests.xml), [runtime](post63b/ci/windows/runtime.json), [manual run](post63b/ci/run/manual-terminal-run.json), [canceled push](post63b/ci/run/push-cancelled-run.json) and [cancellation lines](post63b/ci/run/push-cancellation-lines.json).
+
+## JAM alternate transition diagnostic: 24-case software RED
+
+The first candidate diagnostic gate records **24 cases: 22 intended missing-API
+NotImplemented failures and two genuine controls passed**, zero errors/skips,
+in **32.359 s** according to JUnit (stdout rounds to 32.37 s).
+Guard 45c51d4adff5448a9932618304aecd3f failed with exit 1 after **37.383757057 s**,
+observing **173.5390625 MiB** peak process-tree RSS. It retains launch identities
+but no final unchanged-source assertion. Root's separate local/remote checks of
+eight candidate files and 21 production/readiness pins matched before/after;
+those byte checks are distinct from the failed guard.
+
+Numeric baseline, deck, mix and true-peak boundaries are controlled. Genuine
+analysis orchestration, shared context, planner/control and the two 60-second
+render-publication lifecycle controls passed. No original JAM audio, model or
+reference was opened. This is software-control coverage, with no musical-quality
+or population-level claim. Only two candidate APIs are authorized for subsequent
+implementation; no GREEN or production promotion is inferred here.
+
+Four original XML/guard/stdout/empty-stderr records are retained exactly, bringing
+the registry to **639 unique files**. Prior CI records remain unchanged. No
+source edit, Git action, deletion or heavy run occurred in preservation.
+
+Exact [JAM diagnostic RED XML](post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-tests.xml), [guard](post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-guard.json), [stdout](post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-stdout.txt) and [stderr](post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-stderr.txt).
+
+## Linked producer candidate: 13-case RED, baseline controls retained
+
+The new producer gate records **13 cases: 11 intended feature failures and two
+unchanged customer controls passed**, zero errors/skips, in **114.994 s**
+according to JUnit (stdout rounds to 115.00 s). Guard
+8c1114fb736e4254a5ce25b17df06fe1 failed with exit 1 after **117.106212843 s**,
+observing **535.14453125 MiB** peak process-tree RSS. It retains launch identities
+but no final unchanged-source assertion. Root's separate local/remote check of
+29 source identities matched, distinct from the failed guard.
+
+Real original automatic/core/private-worker orchestration completed before the
+missing linked-producer marker. Mutation cases could not create an index because
+the producer feature was absent; cold-admission and metadata APIs remained
+NotImplemented stubs. Both full baseline customer controls passed. This RED
+supports new candidate implementation only; it proves no actual model inference,
+JAM musical quality, current cold-runtime qualification or production activation.
+Production assets and resource caps remain unchanged.
+
+The original XML, guard, stdout and empty stderr are preserved separately. All
+previous 639 receipt files remain exact; the registry now retains **643 unique
+files**. No source/test edit, Git action, cleanup or heavy launch occurred in
+preservation.
+
+Exact [producer RED XML](post63b/linked-producer/linked-product-producer-red-tests.xml), [guard](post63b/linked-producer/linked-product-producer-red-guard.json), [stdout](post63b/linked-producer/linked-product-producer-red-stdout.txt) and [stderr](post63b/linked-producer/linked-product-producer-red-stderr.txt).
+
+## JAM paired diagnostic: 24-case controlled-software GREEN
+
+The candidate diagnostic gate passed **all 24 cases**, zero failures/errors/skips,
+in **41.997 s** according to JUnit. Guard ba3422d2c12341dba4da401ab9f761d1
+completed with exit 0 and unchanged primary source inventory in **43.011394711 s**,
+observing **193.76171875 MiB** peak process-tree RSS. Raw stdout SHA256
+00333bbc59361876a9a054bc04fe706b3f975e3437ea5761860483b8101c0abf and empty
+stderr match the guard. Root's separate local/remote 15-candidate/21-readiness
+pin checks matched; those remain distinct from the primary guard assertion.
+
+This verifies controlled numerical boundaries with genuine orchestration and
+publication software; no original JAM song, model or scoring reference was used
+for a musical acceptance test. Original RED and all older phases remain exact.
+Supplemental clock/admission gaps remain before final candidate readiness; this
+GREEN establishes neither artistic improvement nor an authentic fixed-pair run.
+
+Read-only source readiness found both exact local originals present by stat only
+(no audio hash/decode) and all four local small-metadata pins matching the fixed
+protocol. Metadata-only cloud path/stat checks found both originals and all four
+metadata files absent. Audio upload is prohibited: any eventual originals must
+be acquired separately from the exact public publisher in cloud after the fixed
+launcher gate is authorized. Only exact metadata/notices may be copied. No
+acquisition or upload occurred. Text-free full-song references must be derived
+from the original same-row JSONL **after both frozen predictions**, never supplied
+as prebuilt reference contents to analysis/planning.
+
+Four exact raw records bring the registry to **647 unique files**. No source/Git,
+cleanup or heavy execution occurred in preservation.
+
+Exact [JAM diagnostic GREEN XML](post63b/jam-diagnostic/jam-alt-transition-diagnostic-green-tests.xml), [guard](post63b/jam-diagnostic/jam-alt-transition-diagnostic-green-guard.json), [stdout](post63b/jam-diagnostic/jam-alt-transition-diagnostic-green-stdout.txt) and [stderr](post63b/jam-diagnostic/jam-alt-transition-diagnostic-green-stderr.txt).
+
+## Supplemental JAM clock/admission gate: three intended RED failures
+
+The combined supplemental gate records **29 cases: 26 passed and three intended
+failures**, zero errors/skips, in **57.810 s**. All original 24 cases still pass.
+Guard 26573372bb4948caba86cf606932abf3 failed with exit 1 after **58.684656517 s**,
+observing **196.38671875 MiB** peak process-tree RSS. It retains launch identities
+but no final unchanged-source assertion. Root's separate local/remote checks of
+15+13 candidate and 21 readiness pins matched; these are distinct from the guard.
+
+The terminal caller-clock observer reached actual rendered-output mutation but
+the diagnostic still returned complete. A before-reference clock mutation opened
+the scoring reference before failing. A valid absolute 600-second context was
+rejected due to subtraction rounding. These failures preserve the exact terminal
+and reference-order defects and numeric-admission edge; no GREEN is inferred.
+Only a minimal driver repair is authorized, with scorer/test bytes unchanged.
+
+All four original XML/guard/stdout/empty-stderr records are retained. Prior RED,
+GREEN and CI records remain untouched; the registry now contains **651 unique
+exact files**. Controlled software coverage proves no original JAM musical or
+actual-model acceptance. Metadata/docs are frozen after validation; no source,
+Git, deletion or heavy execution occurred in preservation.
+
+Exact [clock/admission RED XML](post63b/jam-diagnostic/jam-alt-transition-clock-admission-red-tests.xml), [guard](post63b/jam-diagnostic/jam-alt-transition-clock-admission-red-guard.json), [stdout](post63b/jam-diagnostic/jam-alt-transition-clock-admission-red-stdout.txt) and [stderr](post63b/jam-diagnostic/jam-alt-transition-clock-admission-red-stderr.txt).
+
+## Linked producer: 13-case controlled-software GREEN
+
+The candidate producer gate passed **all 13 cases**, zero failures/errors/skips,
+in **180.271 s** according to JUnit. Guard f5b0daed98264593bf4d1b33f9953bea
+completed with exit 0 and unchanged primary source inventory in **182.411830339 s**,
+observing **513.90625 MiB** peak process-tree RSS. Raw stdout SHA256
+051a27992b1103e22840b6e9b601355e62cd81bb8e63143d8c6fe5ca375ebd63 and empty
+stderr match the guard. Root's separate local/remote 50-candidate identity check
+matched; it is distinct from the guard's primary source assertion.
+
+This covers real core, automatic-analysis, private-worker and parent closure
+flow under controlled numerical/process/runtime-readiness boundaries. Authentic
+20,286-row original metadata is represented in two/20-occurrence cases, while
+foreign leaves and core execution are explicitly substituted. It does **not**
+qualify actual native cold-runtime fit, musical quality, 20 rendered tracks or
+default activation. Earlier producer RED and all previous phases remain exact.
+
+Independent review found narrow cap/graph conformance gaps. Five supplemental
+cases are frozen with RED pending; no repair or supplemental GREEN is implied.
+Four exact XML/guard/stdout/empty-stderr records bring the registry to **655
+unique files**. Metadata/docs are frozen; no source/Git/delete/heavy launch
+occurred in preservation.
+
+Exact [producer GREEN XML](post63b/linked-producer/linked-product-producer-green-tests.xml), [guard](post63b/linked-producer/linked-product-producer-green-guard.json), [stdout](post63b/linked-producer/linked-product-producer-green-stdout.txt) and [stderr](post63b/linked-producer/linked-product-producer-green-stderr.txt).
+
+## JAM-ALT: 29-case clock/admission software GREEN
+
+All **29 cases passed**, with zero failures/errors/skips, in **63.221 s**
+according to JUnit. Guard 6678725dabe14272a959445a8f6d872d completed with
+exit 0 and unchanged primary source inventory in **64.320472075 s**, observing
+**193.57421875 MiB** peak sampled process-tree RSS. Exact stdout and empty
+stderr hashes match the guard. Root reports a separate local/remote check of
+24 current files and 21 source pins, all matching; this remains distinct from
+the primary guard assertion.
+
+The narrow driver repair addresses absolute deadline comparison, observer-clock
+ordering and monotonic proof cost. All 29 test bytes and scorer bytes remain
+unchanged. The prior three-failure RED is retained as a separate historical
+phase. This earns the causal software-clock and 600-second-context gates under
+controlled boundaries. It does **not** qualify authentic JAM audio/model runs,
+musical quality or default activation.
+
+A separate publisher-reference packet remains work in progress. Admission of
+the raw JSONL reference **after both predictions** is still pending and is not
+established by this gate. Four exact raw records bring the registry to **659
+unique files**. Metadata/docs are frozen after verification; no source, Git,
+deletion or heavy execution occurred in preservation.
+
+Exact [clock/admission GREEN XML](post63b/jam-diagnostic/jam-alt-transition-clock-admission-green-tests.xml), [guard](post63b/jam-diagnostic/jam-alt-transition-clock-admission-green-guard.json), [stdout](post63b/jam-diagnostic/jam-alt-transition-clock-admission-green-stdout.txt) and [stderr](post63b/jam-diagnostic/jam-alt-transition-clock-admission-green-stderr.txt).
+
+## Linked producer: five-case transport-scope and graph RED
+
+The supplemental gate ran **five cases: three intended failures and two controls
+passed**, with zero setup errors/skips, in **23.546 s** according to JUnit.
+Guard 37c5089e115b4352bb76b4159a5653f2 failed with exit 1 after
+**24.706315896 s**, observing **286.96875 MiB** peak sampled process-tree RSS.
+The failed guard does not assert final unchanged source inventory. Root reports
+separate local/remote checks of 50 candidate and three supplemental identities,
+all matching; this is distinct from the failed guard.
+
+The cases identify three concrete software defects. A genuine 3 MiB unlinked
+worker is unjustly rejected. The real unlinked core planner and render both run,
+but their combined valid original envelope hits a 2 MiB rejection. The real
+all-linked parent first completes with full physical closures intact, then
+accepts coherent graph removal. That final failure is a graph-conformance gap;
+it does not indicate missing physical evidence.
+
+A minimal candidate repair of three files' cap scope and graph requirements is
+authorized; the combined 18-case GREEN remains pending. The original 13-case
+GREEN is retained as its own completed scope. No source repair, native cold-fit,
+authentic model execution, musical quality or default activation is inferred
+from this RED. Four literal raw records bring the registry to **663 unique
+files**. Historical records remain exact. Metadata/docs are frozen after checks;
+no source, Git, deletion or heavy launch occurred in preservation.
+
+Exact [transport RED XML](post63b/linked-producer/linked-product-transport-scope-red-tests.xml), [guard](post63b/linked-producer/linked-product-transport-scope-red-guard.json), [stdout](post63b/linked-producer/linked-product-transport-scope-red-stdout.txt) and [stderr](post63b/linked-producer/linked-product-transport-scope-red-stderr.txt).
+
+## Linked producer: 18-case cap-scope/graph software GREEN
+
+All **18 cases passed**, zero failures/errors/skips, in **202.860 s** according
+to JUnit. Guard a93f3bc0536a416fab70fa3754d2ba96 completed with exit 0 and
+unchanged primary source inventory in **205.092343583 s**, observing
+**544.58984375 MiB** peak sampled process-tree RSS. Raw stdout and empty stderr
+hashes match the guard. Root separately reports matching local/remote checks of
+64 frozen identities; this is distinct from the guard's primary assertion.
+
+The three-file repair earns the tested cap scope and graph requirements, with
+all 18 tests, helper and originals unchanged. Original unlinked parent/worker
+16 MiB compatibility remains; linked output retains its fail-closed 2 MiB bound.
+The required graph applies only to complete all-linked output. The earlier
+five-case RED and original 13-case GREEN remain exact separate phases.
+
+This is controlled numerical/process software coverage with a synthetic cold
+profile and foreign original metadata in two/20-occurrence cases. It does not
+qualify default activation, actual native cold-runtime fit or musical quality.
+Four exact raw records bring the registry to **667 unique files**. Metadata/docs
+are frozen after validation; no source, Git, deletion or heavy launch occurred.
+The seven-file authentic-launcher packet remains immutable awaiting its actual
+22-case RED; no launcher implementation is inferred from this producer gate.
+
+Exact [transport GREEN XML](post63b/linked-producer/linked-product-transport-scope-green-tests.xml), [guard](post63b/linked-producer/linked-product-transport-scope-green-guard.json), [stdout](post63b/linked-producer/linked-product-transport-scope-green-stdout.txt) and [stderr](post63b/linked-producer/linked-product-transport-scope-green-stderr.txt).
+
+## JAM deferred reference and authentic admission: two actual RED gates
+
+The publisher-reference gate ran **10 cases: nine feature failures and one
+legacy control passed**, zero errors/skips, in **19.335 s**. Guard
+2dd66acd35f74212988649b51fcf5617 failed with exit 1 after **20.298425832 s**,
+observing **192.37109375 MiB** peak sampled tree RSS. Six failures are missing
+parser APIs; three connected failures follow two actual controlled renderer
+publications but encounter the unadapted descriptor. Terminal mutation hooks
+are not reached until that feature exists. This prevents an early failure from
+being mistaken for successful terminal-mutation rejection.
+
+The launcher/admission gate ran **22 cases: 20 missing-feature failures and two
+controls passed**, zero errors/skips, in **0.409 s**. Guard
+b18960214d52431e8c591c12bf7d8dab failed with exit 1 after **1.205413397 s**,
+observing **58.2421875 MiB** peak sampled tree RSS. This exercised explicit tiny
+physical fixtures and admission/order contracts, not authentic originals/models.
+
+Neither failed guard asserts final unchanged source inventory. Root reports
+separate local/remote 13+21 and 6+24 pin checks, respectively, all matching.
+Both raw phases remain separate; eight exact records bring the registry to
+**675 unique files**. Minimal earned candidate implementation is authorized;
+no GREEN is inferred. Genuine command/supervisor started-authority, acquisition,
+audio upload, model execution and musical/default acceptance remain outside
+these software gates. Metadata/docs are frozen after verification.
+
+Exact [publisher RED XML](post63b/jam-admission/jam-alt-publisher-reference-red-tests.xml), [publisher guard](post63b/jam-admission/jam-alt-publisher-reference-red-guard.json), [launcher RED XML](post63b/jam-admission/jam-alt-authentic-admission-red-tests.xml) and [launcher guard](post63b/jam-admission/jam-alt-authentic-admission-red-guard.json).

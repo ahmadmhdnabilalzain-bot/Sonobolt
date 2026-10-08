@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="11" skipped="0" tests="13" time="114.994" timestamp="2026-10-08T05:58:11.443503+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_actual_automatic_adapter_projects_before_customer_capture" time="14.448"><failure message="AssertionError: assert None == 'linked-product-evidence-v1'&#10; +  where None = &lt;built-in method get of dict object at 0x798cd8698900&gt;('linked_evidence_policy')&#10; +    where &lt;built-in method get of dict object at 0x798cd8698900&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...ee98be0e393f3/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get">product = &lt;_linked_producer_fixture.ProductCase object at 0x798cdb4e8290&gt;
+
+    def test_actual_automatic_adapter_projects_before_customer_capture(product):
+&gt;       result = linked_maps(product, product.run())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-producer-candidate/test_connected_producer.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_linked_producer_fixture.ProductCase object at 0x798cdb4e8290&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 29989, 'path': '/workspaces/djai-engine/.runtime/temp/...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def linked_maps(product, result):
+        assert result['status'] == 'complete', result.get('error')
+        assert len(product.calls) == 2 and len(result['map_paths']) == 2
+        assert product.renders, 'Real automatic/core/planner must reach rendering.'
+        for path in result['map_paths']:
+            report = f.read(path)
+&gt;           assert report['processing'].get('linked_evidence_policy') == 'linked-product-evidence-v1'
+E           AssertionError: assert None == 'linked-product-evidence-v1'
+E            +  where None = &lt;built-in method get of dict object at 0x798cd8698900&gt;('linked_evidence_policy')
+E            +    where &lt;built-in method get of dict object at 0x798cd8698900&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...ee98be0e393f3/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get
+
+development/linked-product-producer-candidate/test_connected_producer.py:26: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_admitted_synthetic_original_route_reaches_boundaries_control" time="14.382" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_actual_private_worker_serialization_reaches_actual_parent_reader" time="14.901"><failure message="AssertionError: assert None == 'linked-product-evidence-v1'&#10; +  where None = &lt;built-in method get of dict object at 0x798cd7b48d80&gt;('linked_evidence_policy')&#10; +    where &lt;built-in method get of dict object at 0x798cd7b48d80&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...1fdb4aca6900f/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get">product = &lt;_linked_producer_fixture.ProductCase object at 0x798cd45d8890&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x798cda65c250&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x798cdb4d0990&gt;
+
+    def test_actual_private_worker_serialization_reaches_actual_parent_reader(product, monkeypatch, capsys):
+        launch = {'paths':[str(path) for path in product.sources], 'duration_seconds':2.5,
+                  'instructions':None, 'output_root':str(product.root/'product-output')}
+        # Only parent process-launch authority is controlled here. Actual main,
+        # context, core, producer, serializers and parent publication validators run.
+        monkeypatch.setattr(product.execution.ExecutionContext, 'from_launch',
+                            classmethod(lambda cls, path, sha: (product.context, launch)))
+        assert product.worker.main(['--launch',str(product.root/'controlled-launch.json'),'--sha256','a'*64]) == 0
+&gt;       raw = capsys.readouterr().out.encode('utf-8'); value = linked_maps(product, json.loads(raw))
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-producer-candidate/test_connected_producer.py:76: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_linked_producer_fixture.ProductCase object at 0x798cd45d8890&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 29989, 'path': '/workspaces/djai-engine/.runtime/temp/...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def linked_maps(product, result):
+        assert result['status'] == 'complete', result.get('error')
+        assert len(product.calls) == 2 and len(result['map_paths']) == 2
+        assert product.renders, 'Real automatic/core/planner must reach rendering.'
+        for path in result['map_paths']:
+            report = f.read(path)
+&gt;           assert report['processing'].get('linked_evidence_policy') == 'linked-product-evidence-v1'
+E           AssertionError: assert None == 'linked-product-evidence-v1'
+E            +  where None = &lt;built-in method get of dict object at 0x798cd7b48d80&gt;('linked_evidence_policy')
+E            +    where &lt;built-in method get of dict object at 0x798cd7b48d80&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...1fdb4aca6900f/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get
+
+development/linked-product-producer-candidate/test_connected_producer.py:26: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[later-source]" time="6.426"><failure message="AssertionError: The actual created linked index must precede the mutation.&#10;assert []">product = &lt;_linked_producer_fixture.ProductCase object at 0x798cd8214290&gt;
+phase = 'later-source'
+
+    @pytest.mark.parametrize('phase',['later-source','render','complete'])
+    def test_created_index_mutation_rejects_actual_customer_publication(product, phase):
+        reached = []
+        def damage():
+            assert product.calls and product.context._closures
+            original = product.context._closures[0]
+            assert original.get('linked_evidence_policy') == 'linked-product-evidence-v1', 'Producer must create linked authority before this mutation.'
+            reference = original['dependency_indexes'][0]
+            index = f.read(reference['path']); path = Path(index['chunks'][-1]['path'])
+            path.write_bytes(path.read_bytes()+b' '); reached.append(str(path))
+        if phase == 'later-source':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = lambda result: damage()
+        else: product.on_complete = lambda state: damage()
+        result = product.run()
+&gt;       assert reached, 'The actual created linked index must precede the mutation.'
+E       AssertionError: The actual created linked index must precede the mutation.
+E       assert []
+
+development/linked-product-producer-candidate/test_connected_producer.py:100: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[render]" time="13.745"><failure message="AssertionError: The actual created linked index must precede the mutation.&#10;assert []">product = &lt;_linked_producer_fixture.ProductCase object at 0x798cd7b489d0&gt;
+phase = 'render'
+
+    @pytest.mark.parametrize('phase',['later-source','render','complete'])
+    def test_created_index_mutation_rejects_actual_customer_publication(product, phase):
+        reached = []
+        def damage():
+            assert product.calls and product.context._closures
+            original = product.context._closures[0]
+            assert original.get('linked_evidence_policy') == 'linked-product-evidence-v1', 'Producer must create linked authority before this mutation.'
+            reference = original['dependency_indexes'][0]
+            index = f.read(reference['path']); path = Path(index['chunks'][-1]['path'])
+            path.write_bytes(path.read_bytes()+b' '); reached.append(str(path))
+        if phase == 'later-source':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = lambda result: damage()
+        else: product.on_complete = lambda state: damage()
+        result = product.run()
+&gt;       assert reached, 'The actual created linked index must precede the mutation.'
+E       AssertionError: The actual created linked index must precede the mutation.
+E       assert []
+
+development/linked-product-producer-candidate/test_connected_producer.py:100: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[complete]" time="13.907"><failure message="AssertionError: The actual created linked index must precede the mutation.&#10;assert []">product = &lt;_linked_producer_fixture.ProductCase object at 0x798cdb4a2450&gt;
+phase = 'complete'
+
+    @pytest.mark.parametrize('phase',['later-source','render','complete'])
+    def test_created_index_mutation_rejects_actual_customer_publication(product, phase):
+        reached = []
+        def damage():
+            assert product.calls and product.context._closures
+            original = product.context._closures[0]
+            assert original.get('linked_evidence_policy') == 'linked-product-evidence-v1', 'Producer must create linked authority before this mutation.'
+            reference = original['dependency_indexes'][0]
+            index = f.read(reference['path']); path = Path(index['chunks'][-1]['path'])
+            path.write_bytes(path.read_bytes()+b' '); reached.append(str(path))
+        if phase == 'later-source':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = lambda result: damage()
+        else: product.on_complete = lambda state: damage()
+        result = product.run()
+&gt;       assert reached, 'The actual created linked index must precede the mutation.'
+E       AssertionError: The actual created linked index must precede the mutation.
+E       assert []
+
+development/linked-product-producer-candidate/test_connected_producer.py:100: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_parent_rejects_changed_created_link_after_worker_return" time="14.383"><failure message="AssertionError: assert None == 'linked-product-evidence-v1'&#10; +  where None = &lt;built-in method get of dict object at 0x798cc9fe7d00&gt;('linked_evidence_policy')&#10; +    where &lt;built-in method get of dict object at 0x798cc9fe7d00&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...966fb27701be7/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get">product = &lt;_linked_producer_fixture.ProductCase object at 0x798ccf03f9d0&gt;
+
+    def test_parent_rejects_changed_created_link_after_worker_return(product):
+&gt;       result = linked_maps(product, product.run())
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-producer-candidate/test_connected_producer.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_linked_producer_fixture.ProductCase object at 0x798ccf03f9d0&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 29989, 'path': '/workspaces/djai-engine/.runtime/temp/...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def linked_maps(product, result):
+        assert result['status'] == 'complete', result.get('error')
+        assert len(product.calls) == 2 and len(result['map_paths']) == 2
+        assert product.renders, 'Real automatic/core/planner must reach rendering.'
+        for path in result['map_paths']:
+            report = f.read(path)
+&gt;           assert report['processing'].get('linked_evidence_policy') == 'linked-product-evidence-v1'
+E           AssertionError: assert None == 'linked-product-evidence-v1'
+E            +  where None = &lt;built-in method get of dict object at 0x798cc9fe7d00&gt;('linked_evidence_policy')
+E            +    where &lt;built-in method get of dict object at 0x798cc9fe7d00&gt; = {'automatic_branches': [{'argument': 'dedicated_voice_activity', 'elapsed_seconds': 0.0, 'name': 'dedicated_voice', 'n...966fb27701be7/result.json', 'automatic_policy': 'automatic-evidence-bridge-v1', 'full_music_understanding': False, ...}.get
+
+development/linked-product-producer-candidate/test_connected_producer.py:26: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_context_free_original_customer_default_remains_compatible" time="0.319" /><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_current_unqualified_v3_defers_before_any_isolated_launch[2]" time="6.191"><failure message="AssertionError: Current unqualified cold profile must not start inside 62.5/4-second grants.&#10;assert not [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cdb3d4b00&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de0/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}]&#10; +  where [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cdb3d4b00&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de0/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}] = &lt;_linked_admission_fixture.ProductCase object at 0x798cd0adf350&gt;.calls">product = &lt;_linked_admission_fixture.ProductCase object at 0x798cd0adf350&gt;
+track_count = 2
+
+    @pytest.mark.parametrize('track_count',[2,20])
+    def test_current_unqualified_v3_defers_before_any_isolated_launch(product,track_count):
+        product.adapter.STEM_READINESS={'readiness_schema':'stem-startup-readiness-v1',
+            'status':'unqualified', 'minimum_startup_seconds':None,
+            'runtime_manifest_sha256':product.adapter.RUNTIME_MANIFEST_PIN[1],
+            'observed_inner_pre_final_seconds':317.067027503,
+            'scope':'One observed PJS inner marker; full cold return unqualified.'}
+        report=product.automatic.analyze_automatic(product.sources[0],output_root=product.root/'deferred',
+            budget=product.context.analysis_budget(),remaining_tracks=track_count-1,
+            adapters=product.context.analysis_adapters())
+        states=f.branches(report)
+&gt;       assert not product.calls, 'Current unqualified cold profile must not start inside 62.5/4-second grants.'
+E       AssertionError: Current unqualified cold profile must not start inside 62.5/4-second grants.
+E       assert not [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cdb3d4b00&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de0/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}]
+E        +  where [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cdb3d4b00&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de0/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}] = &lt;_linked_admission_fixture.ProductCase object at 0x798cd0adf350&gt;.calls
+
+development/linked-product-producer-candidate/test_cold_admission.py:30: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_current_unqualified_v3_defers_before_any_isolated_launch[20]" time="6.045"><failure message="AssertionError: Current unqualified cold profile must not start inside 62.5/4-second grants.&#10;assert not [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cc961d640&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de1/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}]&#10; +  where [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cc961d640&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de1/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}] = &lt;_linked_admission_fixture.ProductCase object at 0x798cd3be2090&gt;.calls">product = &lt;_linked_admission_fixture.ProductCase object at 0x798cd3be2090&gt;
+track_count = 20
+
+    @pytest.mark.parametrize('track_count',[2,20])
+    def test_current_unqualified_v3_defers_before_any_isolated_launch(product,track_count):
+        product.adapter.STEM_READINESS={'readiness_schema':'stem-startup-readiness-v1',
+            'status':'unqualified', 'minimum_startup_seconds':None,
+            'runtime_manifest_sha256':product.adapter.RUNTIME_MANIFEST_PIN[1],
+            'observed_inner_pre_final_seconds':317.067027503,
+            'scope':'One observed PJS inner marker; full cold return unqualified.'}
+        report=product.automatic.analyze_automatic(product.sources[0],output_root=product.root/'deferred',
+            budget=product.context.analysis_budget(),remaining_tracks=track_count-1,
+            adapters=product.context.analysis_adapters())
+        states=f.branches(report)
+&gt;       assert not product.calls, 'Current unqualified cold profile must not start inside 62.5/4-second grants.'
+E       AssertionError: Current unqualified cold profile must not start inside 62.5/4-second grants.
+E       assert not [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cc961d640&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de1/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}]
+E        +  where [{'context': &lt;_djai_bound_selection_verifier.FrozenSelectionVerifier object at 0x798cc961d640&gt;, 'memory': 3072, 'resul..._current_unqualified_v3_de1/installation/model', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}, ...}] = &lt;_linked_admission_fixture.ProductCase object at 0x798cd3be2090&gt;.calls
+
+development/linked-product-producer-candidate/test_cold_admission.py:30: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_discovery_cost_cannot_reset_original_synthetic_startup_grant" time="6.034"><failure message="AssertionError: assert ['stems', 'st...ems', 'stems'] == ['stems']&#10;  &#10;  Left contains 5 more items, first extra item: 'stems'&#10;  Use -v to get more diff">product = &lt;_linked_admission_fixture.ProductCase object at 0x798cd11fbf50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x798cc975e650&gt;
+
+    def test_discovery_cost_cannot_reset_original_synthetic_startup_grant(product,monkeypatch):
+        product.adapter.STEM_READINESS={'readiness_schema':'stem-startup-readiness-v1',
+            'status':'synthetic_admitted_boundary','minimum_startup_seconds':50.,
+            'runtime_manifest_sha256':None,'scope':'Controlled admission predicate, not real qualification.'}
+        adapters=product.context.analysis_adapters();original=adapters.discover;reached=[]
+        def discovery(branch):
+            answer=original(branch)
+            if branch.name=='stems': product.parent.clock+=80.;reached.append(branch.name)
+            return answer
+        monkeypatch.setattr(adapters,'discover',discovery)
+        report=product.automatic.analyze_automatic(product.sources[0],output_root=product.root/'spent',
+            budget=product.context.analysis_budget(),remaining_tracks=1,adapters=adapters)
+&gt;       assert reached==['stems']
+E       AssertionError: assert ['stems', 'st...ems', 'stems'] == ['stems']
+E         
+E         Left contains 5 more items, first extra item: 'stems'
+E         Use -v to get more diff
+
+development/linked-product-producer-candidate/test_cold_admission.py:52: AssertionError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_metadata_transport" name="test_genuine_metadata_attachment_and_private_serialization_stays_lossless[2]" time="2.979"><failure message="NotImplementedError: Earned connected RED required: original selection links">originals = ({'local_assets': [{'bytes': 2097, 'path': '/workspaces/djai-engine/.runtime/spleeter-4stems-verified/install-manifest...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme0/original-separation.json'))
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x798ccbc3d550&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x798cdb553590&gt;
+track_count = 2
+
+    @pytest.mark.skipif(os.environ.get('DJAI_LINKED_GENUINE_METADATA')!='1',reason='Exact ignored owned metadata opt-in; no recording/model/foreign leaves')
+    @pytest.mark.parametrize('track_count',[2,20])
+    def test_genuine_metadata_attachment_and_private_serialization_stays_lossless(originals,tmp_path,monkeypatch,capsys,track_count):
+        selected,record,target=originals
+        assert len(selected['local_assets'])==20286
+        # This API is the same producer attachment seam used by the admitted small
+        # actual automatic route. The historical original has foreign paths; this
+        # replay asserts metadata correspondence, not another native publication.
+&gt;       links=producer.publish_selection_links(selected,tmp_path/'links')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-producer-candidate/test_metadata_transport.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 2097, 'path': '/workspaces/djai-engine/.runtime/spleeter-4stems-verified/install-manifest....kspaces/djai-engine/.runtime/spleeter-4stems-verified', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme0/links')
+
+    def publish_selection_links(selection, destination):
+        """Preserve one original selection and exact ordered assets as bounded refs."""
+&gt;       raise NotImplementedError('Earned connected RED required: original selection links')
+E       NotImplementedError: Earned connected RED required: original selection links
+
+development/linked-product-producer-candidate/producer_contract.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-producer-candidate.test_metadata_transport" name="test_genuine_metadata_attachment_and_private_serialization_stays_lossless[20]" time="0.135"><failure message="NotImplementedError: Earned connected RED required: original selection links">originals = ({'local_assets': [{'bytes': 2097, 'path': '/workspaces/djai-engine/.runtime/spleeter-4stems-verified/install-manifest...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme1/original-separation.json'))
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x798cc5cb96d0&gt;
+capsys = &lt;_pytest.capture.CaptureFixture object at 0x798cc5cb9810&gt;
+track_count = 20
+
+    @pytest.mark.skipif(os.environ.get('DJAI_LINKED_GENUINE_METADATA')!='1',reason='Exact ignored owned metadata opt-in; no recording/model/foreign leaves')
+    @pytest.mark.parametrize('track_count',[2,20])
+    def test_genuine_metadata_attachment_and_private_serialization_stays_lossless(originals,tmp_path,monkeypatch,capsys,track_count):
+        selected,record,target=originals
+        assert len(selected['local_assets'])==20286
+        # This API is the same producer attachment seam used by the admitted small
+        # actual automatic route. The historical original has foreign paths; this
+        # replay asserts metadata correspondence, not another native publication.
+&gt;       links=producer.publish_selection_links(selected,tmp_path/'links')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-producer-candidate/test_metadata_transport.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+selection = {'local_assets': [{'bytes': 2097, 'path': '/workspaces/djai-engine/.runtime/spleeter-4stems-verified/install-manifest....kspaces/djai-engine/.runtime/spleeter-4stems-verified', 'policy_version': 'installed-only-spleeter-four-stems-v1', ...}
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-141/test_genuine_metadata_attachme1/links')
+
+    def publish_selection_links(selection, destination):
+        """Preserve one original selection and exact ordered assets as bounded refs."""
+&gt;       raise NotImplementedError('Earned connected RED required: original selection links')
+E       NotImplementedError: Earned connected RED required: original selection links
+
+development/linked-product-producer-candidate/producer_contract.py:6: NotImplementedError</failure></testcase></testsuite></testsuites>

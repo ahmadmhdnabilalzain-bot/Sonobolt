@@ -1,0 +1,64 @@
+{
+  "status": "supplemental_causal_tests_before_actual_red",
+  "supplemental_cases": 5,
+  "predicted_supplemental_failures": 3,
+  "predicted_controls": 2,
+  "combined_cases": 29,
+  "original_green_guard": "ba3422d2c12341dba4da401ab9f761d1",
+  "unchanged_original_release": "b6c06594a15ff934577fce4b55ada93b06c98386cdd43d29725b029d6d067d85",
+  "command": "PYTHONPATH=src .venv/bin/python -B -m pytest --import-mode=importlib -q development/jam-alt-transition-diagnostic-candidate/test_interval_observations.py development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py --junitxml=.runtime/cloud-reports/jam-alt-transition-clock-admission-red.xml",
+  "files": {
+    "test_clock_admission.py": {
+      "bytes": 6267,
+      "sha256": "28664786720072a263c766bf362d99255cf3804effb361c544ce0fd5d14a1197"
+    },
+    "CLOCK-ADMISSION-RED.md": {
+      "bytes": 3024,
+      "sha256": "f0b3fe31172383996af1a8ff07b099bcb1354fb3a28dfdc0d10f246b802e171c"
+    },
+    "frozen-before-clock-admission-driver_candidate.py": {
+      "bytes": 18144,
+      "sha256": "b0ad4c482e30cc6519bebdb7df3365913d281e6a3b86db76bfa2d8c8a1366463"
+    },
+    "frozen-before-clock-admission-GREEN-FREEZE.json": {
+      "bytes": 3152,
+      "sha256": "b6c06594a15ff934577fce4b55ada93b06c98386cdd43d29725b029d6d067d85"
+    },
+    "ACTUAL-24-GREEN.json": {
+      "bytes": 1327,
+      "sha256": "0cbd90ddb15c67c6fd0ee6347f6bfc098850ad4ebcb679ce84f95c8ee5638026"
+    },
+    "driver_candidate.py": {
+      "bytes": 18144,
+      "sha256": "b0ad4c482e30cc6519bebdb7df3365913d281e6a3b86db76bfa2d8c8a1366463"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "harness.py": {
+      "bytes": 11323,
+      "sha256": "79726e1c31f5ab3dfb4ddc49dbef87c78fdecb0925e94b3ecdff9f1e8e3c52eb"
+    },
+    "test_connected_pair.py": {
+      "bytes": 8620,
+      "sha256": "a8f0e627606192e83fe8632bcc81e8cc14075672dead9a3c8ab06dc3a69ed9c3"
+    },
+    "test_interval_observations.py": {
+      "bytes": 9511,
+      "sha256": "7a94c36a3c42d28b2580fd0c3d13034050f8a388f3ff9cae89a93156f45ad50e"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 3152,
+      "sha256": "b6c06594a15ff934577fce4b55ada93b06c98386cdd43d29725b029d6d067d85"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    }
+  }
+}

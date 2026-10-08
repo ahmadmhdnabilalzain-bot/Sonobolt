@@ -1,0 +1,30 @@
+{
+  "guard_id": "45c51d4adff5448a9932618304aecd3f",
+  "tests": 24,
+  "failures": 22,
+  "errors": 0,
+  "skips": 0,
+  "pytest_seconds": 32.359,
+  "guard_status": "failed",
+  "returncode": 1,
+  "elapsed_seconds": 37.38375705699991,
+  "peak_process_tree_rss_mib": 173.5390625,
+  "receipts": {
+    ".runtime/cloud-reports/jam-alt-transition-diagnostic-red-guard.json": {
+      "bytes": 15109,
+      "sha256": "5c9d9341e06328560116d375c08751ae0ef995a2f0fed0bbc7dc32bb902dddcf"
+    },
+    ".runtime/cloud-reports/jam-alt-transition-diagnostic-red-stdout.txt": {
+      "bytes": 49480,
+      "sha256": "8c4734ee1f758dbe4f54d7ad975310a5f35ca0dd81dc83b9bcce19453d78476d"
+    },
+    ".runtime/cloud-reports/jam-alt-transition-diagnostic-red-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-alt-transition-diagnostic-red-tests.xml": {
+      "bytes": 51292,
+      "sha256": "0df25955e155d25d4be1e726db5f5c9e9a0293c98a4a06b08b9cda84f5827b09"
+    }
+  }
+}

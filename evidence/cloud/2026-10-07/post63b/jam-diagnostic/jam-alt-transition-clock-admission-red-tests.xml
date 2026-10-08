@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="29" time="57.810" timestamp="2026-10-08T06:21:11.775156+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_known_fixture_passes_genuine_source_geometry_and_control_validator" time="1.134" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_strict_interior_passage_entry_and_exit_use_original_source_clock" time="0.166" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_annotation_edges_are_not_strict_interior_and_distances_stay_signed" time="0.167" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_unequal_playback_rates_map_potential_line_overlap_without_audibility_claim" time="0.170" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_line_overlap_is_clipped_to_short_actual_deck_overlap" time="0.166" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_no_observed_lines_means_unknown_coverage_not_no_vocals" time="0.165" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_zero_gain_covers_suppressed_overlap_beyond_the_ten_ms_ramp[track-001-line0-0.5]" time="0.165" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_zero_gain_covers_suppressed_overlap_beyond_the_ten_ms_ramp[track-002-line1-0.25]" time="0.167" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_ramp_events_inside_line_are_distinct_from_passage_exit" time="0.165" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_echo_read_and_delayed_line_returns_are_not_reported_as_dry_cuts" time="0.175" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_scratch_reverse_trajectory_and_dry_duck_are_separate_observations" time="0.163" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_changed_frozen_prediction_cannot_be_scored_under_original_authority" time="0.165" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_reference_for_different_recording_cannot_be_scored" time="0.181" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_nonfinite_reference_interval_is_rejected" time="0.164" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_real_fixture_reaches_planner_selector_control_and_two_render_publications" time="3.945" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open" time="5.072" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions" time="4.932" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read" time="0.509" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget" time="0.297" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[frozen-prediction]" time="4.709" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[reference-buffer]" time="4.586" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_second_render_cannot_change_earlier_retained_automatic_map" time="4.386" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_terminal_writer_cannot_change_an_already_scored_first_render" time="5.386" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_terminal_deadline_failure_does_not_publish_completed_scores" time="4.948" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_caller_clock_mutation_cannot_follow_the_last_authority_proof[terminal]" time="5.108"><failure message="AssertionError: assert 'complete_tec...al_diagnostic' == 'failed'&#10;  &#10;  - failed&#10;  + complete_technical_diagnostic">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-143/test_caller_clock_mutation_can0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7317f7285a10&gt;
+phase = 'terminal'
+
+    @pytest.mark.parametrize('phase', ['terminal', 'before-reference'])
+    def test_caller_clock_mutation_cannot_follow_the_last_authority_proof(tmp_path, monkeypatch, phase):
+        case, observations = clock_case(tmp_path, monkeypatch, damage=phase)
+        result = f.run(case, tmp_path)
+        state = case[-1]
+        assert phase in [row['phase'] for row in observations]
+        assert len(state['render']) == 2 and len(state['analysis']) == 2
+        if phase == 'before-reference':
+            assert state['reference_open'] == 0
+        else:
+            assert state['reference_open'] == 1
+&gt;       assert result['status'] == 'failed'
+E       AssertionError: assert 'complete_tec...al_diagnostic' == 'failed'
+E         
+E         - failed
+E         + complete_technical_diagnostic
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:77: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_caller_clock_mutation_cannot_follow_the_last_authority_proof[before-reference]" time="5.204"><failure message="assert 1 == 0">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-143/test_caller_clock_mutation_can1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7317f7147550&gt;
+phase = 'before-reference'
+
+    @pytest.mark.parametrize('phase', ['terminal', 'before-reference'])
+    def test_caller_clock_mutation_cannot_follow_the_last_authority_proof(tmp_path, monkeypatch, phase):
+        case, observations = clock_case(tmp_path, monkeypatch, damage=phase)
+        result = f.run(case, tmp_path)
+        state = case[-1]
+        assert phase in [row['phase'] for row in observations]
+        assert len(state['render']) == 2 and len(state['analysis']) == 2
+        if phase == 'before-reference':
+&gt;           assert state['reference_open'] == 0
+E           assert 1 == 0
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:74: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_unchanged_boundary_clock_preserves_both_genuine_outputs_and_reference_order" time="5.176" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_valid_absolute_600_second_context_survives_subtraction_rounding" time="0.009"><failure message="ValueError: The original sixty-second comparison uses unchanged whole-job limits.">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-143/test_valid_absolute_600_second0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7317f713fd10&gt;
+
+    def test_valid_absolute_600_second_context_survives_subtraction_rounding(tmp_path, monkeypatch):
+        case = f.connected(tmp_path, monkeypatch)
+        module, protocol, _, adapters, reader, state = case
+        from djai.mix_execution import ExecutionContext
+        started = 1514.177478542
+        deadline = 2114.1774785420002
+        assert deadline == started + 600 and deadline - started &gt; 600
+        state['clock'].now = started
+        context = ExecutionContext(started_monotonic=started, deadline_monotonic=deadline,
+            supervisor_guard=lambda: None, clock=state['clock'])
+&gt;       result = f.run((module, protocol, context, adapters, reader, state), tmp_path)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jam-alt-transition-diagnostic-candidate/harness.py:227: in run
+    return module.run_pair(protocol, tmp_path / 'diagnostic', execution_context=context,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+protocol = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-143/test_valid_absolute_600_second0/diagnostic')
+
+    def run_pair(protocol, output_root, *, execution_context, adapters=None, reference_reader=None):
+        """Analyze twice, plan/select once, render twice, freeze, then open references.
+    
+    One original 600-second/3072-MiB context covers all work. Unsupported planning or
+    deadline expiry retains the fixed pair and reports zero evaluated transitions.
+    Retain real analysis closures and original source/plan/output/prediction/
+    reference/code identities through final callbacks.
+    """
+        from djai.automatic_analysis import BudgetExceeded
+        from djai.jobs import WorkerResourceError
+        from djai.mix_execution import ExecutionContext
+        if not isinstance(execution_context, ExecutionContext):
+            raise ValueError('The original shared ExecutionContext is required.')
+        context = execution_context
+        original_context = (context.started, context.deadline, context.memory_mib, context.available_floor_mib, context.clock)
+        if (context.deadline-context.started &gt; 600 or context.memory_mib != 3072
+                or context.available_floor_mib != 256):
+&gt;           raise ValueError('The original sixty-second comparison uses unchanged whole-job limits.')
+E           ValueError: The original sixty-second comparison uses unchanged whole-job limits.
+
+development/jam-alt-transition-diagnostic-candidate/driver_candidate.py:118: ValueError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_context_exceeding_original_absolute_600_seconds_is_rejected_before_work" time="0.009" /></testsuite></testsuites>

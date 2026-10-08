@@ -1,0 +1,3 @@
+........................                                                 [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-transition-diagnostic-green.xml -
+24 passed in 42.00s

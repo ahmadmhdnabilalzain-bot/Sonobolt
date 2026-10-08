@@ -1,0 +1,8 @@
+{
+  "run_id": 37733053195,
+  "selected_log_lines": [
+    "Base software (windows-2022)\tInstall base and development packages\t2026-10-08T05:35:16.6238547Z ERROR: Operation cancelled by user",
+    "Base software (windows-2022)\tInstall base and development packages\t2026-10-08T05:35:16.9608916Z ##[error]The operation was canceled.",
+    "Base software (ubuntu-24.04)\tBase dependency test gate\t2026-10-08T05:35:29.3852700Z ##[error]The operation was canceled."
+  ]
+}

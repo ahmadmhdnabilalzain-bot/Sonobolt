@@ -6,6 +6,93 @@
 
 ### Latest preserved snapshot and live verification
 
+Publication63b5491f60c13c4fbf2fd1d6da1ca63449940010 is verified against local
+HEAD/origin/main, native remote main and GitHub commit API. Its77 files preserve
+the48-file earned linked candidate and619 exact cloud receipts. Streamed static
+verification passed2,414 files/111,239,563 bytes/1,221 Python ASTs/769 originals/
+619 indexed receipts/88 selected links, zero errors and exact working/index
+bytes. Working/cached diff checks, commit and push exited0. Manual37733122744
+completed successfully at exactly63b5491 with candidates/effects selected:
+ordinary1,464 collected/1,459 passed/five declared gold skips/zero failures or
+errors,632.999s. All26 linked cases genuinely passed, including exact preserved
+request/separation20,286-row replay; none skipped. The ordinary suite was an
+unwrapped hosted15-minute software job, not a600-second customer/model fit proof.
+Direct16 passed,.644s; guardbea0e29 complete0/source unchanged,1.031446544s/
+37.41796875MiB. Archived-original causal4 reproduced three failures/one control,
+zero errors/skips,.436s; original guardf02e7a remains failed1,1.027934809s/
+99.21484375MiB, with no final source assertion. Both base jobs passed1,423/six
+skips/two deselected, Linux90.979s/Windows172.731s, with real effects passing.
+Native/public/model/container/staged were unselected. Push37733053195 was
+canceled on both bases and preserved separately. CI/raw preservation now675
+receipts, pending next publication. The two new folders remain protected WIP.
+
+JAM-ALT diagnostic initial24 RED45c51d4a failed1:22 intended missing-API failures,
+two genuine lifecycle controls/zero errors/skips,32.359s JUnit;37.383757057s/
+173.5390625MiB guard. Synthetic numeric baseline/deck/mix/truepeak boundaries
+are explicit; no JAM original audio/model/reference was opened. Local/remote
+eight candidate and21 production/readiness identities match before/after.
+The independent scorer and fixed-pair runner passed actual24 GREENba3422d2:
+24 passed/zero other outcomes,41.997s JUnit; complete0/source unchanged,
+43.011394711s/193.76171875MiB. All four raw copies exited0, and local/remote
+15 candidate plus21 production/readiness pins still match. These controlled
+numeric cases retain genuine render publication; no JAM music/model was opened.
+Independent review found a caller-clock callback after the final file proof and
+absolute600-second subtraction rounding. Separate five causal cases are frozen
+under67bf93fd, preserving all original24 tests and old16-fileb6c065 release.
+Actual combined29 RED26573372 reproduced three intended failures/26 passes,
+zero errors/skips,57.810s; failed1/58.684656517s/196.38671875MiB. The minimal
+driver-only absolute comparison and observer ordering repair passed actual29
+GREEN6678725d:29 passed/zero other outcomes,63.221s; complete0/source unchanged,
+64.320472075s/193.57421875MiB. Four copies exited0; local/remote24 current file
+identities plus21 source pins match. Current driver c984cf94/scorer934fd9dd
+are frozen in28-file VERIFIED-RELEASE5ee4f2c8; all27 other identities checked0.
+The caller clock runs before the last pure byte proof, with trusted monotonic
+duration accounting for proof time. Authentic
+admission still needs deferred original JSONL projection after both predictions.
+Four local metadata pins match; original songs were checked only by stat. All
+six fixed cloud paths are absent. Audio upload remains prohibited; no acquisition
+or upload has occurred, and no artistic-quality result follows.
+Producer initial13 RED8c1114fb failed1:11 intended feature failures/two unchanged
+customer controls/zero errors/skips,114.994s JUnit;117.106212843s/535.14453125MiB.
+Real original orchestration/core/worker completed before missing linked marker;
+the absent producer could not create the index needed for mutation hooks. Cold/
+metadata APIs were unimplemented. Local/remote29 packet identities match.
+Actual producer13 GREENf5b0daed passed all13/zero other outcomes,180.271s;
+complete0/source unchanged,182.411830339s/513.90625MiB. All four copies exited0,
+local/remote50 identities match. This exercises real automatic/core/private
+worker/parent contracts with declared numeric/process/readiness boundaries and
+exact20,286-row metadata replay; it is not current native or music qualification.
+Review found unconditional2MiB caps narrowed the original unlinked16MiB parent
+protocol, and complete all-linked transport could omit its graph while retaining
+full physical closures. Supplemental5 RED37c5089e reproduced all three reached
+failures/two controls/zero errors/skips,23.546s; failed1/24.706315896s/
+286.96875MiB. Four copies exited0; local/remote50+3 identities match. Architecture
+is making only the earned three-file linked-cap scope/graph conformance repair,
+preserving all18 tests and earlier source epochs. No default activation or
+musical acceptance follows. The three-file repair is frozen undered0cb489:
+64 other identities checked locally/remotely, independently reviewed. Root's
+combined18 GREENa93f3bc0 completed:18 passed/zero other outcomes,202.860s;
+complete0/source unchanged,205.092343583s/544.58984375MiB. Four copies exited0;
+local/remote64 pre/post identities match. Final68-file producer release175517a8
+binds67 other identities, checked locally/remotely0. The28-file diagnostic and
+68-file producer plus separate47-case connected CI job are explicitly staged;
+publication is pending final metadata/static checks. New publisher-reference10
+RED2dd66acd reproduced nine feature failures/one legacy control/zero other
+outcomes,19.335s; failed1/20.298425832s/192.37109375MiB. Connected cases genuinely
+rendered twice before unadapted descriptor failure; terminal mutation hooks were
+not reached. Local/remote13 files plus21 source pins match. Launcher22 REDb1896021
+reproduced20 missing-API failures/two controls/zero other outcomes,.409s;
+failed1/1.205413397s/58.2421875MiB. Local/remote6 files plus24 code pins match.
+All eight raw copies exited0; registry preservation675 is frozen and checked.
+All675 receipts match size/SHA,95,205,559 bytes;634 evidence links resolve and
+new eight copies are not ignored. Scoped documentation diff check exited0. These
+two new folders are protected WIP, with parser/conditional driver and physical
+admission/default delegation implementation authorized against unchanged tests.
+Real supervised CLI/original-start admission remains untested. No real corpus
+acquisition, upload, model run or CLI admission occurred. No heavy job is running.
+Current
+models, media, environments and982-file cleanup state remain unchanged.
+
 Publication585cb06ad9d6cdb1161d9ce615d7df04764abe30 is verified against local
 HEAD/origin/main, native remote main and GitHub commit API. Its28 files preserve
 the narrow forward fixture fallback, original archive/new4 causal cases,

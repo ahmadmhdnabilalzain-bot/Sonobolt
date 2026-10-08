@@ -1,0 +1,272 @@
+FFFFFFFFF.                                                               [100%]
+=================================== FAILURES ===================================
+___ test_all_original_ordered_lines_map_without_text_or_blank_line_selection ___
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_all_original_ordered_line0')
+
+    def test_all_original_ordered_lines_map_without_text_or_blank_line_selection(tmp_path):
+        api, descriptor, sources, geometry, _ = q.pure_case(tmp_path)
+>       result = api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 921, 'path': '/workspaces...742d4349e431149d1e05'}, 'metadata_row_count': 3, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+_ test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[nonfinite] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_bound_publisher_buffer_se0')
+damage = 'nonfinite'
+
+    @pytest.mark.parametrize('damage', ['nonfinite', 'duplicate-publisher-row'])
+    def test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity(tmp_path, damage):
+        api, descriptor, sources, geometry, content = q.pure_case(tmp_path)
+        if damage == 'nonfinite':
+            content[0]['lines'][0]['start'] = float('nan')
+        else:
+            content.append(deepcopy(content[0]))
+            descriptor['metadata_row_count'] += 1
+        descriptor['metadata_reference'] = q.save_rows(Path(descriptor['metadata_reference']['path']), content)
+        with pytest.raises(ValueError, match='finite|constant|duplicate|Duplicate|publisher'):
+>           api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 921, 'path': '/workspaces...49a19bfb07f9741d5bbf'}, 'metadata_row_count': 3, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+_ test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[duplicate-publisher-row] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_bound_publisher_buffer_se1')
+damage = 'duplicate-publisher-row'
+
+    @pytest.mark.parametrize('damage', ['nonfinite', 'duplicate-publisher-row'])
+    def test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity(tmp_path, damage):
+        api, descriptor, sources, geometry, content = q.pure_case(tmp_path)
+        if damage == 'nonfinite':
+            content[0]['lines'][0]['start'] = float('nan')
+        else:
+            content.append(deepcopy(content[0]))
+            descriptor['metadata_row_count'] += 1
+        descriptor['metadata_reference'] = q.save_rows(Path(descriptor['metadata_reference']['path']), content)
+        with pytest.raises(ValueError, match='finite|constant|duplicate|Duplicate|publisher'):
+>           api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 1296, 'path': '/workspace...e63fba5dbe9ea2cdeacb'}, 'metadata_row_count': 4, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+_ test_publisher_mapping_must_match_original_source_identity_and_full_clock[source-sha] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_publisher_mapping_must_ma0')
+damage = 'source-sha'
+
+    @pytest.mark.parametrize('damage', ['source-sha', 'full-source-duration'])
+    def test_publisher_mapping_must_match_original_source_identity_and_full_clock(tmp_path, damage):
+        api, descriptor, sources, geometry, _ = q.pure_case(tmp_path)
+        if damage == 'source-sha':
+            descriptor['sources'][0]['source_sha256'] = 'f' * 64
+        else:
+            geometry[0]['duration_seconds'] = 39.
+        with pytest.raises(ValueError, match='source|Source|duration|clock|geometry'):
+>           api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 921, 'path': '/workspaces...742d4349e431149d1e05'}, 'metadata_row_count': 3, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+_ test_publisher_mapping_must_match_original_source_identity_and_full_clock[full-source-duration] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_publisher_mapping_must_ma1')
+damage = 'full-source-duration'
+
+    @pytest.mark.parametrize('damage', ['source-sha', 'full-source-duration'])
+    def test_publisher_mapping_must_match_original_source_identity_and_full_clock(tmp_path, damage):
+        api, descriptor, sources, geometry, _ = q.pure_case(tmp_path)
+        if damage == 'source-sha':
+            descriptor['sources'][0]['source_sha256'] = 'f' * 64
+        else:
+            geometry[0]['duration_seconds'] = 39.
+        with pytest.raises(ValueError, match='source|Source|duration|clock|geometry'):
+>           api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 921, 'path': '/workspaces...742d4349e431149d1e05'}, 'metadata_row_count': 3, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+______ test_original_raw_metadata_hash_cannot_be_rebased_to_changed_bytes ______
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_original_raw_metadata_has0')
+
+    def test_original_raw_metadata_hash_cannot_be_rebased_to_changed_bytes(tmp_path):
+        api, descriptor, sources, geometry, _ = q.pure_case(tmp_path)
+        path = Path(descriptor['metadata_reference']['path'])
+        path.write_bytes(path.read_bytes() + b'\n')
+        with pytest.raises(ValueError, match='metadata|identity|hash|changed'):
+>           api.admit_reference(descriptor, source_rows=sources, source_geometry=geometry)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:78: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+descriptor = {'mapping_policy': 'jam-alt-full-ordered-line-envelopes-v1', 'metadata_reference': {'bytes': 921, 'path': '/workspaces...742d4349e431149d1e05'}, 'metadata_row_count': 3, 'publisher_revision': '28302224954ef050fe752d1628dd9bac4fc8c02b', ...}
+
+    def admit_reference(descriptor, *, source_rows, source_geometry):
+        """Bind original JSONL bytes and all selected full-song line envelopes.
+    
+        Return {'reference': text-free scorer reference, 'provenance': immutable
+        metadata/descriptor/source-mapping/code identities}. The connected caller
+        may call only after both genuine predictions have been saved and verified.
+        This helper performs no media read, selection, model work or network call.
+        """
+>       raise NotImplementedError('Deferred original publisher JSONL admission is not implemented.')
+E       NotImplementedError: Deferred original publisher JSONL admission is not implemented.
+
+development/jam-alt-publisher-reference-candidate/publisher_reference.py:15: NotImplementedError
+_ test_connected_original_jsonl_read_occurs_only_after_both_actual_frozen_predictions _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_connected_original_jsonl_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x719254c45990>
+
+    def test_connected_original_jsonl_read_occurs_only_after_both_actual_frozen_predictions(tmp_path, monkeypatch):
+        case, descriptor, _ = q.connected(tmp_path, monkeypatch)
+        result = q.f.run(case, tmp_path)
+        state = case[-1]
+        assert len(state['analysis']) == len(state['render']) == 2
+>       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': "'path'", 'type': 'KeyError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:86: AssertionError
+_ test_terminal_change_retracts_scores_after_genuine_deferred_admission[raw-metadata] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_terminal_change_retracts_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x719254c46bd0>
+damage = 'raw-metadata'
+
+    @pytest.mark.parametrize('damage', ['raw-metadata', 'parser-code'])
+    def test_terminal_change_retracts_scores_after_genuine_deferred_admission(tmp_path, monkeypatch, damage):
+        case, descriptor, private = q.connected(tmp_path, monkeypatch)
+        state = case[-1]
+        reached = []
+        def change(path, value):
+            assert state['raw_reads'] and len(state['render']) == 2
+            assert set(value['scores']) == {'baseline', 'candidate'}
+            assert value['reference_provenance']['metadata_reference'] == descriptor['metadata_reference']
+            target = Path(descriptor['metadata_reference']['path']) if damage == 'raw-metadata' else private / 'publisher_reference.py'
+            target.write_bytes(target.read_bytes() + b'\n')
+            reached.append(damage)
+        state['after_publication'] = change
+        result = q.f.run(case, tmp_path)
+>       assert reached == [damage]
+E       AssertionError: assert [] == ['raw-metadata']
+E         
+E         Right contains one more item: 'raw-metadata'
+E         Use -v to get more diff
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:111: AssertionError
+_ test_terminal_change_retracts_scores_after_genuine_deferred_admission[parser-code] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-148/test_terminal_change_retracts_1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71924222dc10>
+damage = 'parser-code'
+
+    @pytest.mark.parametrize('damage', ['raw-metadata', 'parser-code'])
+    def test_terminal_change_retracts_scores_after_genuine_deferred_admission(tmp_path, monkeypatch, damage):
+        case, descriptor, private = q.connected(tmp_path, monkeypatch)
+        state = case[-1]
+        reached = []
+        def change(path, value):
+            assert state['raw_reads'] and len(state['render']) == 2
+            assert set(value['scores']) == {'baseline', 'candidate'}
+            assert value['reference_provenance']['metadata_reference'] == descriptor['metadata_reference']
+            target = Path(descriptor['metadata_reference']['path']) if damage == 'raw-metadata' else private / 'publisher_reference.py'
+            target.write_bytes(target.read_bytes() + b'\n')
+            reached.append(damage)
+        state['after_publication'] = change
+        result = q.f.run(case, tmp_path)
+>       assert reached == [damage]
+E       AssertionError: assert [] == ['parser-code']
+E         
+E         Right contains one more item: 'parser-code'
+E         Use -v to get more diff
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:111: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-publisher-reference-red.xml -
+=========================== short test summary info ============================
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_all_original_ordered_lines_map_without_text_or_blank_line_selection
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[nonfinite]
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[duplicate-publisher-row]
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_publisher_mapping_must_match_original_source_identity_and_full_clock[source-sha]
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_publisher_mapping_must_match_original_source_identity_and_full_clock[full-source-duration]
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_original_raw_metadata_hash_cannot_be_rebased_to_changed_bytes
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_connected_original_jsonl_read_occurs_only_after_both_actual_frozen_predictions
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_terminal_change_retracts_scores_after_genuine_deferred_admission[raw-metadata]
+FAILED development/jam-alt-publisher-reference-candidate/test_publisher_reference.py::test_terminal_change_retracts_scores_after_genuine_deferred_admission[parser-code]
+9 failed, 1 passed in 19.34s
