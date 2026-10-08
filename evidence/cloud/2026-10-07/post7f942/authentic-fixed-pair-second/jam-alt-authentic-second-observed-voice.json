@@ -1,0 +1,35 @@
+{
+  "scope": "Observed intermediate voice result from FAILED whole pilot; no final whole-source assertion, accuracy or accepted prediction",
+  "artifact": {
+    "path": "/workspaces/djai-engine/.runtime/verification/guarded-8af2c61b39944e3a946fbb07396880b0/worker/analysis/automatic-map-a9058de4531848ae8ca7cd9a8f756614/job-8526cf56572e429f897cb462bb35da95/voice-activity.json",
+    "bytes": 1446404,
+    "sha256": "3e478103386e49dabbfed9636082ce65635c2121f9f88e78476af39ef303c315"
+  },
+  "observed": {
+    "status": "complete",
+    "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+    "source_duration_seconds": 216.555238,
+    "source_timeline": {
+      "method": "native_decoded_frame_count",
+      "frames": 9550086,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "duration_seconds": 216.55523809523808,
+      "container_duration_seconds": 216.607347
+    },
+    "canonical": {
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-8af2c61b39944e3a946fbb07396880b0/worker/analysis/automatic-map-a9058de4531848ae8ca7cd9a8f756614/job-8526cf56572e429f897cb462bb35da95/canonical.wav",
+      "sha256": "da87e666e0da16017ec199fdad5b06b2adf6fc745afee3c5ee982f35cd1b38b9",
+      "frames": 4775043,
+      "sample_rate_hz": 22050,
+      "channels": 1,
+      "duration_seconds": 216.55523809523808
+    },
+    "timings": {
+      "decode_seconds": 0.8792341110001871,
+      "restricted_load_seconds": 1.267674023998552,
+      "inference_seconds": 15.780761236001126
+    },
+    "frame_count": 15159
+  }
+}

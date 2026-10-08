@@ -1,0 +1,64 @@
+{
+  "guard_id": "be4e8f0839b94f62b6c150849a5c6e09",
+  "raw_receipts": {
+    "guard.json": {
+      "bytes": 15337,
+      "sha256": "842d1df2820d360432ab4ff8c73a2bc29c59c67088b12172539e0b9a7649af96"
+    },
+    "job-status.json": {
+      "bytes": 15464,
+      "sha256": "e1ca5711fcc2c9c9618efb10994866fcbb5a3ff524bd4390cdbc489abf459107"
+    },
+    "stderr.txt": {
+      "bytes": 1867,
+      "sha256": "5dd64beabf149a4547ec3ac48f9f53910f071a40e5bf3e9ff8d6b46c74520161"
+    },
+    "stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "summary.json": {
+      "bytes": 1059,
+      "sha256": "283e65f8468cbe886a5d6cc493f6507f91f858196f2b9a036b6393d03726ad14"
+    },
+    "worker-error.json": {
+      "bytes": 83,
+      "sha256": "6a7da1a3d08c3866244b3346da75744838333f176691069b8b3ae15212cd1e87"
+    },
+    "worker.log": {
+      "bytes": 456,
+      "sha256": "1e28fc4dce17dfabb436b6f9ed3cd2e10002dae34c3863f0a192ff221301aa8a"
+    }
+  },
+  "source_clock_evidence": {
+    "canonical_binary_not_read_locally": true,
+    "canonical_metadata_reported_by_parent": {
+      "channels": 1,
+      "duration_seconds_ffprobe": 216.555238,
+      "frames": 4775043,
+      "sample_format": "flt",
+      "sample_rate_hz": 22050
+    },
+    "native_baseline_seconds_reported_by_parent": 216.555238
+  },
+  "source_header": {
+    "channels": 2,
+    "duration_seconds": 216.607347,
+    "name": "Rxbyn_-_Bad_Side.mp3",
+    "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+    "sample_rate_hz": 44100
+  },
+  "status": "actual fixed-pair diagnostic failed before model load or prediction",
+  "worker_error": "Unclassified inference worker failure: Invalid voice activity canonical timeline.",
+  "worker_limits": {
+    "available_memory_floor_mib": 256,
+    "cleanup_seconds": 5.0,
+    "memory_mib": 3072,
+    "timeout_seconds": 34.261235323500195
+  },
+  "worker_resources": {
+    "elapsed_seconds": 0.8274031680011831,
+    "peak_process_tree_rss_mib": 84.90625
+  },
+  "zero_predictions_and_scores": true
+}

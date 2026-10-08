@@ -1,0 +1,65 @@
+FF...                                                                    [100%]
+=================================== FAILURES ===================================
+_ test_actual_exception_journal_uses_same_intended_canonical_bytes_as_complete _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-173/test_actual_exception_journal_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70e04e40d0d0>
+
+    def test_actual_exception_journal_uses_same_intended_canonical_bytes_as_complete(tmp_path, monkeypatch):
+        driver, launcher, context, result, state, reached = connected(tmp_path, monkeypatch, fail_analysis=True)
+        assert_primary(result, state, reached)
+        path = Path(result['summary_path'])
+        assert json.loads(path.read_bytes()) == result
+>       assert path.read_bytes() == intended_summary(launcher, result), 'The real exception path must retain the same intended serialization contract.'
+E       AssertionError: The real exception path must retain the same intended serialization contract.
+E       assert b'{\n  "statu...ine."\n  }\n}' == b'{\n  "analy...mary.json"\n}'
+E         
+E         At index 5 diff: b's' != b'a'
+E         Use -v to get more diff
+
+.runtime/staged-jam-failed-summary/test_failed_summary.py:67: AssertionError
+_ test_actual_failed_runner_is_accepted_at_launcher_boundary_without_masking_primary _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-173/test_actual_failed_runner_is_a0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70e03be8e050>
+
+    def test_actual_failed_runner_is_accepted_at_launcher_boundary_without_masking_primary(tmp_path, monkeypatch):
+        driver, launcher, context, result, state, reached = connected(tmp_path, monkeypatch, fail_analysis=True)
+        assert_primary(result, state, reached)
+>       produced = launcher._capture_produced(result, tmp_path / 'diagnostic', context)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.runtime/staged-jam-failed-summary/test_failed_summary.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-jam-failed-summary/launcher_candidate.py:360: in _capture_produced
+    summary_row, _ = _verify(summary, expected)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-173/test_actual_failed_runner_is_a0/diagnostic/summary.json')
+expected = (1033, '6e6366781643d86f193da7be46d7db3e1ea51389e5f0d53bb2eecc0707c541bb')
+
+    def _verify(path, expected, *, buffer=False, allow_empty=False, buffer_limit=JSON_LIMIT):
+        size, sha = _pin(expected, allow_empty=allow_empty)
+        before = _physical(path)
+        if before[2] != size: raise ValueError('Original source/metadata/code identity size changed.')
+        if buffer and size > buffer_limit: raise ValueError('Protocol/code JSON exceeds its bounded limit.')
+        digest = hashlib.sha256(); count = 0; blocks = []
+        with path.open('rb') as stream:
+            while True:
+                block = stream.read(min(1024**2, size + 1 - count))
+                if not block: break
+                count += len(block)
+                if count > size: raise ValueError('Original authority grew during verification.')
+                digest.update(block)
+                if buffer: blocks.append(block)
+        if count != size or digest.hexdigest() != sha or _physical(path) != before:
+>           raise ValueError('Original source/metadata/code identity bytes changed.')
+E           ValueError: Original source/metadata/code identity bytes changed.
+
+.runtime/staged-jam-failed-summary/launcher_candidate.py:97: ValueError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-failed-summary-red-tests.xml -
+=========================== short test summary info ============================
+FAILED .runtime/staged-jam-failed-summary/test_failed_summary.py::test_actual_exception_journal_uses_same_intended_canonical_bytes_as_complete
+FAILED .runtime/staged-jam-failed-summary/test_failed_summary.py::test_actual_failed_runner_is_accepted_at_launcher_boundary_without_masking_primary
+2 failed, 3 passed in 12.39s

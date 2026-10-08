@@ -6,8 +6,11 @@
 
 ### Latest authentic-pair execution — supersedes older live-state entries
 
-Verified publication remains `3c42b0291bb8c8042d2679083d0b68f8dc72fd72` on
-private GitHub main. The new alias child is earned locally but not yet published.
+Verified publication is `7f942ae63d5d4e4452d8876424781b4ffd1d9610` on
+private GitHub main. The earned alias child and827 exact cloud receipts are
+published; all four local/origin/native-remote/GitHub-API commit identities agree.
+Static publication checked2976files/117980557B,1330PythonAST,769original
+preservation rows,827receipt rows and88 selected links, with zero errors.
 Its unchanged seventeen-case gate passed all17/zero failures/errors/skips in
 JUnit1.969s; guard132a8f9ac78b4d7baa6aafa272fcc7d7 completed0 with unchanged
 source inventory,3.018764734s and137.68359375MiB peak. All eight raw transfers
@@ -35,15 +38,71 @@ WAV4775043frames/22050Hz=216.555238s,52.109ms difference above the old20ms
 check. A separate failed-summary serialization order mismatch then obscured the
 primary error at launcher capture. Both failures are preserved, not accepted.
 
-No heavy job is currently running. Architecture owns a NEW isolated failed-summary
-repair; audio owns a NEW isolated native-decoded-clock repair. Root owns serial
-cloud RED/GREEN, reviewed integration, Git publication and any fresh allowlisted
-cleanup. Do not overwrite earned source folders, widen clock tolerance or reset
-the600s budget. Next: reproduce each causal defect, repair the smallest path,
-verify the connected new source family, then one changed fixed-pair rerun.
-All expert/universal/Arabic and artistic acceptance gates remain open. The four
-completed local cleanup epochs remain982files/208275318bytes; no fifth deletion
-has occurred. Protect current source, original media, models and environments.
+The genuine fixed-pair retry exec58189 ended1; no heavy job is running. Both
+initial causal repairs have earned checks, and the next clock defect is reached.
+Architecture owns the NEW repaired-pilot source family; root owns serial cloud
+verification, Git publication and any fresh allowlisted cleanup. Do not overwrite
+earned source folders, widen clock tolerance or reset the600s budget. Next:
+preserve the actual retry outcome, then follow its precise next causal boundary.
+All expert/universal/Arabic and artistic acceptance gates remain open. A fifth
+fresh explicit cleanup removed only12 redundant alias metadata copies/73310B;
+result9751397a1478454aa23855a75f6694f9 completed0, zero directories/errors,
+postflight confirmed all12 absent and preserved counterparts/protected8 intact.
+Across five cleanups the total is994files/208348628logical bytes. No historical
+deletion packet was replayed. Protect current source, media, models and environments.
+
+Failed-summary causal5RED reproduced2defects/3controls, then the single failed
+writer canonicalization passed all5/zero other outcomes12.777s. Guard00c1054a
+completed0/source unchanged13.880422795s/186.81640625MiB; all4 raw transfers0
+and22 frozen files matched remotely afterward. New earned source is e0627f9c;
+published ae1dc and94dec remain unchanged. Voice10firstRED retained two reached
+feature failures, six passing controls and two fixture failures caused by FLOAT
+WAV metadata preventing in-place truncation. After changing only those mutation
+callbacks to tiny FLOAT rewrites, corrected10RED reproduced exactly2feature
+failures/8controls/zero errors/skips6.148s. Guardaab69b6a failed1/7.440963s/
+274.7109375MiB/no final source assertion. All4 raw transfers0.
+Voice10GREEN passed all10/zero other outcomes6.697s; guard1406a754 completed0
+with unchanged inventory7.842642883s/275.46875MiB. All4 transfers0 and18 frozen
+members matched afterward. Exact reviewed6744B/f9c3885d worker was integrated
+in local and cloud production after original1b911 full-byte checks. The seven
+affected production modules passed57/zero other outcomes8.495s; guardf7961027
+complete0/source unchanged9.654745645s/276.0859375MiB. An earlier wrong-import
+mode caused two collection errors and zero executed tests; it is preserved.
+Two permanent gapless-MP3/odd-native-frame regressions were then added to the
+existing worker module: all8passed4.076s, guarde556ad0f complete0/source
+unchanged5.228749501s/255.63671875MiB. That module check is separate from57.
+
+Selected new family75 passed all75/zero other outcomes92.301s; guard67748734
+complete0/source unchanged93.681288509s/340.05078125MiB. Its actual selected
+subsets are default10/publisher20/summary5/launcher30/voice10. All4 transfers0,
+and47 frozen members matched after execution. Launcher50fb4dd3 changes only
+two source-selection assignments; CODE078ddefa binds actual-currentf9 and
+earned e062/17939/934f. The exact launcher-only release2649B/d61b9231 truthfully
+records its default10 subset of75. Childa849 changes only three launcher
+assignments; parent04a remains exact. New alias/default-child17 passed all17,
+zero other outcomes1.958s; guard4ae48621 complete0/source unchanged2.817097393s/
+140.5625MiB. All4 transfers0, remote65post0 and final family68 identities
+matched. Independent audio review is clear for the actual direct command.
+Final FAMILY-VERIFIED-RELEASE12080B/b7d32a63 binds68 members. The direct genuine
+fixed-original retry used one original600/3072 allowance, without extra wrapper
+or reset. Guard8af2c61b39944e3a946fbb07396880b0 FAILED2 after41.626335334s,
+607.390625MiB peak/minavailable14223.0234375, no final source assertion. The
+saved canonical failed summary preserves the primary FatalAnalysisError:
+`Invalid lyric canonical timeline.` There is no secondary serialization masking;
+zero evaluated transitions/scores/predictions/analysis_paths remain.
+
+Filtered observed intermediate metadata shows the first-source voice worker
+completed native9550086frames@44100stereo, exact216.55523809523808s versus
+container216.607347s; canonical4775043frames@22050. Observed inference15.780761236s,
+decode.879234111s/load1.267674024s/framecount15159. These are intermediate
+observations from a FAILED whole pilot, not final accepted predictions or detector
+accuracy. Seven literal failure records plus one filtered metadata diagnostic
+transferred0. Primary lyric_worker128 still compares its16000Hz decode against
+container duration. Audio owns a staged shared native-clock helper and voice
+refactor; architecture owns staged lyric/sound/diagnostic worker adoption/audit.
+Do not run another unchanged original-pair retry. Obtain causal batch RED, apply
+the shared clock repair, verify production contracts, then update only required
+source pins and test the changed actual route. No accepted real mix yet.
 
 ### Latest preserved snapshot and live verification
 

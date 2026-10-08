@@ -1,0 +1,48 @@
+{
+  "cumulative_removed_files": 994,
+  "cumulative_removed_logical_bytes": 208348628,
+  "published_commit_before_cleanup": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+  "records": [
+    {
+      "bytes": 19087,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\AUDIT.json",
+      "sha256": "bd6559b0d25225dae739798d2df171ece82c29ac98fa45a7ff39033b4a1aea27",
+      "tracked_path": "evidence/cleanup/post7f942/AUDIT.json"
+    },
+    {
+      "bytes": 7470,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\validate_cleanup.py",
+      "sha256": "f9933b510938fa38e77a04cb88652ed35f2615c705b45290a09c2871c2363537",
+      "tracked_path": "evidence/cleanup/post7f942/validate_cleanup.py"
+    },
+    {
+      "bytes": 5391,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\execute_cleanup.ps1",
+      "sha256": "ff715381c7c18c29be78b1ae2f011964ad95dec81e4bbf3af17836df9c04acce",
+      "tracked_path": "evidence/cleanup/post7f942/execute_cleanup.ps1"
+    },
+    {
+      "bytes": 3759,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\preflight-9751397a1478454aa23855a75f6694f9.json",
+      "sha256": "8a223f77ad969d1458a11adac5c5f74f5022cbee32bb7eb9b579c9cbcd05c685",
+      "tracked_path": "evidence/cleanup/post7f942/preflight-9751397a1478454aa23855a75f6694f9.json"
+    },
+    {
+      "bytes": 11314,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\result-9751397a1478454aa23855a75f6694f9.json",
+      "sha256": "7e9f2621a33ae238faede55feade6d469ba216a7a86cc6493fe3446a4630b580",
+      "tracked_path": "evidence/cleanup/post7f942/result-9751397a1478454aa23855a75f6694f9.json"
+    },
+    {
+      "bytes": 1042,
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post7f942\\independent-postflight.json",
+      "sha256": "6eb09cfe7ff9dc60ef7be2d7eab74a2731318aab418d5c1c5f590122186cd027",
+      "tracked_path": "evidence/cleanup/post7f942/independent-postflight.json"
+    }
+  ],
+  "removed_directories": 0,
+  "removed_files": 12,
+  "removed_logical_bytes": 73310,
+  "schema": "djai.post7f942-cleanup-preservation.v1",
+  "scope": "Twelve individual published alias metadata duplicates; active authentic7/acquisition protected8; no source/assets/directories removed; historical scripts must not be replayed."
+}

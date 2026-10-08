@@ -1,0 +1,45 @@
+{
+  "files": {
+    "src/djai/audio.py": {
+      "bytes": 11591,
+      "sha256": "1c7f30440a877b14e6a4d9fce230327bb795a8023e075a702e050cd59c8c820d"
+    },
+    "src/djai/automatic_analysis.py": {
+      "bytes": 42202,
+      "sha256": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/dedicated_voice_activity.py": {
+      "bytes": 2038,
+      "sha256": "97b4f77b3c9c2499fecc6c4c25bc5a0005a3b9d96f238138d045c0e14fa3c6ec"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 28495,
+      "sha256": "039c471d56682e2c0ca1f728546c5ae6582e9b10d792706565669a16e611d2fc"
+    },
+    "src/djai/veracity_activity_worker.py": {
+      "bytes": 4942,
+      "sha256": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914"
+    },
+    "src/djai/veracity_model.py": {
+      "bytes": 4079,
+      "sha256": "c59219f463e185733423cc1e903fcf11ecd2e0db9b0d1a3bf2763bc7d5954ab2"
+    },
+    "src/djai/veracity_network.py": {
+      "bytes": 8611,
+      "sha256": "16925821a0fcea9c3ec6b89bf6f5d7f6cd052cd44c14c87cf2facd445b5db21a"
+    },
+    "src/djai/veracity_streaming.py": {
+      "bytes": 5198,
+      "sha256": "79e7964058cea27a5bfb6300633c86054cbeb05aaf3d6fd7837003b9096d8707"
+    },
+    "src/djai/voice_activity_query.py": {
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    }
+  },
+  "status": "original production source; no source changes admitted"
+}

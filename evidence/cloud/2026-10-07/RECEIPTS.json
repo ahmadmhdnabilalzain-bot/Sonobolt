@@ -7184,6 +7184,294 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-fixed-acquisition.json",
       "sha256": "f42888d295a5a34e10570db18de26f7f4fa14d703e60102cd260edc5d4e1f3ee",
       "tracked_path": "evidence/cloud/2026-10-07/post3c42/authentic-fixed-pair-first/jam-alt-fixed-acquisition.json"
+    },
+    {
+      "bytes": 14999,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-red-guard.json",
+      "sha256": "26affdf8f51f2c0aa20d222b2bcb66ba7d37a44e8199715e93fac5d4683e7f97",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-red-guard.json"
+    },
+    {
+      "bytes": 4345,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-red-stdout.txt",
+      "sha256": "bb0d5cd63bf073c3b16272d7ca3185529780ddf9423946b61e2874e5f04fe9ed",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-red-stderr.txt"
+    },
+    {
+      "bytes": 5070,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-red-tests.xml",
+      "sha256": "23833fbac43242031b86ffb4799687563a68b00339b6caf2351e2009b18158a1",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-red-tests.xml"
+    },
+    {
+      "bytes": 15125,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-green-guard.json",
+      "sha256": "b491f75eaeda6a3a011d016d2335de096ef24031266b8f0c0c70cbd9fb00e127",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-green-guard.json"
+    },
+    {
+      "bytes": 205,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-green-stdout.txt",
+      "sha256": "78c0fb65109bc9160f12fb7cf1f22a16d12de9801811aff5d90f64f9ee6ee079",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-green-stderr.txt"
+    },
+    {
+      "bytes": 1132,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-failed-summary-green-tests.xml",
+      "sha256": "137de5865dda901393b69330ac08286bc1dbbbe42602b1e2b253cc0c106d1c9b",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-failed-summary-green-tests.xml"
+    },
+    {
+      "bytes": 14999,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-first-red-guard.json",
+      "sha256": "082471a75bd0a3da4969363c254d5d93c894e17769356492d3bec3fd3493f63b",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-first-red-guard.json"
+    },
+    {
+      "bytes": 11817,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-first-red-stdout.txt",
+      "sha256": "2ad79be4a11ccc0476e10f0e0a42cb989b478c928ebd9373a29a17b132343a5c",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-first-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-first-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-first-red-stderr.txt"
+    },
+    {
+      "bytes": 13286,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-first-red-tests.xml",
+      "sha256": "c38acf411f9c861f1f594e054ce70b263ea10a6aba58ec72d8831d51e770edd8",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-first-red-tests.xml"
+    },
+    {
+      "bytes": 15009,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-corrected-red-guard.json",
+      "sha256": "d954d4f9603a9214abf3f9f8a2eb21ff51da2b9bb7f64adae886fe9be0fbb814",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-corrected-red-guard.json"
+    },
+    {
+      "bytes": 3855,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-corrected-red-stdout.txt",
+      "sha256": "5a05bcaf074b8efe86a4c0d9f5531e3f46dd9204187de7f9af15e09d6f04c1c1",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-corrected-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-corrected-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-corrected-red-stderr.txt"
+    },
+    {
+      "bytes": 5177,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-corrected-red-tests.xml",
+      "sha256": "5d1913a16da7a1cd7e92ab5f2a4989b45dcfef07129bda1c9a9ec829713ff935",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-corrected-red-tests.xml"
+    },
+    {
+      "bytes": 15120,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-green-guard.json",
+      "sha256": "4e603645297393ecc71f6ef342dc9e206e23d9c9f5974ecee18bee87efb1e631",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-green-guard.json"
+    },
+    {
+      "bytes": 205,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-green-stdout.txt",
+      "sha256": "d307396c7ce1a17ce207a8a9f1741d60d9f7936619823b179618ae97e67e6338",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-green-stderr.txt"
+    },
+    {
+      "bytes": 1967,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-green-tests.xml",
+      "sha256": "ea9168628f8e3e3c41abd634660df2596afb2df7e698b4ff9dac7ccd92ba7f0c",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/first-authentic-repairs/jam-voice-timeline-green-tests.xml"
+    },
+    {
+      "bytes": 15227,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-import-setup-error-guard.json",
+      "sha256": "5c95014dcde01de056cabb48b601fd870b25f55d3bac81e2685eae3b45bae13e",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-import-setup-error-guard.json"
+    },
+    {
+      "bytes": 1338,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-import-setup-error-stdout.txt",
+      "sha256": "2936f0d2c64d6e82dc77782b9256ebccc9bcdd451b3614350527636aa1ea503d",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-import-setup-error-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-import-setup-error-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-import-setup-error-stderr.txt"
+    },
+    {
+      "bytes": 1244,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-import-setup-error-tests.xml",
+      "sha256": "e8850042144608012179f8412709c7de711be1cc7b78c83f8a1ff2aba1fc1d12",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-import-setup-error-tests.xml"
+    },
+    {
+      "bytes": 15334,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-affected-guard.json",
+      "sha256": "ace55fc363ae0a22cc3030a904d3a3e78407bb5e2240db41d1cd1e1bd9d184e1",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-affected-guard.json"
+    },
+    {
+      "bytes": 225,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-affected-stdout.txt",
+      "sha256": "caf1aa5e6ecaf86bc716639199e1755b2fbeba8a71bde10f56977ba8cffea1a3",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-affected-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-affected-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-affected-stderr.txt"
+    },
+    {
+      "bytes": 7324,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-affected-tests.xml",
+      "sha256": "538cb14b11015152790f272ba13f373be6e841c4dca7db398df51bb82c044392",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/voice-production-affected/jam-voice-production-affected-tests.xml"
+    },
+    {
+      "bytes": 15081,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-permanent8-guard.json",
+      "sha256": "f538389d98ae0680ea02fed818d5674c3afcdfc52efe7adb832b470ca3c731a4",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-voice-production-permanent8-guard.json"
+    },
+    {
+      "bytes": 211,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-permanent8-stdout.txt",
+      "sha256": "dd2721d820caa22ae083c2ad97d59d1d19dea22d2e01a4e61bed52ed43c6998c",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-voice-production-permanent8-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-permanent8-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-voice-production-permanent8-stderr.txt"
+    },
+    {
+      "bytes": 1336,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-permanent8-tests.xml",
+      "sha256": "f44a16ef10b4b9f1087b0e3353bc7a7e6c5e74ac45383ed6a0cfb086784e2616",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-voice-production-permanent8-tests.xml"
+    },
+    {
+      "bytes": 15801,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family75-guard.json",
+      "sha256": "c23c07387592212ed99a77ddce02b5a39cc7f64a66afac395fe04449c946c6df",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-repaired-family75-guard.json"
+    },
+    {
+      "bytes": 293,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family75-stdout.txt",
+      "sha256": "2db216ef50291982b8467c2c88ec02eaa80bcc0aa2619b3a78c30a2e1e5d8996",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-repaired-family75-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family75-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-repaired-family75-stderr.txt"
+    },
+    {
+      "bytes": 14697,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family75-tests.xml",
+      "sha256": "cc5e3368f2facc06f242dfe967406f30d59a9e502c33921b1d762f0cfd927168",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/permanent-and-family-regressions/jam-repaired-family75-tests.xml"
+    },
+    {
+      "bytes": 15209,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family17-guard.json",
+      "sha256": "ec4836c82385324fb33a6f3baac5ac9b38d7e0d3841317df4b8deb387fb50a24",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/repaired-family17/jam-repaired-family17-guard.json"
+    },
+    {
+      "bytes": 202,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family17-stdout.txt",
+      "sha256": "8b77996914db6a174f2bd17c05f08e3ff5769672f4b13b63bbd8605b27b8b026",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/repaired-family17/jam-repaired-family17-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family17-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/repaired-family17/jam-repaired-family17-stderr.txt"
+    },
+    {
+      "bytes": 3604,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-repaired-family17-tests.xml",
+      "sha256": "25276f2bfd8d0a6842e2d64eda93552e035c82700bc8e4d529c8b08c79200849",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/repaired-family17/jam-repaired-family17-tests.xml"
+    },
+    {
+      "bytes": 15339,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-guard.json",
+      "sha256": "1019165455fc90edcff39771d58921f7318fa64f6c15e6916eefc51c21f5028c",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-guard.json"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-stderr.txt"
+    },
+    {
+      "bytes": 1050,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-summary.json",
+      "sha256": "bd58aab34cb0578db54433a275db1c8447612cda287a040ac378a40649b98d00",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-summary.json"
+    },
+    {
+      "bytes": 712,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-worker.log",
+      "sha256": "91515f53ce06973e383343323980b4c141a620c447629267cfb4439a0389aad8",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-worker.log"
+    },
+    {
+      "bytes": 15456,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-job-status.json",
+      "sha256": "275cecb183048a4f3fcdd0ea76e9c8a815a93746d04b91f30bf51eca78e5e038",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-job-status.json"
+    },
+    {
+      "bytes": 74,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-worker-error.json",
+      "sha256": "b8102ed3b4dff7873f5b0daf3f01e705bb316f56a4fec40b4a8dbd779dec7a58",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-worker-error.json"
+    },
+    {
+      "bytes": 1556,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-observed-voice.json",
+      "sha256": "df65fcdbf08c0fb26bd76f4a3ab94cec9fa913c030948c237b52759f03525451",
+      "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-observed-voice.json"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -7633,6 +7921,52 @@
     "secondary_error": "Launcher _capture_produced canonical saved-summary byte comparison raises Original source/metadata/code identity bytes changed, masking original fatal analysis error.",
     "status": "failed"
   },
+  "jam_alt_authentic_fixed_pair_second_failure": {
+    "elapsed_seconds": 41.62633533400003,
+    "evaluated_transitions": 0,
+    "guard_id": "8af2c61b39944e3a946fbb07396880b0",
+    "intermediate_voice_observation": {
+      "canonical": {
+        "channels": 1,
+        "duration_seconds": 216.55523809523808,
+        "frames": 4775043,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-8af2c61b39944e3a946fbb07396880b0/worker/analysis/automatic-map-a9058de4531848ae8ca7cd9a8f756614/job-8526cf56572e429f897cb462bb35da95/canonical.wav",
+        "sample_rate_hz": 22050,
+        "sha256": "da87e666e0da16017ec199fdad5b06b2adf6fc745afee3c5ee982f35cd1b38b9"
+      },
+      "final_whole_pilot_assertion": false,
+      "kind": "Filtered cloud diagnostic metadata, not original full artifact retrieval",
+      "original_artifact": {
+        "bytes": 1446404,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-8af2c61b39944e3a946fbb07396880b0/worker/analysis/automatic-map-a9058de4531848ae8ca7cd9a8f756614/job-8526cf56572e429f897cb462bb35da95/voice-activity.json",
+        "sha256": "3e478103386e49dabbfed9636082ce65635c2121f9f88e78476af39ef303c315"
+      },
+      "source_timeline": {
+        "channels": 2,
+        "container_duration_seconds": 216.607347,
+        "duration_seconds": 216.55523809523808,
+        "frames": 9550086,
+        "method": "native_decoded_frame_count",
+        "sample_rate_hz": 44100
+      },
+      "timings": {
+        "decode_seconds": 0.8792341110001871,
+        "inference_seconds": 15.780761236001126,
+        "restricted_load_seconds": 1.267674023998552
+      }
+    },
+    "minimum_sampled_available_memory_mib": 14223.0234375,
+    "peak_process_tree_rss_mib": 607.390625,
+    "predictions": {},
+    "primary_error": {
+      "message": "Local worker aborted (WorkerFatalError): Unclassified inference worker failure: Invalid lyric canonical timeline.",
+      "type": "FatalAnalysisError"
+    },
+    "returncode": 2,
+    "scope": "Authentic changed paired pilot failed on lyric canonical timeline after intermediate voice completed; outerstreams empty, prior secondary serialization mask absent. No paired prediction/evaluation/mix/artistic acceptance or final guard source inventory assertion.",
+    "scores": {},
+    "status": "failed"
+  },
   "jam_alt_authentic_terminal_28_green": {
     "errors": 0,
     "failed": 0,
@@ -7906,6 +8240,91 @@
     "status": "failed",
     "tests": 2
   },
+  "jam_alt_first_authentic_failure_repair_gates": {
+    "runs": [
+      {
+        "elapsed_seconds": 13.468527908000397,
+        "final_source_inventory_unchanged": null,
+        "guard_id": "032ee71074b04146b24fc6c2962004f3",
+        "junit": {
+          "errors": "0",
+          "failures": "2",
+          "skipped": "0",
+          "tests": "5",
+          "time": "12.391"
+        },
+        "peak_process_tree_rss_mib": 192.703125,
+        "phase": "jam-failed-summary-red",
+        "returncode": 1,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 13.880422794998594,
+        "final_source_inventory_unchanged": true,
+        "guard_id": "00c1054a4152409282c801dc345e3b56",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "5",
+          "time": "12.777"
+        },
+        "peak_process_tree_rss_mib": 186.81640625,
+        "phase": "jam-failed-summary-green",
+        "returncode": 0,
+        "status": "complete"
+      },
+      {
+        "elapsed_seconds": 20.69992900000034,
+        "final_source_inventory_unchanged": null,
+        "guard_id": "526ec24c037343138639c541f4e4268a",
+        "junit": {
+          "errors": "0",
+          "failures": "4",
+          "skipped": "0",
+          "tests": "10",
+          "time": "19.115"
+        },
+        "peak_process_tree_rss_mib": 275.68359375,
+        "phase": "jam-voice-timeline-first-red",
+        "returncode": 1,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 7.440962999000476,
+        "final_source_inventory_unchanged": null,
+        "guard_id": "aab69b6a6837458b9bca7d819c025cca",
+        "junit": {
+          "errors": "0",
+          "failures": "2",
+          "skipped": "0",
+          "tests": "10",
+          "time": "6.148"
+        },
+        "peak_process_tree_rss_mib": 274.7109375,
+        "phase": "jam-voice-timeline-corrected-red",
+        "returncode": 1,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 7.842642882998916,
+        "final_source_inventory_unchanged": true,
+        "guard_id": "1406a754dc9f42e8bb6696e59998feaf",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "10",
+          "time": "6.697"
+        },
+        "peak_process_tree_rss_mib": 275.46875,
+        "phase": "jam-voice-timeline-green",
+        "returncode": 0,
+        "status": "complete"
+      }
+    ],
+    "scope": "Staged software causal repairs: canonical failed-summary serialization and native decoded voice timeline proof. Initial voice4fail6pass includes two soundfile fixture failures; correctedRED2intendedfail8controls thenGREEN10allpass. No authentic rerun, musical score/quality/nativecoldfit claim; broader integrated production gate pending. Failed guards have no final source assertion."
+  },
   "jam_alt_launcher_full30_green": {
     "errors": 0,
     "failed": 0,
@@ -7951,6 +8370,73 @@
         "time": "0.356"
       }
     }
+  },
+  "jam_alt_permanent_voice8_and_repaired_family75": {
+    "runs": [
+      {
+        "command": [
+          "env",
+          "PYTHONPATH=src",
+          ".venv/bin/python",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "tests/test_veracity_activity_worker.py",
+          "--junitxml=.runtime/cloud-reports/jam-voice-production-permanent8-tests.xml"
+        ],
+        "elapsed_seconds": 5.228749501000493,
+        "guard_id": "e556ad0fa16943dd920dadaee52b2424",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "8",
+          "time": "4.076"
+        },
+        "minimum_sampled_available_memory_mib": 14388.52734375,
+        "peak_process_tree_rss_mib": 255.63671875,
+        "phase": "jam-voice-production-permanent8",
+        "source_inventory_unchanged": true
+      },
+      {
+        "command": [
+          "env",
+          "PYTHONPATH=src",
+          "PYTHONDONTWRITEBYTECODE=1",
+          ".venv/bin/python",
+          "-B",
+          "-m",
+          "pytest",
+          "--import-mode=importlib",
+          "-q",
+          "development/jam-alt-repaired-pilot-candidate/test_default_loader.py",
+          "development/jam-alt-repaired-pilot-candidate/test_publisher_reference.py",
+          "development/jam-alt-repaired-pilot-candidate/test_clock_quantization.py",
+          "development/jam-alt-repaired-pilot-candidate/test_clock_difference_encoding.py",
+          "development/jam-alt-repaired-pilot-candidate/test_failed_summary.py",
+          "development/jam-alt-repaired-pilot-candidate/test_authentic_admission.py",
+          "development/jam-alt-repaired-pilot-candidate/test_terminal_publication.py",
+          "development/jam-alt-repaired-pilot-candidate/test_external_context_leaf.py",
+          "development/jam-alt-repaired-pilot-candidate/test_voice_timeline.py",
+          "--junitxml=.runtime/cloud-reports/jam-repaired-family75-tests.xml"
+        ],
+        "elapsed_seconds": 93.6812885090003,
+        "guard_id": "6774873491a04caca239a32c3d1dd38b",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "75",
+          "time": "92.301"
+        },
+        "minimum_sampled_available_memory_mib": 14330.16015625,
+        "peak_process_tree_rss_mib": 340.05078125,
+        "phase": "jam-repaired-family75",
+        "source_inventory_unchanged": true
+      }
+    ],
+    "scope": "Permanent module8 adds actualFFmpeg gaplessMP3/odd nativeclock cases with learned model boundary controlled, original6retained. Selected75=publisher20/authentic30/default10/summary5/voice10 software gates. Older affected57 predates added2; no59affected rerun or successful authentic fixed pair claim."
   },
   "jam_alt_publisher_full20_green": {
     "errors": 0,
@@ -7999,6 +8485,34 @@
     "skipped": 0,
     "status": "failed",
     "tests": 10
+  },
+  "jam_alt_repaired_family_17_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      "development/jam-alt-repaired-pilot-candidate/test_child_alias.py",
+      "development/jam-alt-repaired-pilot-candidate/test_child_default_readiness.py",
+      "--junitxml=.runtime/cloud-reports/jam-repaired-family17-tests.xml"
+    ],
+    "elapsed_seconds": 2.8170973929991305,
+    "guard_id": "4ae486210cea4ce1bc529b56c5639b13",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "17",
+      "time": "1.958"
+    },
+    "minimum_sampled_available_memory_mib": 14488.39453125,
+    "peak_process_tree_rss_mib": 140.5625,
+    "scope": "Repaired family child/alias/default software regression17, separate current source epoch from older earnedalias17 and repaired75. No actual fixed-pair rerun or media/model/quality acceptance.",
+    "source_inventory_unchanged": true
   },
   "jam_alt_supervisor_command_error": {
     "final_source_identity_asserted": false,
@@ -8107,6 +8621,43 @@
     "skipped": 0,
     "status": "failed",
     "tests": 24
+  },
+  "jam_alt_voice_production_affected_57": {
+    "runs": [
+      {
+        "elapsed_seconds": 1.205786956999873,
+        "guard_id": "f2e068cadbef42baa33ffb101fb351e1",
+        "junit": {
+          "errors": "2",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "2",
+          "time": "0.483"
+        },
+        "minimum_sampled_available_memory_mib": 14554.43359375,
+        "peak_process_tree_rss_mib": 57.6015625,
+        "phase": "jam-voice-production-import-setup-error",
+        "returncode": 2,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 9.654745644998911,
+        "guard_id": "f7961027d91a444ab5c38340637fed19",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "57",
+          "time": "8.495"
+        },
+        "minimum_sampled_available_memory_mib": 14377.84765625,
+        "peak_process_tree_rss_mib": 276.0859375,
+        "phase": "jam-voice-production-affected",
+        "returncode": 0,
+        "status": "complete"
+      }
+    ],
+    "scope": "Seven affected production test modules/57pass after core worker integration; preceding wrong import-mode invocation produced2synthetic collectionerrors/zero executedtests. No successful authentic paired rerun/inference/quality claim."
   },
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
   "linked_product_evidence_two_software_reds": {
@@ -8273,6 +8824,18 @@
     "skipped": 0,
     "status": "failed",
     "tests": 5
+  },
+  "local_cleanup_post7f942": {
+    "cumulative_removed_files": 994,
+    "cumulative_removed_logical_bytes": 208348628,
+    "directories": 0,
+    "execution_result_sha256": "7e9f2621a33ae238faede55feade6d469ba216a7a86cc6493fe3446a4630b580",
+    "independent_postflight_sha256": "6eb09cfe7ff9dc60ef7be2d7eab74a2731318aab418d5c1c5f590122186cd027",
+    "protected_full_sha_physical_unchanged": 8,
+    "records_manifest": "evidence/cleanup/post7f942/RECEIPTS.json",
+    "removed_files": 12,
+    "removed_logical_bytes": 73310,
+    "scope": "Separate six-record local cleanup category; cloud827rawreceipts unchanged; deletion accepted and complete, earlier preparation-only rejection distinct."
   },
   "metadata_runtime_clone_green": {
     "guard": {

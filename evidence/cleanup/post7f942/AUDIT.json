@@ -1,0 +1,362 @@
+{
+  "candidate_count": 12,
+  "candidate_logical_bytes": 73310,
+  "deletion_requirements": [
+    "Root authorization and native literal-path action only; this audit performed no deletion.",
+    "Fresh HEAD/origin/native remote must match publication commitment or verify ancestor against new published source.",
+    "Recheck all frozen physical identities, bytes/SHA and committed/working counterparts before first removal.",
+    "Unknown/change/alias/new reference/process use: retain target.",
+    "No recursive deletion; zero directories authorized; no source/model/native/runtime/gold/media deletion.",
+    "Do not replay prior cleanup packets; independently verify all twelve absent and counterparts unchanged afterward."
+  ],
+  "directory_allowance": 0,
+  "local_head_origin_native_remote_match": true,
+  "process_observation": {
+    "limitation": "Observation is point-in-time; root must repeat immediately before any removal and retain changed/in-use targets.",
+    "matching_process_count": 0,
+    "method": "Native Win32_Process command substring matching exact alias phase receipt prefixes; output sanitized to PID/name only"
+  },
+  "protected_active_original_paths": [
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-guard.json",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-stdout.txt",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-stderr.txt",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-summary.json",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-worker.log",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-job-status.json",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-worker-error.json",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-fixed-acquisition.json"
+  ],
+  "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+  "registry": {
+    "bytes": 504215,
+    "path": "evidence/cloud/2026-10-07/RECEIPTS.json",
+    "records": 827,
+    "sha256": "c303f249b2c2b248000033dbf5357386b3521ec171000d69537092507b414995"
+  },
+  "rows": [
+    {
+      "bytes": 15004,
+      "counterpart_physical": {
+        "ctime_ns": 1791450140292587500,
+        "device": 1924674130,
+        "inode": 19421773396101630,
+        "link_count": 1,
+        "mtime_ns": 1791450140292587500,
+        "size": 15004
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-guard.json",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-red-guard.json",
+      "original_physical": {
+        "ctime_ns": 1791449586719355900,
+        "device": 1924674130,
+        "inode": 6192449490700815,
+        "link_count": 1,
+        "mtime_ns": 1791449586769346400,
+        "size": 15004
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-red-guard.json",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-red-guard.json",
+      "sha256": "3be4ae087893b2adc1791f15f12d8c21210b5ad91bd342dd88b34d037c1dec45"
+    },
+    {
+      "bytes": 10480,
+      "counterpart_physical": {
+        "ctime_ns": 1791450140315998400,
+        "device": 1924674130,
+        "inode": 12384898978335233,
+        "link_count": 1,
+        "mtime_ns": 1791450140315998400,
+        "size": 10480
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-stdout.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-red-stdout.txt",
+      "original_physical": {
+        "ctime_ns": 1791449584864135900,
+        "device": 1924674130,
+        "inode": 16607023628995069,
+        "link_count": 1,
+        "mtime_ns": 1791449584914283500,
+        "size": 10480
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-red-stdout.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-red-stdout.txt",
+      "sha256": "372a4be7765e64f189a30cc7505bf3caa61fadf01a87bf50b5a0dddda32a010d"
+    },
+    {
+      "bytes": 0,
+      "counterpart_physical": {
+        "ctime_ns": 1791450140372051200,
+        "device": 1924674130,
+        "inode": 7036874420832815,
+        "link_count": 1,
+        "mtime_ns": 1791450140372051200,
+        "size": 0
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-stderr.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-red-stderr.txt",
+      "original_physical": {
+        "ctime_ns": 1791449585802767300,
+        "device": 1924674130,
+        "inode": 7318349397543438,
+        "link_count": 1,
+        "mtime_ns": 1791449585803366800,
+        "size": 0
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-red-stderr.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 11283,
+      "counterpart_physical": {
+        "ctime_ns": 1791450140372051200,
+        "device": 1924674130,
+        "inode": 4785074607147568,
+        "link_count": 1,
+        "mtime_ns": 1791450140372051200,
+        "size": 11283
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-tests.xml",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-red-tests.xml",
+      "original_physical": {
+        "ctime_ns": 1791449584072446400,
+        "device": 1924674130,
+        "inode": 15199648745399778,
+        "link_count": 1,
+        "mtime_ns": 1791449584122597400,
+        "size": 11283
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-red-tests.xml",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-red-tests.xml",
+      "sha256": "d40a0574df3abd3fb1bb7fbeff1e611729e6170dfa154fdd59930ad7771a56b8"
+    },
+    {
+      "bytes": 15145,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814147287800,
+        "device": 1924674130,
+        "inode": 13229323908467268,
+        "link_count": 1,
+        "mtime_ns": 1791450814147287800,
+        "size": 15145
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-setup-error-guard.json",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-setup-error-guard.json",
+      "original_physical": {
+        "ctime_ns": 1791450577397777000,
+        "device": 1924674130,
+        "inode": 15762598698340783,
+        "link_count": 1,
+        "mtime_ns": 1791450577455345700,
+        "size": 15145
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-setup-error-guard.json",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-setup-error-guard.json",
+      "sha256": "f48c8cdb279537e9238565f47d81ad8481e8dee80554ff2637fd70e24277b493"
+    },
+    {
+      "bytes": 1224,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814177585900,
+        "device": 1924674130,
+        "inode": 3940649677015624,
+        "link_count": 1,
+        "mtime_ns": 1791450814177585900,
+        "size": 1224
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-setup-error-stdout.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-setup-error-stdout.txt",
+      "original_physical": {
+        "ctime_ns": 1791450585930617700,
+        "device": 1924674130,
+        "inode": 8162774327675435,
+        "link_count": 1,
+        "mtime_ns": 1791450585980966600,
+        "size": 1224
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-setup-error-stdout.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-setup-error-stdout.txt",
+      "sha256": "5caeec383b51208e5122d007d4ba4c299649e274e7a64f82069ddf7c6e75dfd6"
+    },
+    {
+      "bytes": 0,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814190807900,
+        "device": 1924674130,
+        "inode": 3377699723594313,
+        "link_count": 1,
+        "mtime_ns": 1791450814190807900,
+        "size": 0
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-setup-error-stderr.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-setup-error-stderr.txt",
+      "original_physical": {
+        "ctime_ns": 1791450593977168800,
+        "device": 1924674130,
+        "inode": 19421773396101676,
+        "link_count": 1,
+        "mtime_ns": 1791450593977168800,
+        "size": 0
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-setup-error-stderr.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-setup-error-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1104,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814193329000,
+        "device": 1924674130,
+        "inode": 2533274793462346,
+        "link_count": 1,
+        "mtime_ns": 1791450814193329000,
+        "size": 1104
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-setup-error-tests.xml",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-setup-error-tests.xml",
+      "original_physical": {
+        "ctime_ns": 1791450602549987200,
+        "device": 1924674130,
+        "inode": 14073748838557253,
+        "link_count": 1,
+        "mtime_ns": 1791450602601896400,
+        "size": 1104
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-setup-error-tests.xml",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-setup-error-tests.xml",
+      "sha256": "e2609952b35758ec38c8f81336c2bf3abfd7cbd5b814d2a40243471fcf1ffbef"
+    },
+    {
+      "bytes": 15269,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814256160000,
+        "device": 1924674130,
+        "inode": 2814749770173003,
+        "link_count": 1,
+        "mtime_ns": 1791450814256160000,
+        "size": 15269
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-green17-guard.json",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-green17-guard.json",
+      "original_physical": {
+        "ctime_ns": 1791450611882502600,
+        "device": 1924674130,
+        "inode": 25332747907016914,
+        "link_count": 1,
+        "mtime_ns": 1791450611935054000,
+        "size": 15269
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-green17-guard.json",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-green17-guard.json",
+      "sha256": "d95e27e79465948e65f6b2a3d5861d1d12159a9df9a0bf521e2a6dd413e13787"
+    },
+    {
+      "bytes": 208,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814270669500,
+        "device": 1924674130,
+        "inode": 2533274793462348,
+        "link_count": 1,
+        "mtime_ns": 1791450814270669500,
+        "size": 208
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-green17-stdout.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-green17-stdout.txt",
+      "original_physical": {
+        "ctime_ns": 1791450619976639400,
+        "device": 1924674130,
+        "inode": 10414574141360693,
+        "link_count": 1,
+        "mtime_ns": 1791450620025191700,
+        "size": 208
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-green17-stdout.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-green17-stdout.txt",
+      "sha256": "3d786588b8e6643549d19bb98fb43226470b0518536258bea11d1a6a686ef69c"
+    },
+    {
+      "bytes": 0,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814278362900,
+        "device": 1924674130,
+        "inode": 2251799816751693,
+        "link_count": 1,
+        "mtime_ns": 1791450814278362900,
+        "size": 0
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-green17-stderr.txt",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-green17-stderr.txt",
+      "original_physical": {
+        "ctime_ns": 1791450628008717000,
+        "device": 1924674130,
+        "inode": 12666373955003855,
+        "link_count": 1,
+        "mtime_ns": 1791450628008717000,
+        "size": 0
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-green17-stderr.txt",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-green17-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3593,
+      "counterpart_physical": {
+        "ctime_ns": 1791450814278362900,
+        "device": 1924674130,
+        "inode": 2251799816751694,
+        "link_count": 1,
+        "mtime_ns": 1791450814278362900,
+        "size": 3593
+      },
+      "counterpart_relative": "evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-green17-tests.xml",
+      "original_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-alias-green17-tests.xml",
+      "original_physical": {
+        "ctime_ns": 1791450635863643200,
+        "device": 1924674130,
+        "inode": 164099911425336915,
+        "link_count": 1,
+        "mtime_ns": 1791450635903924600,
+        "size": 3593
+      },
+      "preserved_counterpart": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\post3c42\\child-alias\\jam-alt-child-alias-green17-tests.xml",
+      "publication_commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+      "reason": "Exact committed metadata duplicate; physical one-link regular file; target untracked. Provenance filenames retained in ACTUAL17 are labels, not runtime input dependencies.",
+      "relative_path": ".runtime/cloud-reports/jam-alt-child-alias-green17-tests.xml",
+      "sha256": "aed04875c88a0dd6e5112d78e0aebc883bdf710386982e97bf3422d46dabead7"
+    }
+  ],
+  "schema_version": "djai.cleanup-post7f942-read-only-audit.v1",
+  "source_reference_check": {
+    "executable_input_references": 0,
+    "metadata_filename_labels": [
+      "development\\jam-alt-child-alias-candidate\\ACTUAL17.json:21:    \"jam-alt-child-alias-green17-guard.json\": {",
+      "development\\jam-alt-child-alias-candidate\\ACTUAL17.json:25:    \"jam-alt-child-alias-green17-stderr.txt\": {",
+      "development\\jam-alt-child-alias-candidate\\ACTUAL17.json:29:    \"jam-alt-child-alias-green17-stdout.txt\": {",
+      "development\\jam-alt-child-alias-candidate\\ACTUAL17.json:33:    \"jam-alt-child-alias-green17-tests.xml\": {"
+    ],
+    "method": "bounded rg over src/scripts/tests/development/.github py/json/ps1/yml/yaml"
+  },
+  "status": "read_only_candidates_not_deleted"
+}

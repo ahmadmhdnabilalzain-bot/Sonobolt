@@ -1,0 +1,193 @@
+FFFF......                                                               [100%]
+=================================== FAILURES ===================================
+_ test_gapless_mp3_uses_native_decoded_clock_and_attaches_to_genuine_baseline __
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_gapless_mp3_uses_native_d0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e4c0743fd0>
+
+    def test_gapless_mp3_uses_native_decoded_clock_and_attaches_to_genuine_baseline(tmp_path, monkeypatch):
+        worker, _, source, destination, job, baseline, calls = setup_case(tmp_path, monkeypatch, mp3=True)
+        original_header = audio.probe(source)
+        assert original_header['duration_seconds'] - baseline['duration_seconds'] > .02
+        original_source = source.read_bytes()
+>       result = worker.work(job)
+                 ^^^^^^^^^^^^^^^^
+
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+job = {'destination': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_gapless_mp3_uses_native_d0/wor...s_native_d0/invented-gapless.mp3', 'source_sha256': 'b03db1e6a1f6d75d4e60647b3ecebf0c2d09adf6fa3ffec29f8c4d25839c08dc'}
+
+    def work(job):
+        source, destination = Path(job['source']), Path(job['destination'])
+        if file_hash(source) != job['source_sha256']:
+            raise ValueError('Voice activity source changed before decoding.')
+        header = probe(source)
+        if not .025 <= header['duration_seconds'] <= 1200:
+            raise ValueError('Voice activity requires 0.025–1200 seconds.')
+        canonical = destination / 'canonical.wav'
+        started = time.monotonic()
+        decode_file(source, canonical, sample_rate=22050, channels=1)
+        timings = {'decode_seconds': time.monotonic() - started}
+        info = sf.info(canonical)
+        if (info.samplerate != 22050 or info.channels != 1 or info.subtype != 'FLOAT'
+                or not 513 <= info.frames <= 26460000
+                or abs(info.duration - header['duration_seconds']) > .02):
+>           raise ValueError('Invalid voice activity canonical timeline.')
+E           ValueError: Invalid voice activity canonical timeline.
+
+.runtime/staged-jam-voice-timeline/worker_candidate.py:30: ValueError
+_ test_odd_native_frame_proof_retains_container_and_source_clocks_without_rebasing _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_odd_native_frame_proof_re0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e49f1a65d0>
+
+    def test_odd_native_frame_proof_retains_container_and_source_clocks_without_rebasing(tmp_path, monkeypatch):
+        worker, _, source, _, job, baseline, calls = setup_case(tmp_path, monkeypatch)
+        original_header = audio.probe(source)
+        result = worker.work(job)
+        assert len(calls) == 1
+        assert result['source_duration_seconds'] == baseline['duration_seconds']
+        assert result['source_duration_seconds'] != round(result['canonical']['duration_seconds'], 6)
+>       proof = result['source_timeline']
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'source_timeline'
+
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:100: KeyError
+_ test_shorter_canonical_leaves_source_tail_unknown_instead_of_shortening_source _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_shorter_canonical_leaves_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e49f1a5890>
+
+    def test_shorter_canonical_leaves_source_tail_unknown_instead_of_shortening_source(tmp_path, monkeypatch):
+        worker, _, _, _, job, baseline, calls = setup_case(tmp_path, monkeypatch)
+        decode = worker.decode_file
+        def shorter(*args, **kwargs):
+            decode(*args, **kwargs)
+            with sf.SoundFile(args[1], 'r+') as file:
+                file.truncate(file.frames - 1)
+        monkeypatch.setattr(worker, 'decode_file', shorter)
+>       result = worker.work(job)
+                 ^^^^^^^^^^^^^^^^
+
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-jam-voice-timeline/worker_candidate.py:24: in work
+    decode_file(source, canonical, sample_rate=22050, channels=1)
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:113: in shorter
+    with sf.SoundFile(args[1], 'r+') as file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.11/site-packages/soundfile.py:690: in __init__
+    self._file = self._open(file, mode_int, closefd)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = SoundFile('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_shorter_canonical_leaves_0/worker-output/canonical.wav', mode='r+', samplerate=0, channels=0, format='FILE', subtype='FILE', endian='FILE')
+file = b'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_shorter_canonical_leaves_0/worker-output/canonical.wav'
+mode_int = 48, closefd = True
+
+    def _open(self, file, mode_int, closefd):
+        """Call the appropriate sf_open*() function from libsndfile."""
+        if isinstance(file, (_unicode, bytes)):
+            if _os.path.isfile(file):
+                if 'x' in self.mode:
+                    raise OSError("File exists: {0!r}".format(self.name))
+                elif set(self.mode).issuperset('w+'):
+                    # truncate the file, because SFM_RDWR doesn't:
+                    _os.close(_os.open(file, _os.O_WRONLY | _os.O_TRUNC))
+            openfunction = _snd.sf_open
+            if isinstance(file, _unicode):
+                if _sys.platform == 'win32':
+                    openfunction = _snd.sf_wchar_open
+                else:
+                    file = file.encode(_sys.getfilesystemencoding())
+            file_ptr = openfunction(file, mode_int, self._info)
+        elif isinstance(file, int):
+            file_ptr = _snd.sf_open_fd(file, mode_int, self._info, closefd)
+        elif _has_virtual_io_attrs(file, mode_int):
+            file_ptr = _snd.sf_open_virtual(self._init_virtual_io(file),
+                                            mode_int, self._info, _ffi.NULL)
+        else:
+            raise TypeError("Invalid file: {0!r}".format(self.name))
+        if file_ptr == _ffi.NULL:
+            # get the actual error code
+            err = _snd.sf_error(file_ptr)
+>           raise LibsndfileError(err, prefix="Error opening {0!r}: ".format(self.name))
+E           soundfile.LibsndfileError: Error opening '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_shorter_canonical_leaves_0/worker-output/canonical.wav': Error : Cannot open file in read/write mode due to string data in header.
+
+.venv/lib/python3.11/site-packages/soundfile.py:1265: LibsndfileError
+___ test_invalid_canonical_still_refuses_before_inference[material-duration] ___
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_invalid_canonical_still_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73e49ebf83d0>
+damage = 'material-duration'
+
+    @pytest.mark.parametrize('damage', ['material-duration', 'non-float-format'])
+    def test_invalid_canonical_still_refuses_before_inference(tmp_path, monkeypatch, damage):
+        worker, _, _, destination, job, _, calls = setup_case(tmp_path, monkeypatch)
+        decode = worker.decode_file
+        def invalid(*args, **kwargs):
+            decode(*args, **kwargs)
+            if damage == 'material-duration':
+                with sf.SoundFile(args[1], 'r+') as file:
+                    file.truncate(file.frames - 1000)
+            else:
+                count = sf.info(args[1]).frames
+                sf.write(args[1], np.zeros(count, dtype=np.float32), 22050, subtype='PCM_16')
+        monkeypatch.setattr(worker, 'decode_file', invalid)
+        with pytest.raises(ValueError, match='canonical timeline'):
+>           worker.work(job)
+
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-jam-voice-timeline/worker_candidate.py:24: in work
+    decode_file(source, canonical, sample_rate=22050, channels=1)
+.runtime/staged-jam-voice-timeline/test_voice_timeline.py:130: in invalid
+    with sf.SoundFile(args[1], 'r+') as file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.11/site-packages/soundfile.py:690: in __init__
+    self._file = self._open(file, mode_int, closefd)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = SoundFile('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_invalid_canonical_still_r0/worker-output/canonical.wav', mode='r+', samplerate=0, channels=0, format='FILE', subtype='FILE', endian='FILE')
+file = b'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_invalid_canonical_still_r0/worker-output/canonical.wav'
+mode_int = 48, closefd = True
+
+    def _open(self, file, mode_int, closefd):
+        """Call the appropriate sf_open*() function from libsndfile."""
+        if isinstance(file, (_unicode, bytes)):
+            if _os.path.isfile(file):
+                if 'x' in self.mode:
+                    raise OSError("File exists: {0!r}".format(self.name))
+                elif set(self.mode).issuperset('w+'):
+                    # truncate the file, because SFM_RDWR doesn't:
+                    _os.close(_os.open(file, _os.O_WRONLY | _os.O_TRUNC))
+            openfunction = _snd.sf_open
+            if isinstance(file, _unicode):
+                if _sys.platform == 'win32':
+                    openfunction = _snd.sf_wchar_open
+                else:
+                    file = file.encode(_sys.getfilesystemencoding())
+            file_ptr = openfunction(file, mode_int, self._info)
+        elif isinstance(file, int):
+            file_ptr = _snd.sf_open_fd(file, mode_int, self._info, closefd)
+        elif _has_virtual_io_attrs(file, mode_int):
+            file_ptr = _snd.sf_open_virtual(self._init_virtual_io(file),
+                                            mode_int, self._info, _ffi.NULL)
+        else:
+            raise TypeError("Invalid file: {0!r}".format(self.name))
+        if file_ptr == _ffi.NULL:
+            # get the actual error code
+            err = _snd.sf_error(file_ptr)
+>           raise LibsndfileError(err, prefix="Error opening {0!r}: ".format(self.name))
+E           soundfile.LibsndfileError: Error opening '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-174/test_invalid_canonical_still_r0/worker-output/canonical.wav': Error : Cannot open file in read/write mode due to string data in header.
+
+.venv/lib/python3.11/site-packages/soundfile.py:1265: LibsndfileError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-voice-timeline-red-tests.xml -
+=========================== short test summary info ============================
+FAILED .runtime/staged-jam-voice-timeline/test_voice_timeline.py::test_gapless_mp3_uses_native_decoded_clock_and_attaches_to_genuine_baseline
+FAILED .runtime/staged-jam-voice-timeline/test_voice_timeline.py::test_odd_native_frame_proof_retains_container_and_source_clocks_without_rebasing
+FAILED .runtime/staged-jam-voice-timeline/test_voice_timeline.py::test_shorter_canonical_leaves_source_tail_unknown_instead_of_shortening_source
+FAILED .runtime/staged-jam-voice-timeline/test_voice_timeline.py::test_invalid_canonical_still_refuses_before_inference[material-duration]
+4 failed, 6 passed in 19.12s

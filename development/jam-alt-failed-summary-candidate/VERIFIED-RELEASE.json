@@ -1,0 +1,110 @@
+{
+  "status": "actual_failed_summary5_immutable_new_driver_candidate",
+  "tests": 5,
+  "files": {
+    "ACTUAL-RED.json": {
+      "bytes": 1265,
+      "sha256": "b77dce2e1985f02288968330d57c6c6cffba1d67584fa6b8967eb285ba2584f2"
+    },
+    "ACTUAL5.json": {
+      "bytes": 2040,
+      "sha256": "525b1aa41ec88280e800003c5daf1251576431a2daa1c2c55517e2d82d54539c"
+    },
+    "ACTUAL5.md": {
+      "bytes": 1568,
+      "sha256": "98205a6b53cb79dfe02b539ea2167ba86c7dc1a2a5a7958e1b9f3486cdfde38b"
+    },
+    "DESIGN.md": {
+      "bytes": 3074,
+      "sha256": "8ad13b3270ca3b149d6de63cfd45711c8c4fcf3e59fc7c20a8ec0507f9b1c275"
+    },
+    "driver_candidate.py": {
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-driver_candidate.py.txt": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "frozen-original-launcher_candidate.py.txt": {
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "frozen-red-epoch/DESIGN.md.txt": {
+      "bytes": 3074,
+      "sha256": "8ad13b3270ca3b149d6de63cfd45711c8c4fcf3e59fc7c20a8ec0507f9b1c275"
+    },
+    "frozen-red-epoch/driver_candidate.py.txt": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "frozen-red-epoch/FIXED-PROTOCOL.json.txt": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-red-epoch/frozen-original-driver_candidate.py.txt.txt": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "frozen-red-epoch/frozen-original-launcher_candidate.py.txt.txt": {
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "frozen-red-epoch/launcher_candidate.py.txt": {
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "frozen-red-epoch/RED-FREEZE.json.txt": {
+      "bytes": 1475,
+      "sha256": "aa80d9e0f744457d53a65dcb41299e6e6fc135a0507ab1480668b38ec23b6c06"
+    },
+    "frozen-red-epoch/scorer_candidate.py.txt": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "frozen-red-epoch/SOURCE-PINS.json.txt": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "frozen-red-epoch/test_failed_summary.py.txt": {
+      "bytes": 6537,
+      "sha256": "02796346d8f8d41e100fdac86d8963ffc6d23f7e4d8e61342faab2ec02f2edac"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 3536,
+      "sha256": "5ec2547d5ec71d632207584b6bfe2e18a32032ab3f9b1ab6ca71956e3e95da0e"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 1732,
+      "sha256": "95844a15ec841bd8b55fab46895073f593c5db625773125976f7ff83bcc4e534"
+    },
+    "launcher_candidate.py": {
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1475,
+      "sha256": "aa80d9e0f744457d53a65dcb41299e6e6fc135a0507ab1480668b38ec23b6c06"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "test_failed_summary.py": {
+      "bytes": 6537,
+      "sha256": "02796346d8f8d41e100fdac86d8963ffc6d23f7e4d8e61342faab2ec02f2edac"
+    }
+  }
+}

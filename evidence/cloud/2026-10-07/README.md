@@ -3393,3 +3393,65 @@ The separate publisher acquisition receipt records two exact originals,5,672,448
 Seven literal failed-pilot files plus one literal acquisition receipt bring819→827 records. The earlier alias17 software gate remains earned; authentic transition evaluation, complete pair predictions/mix, cold-fit acceptance and artistic quality remain open.
 
 [Failed pilot guard](post3c42/authentic-fixed-pair-first/jam-alt-authentic-first-guard.json), [original failed summary](post3c42/authentic-fixed-pair-first/jam-alt-authentic-first-summary.json), [worker error](post3c42/authentic-fixed-pair-first/jam-alt-authentic-first-worker-error.json), [exact acquisition receipt](post3c42/authentic-fixed-pair-first/jam-alt-fixed-acquisition.json).
+
+## Fifth verified metadata cleanup
+
+After verified source publication7f942ae63d5d4e4452d8876424781b4ffd1d9610, the parent reviewed and executed the narrow native cleanup:12 individual alias RED/setup-error/GREEN17 metadata duplicates,73,310 logical bytes, zero directories. Execution result9751397a1478454aa23855a75f6694f9 is complete with error/postcheck_error null. Its preflight, per-file checks, postflight and protected8 checks passed.
+
+Independent read-only postflight verified all12 original paths absent, all12 counterparts exact against the committed Git blobs, and all8 active authentic-pilot/acquisition originals unchanged in full bytes and physical identities. Outside the deletion allowlist, all827 preserved cloud receipt hashes and36 alias release member hashes remain valid. This is an explicit selected scope; no exhaustive disk/model/native/media inventory, open-handle survey or disk-free delta was measured.
+
+Cumulative completed cleanup is994 files /208,348,628 logical bytes (198.696735MiB, about198.70MiB). Previous packets and these historical executed scripts must not be replayed. Active source, acquired audio, raw gold references, model/native runtime assets and unpublished work are outside this allowlist.
+
+The earlier combined source-writing/parser preparation command was automatically rejected with rejected: blocked by policy before execution. Separate reversible file creation/static parse was accepted; the subsequent parent-reviewed actual deletion was accepted and completed. The preparation rejection is distinct from the actual cleanup outcome; this action is not currently blocked.
+
+[Separate local cleanup receipts](../../cleanup/post7f942/README.md). The cloud raw registry remains827; six local cleanup records have their own manifest.
+
+## Causal repair gates for first authentic failure (847 receipts)
+
+The failed-summary staged gate first reproduced2 failures/3 controls (5cases, JUnit12.391s; guard032ee71074b04146b24fc6c2962004f3 failed1 in13.468527908000397s/192.703125MiB). The minimal canonical failed-summary repair then passed all5, zero errors/skips, JUnit12.777s; guard00c1054a4152409282c801dc345e3b56 completed0/source inventory unchanged in13.880422794998594s/186.81640625MiB. This verifies the software journal/launcher boundary can retain the original failure instead of masking it.
+
+The initial staged voice-timeline run had4 failures/6 passes, JUnit19.115s; guard526ec24c037343138639c541f4e4268a failed1 in20.69992900000034s/275.68359375MiB. Two were fixture failures: soundfile could not reopen the canonical WAV in read/write mode due to string data in its header for the shorter-tail and material-duration cases. Those are preserved as fixture failures, separate from the two reached native-clock feature defects. The corrected unchanged-production RED had2 intended failures/8 controls, JUnit6.148s; guardaab69b6a6837458b9bca7d819c025cca failed1 in7.440962999000476s/274.7109375MiB.
+
+The minimal voice-worker native decoded-clock/timeline proof repair passed all10, zero failures/errors/skips, JUnit6.697s. Guard1406a754dc9f42e8bb6696e59998feaf completed0/source inventory unchanged in7.842642882998916s/275.46875MiB. The software cases retain source/container/canonical clocks and unknown tail without treating it as observed audio.
+
+Twenty literal raw files (five distinct guard/stdout/stderr/JUnit sets) bring827→847 cloud records. Failed guards make no final unchanged-source claim. These staged causal gates do not establish a successful authentic rerun, full integrated production coverage, native cold-runtime fit, evaluated transition scores or musical/artistic improvement. The integrated worker's broader production check is pending; earlier command/setup errors are outside this receipt batch.
+
+[Summary GREEN guard](post7f942/first-authentic-repairs/jam-failed-summary-green-guard.json), [voice first RED JUnit](post7f942/first-authentic-repairs/jam-voice-timeline-first-red-tests.xml), [corrected RED](post7f942/first-authentic-repairs/jam-voice-timeline-corrected-red-tests.xml), [voice GREEN JUnit](post7f942/first-authentic-repairs/jam-voice-timeline-green-tests.xml).
+
+## Integrated voice-worker affected production gate (855 receipts)
+
+After the repaired voice worker was copied into production, all57 cases across seven affected modules passed, zero failures/errors/skips, JUnit8.495s. Guardf7961027d91a444ab5c38340637fed19 completed0/source inventory unchanged in9.654745644998911s, sampled process-tree peak276.0859375MiB/minimum available14377.84765625MiB. This is the scoped production worker routing/audio/query/report/engine/CLI compatibility gate; it does not establish an authentic paired model rerun or musical evaluation.
+
+The preceding production invocation used importlib collection despite existing tests importing sibling test modules by top-level name. It stopped before tests ran: guardf2e068cadbef42baa33ffb101fb351e1 exited2 in1.205786956999873s/57.6015625MiB; JUnit contains two synthetic collection errors (0.483s), zero executed tests. The standard prepend-import rerun passed without changing these test files. This setup-only error remains separate from reached feature RED cases and has no final source-inventory assertion.
+
+Eight literal raw files are preserved separately from the twenty staged repair receipts, bringing847→855 cloud records. No sixth cleanup or removal of any current repair receipt has occurred. Successful authentic pair predictions/mix/transition scores, cold-runtime fit and artistic acceptance remain open.
+
+[Production affected GREEN guard](post7f942/voice-production-affected/jam-voice-production-affected-guard.json), [57-case JUnit](post7f942/voice-production-affected/jam-voice-production-affected-tests.xml), [setup-only collection error](post7f942/voice-production-affected/jam-voice-production-import-setup-error-tests.xml).
+
+## Permanent voice regression and repaired family gates (863 receipts)
+
+The permanent production voice-worker module passed all8 cases, zero failures/errors/skips, JUnit4.076s. Guarde556ad0fa16943dd920dadaee52b2424 completed0/source inventory unchanged in5.228749501000493s, sampled tree peak255.63671875MiB/minimum available14388.52734375MiB. Its two added regressions exercise actual FFmpeg gapless MP3/native odd-clock behavior with the learned-model boundary controlled; the original six cases are retained. The earlier seven-module57-case result predates these two additions: it remains57, and no59-case affected rerun is claimed.
+
+The selected repaired-family gate passed all75 cases, zero failures/errors/skips, JUnit92.301s. Guard6774873491a04caca239a32c3d1dd38b completed0/source inventory unchanged in93.6812885090003s, sampled tree peak340.05078125MiB/minimum available14330.16015625MiB. Its declared selection is publisher20 +authentic launcher30 +default loader10 +failed-summary5 +voice-timeline10. This is combined software regression coverage, with explicit controlled expensive boundaries; it does not establish successful authentic fixed-pair predictions/evaluation, model accuracy, cold fit or artistic acceptance.
+
+Eight literal guard/stdout/stderr/JUnit files bring855→863 records. The family rerun, permanent module and earlier affected57/staged repair epochs remain separate. Current pilot/repair originals remain protected; cumulative cleanup stays994files/208,348,628logical bytes and no sixth cleanup has occurred.
+
+[Permanent module JUnit](post7f942/permanent-and-family-regressions/jam-voice-production-permanent8-tests.xml), [selected family75 guard](post7f942/permanent-and-family-regressions/jam-repaired-family75-guard.json), [family JUnit](post7f942/permanent-and-family-regressions/jam-repaired-family75-tests.xml).
+
+## Repaired family seventeen-case child gate (867 receipts)
+
+The new repaired-family child/default/alias regression passed all17 cases, zero failures/errors/skips, JUnit1.958s. Guard4ae486210cea4ce1bc529b56c5639b13 completed0/source inventory unchanged in2.8170973929991305s, sampled tree peak140.5625MiB/minimum available14488.39453125MiB. These are software contract tests in the current repaired family, distinct from the earlier alias17 source epoch and the independently retained selected75-case gate.
+
+Four literal guard/stdout/stderr/JUnit files bring863→867 cloud records. The repaired family's earned75/17 results do not establish an authentic two-song rerun, predictions, transition scores, cold-runtime fit or artistic acceptance. Peer review and the genuine fixed-pair outer command remain pending. Current pilot/repair raw receipts are protected; cumulative cleanup remains994files/208,348,628logical bytes, with no sixth cleanup.
+
+[Repaired family17 guard](post7f942/repaired-family17/jam-repaired-family17-guard.json), [actual seventeen-case JUnit](post7f942/repaired-family17/jam-repaired-family17-tests.xml).
+
+## Second authentic fixed-pair attempt: voice observed complete, lyric timeline failed (875 receipts)
+
+The changed repaired-family outer command failed with exit2 before paired predictions. Guard8af2c61b39944e3a946fbb07396880b0 ran41.62633533400003s, sampled process-tree peak607.390625MiB/minimum available14223.0234375MiB, under the original600s/3072MiB/256MiB-floor limits. This failed guard has no final unchanged-source assertion. Its retained summary is failed with0evaluated transitions, empty scores/prediction references/analysis paths. The primary FatalAnalysisError is now Invalid lyric canonical timeline, independently retained by the lyrics-worker log and ValueError receipt.
+
+The observed-voice receipt is explicitly filtered diagnostic metadata generated in the cloud from an intermediate result in this failed whole pilot. It records statuscomplete, source native decoded9,550,086 stereo frames at44,100Hz (216.55523809523808s), versus216.607347s container duration; canonical4,775,043 mono frames at22,050Hz retain the same native duration. Observed decode0.8792341110001871s/restricted load1.267674023998552s/inference15.780761236001126s are intermediate phase observations. The receipt records the full voice artifact's original byte/SHA reference; the full artifact itself was not retrieved or published here. These observations prove neither voice accuracy nor complete pair success.
+
+Both outer stdout and stderr are empty; the failed typed summary retains the primary lyric error, so the previous secondary failed-summary serialization mask did not recur on this attempt. Eight literal files bring867→875. Shared native-clock handling for the remaining lyric/sound/diagnostic worker boundaries is the next scoped repair under separate causal gates; no repaired-result claim is made yet. No transition was evaluated and no mix/artistic outcome was accepted. All current pilot/repair originals remain protected; cleanup remains994files and no sixth cleanup occurred.
+
+[Second failed guard](post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-guard.json), [typed failed summary](post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-summary.json), [filtered intermediate voice observation](post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-observed-voice.json).

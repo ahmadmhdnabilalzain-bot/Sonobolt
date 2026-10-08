@@ -1,0 +1,205 @@
+{
+  "original_files": {
+    "driver_candidate.py": {
+      "source": "development/jam-alt-failed-summary-candidate/driver_candidate.py",
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "publisher_reference.py": {
+      "source": "development/jam-alt-failed-summary-candidate/publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "source": "development/jam-alt-failed-summary-candidate/scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "SOURCE-PINS.json": {
+      "source": "development/jam-alt-failed-summary-candidate/SOURCE-PINS.json",
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "FIXED-PROTOCOL.json": {
+      "source": "development/jam-alt-failed-summary-candidate/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "test_failed_summary.py": {
+      "source": "development/jam-alt-failed-summary-candidate/test_failed_summary.py",
+      "bytes": 6537,
+      "sha256": "02796346d8f8d41e100fdac86d8963ffc6d23f7e4d8e61342faab2ec02f2edac"
+    },
+    "harness.py": {
+      "source": "development/jam-alt-publisher-reference-candidate/harness.py",
+      "bytes": 11323,
+      "sha256": "79726e1c31f5ab3dfb4ddc49dbef87c78fdecb0925e94b3ecdff9f1e8e3c52eb"
+    },
+    "reference_fixture.py": {
+      "source": "development/jam-alt-publisher-reference-candidate/reference_fixture.py",
+      "bytes": 5253,
+      "sha256": "08c0e147f757b9b4f2dd795f4b8ac24540ef740b2a552c82372ec79e34d06130"
+    },
+    "test_publisher_reference.py": {
+      "source": "development/jam-alt-publisher-reference-candidate/test_publisher_reference.py",
+      "bytes": 6825,
+      "sha256": "0e947870a8f308027fbc4d50b5911595ae15075d073c3cecfd232031d88bbef2"
+    },
+    "test_clock_quantization.py": {
+      "source": "development/jam-alt-publisher-reference-candidate/test_clock_quantization.py",
+      "bytes": 9605,
+      "sha256": "1badcda533a5bed8a3794948ba565c4e3378c12b15a018d25168dc86805a5020"
+    },
+    "test_clock_difference_encoding.py": {
+      "source": "development/jam-alt-publisher-reference-candidate/test_clock_difference_encoding.py",
+      "bytes": 2794,
+      "sha256": "95cfd29c407ab4107fc36928c715d6c7661df1df1972ba2494f64b728f7527a5"
+    },
+    "fixture.py": {
+      "source": "development/jam-alt-authentic-launcher-candidate/fixture.py",
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "test_authentic_admission.py": {
+      "source": "development/jam-alt-authentic-launcher-candidate/test_authentic_admission.py",
+      "bytes": 11681,
+      "sha256": "7ae349d19c7b14103ac40d94dfbda003abbc5c3f529664efd9a4e4cc06477cb9"
+    },
+    "test_terminal_publication.py": {
+      "source": "development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py",
+      "bytes": 8808,
+      "sha256": "fb3aca6b5bc97d95e23a31d8e17cee0d56f4914049d81240df92b6fa5ff8e1b1"
+    },
+    "test_external_context_leaf.py": {
+      "source": "development/jam-alt-authentic-launcher-candidate/test_external_context_leaf.py",
+      "bytes": 5702,
+      "sha256": "94b2f8463477cb000900b2c16a8bc6497741c92a7406f5b32ff402b3a9e59301"
+    },
+    "test_default_loader.py": {
+      "source": "development/jam-alt-default-loader-candidate/test_default_loader.py",
+      "bytes": 6110,
+      "sha256": "c7c3c8efad2ab1813f30a2c572271248b24d91a068569a6144583176e50b645d"
+    },
+    "launcher_candidate.py": {
+      "source": "development/jam-alt-default-loader-candidate/launcher_candidate.py",
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "voice-fixture/worker_candidate.py": {
+      "source": ".runtime/staged-jam-voice-timeline/worker_candidate.py",
+      "bytes": 6744,
+      "sha256": "f9c3885d525a46b894eea3d8458af7c1a329c2f567bcfa6dc7bd881050c5f1b5"
+    },
+    "voice-fixture/SOURCE-PINS.json": {
+      "source": ".runtime/staged-jam-voice-timeline/SOURCE-PINS.json",
+      "bytes": 1571,
+      "sha256": "eb44b683f7f9c259c83ddd2f9615f836444134539860b85acf57542c993ac5ae"
+    },
+    "test_voice_timeline.py": {
+      "source": ".runtime/staged-jam-voice-timeline/test_voice_timeline.py",
+      "bytes": 8766,
+      "sha256": "fde851604d17a55fbf6e2218c39783528ba45337cbd2b52991e6411aeeea1ae7"
+    }
+  },
+  "ast_proofs": [
+    {
+      "path": "driver_candidate.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "publisher_reference.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "scorer_candidate.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "test_failed_summary.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 5
+    },
+    {
+      "path": "harness.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "reference_fixture.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "test_publisher_reference.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 7
+    },
+    {
+      "path": "test_clock_quantization.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 6
+    },
+    {
+      "path": "test_clock_difference_encoding.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 2
+    },
+    {
+      "path": "fixture.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "test_authentic_admission.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 14
+    },
+    {
+      "path": "test_terminal_publication.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 3
+    },
+    {
+      "path": "test_external_context_leaf.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 2
+    },
+    {
+      "path": "test_default_loader.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 6
+    },
+    {
+      "path": "launcher_candidate.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "voice-fixture/worker_candidate.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 0
+    },
+    {
+      "path": "test_voice_timeline.py",
+      "all_function_and_class_asts_unchanged": true,
+      "test_function_count": 7
+    }
+  ],
+  "selected_driver_source_family": "development/jam-alt-failed-summary-candidate",
+  "launcher_config_only_changes": [
+    "CODE_PINS_PIN",
+    "DRIVER_RELATIVE"
+  ],
+  "voice_fixture_only_changes": [
+    "HERE target subfolder",
+    "SOURCE-PINS actual integrated worker row"
+  ],
+  "default_fixture_only_changes": [
+    "ORIGINAL source comparison inventory",
+    "UPSTREAM",
+    "PREFIX"
+  ]
+}

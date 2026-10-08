@@ -1,0 +1,34 @@
+{
+  "scope": "five causal failed/complete publication cases; synthetic numeric/model boundaries",
+  "tests": 5,
+  "failures": 2,
+  "passes": 3,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 12.391,
+  "guard_id": "032ee71074b04146b24fc6c2962004f3",
+  "guard_status": "failed",
+  "guard_returncode": 1,
+  "outer_elapsed_seconds": 13.468527908000397,
+  "peak_process_tree_rss_mib": 192.703125,
+  "minimum_sampled_available_memory_mib": 13412.85546875,
+  "final_source_inventory_verified": false,
+  "receipts": {
+    ".runtime\\cloud-reports\\jam-failed-summary-red-guard.json": {
+      "bytes": 14999,
+      "sha256": "26affdf8f51f2c0aa20d222b2bcb66ba7d37a44e8199715e93fac5d4683e7f97"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-red-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-red-stdout.txt": {
+      "bytes": 4345,
+      "sha256": "bb0d5cd63bf073c3b16272d7ca3185529780ddf9423946b61e2874e5f04fe9ed"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-red-tests.xml": {
+      "bytes": 5070,
+      "sha256": "23833fbac43242031b86ffb4799687563a68b00339b6caf2351e2009b18158a1"
+    }
+  }
+}

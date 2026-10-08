@@ -1,0 +1,55 @@
+{
+  "status": "actual17GREEN_selected_parent_child_association_not_authentic_pilot",
+  "tests": 17,
+  "groups": {
+    "child_alias": 7,
+    "default_child": 10
+  },
+  "junit_seconds": 1.958,
+  "guard_id": "4ae486210cea4ce1bc529b56c5639b13",
+  "guard_seconds": 2.8170973929991305,
+  "peak_process_tree_mib": 140.5625,
+  "minimum_available_mib": 14488.39453125,
+  "source_inventory_unchanged": true,
+  "receipt_pins": {
+    ".runtime/cloud-reports/jam-repaired-family17-guard.json": {
+      "bytes": 15209,
+      "sha256": "ec4836c82385324fb33a6f3baac5ac9b38d7e0d3841317df4b8deb387fb50a24"
+    },
+    ".runtime/cloud-reports/jam-repaired-family17-stdout.txt": {
+      "bytes": 202,
+      "sha256": "8b77996914db6a174f2bd17c05f08e3ff5769672f4b13b63bbd8605b27b8b026"
+    },
+    ".runtime/cloud-reports/jam-repaired-family17-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-repaired-family17-tests.xml": {
+      "bytes": 3604,
+      "sha256": "25276f2bfd8d0a6842e2d64eda93552e035c82700bc8e4d529c8b08c79200849"
+    }
+  },
+  "first75_actual": {
+    "bytes": 2391,
+    "sha256": "10558a9887f8a1fa97d7c660a90fa265e55a27a79715ecad4bad7293465e431e"
+  },
+  "launcher_only_release_unchanged": {
+    "bytes": 2649,
+    "sha256": "d61b92318d9199329e86fe4548f1428d60a9875cd0a22e7a22315ae01be80ffe"
+  },
+  "final_gate_source_freeze": {
+    "bytes": 11748,
+    "sha256": "956814429fe1caa27ea543498b4d578b792d61403bd1d8ccfdebd436dabdae3c"
+  },
+  "scope": "Same original grant/context and exact selected default source route; controlled process/registry/baseline boundaries, no authentic model/pair quality claim.",
+  "actual_invocation_after_peer_review": [
+    "env",
+    "PYTHONPATH=src",
+    "PYTHONDONTWRITEBYTECODE=1",
+    ".venv/bin/python",
+    "/workspaces/djai-engine/development/jam-alt-repaired-pilot-candidate/supervisor_candidate.py",
+    "--jam-alt-launcher"
+  ],
+  "no_wrapping_original_guard": true,
+  "no_minus_B_before_controller": true
+}

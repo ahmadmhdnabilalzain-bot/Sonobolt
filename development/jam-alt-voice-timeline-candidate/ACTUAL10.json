@@ -1,0 +1,199 @@
+{
+  "all_19_staging_files_copied_byte_exact": true,
+  "candidate_gate": {
+    "guard": {
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "--import-mode=importlib",
+        "-q",
+        ".runtime/staged-jam-voice-timeline/test_voice_timeline.py",
+        "--junitxml=.runtime/cloud-reports/jam-voice-timeline-green-tests.xml"
+      ],
+      "elapsed_seconds": 7.842642882998916,
+      "minimum_sampled_available_memory_mib": 14358.4296875,
+      "peak_process_tree_rss_mib": 275.46875,
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "status": "complete"
+    },
+    "guard_id": "1406a754dc9f42e8bb6696e59998feaf",
+    "junit_attributes": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "10",
+      "time": "6.697",
+      "timestamp": "2026-10-08T09:33:38.239959+00:00"
+    },
+    "raw_output_hashes_checked_against_guard": true,
+    "raw_receipt_identities": {
+      "guard.json": {
+        "bytes": 15120,
+        "sha256": "4e603645297393ecc71f6ef342dc9e206e23d9c9f5974ecee18bee87efb1e631"
+      },
+      "stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout.txt": {
+        "bytes": 205,
+        "sha256": "d307396c7ce1a17ce207a8a9f1741d60d9f7936619823b179618ae97e67e6338"
+      },
+      "tests.xml": {
+        "bytes": 1967,
+        "sha256": "ea9168628f8e3e3c41abd634660df2596afb2df7e698b4ff9dac7ccd92ba7f0c"
+      }
+    },
+    "raw_receipt_prefix": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-timeline-green"
+  },
+  "historical_production_worker_identity": {
+    "bytes": 4942,
+    "sha256": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914"
+  },
+  "historical_test_scope": "Exact earned test and SOURCE-PINS preserve original pre-integration production snapshot. They intentionally do not admit current production f9 worker. No current-source rerun or CI inclusion of this archived test is claimed. The independent production57 gate exercises integrated f9.",
+  "limits": [
+    "No actual detector inference or voice accuracy in these synthetic gates.",
+    "No successful authentic two-source retry is established by these receipts.",
+    "Sampled guard resource data does not establish kernel containment.",
+    "Source-file identity is not loaded-instruction attestation.",
+    "Runtime cost of the additional native decode in the authentic pair is still unmeasured."
+  ],
+  "preceding_production_collection_error_not_feature_red": {
+    "guard": {
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "--import-mode=importlib",
+        "-q",
+        "tests/test_audio.py",
+        "tests/test_veracity_activity_worker.py",
+        "tests/test_dedicated_voice_activity.py",
+        "tests/test_voice_activity_query.py",
+        "tests/test_voice_activity_report.py",
+        "tests/test_engine_voice_activity.py",
+        "tests/test_voice_activity_cli.py",
+        "--junitxml=.runtime/cloud-reports/jam-voice-production-affected-tests.xml"
+      ],
+      "elapsed_seconds": 1.205786956999873,
+      "minimum_sampled_available_memory_mib": 14554.43359375,
+      "peak_process_tree_rss_mib": 57.6015625,
+      "returncode": 2,
+      "source_inventory_unchanged": null,
+      "status": "failed"
+    },
+    "guard_id": "f2e068cadbef42baa33ffb101fb351e1",
+    "junit_attributes": {
+      "errors": "2",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "2",
+      "time": "0.483",
+      "timestamp": "2026-10-08T09:37:15.989629+00:00"
+    },
+    "raw_output_hashes_checked_against_guard": false,
+    "raw_receipt_identities": {
+      "guard.json": {
+        "bytes": 15227,
+        "sha256": "5c95014dcde01de056cabb48b601fd870b25f55d3bac81e2685eae3b45bae13e"
+      },
+      "stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout.txt": {
+        "bytes": 1338,
+        "sha256": "2936f0d2c64d6e82dc77782b9256ebccc9bcdd451b3614350527636aa1ea503d"
+      },
+      "tests.xml": {
+        "bytes": 1244,
+        "sha256": "e8850042144608012179f8412709c7de711be1cc7b78c83f8a1ff2aba1fc1d12"
+      }
+    },
+    "raw_receipt_prefix": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-import-setup-error"
+  },
+  "production_affected_gate": {
+    "guard": {
+      "command": [
+        "env",
+        "PYTHONPATH=src",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_audio.py",
+        "tests/test_veracity_activity_worker.py",
+        "tests/test_dedicated_voice_activity.py",
+        "tests/test_voice_activity_query.py",
+        "tests/test_voice_activity_report.py",
+        "tests/test_engine_voice_activity.py",
+        "tests/test_voice_activity_cli.py",
+        "--junitxml=.runtime/cloud-reports/jam-voice-production-affected-default-import-tests.xml"
+      ],
+      "elapsed_seconds": 9.654745644998911,
+      "minimum_sampled_available_memory_mib": 14377.84765625,
+      "peak_process_tree_rss_mib": 276.0859375,
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "status": "complete"
+    },
+    "guard_id": "f7961027d91a444ab5c38340637fed19",
+    "junit_attributes": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "57",
+      "time": "8.495",
+      "timestamp": "2026-10-08T09:37:50.709142+00:00"
+    },
+    "raw_output_hashes_checked_against_guard": true,
+    "raw_receipt_identities": {
+      "guard.json": {
+        "bytes": 15334,
+        "sha256": "ace55fc363ae0a22cc3030a904d3a3e78407bb5e2240db41d1cd1e1bd9d184e1"
+      },
+      "stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout.txt": {
+        "bytes": 225,
+        "sha256": "caf1aa5e6ecaf86bc716639199e1755b2fbeba8a71bde10f56977ba8cffea1a3"
+      },
+      "tests.xml": {
+        "bytes": 7324,
+        "sha256": "538cb14b11015152790f272ba13f373be6e841c4dca7db398df51bb82c044392"
+      }
+    },
+    "raw_receipt_prefix": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-voice-production-affected"
+  },
+  "staging_green_freeze": {
+    "bytes": 2790,
+    "sha256": "dc087044391e708c50718eef6a36eeeb499a0d0938a34fffc3df08e61001ff5e"
+  },
+  "staging_origin": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-jam-voice-timeline",
+  "status": "actual10GREEN_and_exact_production_integration_57_affected_pass",
+  "unchanged_test_identity": {
+    "bytes": 8766,
+    "sha256": "fde851604d17a55fbf6e2218c39783528ba45337cbd2b52991e6411aeeea1ae7"
+  },
+  "worker_identity": {
+    "bytes": 6744,
+    "sha256": "f9c3885d525a46b894eea3d8458af7c1a329c2f567bcfa6dc7bd881050c5f1b5"
+  }
+}

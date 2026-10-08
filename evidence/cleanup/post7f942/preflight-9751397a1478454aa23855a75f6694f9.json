@@ -1,0 +1,105 @@
+{
+  "audit_sha256": "bd6559b0d25225dae739798d2df171ece82c29ac98fa45a7ff39033b4a1aea27",
+  "candidate_count": 12,
+  "commit": "7f942ae63d5d4e4452d8876424781b4ffd1d9610",
+  "logical_bytes": 73310,
+  "protected": {
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-guard.json": {
+      "bytes": 15337,
+      "physical": {
+        "ctime_ns": 1791450971602719100,
+        "device": 1924674130,
+        "inode": 193373309001982418,
+        "link_count": 1,
+        "mtime_ns": 1791450971660816900,
+        "size": 15337
+      },
+      "sha256": "842d1df2820d360432ab4ff8c73a2bc29c59c67088b12172539e0b9a7649af96"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-job-status.json": {
+      "bytes": 15464,
+      "physical": {
+        "ctime_ns": 1791451012215379900,
+        "device": 1924674130,
+        "inode": 3096224746883683,
+        "link_count": 1,
+        "mtime_ns": 1791451012273327800,
+        "size": 15464
+      },
+      "sha256": "e1ca5711fcc2c9c9618efb10994866fcbb5a3ff524bd4390cdbc489abf459107"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-stderr.txt": {
+      "bytes": 1867,
+      "physical": {
+        "ctime_ns": 1791450988004768000,
+        "device": 1924674130,
+        "inode": 10696049118071316,
+        "link_count": 1,
+        "mtime_ns": 1791450988053283500,
+        "size": 1867
+      },
+      "sha256": "5dd64beabf149a4547ec3ac48f9f53910f071a40e5bf3e9ff8d6b46c74520161"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-stdout.txt": {
+      "bytes": 0,
+      "physical": {
+        "ctime_ns": 1791450980242295800,
+        "device": 1924674130,
+        "inode": 11258999071492699,
+        "link_count": 1,
+        "mtime_ns": 1791450980243015600,
+        "size": 0
+      },
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-summary.json": {
+      "bytes": 1059,
+      "physical": {
+        "ctime_ns": 1791450996038945200,
+        "device": 1924674130,
+        "inode": 13510798885177912,
+        "link_count": 1,
+        "mtime_ns": 1791450996090774300,
+        "size": 1059
+      },
+      "sha256": "283e65f8468cbe886a5d6cc493f6507f91f858196f2b9a036b6393d03726ad14"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-worker-error.json": {
+      "bytes": 83,
+      "physical": {
+        "ctime_ns": 1791451020840435300,
+        "device": 1924674130,
+        "inode": 3659174700304996,
+        "link_count": 1,
+        "mtime_ns": 1791451020891766100,
+        "size": 83
+      },
+      "sha256": "6a7da1a3d08c3866244b3346da75744838333f176691069b8b3ae15212cd1e87"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-first-worker.log": {
+      "bytes": 456,
+      "physical": {
+        "ctime_ns": 1791451004112181500,
+        "device": 1924674130,
+        "inode": 12666373955045972,
+        "link_count": 1,
+        "mtime_ns": 1791451004159429000,
+        "size": 456
+      },
+      "sha256": "1e28fc4dce17dfabb436b6f9ed3cd2e10002dae34c3863f0a192ff221301aa8a"
+    },
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-fixed-acquisition.json": {
+      "bytes": 5738,
+      "physical": {
+        "ctime_ns": 1791451029587908200,
+        "device": 1924674130,
+        "inode": 3659174700304998,
+        "link_count": 1,
+        "mtime_ns": 1791451029636665900,
+        "size": 5738
+      },
+      "sha256": "f42888d295a5a34e10570db18de26f7f4fa14d703e60102cd260edc5d4e1f3ee"
+    }
+  },
+  "status": "preflight_complete_no_deletion"
+}

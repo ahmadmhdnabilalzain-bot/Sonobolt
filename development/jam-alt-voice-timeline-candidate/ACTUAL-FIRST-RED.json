@@ -1,0 +1,51 @@
+{
+  "failures": 4,
+  "fixture_change": "Only two synthetic FLOAT-WAV mutations use read/rewrite instead of unsupported libsndfile r+; all assertion ASTs unchanged.",
+  "guard_id": "526ec24c037343138639c541f4e4268a",
+  "junit_attributes": {
+    "errors": "0",
+    "failures": "4",
+    "hostname": "codespaces-9bbbbb",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "10",
+    "time": "19.115",
+    "timestamp": "2026-10-08T09:24:12.126385+00:00"
+  },
+  "outer_guard": {
+    "elapsed_seconds": 20.69992900000034,
+    "peak_process_tree_rss_mib": 275.68359375,
+    "returncode": 1,
+    "source_inventory_unchanged": null,
+    "status": "failed"
+  },
+  "passed": 6,
+  "raw_hash_scope": "Computed identities of retained local raw copies; failed guard has no stdout/stderr SHA or final unchanged-source assertion.",
+  "raw_receipts": {
+    "guard.json": {
+      "bytes": 14999,
+      "sha256": "082471a75bd0a3da4969363c254d5d93c894e17769356492d3bec3fd3493f63b"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.txt": {
+      "bytes": 11817,
+      "sha256": "2ad79be4a11ccc0476e10f0e0a42cb989b478c928ebd9373a29a17b132343a5c"
+    },
+    "tests.xml": {
+      "bytes": 13286,
+      "sha256": "c38acf411f9c861f1f594e054ce70b263ea10a6aba58ec72d8831d51e770edd8"
+    }
+  },
+  "reached_worker_feature_failures": 2,
+  "status": "actual first RED contains two fixture defects; corrected RED pending",
+  "stdout_pytest_seconds": 19.12,
+  "tests": 10,
+  "unreached_control_failures": 2,
+  "worker_bytes_unchanged": {
+    "bytes": 4942,
+    "sha256": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914"
+  }
+}

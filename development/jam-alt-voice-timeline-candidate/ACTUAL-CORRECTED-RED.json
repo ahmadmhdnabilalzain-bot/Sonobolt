@@ -1,0 +1,41 @@
+{
+  "guard_id": "aab69b6a6837458b9bca7d819c025cca",
+  "junit_attributes": {
+    "errors": "0",
+    "failures": "2",
+    "hostname": "codespaces-9bbbbb",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "10",
+    "time": "6.148",
+    "timestamp": "2026-10-08T09:28:04.777498+00:00"
+  },
+  "outer_guard": {
+    "elapsed_seconds": 7.440962999000476,
+    "minimum_sampled_available_memory_mib": 14358.75390625,
+    "peak_process_tree_rss_mib": 274.7109375,
+    "returncode": 1,
+    "source_inventory_unchanged": null,
+    "status": "failed"
+  },
+  "raw_receipts": {
+    "guard.json": {
+      "bytes": 15009,
+      "sha256": "d954d4f9603a9214abf3f9f8a2eb21ff51da2b9bb7f64adae886fe9be0fbb814"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.txt": {
+      "bytes": 3855,
+      "sha256": "5a05bcaf074b8efe86a4c0d9f5531e3f46dd9204187de7f9af15e09d6f04c1c1"
+    },
+    "tests.xml": {
+      "bytes": 5177,
+      "sha256": "5d1913a16da7a1cd7e92ab5f2a4989b45dcfef07129bda1c9a9ec829713ff935"
+    }
+  },
+  "scope": "Two feature failures, eight reached controls; failed guard does not assert final inventory unchanged. Raw hashes identify retained local copies.",
+  "status": "actual corrected RED earned staged implementation"
+}

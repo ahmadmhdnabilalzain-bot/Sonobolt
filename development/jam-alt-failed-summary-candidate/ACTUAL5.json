@@ -1,0 +1,52 @@
+{
+  "status": "actual_failed_summary5_verified",
+  "scope": "driver failed serialization plus unchanged complete/output/persistence controls",
+  "tests": 5,
+  "passed": 5,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 12.777,
+  "guard_id": "00c1054a4152409282c801dc345e3b56",
+  "guard_status": "complete",
+  "outer_elapsed_seconds": 13.880422794998594,
+  "peak_process_tree_rss_mib": 186.81640625,
+  "minimum_sampled_available_memory_mib": 14378.09765625,
+  "source_inventory_unchanged": true,
+  "driver": {
+    "bytes": 21687,
+    "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+  },
+  "test": {
+    "bytes": 6537,
+    "sha256": "02796346d8f8d41e100fdac86d8963ffc6d23f7e4d8e61342faab2ec02f2edac"
+  },
+  "receipts": {
+    ".runtime\\cloud-reports\\jam-failed-summary-green-guard.json": {
+      "bytes": 15125,
+      "sha256": "b491f75eaeda6a3a011d016d2335de096ef24031266b8f0c0c70cbd9fb00e127"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-green-stdout.txt": {
+      "bytes": 205,
+      "sha256": "78c0fb65109bc9160f12fb7cf1f22a16d12de9801811aff5d90f64f9ee6ee079"
+    },
+    ".runtime\\cloud-reports\\jam-failed-summary-green-tests.xml": {
+      "bytes": 1132,
+      "sha256": "137de5865dda901393b69330ac08286bc1dbbbe42602b1e2b253cc0c106d1c9b"
+    }
+  },
+  "publisher_parser_addition": {
+    "identity": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "origin": "development\\jam-alt-publisher-reference-candidate\\publisher_reference.py",
+    "status": "exact already-earned publisher20 source; new route replay pending"
+  },
+  "staging_packet_copy": "All original23 staging file buffers copied unchanged; no raw receipts/audio/gold copied",
+  "authentic_pilot_complete": false
+}

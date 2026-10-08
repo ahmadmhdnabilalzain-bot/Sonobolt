@@ -1,0 +1,33 @@
+{
+  "case_count_static": 10,
+  "files": {
+    "ACTUAL-FAILURE.json": {
+      "bytes": 2089,
+      "sha256": "923b570f2b51cf1bf99a4ce331db6c280c4fc164c7580e237e4fa0a0cccf7a7c"
+    },
+    "DESIGN.md": {
+      "bytes": 4658,
+      "sha256": "3182287c00fded38dc60a6b6e5c65bae2e3cdbac9c26de611c3426ceab8c938c"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 1571,
+      "sha256": "eb44b683f7f9c259c83ddd2f9615f836444134539860b85acf57542c993ac5ae"
+    },
+    "frozen-original-worker.py.txt": {
+      "bytes": 4942,
+      "sha256": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914"
+    },
+    "test_voice_timeline.py": {
+      "bytes": 8710,
+      "sha256": "a7aef8a50c9d253318a0a63cc5715735567aecaf6636e6b3c4a93025db1cbfa9"
+    },
+    "worker_candidate.py": {
+      "bytes": 4942,
+      "sha256": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914"
+    }
+  },
+  "no_local_runtime_execution": true,
+  "predicted_controls": 8,
+  "predicted_feature_failures": 2,
+  "status": "unexecuted RED packet"
+}
