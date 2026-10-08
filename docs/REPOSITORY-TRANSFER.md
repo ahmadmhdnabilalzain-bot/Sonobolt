@@ -143,3 +143,25 @@ active sources and unpublished work remain protected. No physical disk-free
 change, exhaustive model/filesystem inventory or exhaustive open-handle survey
 was measured. GitHub publication preserves tracked source and metadata; ignored
 assets require their own preservation evidence before deletion.
+
+## Seventh verified compact preparation cleanup
+
+After exact publication `ceef54b25c59baca903d318d4f24726d3e4e852a`, a fresh
+allowlist removed 32 duplicate compact-analysis and pilot preparation files:
+425,352 logical bytes and zero directories. Native PowerShell completed once
+with exit 0. Every file's original full bytes, file identity, link count and
+ancestor identities were checked immediately before removal; its counterpart
+was verified in the working archive, Git index and published commit.
+
+Independent Python 3.14.5 postflight verified the exact deletion journal,
+absence of all 32 originals, all 32 archive counterparts, and all 192 retained
+physical/hash authorities including the 121 production rows. Both staging
+directories remain. [The exact historical packet](../evidence/cleanup/postceef54b/MANIFEST.json)
+contains 11 copied records plus its manifest and archive note. It is preserved
+locally for the next publication; no executor or old allowlist may be replayed.
+
+**Cumulative completed cleanup: 1,152 files / 209,605,921 logical bytes.**
+This is logical accounting; physical disk-free change was not measured.
+Original music, models, environments, active code, current evidence and
+unpublished work remain protected. The engine's musical acceptance is separate
+from source transfer and storage cleanup.

@@ -1,0 +1,53 @@
+{
+  "status": "actual_causal_RED_observed",
+  "guard_id": "6826437a1e564d5db9b6688ca5b45732",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    ".runtime/staged-local-pulse-planner/test_local_pulse_planner.py",
+    "--junitxml=.runtime/cloud-reports/local-pulse-planner-red-tests.xml"
+  ],
+  "junit": {
+    "tests": 11,
+    "failures": 3,
+    "passed": 8,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": "4.151",
+    "failed_cases": [
+      "test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[0]",
+      "test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[1]",
+      "test_bad_near_fair_exit_is_skipped_without_rewriting_original_indices"
+    ]
+  },
+  "guard": {
+    "status": "failed",
+    "returncode": 1,
+    "elapsed_seconds": 5.226576779001334,
+    "peak_process_tree_rss_mib": 181.84375,
+    "minimum_sampled_available_memory_mib": 14471.3125
+  },
+  "raw_files": {
+    ".runtime/cloud-reports/local-pulse-planner-red-guard.json": {
+      "bytes": 14935,
+      "sha256": "5e0c1b59ce814386d043feed42af4b245c9970e017bf6642ae55180fa92cc6b6"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-red-stdout.txt": {
+      "bytes": 8620,
+      "sha256": "ead9623b3fc7bddb1ebd09f54f91e33cc434e89247e2129c414b734ec47aae06"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-red-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-red-tests.xml": {
+      "bytes": 10303,
+      "sha256": "d43b0f32c25c5e4388571d414aabcf4bc1a6ebf62245e5eeee481cc93b9645a5"
+    }
+  },
+  "authority_scope": "Failed guard does not assert final source_inventory_unchanged. Root separately reported all122 frozen identities unchanged after execution; this local record preserves the exact returned raw metadata.",
+  "scope": "Three intended global pulse veto failures; eight genuine compatibility/rejection controls. No actual music, model, rhythmic accuracy or expert-quality acceptance."
+}

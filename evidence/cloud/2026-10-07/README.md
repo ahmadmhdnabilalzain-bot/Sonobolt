@@ -3761,3 +3761,65 @@ This earns only the current alias admission software gate. Compact-family defaul
 Four exact guard/stdout/stderr/XML metadata receipts bring1,023→1,027, preserving all1,023prior rows unchanged. Registry/README/PROGRESS are frozen after validation.
 
 [Exact separate compact-family alias7 XML](../2026-10-08/postf2f504d/compact-alias7/jam-compact-alias7-tests.xml).
+
+## Currentceef54b CI: both base platforms succeeded (1,033 receipts)
+
+Fresh GitHub run37788445984 completed SUCCESS at exactceef54b25c59baca903d318d4f24726d3e4e852a. Linux collected1502: 1490passed/12skipped/0failures/errors, exact JUnit116.035s. Windows collected1502: 1490passed/12skipped/0failures/errors, exact JUnit189.594s. Structured actual API plus both XML/runtime artifacts and Windows acquisition receipt are preserved byte-exact.
+
+This verifies the committed base software scope after compact serialization integration and permanent regression. Five optional manual jobs were skipped (connected transport/timing, repair candidates, CPU PyTorch, unfinished staging, development container), as were native/public-path steps. CI does not establish new optional models, authentic pairedmix success or artistic quality. The latest preserved authentic trial remains the fourth JSON-budget failure until a new trial's terminal result is separately observed; no full-song result is inferred from this CI pass.
+
+Six exact metadata receipts bring1,027→1,033 with all1,027prior rows unchanged. Monitoring used one bounded60-second GitHub watcher and read-only artifact downloads; no Codespace/numerical job or source mutation was performed. Registry/README/PROGRESS are frozen after validation.
+
+[Final run API](../2026-10-08/postceef54b/ci/compact-ceef54b-ci-run.json), [Linux XML](../2026-10-08/postceef54b/ci/ubuntu-24.04/verification/base-tests.xml), [Windows XML](../2026-10-08/postceef54b/ci/windows-2022/verification/base-tests.xml).
+
+## Authentic fifth trial UNSUPPORTED; read-only rhythm diagnosis (1,043 receipts)
+
+Authentic guard4fa92bfe55704e82be2e293ba441629e FAILED2 after372.6435778689993s, sampled tree peak1353.5234375MiB/minimum available13337.84375MiB. Summary status is unsupported: Local pulse irregularity requires a different transition policy. Both analysis paths are present, with five available voice/sound/lyrics/pitch/notes branches complete for each source; stems/sections remain unavailable. There are0evaluated transitions, empty prediction references/scores and no accepted plan/render/mix. The failed guard has no final source-inventory assertion; parent's separate192postcheck is distinct.
+
+Separate read-only rhythm guard23387c363cc440c28f00fe9e77f56a12 completed0/source_inventory_unchanged=true in1.0086200480000116s at56.04296875MiB. Its audit checks113launchcore hashes with0errors and binds both original source/rawmap/semanticmap identities. Compact fullmaps are9,044,267/9,993,398bytes, both below the same16MiB bound. Only small branch/status manifests are published, not fullmaps/transcripts/gold.
+
+The original firstsource global maximum pulse-interval deviation is0.11610000000001719s at indices499→500 (207.029116→207.563175s), compared with secondsource0.046440000000004034s. Both initial ingress cues have stable original pulse windows. A read-only integer-placement check finds111compatible exits using unchanged0.08s tolerance, native source capacities and fixed initial cues. This is metadata compatibility, not an executed plan/render, corrected or accurate beat proof, musical quality, or a changed production policy. Source/policy repair remains pending.
+
+Six literal trial metadata files plus four measurement metadata files bring1,033→1,043, retaining all1,033prior rows unchanged. Trial and measurement guard outcomes remain distinct. Registry/README/PROGRESS are frozen after validation.
+
+[Literal unsupported summary](../2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-summary.json), [source-bound rhythm audit](../2026-10-08/postceef54b/rhythm-measurement/jam-compact-authentic-fifth-rhythm-audit.json).
+
+## Local pulse planner red technical gate (1047 receipts)
+
+Actual guard 6826437a1e564d5db9b6688ca5b45732 failed return 1; 11 cases: 8 passed, 3 failed, zero errors/skips. Exact XML 4.151s; guard 5.226576779001334s, sampled peak 181.84375 MiB. The three failures are exactly the original whole-track veto in the two out-of-overlap and nearby-exit cases. Eight controls pass. The failed guard has no final unchanged-source assertion; separate122 frozen identities matched afterward. This earns a staged repair only.
+
+Four literal metadata copies preserve this separate run; all 1043 earlier receipt rows remain unchanged. No universal genre, Arabic, chorus, learned-beat or expert-DJ acceptance follows.
+
+[Exact XML](../2026-10-08/postceef54b/local-pulse-planner-red/local-pulse-planner-red-tests.xml).
+
+## Local pulse planner green technical gate (1051 receipts)
+
+Actual guard 0321fe987d9c44ae8206b66850f0b0d2 complete return 0; 11 cases: 11 passed, 0 failed, zero errors/skips. Exact XML 7.127s; guard 8.043527153000468s, sampled peak 180.55859375 MiB. The successful guard records unchanged launch-source inventory. This verifies the explicitly exercised source-bound geometry, local interval/pair checks and real tiny-media renderer; it does not establish authentic song performance or musical quality.
+
+Four literal metadata copies preserve this separate run; all 1047 earlier receipt rows remain unchanged. No universal genre, Arabic, chorus, learned-beat or expert-DJ acceptance follows.
+
+[Exact XML](../2026-10-08/postceef54b/local-pulse-planner-green/local-pulse-planner-green-tests.xml).
+
+## Twenty admission red technical gate (1055 receipts)
+
+Actual guard a84dfb6643dd4b74b3bdca2b03b996fa failed return 1; 10 cases: 5 passed, 5 failed, zero errors/skips. Exact XML 0.471s; guard 1.4062102480020258s, sampled peak 62.43359375 MiB. Five failures are the sound minimum declaration, three short-grant admissions and final resource-observation cost. Five fitting/unknown/fatal owned-worker controls pass. Failed guard has no final unchanged-source assertion; separate original packet and116external pins matched. This earns only a staged scheduling policy change.
+
+Four literal metadata copies preserve this separate run; all 1051 earlier receipt rows remain unchanged. No universal genre, Arabic, chorus, learned-beat or expert-DJ acceptance follows.
+
+[Exact XML](../2026-10-08/postceef54b/twenty-admission-red/twenty-admission-red-tests.xml).
+
+## Twenty admission green technical gate (1059 receipts)
+
+Actual guard 763bc10e46fe40ad9477f8aa3fda8331 complete return 0; 10 cases: 10 passed, 0 failed, zero errors/skips. Exact XML 0.398s; guard 1.210943990998203s, sampled peak 61.34765625 MiB. The successful guard records unchanged launch-source inventory. This checks conservative ten-second sound admission while retaining fitting grants and genuine owned-worker fatal cleanup. Ten seconds is policy, not a measured startup guarantee; no actual twenty-track run is claimed.
+
+Four literal metadata copies preserve this separate run; all 1055 earlier receipt rows remain unchanged. No universal genre, Arabic, chorus, learned-beat or expert-DJ acceptance follows.
+
+[Exact XML](../2026-10-08/postceef54b/twenty-admission-green/twenty-admission-green-tests.xml).
+
+## Integrated music planning production gate (300 passes; 1063 receipts)
+
+Actual guard acdea7f297ea4ee7a792fc6a6462e460 completed0/source_inventory_unchanged=true. Fourteen selected modules collected300cases: all300passed, zero failures/errors/skips; exact XML59.986s. Guard61.102324342005886s, sampled process-tree peak307.4765625MiB. The new production planner and conservative sound-admission declaration are integrated. Both permanent regressions ran alongside existing planner/renderer/selector/proposal, compact persistence, automatic analysis and supervised mix-job regressions. All127 source/test pin rows separately matched afterward.
+
+Four literal metadata copies retain this run and all1059earlier registry rows unchanged. This is selected software verification. A fresh actual public20 export and authentic-song diagnostic remain pending; Arabic, chorus recognition, universal music understanding and expert-DJ quality remain unaccepted.
+
+[Exact production XML](../2026-10-08/postceef54b/music-planning-production/music-planning-production-tests.xml).

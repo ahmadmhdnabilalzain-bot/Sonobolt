@@ -1,0 +1,236 @@
+{
+  "status": "independently_verified_32_targets_absent_archives_and_original_retained_authorities_unchanged",
+  "observed_utc": "2026-10-08T14:32:32.814569+00:00",
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "workspace": "C:\\Users\\Opera\\Projects\\DJAI",
+  "published_commit": "ceef54b25c59baca903d318d4f24726d3e4e852a",
+  "original_freeze_sha256": "7c7735a85ccf447774eaed903852cfebfae738eed0a0d6e1ba9f6bf8c4bf0389",
+  "original_audit_sha256": "b865e109abea623e003bd83377f835abaea2c24a83d38865a16fc4c908505b60",
+  "deleted_files": 32,
+  "logical_bytes": 425352,
+  "source_directories_retained": [
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot"
+  ],
+  "archive_working_physical_and_full_bytes_verified": 32,
+  "archive_index_and_commit_full_bytes_verified": 32,
+  "retained_authorities_original_physical_and_full_bytes_verified": 192,
+  "separate_original_manifest_checks": 2,
+  "production_rows_in_original_scope": 121,
+  "ledger_exact_original_rows_order_and_values": true,
+  "receipts": {
+    "ROOT-PREFLIGHT.json": {
+      "bytes": 526,
+      "sha256": "113e4bf64b87bfa7156786a2b92335fedf706c30c4a7fbac50938c424c1ac3ef"
+    },
+    "ROOT-DELETED-FILES.json": {
+      "bytes": 7399,
+      "sha256": "cad163b2f6bcedc5638a471f6a80ac9f1b16c9bd3544164f5a3d76745472b01f"
+    },
+    "ROOT-POSTFLIGHT.json": {
+      "bytes": 551,
+      "sha256": "be76d0e786a81922600e037586f12844282552bbd312900bc3959d25bd9e9273"
+    }
+  },
+  "archives": [
+    {
+      "path": "development/compact-analysis-candidate/ACTUAL-RED.json",
+      "bytes": 2021,
+      "sha256": "356e4ff9fc7911bd445d5767c30b6b3856f002a542f610b0ccf94421cdb0a5b4",
+      "blob": "b92cbeacf70aa1b7209a278a1421fd4f2c4f090b"
+    },
+    {
+      "path": "development/compact-analysis-candidate/automatic_analysis.py",
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52",
+      "blob": "cd04a16cf6226f94e70f0035fc523918f42f71f2"
+    },
+    {
+      "path": "development/compact-analysis-candidate/DESIGN.md",
+      "bytes": 5186,
+      "sha256": "f3a2e117c986c733414efab06dd38f4b2435f19ada8e69684812ae9ee9adc233",
+      "blob": "77ca9447565b52478bd0e05b907cb07f4f4673be"
+    },
+    {
+      "path": "development/compact-analysis-candidate/GREEN-FREEZE.json",
+      "bytes": 20508,
+      "sha256": "94e8429c299a58a15f1db84a5ee768c7fc308199eb9560ca68f0cb08fa3fcec9",
+      "blob": "85e2ace12d74924b282757c0a0dca6a51b539560"
+    },
+    {
+      "path": "development/compact-analysis-candidate/IMPLEMENTATION.md",
+      "bytes": 2554,
+      "sha256": "fa9516a6eccc3472b9829000b1386ddf8250c5f0a07bdaad7166d2b81c0f2196",
+      "blob": "20ac87ac951b4ff1d8e5b753a4bac8cef5d61b83"
+    },
+    {
+      "path": "development/compact-analysis-candidate/initial-red/automatic_analysis.py",
+      "bytes": 43507,
+      "sha256": "216b68c33913dfedbdd28902abf6c4f1c3f55daf3360cbae35b3239d525ec0fb",
+      "blob": "38edae1294ff17b3da22f65a0f26e2b535a6d364"
+    },
+    {
+      "path": "development/compact-analysis-candidate/initial-red/DESIGN.md",
+      "bytes": 5186,
+      "sha256": "f3a2e117c986c733414efab06dd38f4b2435f19ada8e69684812ae9ee9adc233",
+      "blob": "77ca9447565b52478bd0e05b907cb07f4f4673be"
+    },
+    {
+      "path": "development/compact-analysis-candidate/initial-red/mix_job.py",
+      "bytes": 16617,
+      "sha256": "d7843b263f8ced3dd0f92df191caf7f77dae39f7f169216650acce5d5c1e3079",
+      "blob": "12214886698ecf1ce2522a9b0015889f4526bfe1"
+    },
+    {
+      "path": "development/compact-analysis-candidate/initial-red/RED-FREEZE.json",
+      "bytes": 18475,
+      "sha256": "65382a053515af3a29e2e0f86ea3bc07ae8c8481b82162fa50a6c4cc421d1ec3",
+      "blob": "7f43ea43fc71426174496352d0e638368a3b8642"
+    },
+    {
+      "path": "development/compact-analysis-candidate/initial-red/test_compact_analysis.py",
+      "bytes": 13796,
+      "sha256": "1c303da29cb138bb2d4578388fe79efc7137cef6c9aacd11dc11dcdb49e79847",
+      "blob": "bc03cea61c39591119bf15c7b4d0aa37d4cf16d5"
+    },
+    {
+      "path": "development/compact-analysis-candidate/mix_job.py",
+      "bytes": 16719,
+      "sha256": "eac46bdef2c48ca3425dce2977392acee55d4db16eebf746caf5c833c2c5777b",
+      "blob": "3c1b12e75539799934d88d6cd713568e08d79bae"
+    },
+    {
+      "path": "development/compact-analysis-candidate/RED-FREEZE.json",
+      "bytes": 18475,
+      "sha256": "65382a053515af3a29e2e0f86ea3bc07ae8c8481b82162fa50a6c4cc421d1ec3",
+      "blob": "7f43ea43fc71426174496352d0e638368a3b8642"
+    },
+    {
+      "path": "development/compact-analysis-candidate/test_compact_analysis.py",
+      "bytes": 13796,
+      "sha256": "1c303da29cb138bb2d4578388fe79efc7137cef6c9aacd11dc11dcdb49e79847",
+      "blob": "bc03cea61c39591119bf15c7b4d0aa37d4cf16d5"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/frozen-gate10-inactive-child_candidate.py.txt",
+      "bytes": 16448,
+      "sha256": "98c42f3cfda6f13a0fb108a51bf9f61dcd9503097d32c8b52b554aad5342b220",
+      "blob": "d8b64193cc1505296ac10ce45000809fe4429727"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/CODE-PINS.json",
+      "bytes": 4908,
+      "sha256": "22bfb0d48f96ff2991b7994fa595a82442a8da06a3ac69a8f76a8897b1e53d5d",
+      "blob": "b2fbd52f81e83b34fb255be9fbd96192e657035a"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/CONFIGURATION.json",
+      "bytes": 5836,
+      "sha256": "0e1bad245ddedb43db0678cd3260c5c26ae6a728989466abc478217ecd5123cb",
+      "blob": "b6ac257a294d9dd968c4bbc29e8373a78fc43593"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/driver_candidate.py",
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc",
+      "blob": "56d1cfbf619092fabc98feba5ac01fa982d0d5fc"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e",
+      "blob": "2b9c047449a6346638c4d5f4c27eefd55768cb55"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/frozen-original-child_candidate.py.txt",
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0",
+      "blob": "cd82eb4866e2b93abcece788ffc650f73bba874b"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/GATE10-FREEZE.json",
+      "bytes": 28752,
+      "sha256": "eabef5cc798afbdc7f3e77af7320e8d9c08935e4a727af37c643f39dfaf33996",
+      "blob": "c44061cbc44b8b3d2042a8ce7257337331b306e5"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/GATE10.md",
+      "bytes": 3508,
+      "sha256": "0aa0f3450c1b5e6ec67c4025dbf795e66b8036d5fa5449bd7a207f65ee4c9709",
+      "blob": "8de862a25a50f09685fef6616e5c30efcdd96fb2"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/launcher_candidate.py",
+      "bytes": 28990,
+      "sha256": "efa6027be592f756979f40e5b2c0ca5802067a2a31b958b8c3dba0ac4292cc09",
+      "blob": "27e7f581cfa968d389fe4d005d9c4b255e08e1e9"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/PAIR-PINS.json",
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636",
+      "blob": "11496529c66fd8565cfafad7a37643e9a2c2a56a"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024",
+      "blob": "dd809f19f79133497fc5255d62834721fa891749"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8",
+      "blob": "310a2bdba655a424f8b586e2faf915d9253aea8a"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/source-origin-inventory/CODE-PINS.json",
+      "bytes": 4873,
+      "sha256": "055bd8d9ac14741df42aeb6973b83cc4d5af2fb1f162d910b3457a0b9fb965ce",
+      "blob": "5450072850f44b7112ffe79c1fe297dabc3c1fb5"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/source-origin-inventory/fixture.py",
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef",
+      "blob": "409e02b7fed8a6c2c5cc008d2183984d9ec8d057"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/SOURCE-PINS.json",
+      "bytes": 3300,
+      "sha256": "e2fed051867dce4eaa29e007201361a04df5f41f372c3e8daf85ef13894503c4",
+      "blob": "c2c59c295a5127cf6be5e98e8017d00b14fb4186"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500",
+      "blob": "400d140dee44eaa2e056c0d5b2de64add8056f18"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/test_child_alias.py",
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137",
+      "blob": "d17137543e9b12e86603e803120ea0266e5c64c1"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/test_default_loader.py",
+      "bytes": 6025,
+      "sha256": "e0fe9b6fdf12ad275dad93242c7b3bebdf26f08b6b294686c8a5232c48b10b8f",
+      "blob": "9541a2e382803777915c769e487a67e149b74d7f"
+    },
+    {
+      "path": "development/jam-alt-compact-pilot-candidate/UPSTREAM20-PINS.json",
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97",
+      "blob": "a3d4f38167037ea4467e06bcbeb0fd3affe85f0b"
+    }
+  ],
+  "scope": [
+    "No audit main, validator or executor replay.",
+    "No deletion or Git mutation performed by this independent check.",
+    "Original physical expectations checked using Python 3.14.5; no rebasing or normalization.",
+    "No claim about disk space recovered, artistic quality or product acceptance.",
+    "Remote publication not re-fetched; local HEAD and origin/main plus exact original commit/index blobs verified."
+  ]
+}

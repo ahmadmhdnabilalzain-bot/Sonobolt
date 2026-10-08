@@ -1,0 +1,71 @@
+{
+  "status": "actual_staged_GREEN_complete",
+  "guard_id": "0321fe987d9c44ae8206b66850f0b0d2",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    ".runtime/staged-local-pulse-planner/test_local_pulse_planner.py",
+    "--junitxml=.runtime/cloud-reports/local-pulse-planner-green-tests.xml"
+  ],
+  "junit": {
+    "tests": 11,
+    "passed": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": "7.127"
+  },
+  "guard": {
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "elapsed_seconds": 8.043527153000468,
+    "peak_process_tree_rss_mib": 180.55859375,
+    "minimum_sampled_available_memory_mib": 14459.015625
+  },
+  "raw_files": {
+    ".runtime/cloud-reports/local-pulse-planner-green-guard.json": {
+      "bytes": 15064,
+      "sha256": "518700ea8d034c1a6acc23226c0b891f52c3d5a9968ebfd830eeb061c3c99aec"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-green-stdout.txt": {
+      "bytes": 206,
+      "sha256": "6538efa3fb9979162ae1090d97323382ef2282630ff2f4099a06ff586378e978"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/local-pulse-planner-green-tests.xml": {
+      "bytes": 2090,
+      "sha256": "e55cac040d0dafbbe8ca8b6c2bfc46cb0ef6164a8861aeaea3024c333da51b2f"
+    }
+  },
+  "candidate_source": {
+    "bytes": 12497,
+    "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+  },
+  "candidate_test": {
+    "bytes": 13881,
+    "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+  },
+  "permanent_test_adaptation": {
+    "path": "tests/test_local_pulse_planner.py",
+    "bytes": 14242,
+    "sha256": "6a580d8de15a14500f33240d86f092c64425c249df6dfc21b3912891f56c7be0",
+    "unchanged_test_function_ASTs": 10,
+    "unchanged_parameterized_cases": 11,
+    "only_changed_function": "planner fixture",
+    "module_constant_changes": [
+      "ROOT=current repository root from permanent test path",
+      "HERE=current production src/djai directory"
+    ],
+    "snapshot_scope": "Capture current production Python membership and full bytes before module fixture; require unchanged membership and fullbytes after. No historical SOURCE-PINS admission or fixed future module count.",
+    "execution_status": "Prepared with AST/compile checks only; production regression execution remains root-owned and pending."
+  },
+  "archive_scope": "Thirteen observed staged files copied byte-exact, plus this fourteenth ACTUAL-GREEN record. Original RED/GREEN manifests retain their original source epochs and external expectations.",
+  "limits": "This gate executes controlled source-bound technical rhythms and actual tiny-media rendering. It does not establish authentic-song completion, beat accuracy, expert-quality acceptance, or broad musical transfer."
+}

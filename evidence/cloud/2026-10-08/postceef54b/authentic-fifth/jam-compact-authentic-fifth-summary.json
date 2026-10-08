@@ -1,0 +1,42 @@
+{
+  "analysis_paths": [
+    "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-cfadb452c49740b4a3eeaf966b3b7ff7/analysis.json",
+    "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-353c311c5ef84f57b9a0f0088998d66a/analysis.json"
+  ],
+  "evaluated_transitions": 0,
+  "evidence_of_artistic_improvement": false,
+  "planning": {
+    "instructions": {
+      "clauses": [],
+      "constraints": [],
+      "policy_version": "mix-instruction-syntax-v1",
+      "semantic_sha256": "2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862",
+      "status": "none_requested",
+      "text": "",
+      "unresolved_clauses": []
+    },
+    "planner_policy": "regular-pulse-set-planner-v1",
+    "reason": "Local pulse irregularity requires a different transition policy.",
+    "request_sha256": "777e449ad7c32671b0c388a2378afd109512815f5dc6d8ed1a7614cda975a9e6",
+    "status": "unsupported"
+  },
+  "planning_status": "unsupported",
+  "prediction_references": {},
+  "reason": "Local pulse irregularity requires a different transition policy.",
+  "scope": "one paired technical line-envelope diagnostic; no musical-quality acceptance",
+  "scores": {},
+  "source_rows": [
+    {
+      "bytes": 5672448,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+    },
+    {
+      "bytes": 6289920,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+    }
+  ],
+  "status": "unsupported",
+  "summary_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/summary.json"
+}

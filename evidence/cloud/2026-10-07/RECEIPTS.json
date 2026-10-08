@@ -2335,6 +2335,201 @@
     "scope": "Both base software jobs succeeded with allocation/preflight changes and permanent regression. Five optional jobs and native/public steps skipped. No optional learned models, artistic acceptance or authentic paired result established. Parent authentic guard5e3c was stillrunning at snapshot; no finalmix verdict.",
     "status": "completed"
   },
+  "ci_37788445984_ceef54b_base_success": {
+    "conclusion": "success",
+    "head_sha": "ceef54b25c59baca903d318d4f24726d3e4e852a",
+    "job_conclusions": [
+      {
+        "conclusion": "success",
+        "databaseId": 113349163867,
+        "name": "Base software (windows-2022)"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 113349164436,
+        "name": "Base software (ubuntu-24.04)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113349165198,
+        "name": "Unfinished staged software (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113349165470,
+        "name": "Repair candidates (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113349165864,
+        "name": "CPU PyTorch software (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113349165953,
+        "name": "Connected transport and timing candidates (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113349212848,
+        "name": "Development container smoke check (manual)"
+      }
+    ],
+    "platforms": {
+      "ubuntu-24.04": {
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "hostname": "runnervmmprz5",
+          "name": "pytest",
+          "skipped": "12",
+          "tests": "1502",
+          "time": "116.035",
+          "timestamp": "2026-10-08T13:58:09.123500+00:00"
+        },
+        "passed": 1490,
+        "runtime": {
+          "ffmpeg": {
+            "path": "/usr/bin/ffmpeg",
+            "version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+          },
+          "ffprobe": {
+            "path": "/usr/bin/ffprobe",
+            "version": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers"
+          },
+          "node": {
+            "path": "/opt/hostedtoolcache/node/22.23.3/x64/bin/node",
+            "version": "v22.23.3"
+          },
+          "packages": {
+            "Pygments": "2.21.0",
+            "audioread": "3.1.0",
+            "certifi": "2026.7.22",
+            "cffi": "2.1.1",
+            "charset-normalizer": "3.5.2",
+            "cloudpickle": "3.1.2",
+            "decorator": "5.3.1",
+            "djai-local": "0.9.0",
+            "idna": "3.20",
+            "iniconfig": "2.3.1",
+            "joblib": "1.6.0",
+            "lazy-loader": "0.6",
+            "librosa": "0.11.0",
+            "llvmlite": "0.50.0",
+            "mir_eval": "0.8.2",
+            "msgpack": "1.2.3",
+            "narwhals": "2.26.0",
+            "numba": "0.68.0",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "pip": "26.2.1",
+            "platformdirs": "4.12.4",
+            "pluggy": "1.6.0",
+            "pooch": "1.9.0",
+            "psutil": "7.2.2",
+            "pycparser": "3.1",
+            "pytest": "8.4.2",
+            "requests": "2.34.2",
+            "scikit-learn": "1.9.1",
+            "scipy": "1.15.3",
+            "setuptools": "79.0.1",
+            "soundfile": "0.13.1",
+            "soxr": "1.1.0",
+            "threadpoolctl": "3.7.0",
+            "typing_extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          },
+          "python": "3.11.17 (main, Oct  1 2026, 14:32:31) [GCC 13.3.0]",
+          "rubberband_filter": true
+        },
+        "skip_messages": {
+          "Actual FFmpeg/EBU execution requires the parent-granted guarded slot.": 3,
+          "Explicit model installation required": 2,
+          "No prior actual inference activations": 1,
+          "collection skipped": 1,
+          "could not import 'torch': No module named 'torch'": 5
+        }
+      },
+      "windows-2022": {
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "hostname": "runnervmtn0fv",
+          "name": "pytest",
+          "skipped": "12",
+          "tests": "1502",
+          "time": "189.594",
+          "timestamp": "2026-10-08T13:58:27.701699+00:00"
+        },
+        "passed": 1490,
+        "runtime": {
+          "ffmpeg": {
+            "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.EXE",
+            "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+          },
+          "ffprobe": {
+            "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffprobe.EXE",
+            "version": "ffprobe version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+          },
+          "node": {
+            "path": "C:\\hostedtoolcache\\windows\\node\\22.23.3\\x64\\node.EXE",
+            "version": "v22.23.3"
+          },
+          "packages": {
+            "Pygments": "2.21.0",
+            "audioread": "3.1.0",
+            "certifi": "2026.7.22",
+            "cffi": "2.1.1",
+            "charset-normalizer": "3.5.2",
+            "cloudpickle": "3.1.2",
+            "colorama": "0.4.6",
+            "decorator": "5.3.1",
+            "djai-local": "0.9.0",
+            "idna": "3.20",
+            "iniconfig": "2.3.1",
+            "joblib": "1.6.0",
+            "lazy-loader": "0.6",
+            "librosa": "0.11.0",
+            "llvmlite": "0.50.0",
+            "mir_eval": "0.8.2",
+            "msgpack": "1.2.3",
+            "narwhals": "2.26.0",
+            "numba": "0.68.0",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "pip": "26.2.1",
+            "platformdirs": "4.12.4",
+            "pluggy": "1.6.0",
+            "pooch": "1.9.0",
+            "psutil": "7.2.2",
+            "pycparser": "3.1",
+            "pytest": "8.4.2",
+            "requests": "2.34.2",
+            "scikit-learn": "1.9.1",
+            "scipy": "1.15.3",
+            "setuptools": "65.5.0",
+            "soundfile": "0.13.1",
+            "soxr": "1.1.0",
+            "threadpoolctl": "3.7.0",
+            "typing_extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          },
+          "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+          "rubberband_filter": true
+        },
+        "skip_messages": {
+          "Actual FFmpeg/EBU execution requires the parent-granted guarded slot.": 3,
+          "Explicit model installation required": 2,
+          "No prior actual inference activations": 1,
+          "collection skipped": 1,
+          "could not import 'torch': No module named 'torch'": 5
+        }
+      }
+    },
+    "run_id": 37788445984,
+    "scope": "Both committed base software jobs succeeded after compact serialization integration/permanent regression. Five optionaljobs/nativepublicsteps skipped. No Codespace/model/music job performed by metadata owner. Authentic paired trial outcome not established by CI; latest preserved authentic fourth failure remains until separately observed new trial outcome.",
+    "status": "completed"
+  },
   "ci_c2a267f_manual": {
     "base_each": {
       "deselected_reported": 2,
@@ -9182,6 +9377,222 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-alias7-tests.xml",
       "sha256": "f21856292440bb7712ed49e30b9b838be5c1164633c04e76cfbf2382d84b4451",
       "tracked_path": "evidence/cloud/2026-10-08/postf2f504d/compact-alias7/jam-compact-alias7-tests.xml"
+    },
+    {
+      "bytes": 232979,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-ubuntu-24.04\\verification\\base-tests.xml",
+      "sha256": "6a311c3da54b8b8b2f599d6556dfa34e5bebfaf9a9bb00b5cf8089dbe4ab82c0",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/ubuntu-24.04/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1428,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-ubuntu-24.04\\verification\\runtime.json",
+      "sha256": "ddf1952a3247b83b87f980125c8d26bae6a8bb38a9b5b3a3f6e5ada94c823d3c",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/ubuntu-24.04/verification/runtime.json"
+    },
+    {
+      "bytes": 232829,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-windows-2022\\verification\\base-tests.xml",
+      "sha256": "b20a5158c0add50c958fa0940a49522bcf1ed59ce41b1a6342c7e676810faf83",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/windows-2022/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1745,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-windows-2022\\verification\\runtime.json",
+      "sha256": "36fc9abd0dbe0d185341786c8237236aced7e87f7551631c86e03b275933bdaa",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/windows-2022/verification/runtime.json"
+    },
+    {
+      "bytes": 172,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-windows-2022\\verification\\ffmpeg-acquisition.json",
+      "sha256": "7604e8faabd115a02d997b91ce6ef1ffc8ed43bfa78363f2944de617171b51a4",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/windows-2022/verification/ffmpeg-acquisition.json"
+    },
+    {
+      "bytes": 9412,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-ceef54b-ci-run.json",
+      "sha256": "fdd2114b4a860316f214bf7d1ce4ac5d46932bd5b4af16891f7b3071b77a2b1a",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/ci/compact-ceef54b-ci-run.json"
+    },
+    {
+      "bytes": 15338,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-guard.json",
+      "sha256": "d0a6957c28872b29efe7d240fd07a3a53ce79546db1b7f36cae948c7ea74e907",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-guard.json"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-stderr.txt"
+    },
+    {
+      "bytes": 1911,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-summary.json",
+      "sha256": "f4c39c2ab34ed49134e46fecd674ce27d63d298a27303b7e2180090e1c7655fe",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-summary.json"
+    },
+    {
+      "bytes": 19030,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-first-analysis-map.json",
+      "sha256": "16f31ae8ac698f440a1c2e2c9178108ec51aaf78ff64d186b56a9376cc18a735",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-first-analysis-map.json"
+    },
+    {
+      "bytes": 19058,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-second-analysis-map.json",
+      "sha256": "dfeec513c6fb33c345541d59308a47d0785fc6904d52b548c3ab87a2b1ff85f8",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/authentic-fifth/jam-compact-authentic-fifth-second-analysis-map.json"
+    },
+    {
+      "bytes": 14933,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-rhythm-measurement-guard.json",
+      "sha256": "ca93cf675eae3d56bceaef82b0a6897ead1485e4a952601393a9b1a5421b1e2d",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/rhythm-measurement/jam-compact-rhythm-measurement-guard.json"
+    },
+    {
+      "bytes": 93,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-rhythm-measurement-stdout.txt",
+      "sha256": "f80aae9c8d55157b1958471d0b4601520dfbb6ed33378fccd32d958483428281",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/rhythm-measurement/jam-compact-rhythm-measurement-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-rhythm-measurement-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/rhythm-measurement/jam-compact-rhythm-measurement-stderr.txt"
+    },
+    {
+      "bytes": 6260,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-compact-authentic-fifth-rhythm-audit.json",
+      "sha256": "a685a0ec6989eb95ae6c7fcb56e356527c9f1fe12b934f4e0a08b2dd856435ac",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/rhythm-measurement/jam-compact-authentic-fifth-rhythm-audit.json"
+    },
+    {
+      "bytes": 14935,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-red-guard.json",
+      "sha256": "5e0c1b59ce814386d043feed42af4b245c9970e017bf6642ae55180fa92cc6b6",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-red/local-pulse-planner-red-guard.json"
+    },
+    {
+      "bytes": 8620,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-red-stdout.txt",
+      "sha256": "ead9623b3fc7bddb1ebd09f54f91e33cc434e89247e2129c414b734ec47aae06",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-red/local-pulse-planner-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-red/local-pulse-planner-red-stderr.txt"
+    },
+    {
+      "bytes": 10303,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-red-tests.xml",
+      "sha256": "d43b0f32c25c5e4388571d414aabcf4bc1a6ebf62245e5eeee481cc93b9645a5",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-red/local-pulse-planner-red-tests.xml"
+    },
+    {
+      "bytes": 15064,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-green-guard.json",
+      "sha256": "518700ea8d034c1a6acc23226c0b891f52c3d5a9968ebfd830eeb061c3c99aec",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-green/local-pulse-planner-green-guard.json"
+    },
+    {
+      "bytes": 206,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-green-stdout.txt",
+      "sha256": "6538efa3fb9979162ae1090d97323382ef2282630ff2f4099a06ff586378e978",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-green/local-pulse-planner-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-green/local-pulse-planner-green-stderr.txt"
+    },
+    {
+      "bytes": 2090,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\local-pulse-planner-green-tests.xml",
+      "sha256": "e55cac040d0dafbbe8ca8b6c2bfc46cb0ef6164a8861aeaea3024c333da51b2f",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/local-pulse-planner-green/local-pulse-planner-green-tests.xml"
+    },
+    {
+      "bytes": 14932,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-red-guard.json",
+      "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-red/twenty-admission-red-guard.json"
+    },
+    {
+      "bytes": 6196,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-red-stdout.txt",
+      "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-red/twenty-admission-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-red/twenty-admission-red-stderr.txt"
+    },
+    {
+      "bytes": 7587,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-red-tests.xml",
+      "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-red/twenty-admission-red-tests.xml"
+    },
+    {
+      "bytes": 15056,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-green-guard.json",
+      "sha256": "9ee5aeedbaa59401266acc30734944a681f08b8141ffb6826dba8974a708509d",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-green/twenty-admission-green-guard.json"
+    },
+    {
+      "bytes": 203,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-green-stdout.txt",
+      "sha256": "52a517e9c8eeb393ceb2d2131d56cacbcf0039bbd7df89d9168b0ec8fcc37e2f",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-green/twenty-admission-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-green/twenty-admission-green-stderr.txt"
+    },
+    {
+      "bytes": 1980,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\twenty-admission-green-tests.xml",
+      "sha256": "25815a07fc336e7caa1a6f164a98feea21b913ac8f9c2449e329f185adab1a6a",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/twenty-admission-green/twenty-admission-green-tests.xml"
+    },
+    {
+      "bytes": 15530,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\music-planning-production-guard.json",
+      "sha256": "31bb98fc9d7466316f8dbc8b829c23fbcc38417855a2e6fd944a59f4386498e7",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/music-planning-production/music-planning-production-guard.json"
+    },
+    {
+      "bytes": 538,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\music-planning-production-stdout.txt",
+      "sha256": "003e4205bc558ce01b63227eb207e07e0a606083a40482127dc6d83a66778fb9",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/music-planning-production/music-planning-production-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\music-planning-production-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/music-planning-production/music-planning-production-stderr.txt"
+    },
+    {
+      "bytes": 42084,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\music-planning-production-tests.xml",
+      "sha256": "a65a42e15a9ccbca710a131ca8871b39f191fd9db094e6de63f0a8195b46b52d",
+      "tracked_path": "evidence/cloud/2026-10-08/postceef54b/music-planning-production/music-planning-production-tests.xml"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -10611,6 +11022,84 @@
     "status": "complete",
     "stdout_scope": "83-byte printed measurement receipt path only; not full map or measurementJSON buffer. Exact hash recorded by guard."
   },
+  "jam_compact_authentic_fifth_unsupported": {
+    "branch_statuses": [
+      {
+        "dedicated_voice": "complete",
+        "lyrics": "complete",
+        "notes": "complete",
+        "pitch": "complete",
+        "sections": "dependency_unavailable",
+        "sound_candidates": "complete",
+        "stems": "unavailable"
+      },
+      {
+        "dedicated_voice": "complete",
+        "lyrics": "complete",
+        "notes": "complete",
+        "pitch": "complete",
+        "sections": "dependency_unavailable",
+        "sound_candidates": "complete",
+        "stems": "unavailable"
+      }
+    ],
+    "elapsed_seconds": 372.6435778689993,
+    "guard_id": "4fa92bfe55704e82be2e293ba441629e",
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 13337.84375,
+    "peak_process_tree_rss_mib": 1353.5234375,
+    "returncode": 2,
+    "scope": "Authentic fifth trial ended unsupported, localpulseirregularity policy refusal, zeroevaluations/predictions/scores, bothanalysispaths. Fiveavailablebranchescomplete each but no plan/render/artisticacceptance. Compact combinedmap raw/semantic/sourceSHA metadata bound in separate audit; only smallbranchmanifestmetadata published, notfullmaps/transcripts/gold. Parent192postmatch separately verified, notsuccessfulguardassert.",
+    "source_inventory_unchanged_claim": false,
+    "status": "failed",
+    "summary": {
+      "analysis_paths": [
+        "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-cfadb452c49740b4a3eeaf966b3b7ff7/analysis.json",
+        "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-353c311c5ef84f57b9a0f0088998d66a/analysis.json"
+      ],
+      "evaluated_transitions": 0,
+      "evidence_of_artistic_improvement": false,
+      "planning": {
+        "instructions": {
+          "clauses": [],
+          "constraints": [],
+          "policy_version": "mix-instruction-syntax-v1",
+          "semantic_sha256": "2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862",
+          "status": "none_requested",
+          "text": "",
+          "unresolved_clauses": []
+        },
+        "planner_policy": "regular-pulse-set-planner-v1",
+        "reason": "Local pulse irregularity requires a different transition policy.",
+        "request_sha256": "777e449ad7c32671b0c388a2378afd109512815f5dc6d8ed1a7614cda975a9e6",
+        "status": "unsupported"
+      },
+      "planning_status": "unsupported",
+      "prediction_references": {},
+      "reason": "Local pulse irregularity requires a different transition policy.",
+      "scope": "one paired technical line-envelope diagnostic; no musical-quality acceptance",
+      "scores": {},
+      "source_rows": [
+        {
+          "bytes": 5672448,
+          "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+          "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+        },
+        {
+          "bytes": 6289920,
+          "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+          "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+        }
+      ],
+      "status": "unsupported",
+      "summary_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/summary.json"
+    }
+  },
   "jam_compact_current_alias7_green": {
     "command": [
       ".venv/bin/python",
@@ -10681,6 +11170,194 @@
     "peak_process_tree_rss_mib": 123.82421875,
     "returncode": 0,
     "scope": "Newcompact-family configuration/defaultloader10 software gate; CODE30 includes explicitmix_job authority, SOURCE21 samekeys with automatic-only update. Parent175postfreeze match separate. Alias7 and fullsongretry pending; no authenticmix/model/artistic claim.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "jam_compact_rhythm_read_only_measurement": {
+    "audit": {
+      "common_output_bpm": 143.55475058558505,
+      "first_compatible_exits": [
+        {
+          "exit_original_pulse_index": 6,
+          "first_frames": 114688,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 38912,
+          "last_frames": 2607088,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 75776,
+          "reconstructed_max_pair_residual_seconds": 0.04643972335600915
+        },
+        {
+          "exit_original_pulse_index": 7,
+          "first_frames": 132096,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 58368,
+          "last_frames": 2587632,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 73728,
+          "reconstructed_max_pair_residual_seconds": 0.023220585034013436
+        },
+        {
+          "exit_original_pulse_index": 8,
+          "first_frames": 150528,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 77824,
+          "last_frames": 2568176,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 72704,
+          "reconstructed_max_pair_residual_seconds": 0.02322055328798175
+        },
+        {
+          "exit_original_pulse_index": 9,
+          "first_frames": 168960,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 96256,
+          "last_frames": 2549744,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 72704,
+          "reconstructed_max_pair_residual_seconds": 0.02322073696145112
+        },
+        {
+          "exit_original_pulse_index": 10,
+          "first_frames": 186368,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 114688,
+          "last_frames": 2531312,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 71680,
+          "reconstructed_max_pair_residual_seconds": 0.046439920634920515
+        },
+        {
+          "exit_original_pulse_index": 11,
+          "first_frames": 204800,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 132096,
+          "last_frames": 2513904,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 72704,
+          "reconstructed_max_pair_residual_seconds": 0.023220149659863805
+        },
+        {
+          "exit_original_pulse_index": 12,
+          "first_frames": 222208,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 150528,
+          "last_frames": 2495472,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 71680,
+          "reconstructed_max_pair_residual_seconds": 0.046440333333333014
+        },
+        {
+          "exit_original_pulse_index": 13,
+          "first_frames": 240640,
+          "incoming_source_start_seconds": 0.441179,
+          "incoming_start_frame": 168960,
+          "last_frames": 2477040,
+          "outgoing_source_start_seconds": 0.417959,
+          "overlap_frames": 71680,
+          "reconstructed_max_pair_residual_seconds": 0.046440517006802386
+        }
+      ],
+      "fixed_initial_ingress_compatible_exit_count": 111,
+      "guard": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e",
+      "limits": "Original full maps unchanged, no repaired or invented pulses, no source/report write, model, transcript emission or reference read. Metadata compatibility only; no executed plan, render, beat accuracy, phrase or artistic proof.",
+      "maps": [
+        {
+          "beats_count": 514,
+          "bpm": 143.55475058558505,
+          "first_stable_original_ingress_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "global_max_deviation_seconds": 0.11610000000001719,
+          "header_duration_seconds": 216.607347,
+          "initial_ingress_stable": true,
+          "map_bytes": 9044267,
+          "map_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-cfadb452c49740b4a3eeaf966b3b7ff7/analysis.json",
+          "map_semantic_sha256": "838133e68aebf0d1c28d3b4e4059d298b8d21b2cf26115d78aa5c8847683b92f",
+          "map_sha256": "4ecd737d7cce4774a7d222ff8cf6b18befde64ef5eea8289216e0dbced812dad",
+          "median_period_seconds": 0.4179589999999962,
+          "planning_duration_seconds": 216.555238,
+          "report_duration_seconds": 216.555238,
+          "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+          "stable_five_pulse_window_count": 498,
+          "strictly_increasing": true,
+          "tempo_multiplier": 1.0,
+          "track_id": "track-001",
+          "upload_index": 0,
+          "worst_original_interval_indices": [
+            499,
+            500
+          ],
+          "worst_original_interval_seconds": [
+            207.029116,
+            207.563175
+          ]
+        },
+        {
+          "beats_count": 548,
+          "bpm": 143.55475058558505,
+          "first_stable_original_ingress_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "global_max_deviation_seconds": 0.046440000000004034,
+          "header_duration_seconds": 233.665306,
+          "initial_ingress_stable": true,
+          "map_bytes": 9993398,
+          "map_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-353c311c5ef84f57b9a0f0088998d66a/analysis.json",
+          "map_semantic_sha256": "e1ac8c092bc54941fdf1dd741e7bbf30ee0872368b9c2be14d21c66751de88dd",
+          "map_sha256": "c9240ccd8f8300edc3a810007277038724789fd1b711b26d8e4887c4aa1b728e",
+          "median_period_seconds": 0.4179589999999962,
+          "planning_duration_seconds": 233.63322,
+          "report_duration_seconds": 233.63322,
+          "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+          "stable_five_pulse_window_count": 544,
+          "strictly_increasing": true,
+          "tempo_multiplier": 1.0,
+          "track_id": "track-002",
+          "upload_index": 1,
+          "worst_original_interval_indices": [
+            58,
+            59
+          ],
+          "worst_original_interval_seconds": [
+            24.613152,
+            25.077551
+          ]
+        }
+      ],
+      "request_raw_sha256": "9977a9b84776cc77ef827eaa38a9a3f8d91bd5e2c018da5b8fc683135b21af3a",
+      "request_semantic_sha256": "777e449ad7c32671b0c388a2378afd109512815f5dc6d8ed1a7614cda975a9e6",
+      "source_hash_errors": [],
+      "source_hashes_checked": 113,
+      "status": "read_only_original_rhythm_and_json_budget_audit",
+      "target_frames": 2646000
+    },
+    "elapsed_seconds": 1.0086200480000116,
+    "guard_id": "23387c363cc440c28f00fe9e77f56a12",
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14497.6796875,
+    "peak_process_tree_rss_mib": 56.04296875,
+    "returncode": 0,
+    "scope": "Read-only sourceboundmetadata measurement; original113launchcoreSHAmatch separately, twofullcompactmapsunchanged/source+raw+semantic identitiesmatch.111integercompatible placements atunchanged0.08 tolerance/nativecapacity/fixedinitialcue; no executedplan/render/pulse repair/model/gold/beataccuracy/artisticproof.",
     "source_inventory_unchanged": true,
     "status": "complete"
   },
@@ -10861,6 +11538,58 @@
     "removed_files": 12,
     "removed_logical_bytes": 73310,
     "scope": "Separate six-record local cleanup category; cloud827rawreceipts unchanged; deletion accepted and complete, earlier preparation-only rejection distinct."
+  },
+  "local_pulse_planner_green": {
+    "guard": {
+      "elapsed_seconds": 8.043527153000468,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 256,
+        "process_tree_mib": 3072
+      },
+      "minimum_sampled_available_memory_mib": 14459.015625,
+      "peak_process_tree_rss_mib": 180.55859375,
+      "returncode": 0,
+      "status": "complete"
+    },
+    "outcomes": {
+      "error": 0,
+      "failure": 0,
+      "skipped": 0
+    },
+    "scope": "Causal tiny owned-media technical path. No learned-beat accuracy, authentic music, Arabic, universal genre or artistic acceptance.",
+    "source_inventory_unchanged": true,
+    "test_cases": 11,
+    "xml_seconds": [
+      "7.127"
+    ]
+  },
+  "local_pulse_planner_red": {
+    "guard": {
+      "elapsed_seconds": 5.226576779001334,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 256,
+        "process_tree_mib": 3072
+      },
+      "minimum_sampled_available_memory_mib": 14471.3125,
+      "peak_process_tree_rss_mib": 181.84375,
+      "returncode": 1,
+      "status": "failed"
+    },
+    "outcomes": {
+      "error": 0,
+      "failure": 3,
+      "skipped": 0
+    },
+    "scope": "Causal tiny owned-media technical path. No learned-beat accuracy, authentic music, Arabic, universal genre or artistic acceptance.",
+    "source_inventory_unchanged": null,
+    "test_cases": 11,
+    "xml_seconds": [
+      "4.151"
+    ]
   },
   "lyric_runtime_first_standalone_observation": {
     "allocation_scope": "Standalone observation allowed 5 * 44.78618513179972 seconds = 223.9309256589986 seconds; original production allocation and model options unchanged. This is not a paired trial or an unseen runtime bound.",
@@ -11053,6 +11782,32 @@
       }
     },
     "scope": "Original21 controlled metadata/tree cases; no inference or full-route fit acceptance."
+  },
+  "music_planning_production": {
+    "guard": {
+      "elapsed_seconds": 61.102324342005886,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 256,
+        "process_tree_mib": 3072
+      },
+      "minimum_sampled_available_memory_mib": 14207.6484375,
+      "peak_process_tree_rss_mib": 307.4765625,
+      "returncode": 0,
+      "status": "complete"
+    },
+    "outcomes": {
+      "error": 0,
+      "failure": 0,
+      "skipped": 0
+    },
+    "scope": "Integrated fourteen-module production software gate. No Arabic, universal genre or artistic acceptance.",
+    "source_inventory_unchanged": true,
+    "test_cases": 300,
+    "xml_seconds": [
+      "59.986"
+    ]
   },
   "native_clock_affected_production_271_green": {
     "command": [
@@ -11595,17 +12350,17 @@
     "failed": 13,
     "failure_predicates": [
       {
-        "message": "assert 49.8 == 106.71428571428571 \u00b1 1.1e-04\n  \n  comparison failed\n  Obtained: 49.8\n  Expected: 106.71428571428571 \u00b1 1.1e-04",
+        "message": "assert 49.8 == 106.71428571428571 ± 1.1e-04\n  \n  comparison failed\n  Obtained: 49.8\n  Expected: 106.71428571428571 ± 1.1e-04",
         "name": "test_full_recording_lyrics_gets_three_units_of_the_existing_window",
         "type": null
       },
       {
-        "message": "AssertionError: assert [35.714285714...71428571, ...] == approx([27.77...78 \u00b1 2.8e-05])\n  \n  comparison failed. Mismatched elements: 7 / 7:\n  Max absolute difference: 47.61904761904762\n  Max relative difference: 1.3333333333333337\n  Index | Obtained           | Expected                   \n  0     | 35.714285714285715 | 27.77777777777778 \u00b1 2.8e-05\n  1     | 35.714285714285715 | 27.77777777777778 \u00b1 2.8e-05...\n  \n  ...Full output truncated (5 lines hidden), use '-vv' to show",
+        "message": "AssertionError: assert [35.714285714...71428571, ...] == approx([27.77...78 ± 2.8e-05])\n  \n  comparison failed. Mismatched elements: 7 / 7:\n  Max absolute difference: 47.61904761904762\n  Max relative difference: 1.3333333333333337\n  Index | Obtained           | Expected                   \n  0     | 35.714285714285715 | 27.77777777777778 ± 2.8e-05\n  1     | 35.714285714285715 | 27.77777777777778 ± 2.8e-05...\n  \n  ...Full output truncated (5 lines hidden), use '-vv' to show",
         "name": "test_spending_every_grant_conserves_one_track_window_and_later_reserves",
         "type": null
       },
       {
-        "message": "assert 47.6 == 102.0 \u00b1 1.0e-04\n  \n  comparison failed\n  Obtained: 47.6\n  Expected: 102.0 \u00b1 1.0e-04",
+        "message": "assert 47.6 == 102.0 ± 1.0e-04\n  \n  comparison failed\n  Obtained: 47.6\n  Expected: 102.0 ± 1.0e-04",
         "name": "test_registry_and_last_resource_callbacks_are_charged_before_weighted_grant",
         "type": null
       },
@@ -11650,7 +12405,7 @@
         "type": null
       },
       {
-        "message": "assert 0.19999999999999996 == 1.2 \u00b1 1.2e-06\n  \n  comparison failed\n  Obtained: 0.19999999999999996\n  Expected: 1.2 \u00b1 1.2e-06",
+        "message": "assert 0.19999999999999996 == 1.2 ± 1.2e-06\n  \n  comparison failed\n  Obtained: 0.19999999999999996\n  Expected: 1.2 ± 1.2e-06",
         "name": "test_successful_short_preflight_is_included_in_published_elapsed_time",
         "type": null
       },
@@ -12674,6 +13429,58 @@
     "passed": 41,
     "scope": "Combined36 original admission plus5 final ordering software cases, unchanged assertions; expensive numerical/model boundaries controlled. Separate genuine repaired-source forward is currently running; no result or accuracy inferred from this software GREEN.",
     "skipped": 0
+  },
+  "twenty_admission_green": {
+    "guard": {
+      "elapsed_seconds": 1.210943990998203,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 256,
+        "process_tree_mib": 3072
+      },
+      "minimum_sampled_available_memory_mib": 14536.55859375,
+      "peak_process_tree_rss_mib": 61.34765625,
+      "returncode": 0,
+      "status": "complete"
+    },
+    "outcomes": {
+      "error": 0,
+      "failure": 0,
+      "skipped": 0
+    },
+    "scope": "Declared conservative sound startup policy and controlled genuine adapter/owned-worker failure boundaries; no models, audio, or actual twenty-track execution. No Arabic, universal genre or artistic acceptance.",
+    "source_inventory_unchanged": true,
+    "test_cases": 10,
+    "xml_seconds": [
+      "0.398"
+    ]
+  },
+  "twenty_admission_red": {
+    "guard": {
+      "elapsed_seconds": 1.4062102480020258,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 256,
+        "process_tree_mib": 3072
+      },
+      "minimum_sampled_available_memory_mib": 14542.9765625,
+      "peak_process_tree_rss_mib": 62.43359375,
+      "returncode": 1,
+      "status": "failed"
+    },
+    "outcomes": {
+      "error": 0,
+      "failure": 5,
+      "skipped": 0
+    },
+    "scope": "Declared conservative sound startup policy and controlled genuine adapter/owned-worker failure boundaries; no models, audio, or actual twenty-track execution. No Arabic, universal genre or artistic acceptance.",
+    "source_inventory_unchanged": null,
+    "test_cases": 10,
+    "xml_seconds": [
+      "0.471"
+    ]
   },
   "vendored_metadata_green": {
     "collected": 73,

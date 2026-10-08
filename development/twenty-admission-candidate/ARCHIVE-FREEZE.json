@@ -1,0 +1,113 @@
+{
+  "external_files": {
+    "tests/test_twenty_admission.py": {
+      "bytes": 8469,
+      "sha256": "6e10a1b82412c648eb083efdd2b59ed13f8252231e532711c103c5ef58b6e16f"
+    }
+  },
+  "files": {
+    "ACTUAL-GREEN.json": {
+      "bytes": 1305,
+      "sha256": "88b01036dae1331b7f462e6bbe51497c5e8aa6a460262fef2bcb844b72c5e491"
+    },
+    "ACTUAL-RED.json": {
+      "bytes": 1329,
+      "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f"
+    },
+    "ADAPTATION.md": {
+      "bytes": 2661,
+      "sha256": "27e6b7d563425052df0a57cf7c52acc887cebff89edeb5de160d525b57f29924"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 2920,
+      "sha256": "f58af32caf7a4bedbbb57f164c127878786dc3915160c455decd30c6b0633881"
+    },
+    "README.md": {
+      "bytes": 4277,
+      "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    "SOURCE-ORIGIN.json": {
+      "bytes": 18310,
+      "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754"
+    },
+    "VERIFIED-RELEASE.json": {
+      "bytes": 4138,
+      "sha256": "c2daad11890f4d00941d10b867ff09fa3add00a98564fd65a8776e4186dcadd0"
+    },
+    "actual-green/guard.json": {
+      "bytes": 15056,
+      "sha256": "9ee5aeedbaa59401266acc30734944a681f08b8141ffb6826dba8974a708509d"
+    },
+    "actual-green/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "actual-green/stdout.txt": {
+      "bytes": 203,
+      "sha256": "52a517e9c8eeb393ceb2d2131d56cacbcf0039bbd7df89d9168b0ec8fcc37e2f"
+    },
+    "actual-green/tests.xml": {
+      "bytes": 1980,
+      "sha256": "25815a07fc336e7caa1a6f164a98feea21b913ac8f9c2449e329f185adab1a6a"
+    },
+    "actual-red/guard.json": {
+      "bytes": 14932,
+      "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817"
+    },
+    "actual-red/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "actual-red/stdout.txt": {
+      "bytes": 6196,
+      "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3"
+    },
+    "actual-red/tests.xml": {
+      "bytes": 7587,
+      "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601"
+    },
+    "frozen-red-epoch/README.md": {
+      "bytes": 3722,
+      "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405"
+    },
+    "frozen-red-epoch/RED-FREEZE.json": {
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    "frozen-red-epoch/SOURCE-ORIGIN.json": {
+      "bytes": 18267,
+      "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219"
+    },
+    "frozen-red-epoch/originals/automatic_analysis.py": {
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+    },
+    "frozen-red-epoch/originals/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "frozen-red-epoch/test_twenty_admission.py": {
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    },
+    "originals/automatic_analysis.py": {
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+    },
+    "originals/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "test_twenty_admission.py": {
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    }
+  },
+  "note": "Integration-facing closure of the exact verified archive plus its existing VERIFIED-RELEASE; no executable source or test changes.",
+  "schema": "djai.twenty-admission-archive-freeze.v1",
+  "status": "actual-staged-green-permanent-adaptation-unexecuted"
+}

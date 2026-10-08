@@ -1,0 +1,13 @@
+{
+  "status": "exact_32_duplicates_deleted_retained_authorities_unchanged",
+  "observed_utc": "2026-10-08T14:26:47.697231+00:00",
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "published_commit": "ceef54b25c59baca903d318d4f24726d3e4e852a",
+  "files": 32,
+  "logical_bytes": 425352,
+  "retained_authorities": 192,
+  "production_rows": 121,
+  "original_physical_and_byte_expectations": "matched without normalization or rebasing",
+  "directory_deletion": false,
+  "physical_free_space_claim": false
+}

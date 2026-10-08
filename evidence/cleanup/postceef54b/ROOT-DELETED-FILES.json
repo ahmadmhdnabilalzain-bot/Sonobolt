@@ -1,0 +1,165 @@
+{
+  "status": "exact_files_deleted_postflight_passed",
+  "files": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\ACTUAL-RED.json",
+      "bytes": 2021,
+      "sha256": "356e4ff9fc7911bd445d5767c30b6b3856f002a542f610b0ccf94421cdb0a5b4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\automatic_analysis.py",
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\DESIGN.md",
+      "bytes": 5186,
+      "sha256": "f3a2e117c986c733414efab06dd38f4b2435f19ada8e69684812ae9ee9adc233"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\GREEN-FREEZE.json",
+      "bytes": 20508,
+      "sha256": "94e8429c299a58a15f1db84a5ee768c7fc308199eb9560ca68f0cb08fa3fcec9"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\IMPLEMENTATION.md",
+      "bytes": 2554,
+      "sha256": "fa9516a6eccc3472b9829000b1386ddf8250c5f0a07bdaad7166d2b81c0f2196"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\initial-red\\automatic_analysis.py",
+      "bytes": 43507,
+      "sha256": "216b68c33913dfedbdd28902abf6c4f1c3f55daf3360cbae35b3239d525ec0fb"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\initial-red\\DESIGN.md",
+      "bytes": 5186,
+      "sha256": "f3a2e117c986c733414efab06dd38f4b2435f19ada8e69684812ae9ee9adc233"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\initial-red\\mix_job.py",
+      "bytes": 16617,
+      "sha256": "d7843b263f8ced3dd0f92df191caf7f77dae39f7f169216650acce5d5c1e3079"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\initial-red\\RED-FREEZE.json",
+      "bytes": 18475,
+      "sha256": "65382a053515af3a29e2e0f86ea3bc07ae8c8481b82162fa50a6c4cc421d1ec3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\initial-red\\test_compact_analysis.py",
+      "bytes": 13796,
+      "sha256": "1c303da29cb138bb2d4578388fe79efc7137cef6c9aacd11dc11dcdb49e79847"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\mix_job.py",
+      "bytes": 16719,
+      "sha256": "eac46bdef2c48ca3425dce2977392acee55d4db16eebf746caf5c833c2c5777b"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\RED-FREEZE.json",
+      "bytes": 18475,
+      "sha256": "65382a053515af3a29e2e0f86ea3bc07ae8c8481b82162fa50a6c4cc421d1ec3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-analysis\\test_compact_analysis.py",
+      "bytes": 13796,
+      "sha256": "1c303da29cb138bb2d4578388fe79efc7137cef6c9aacd11dc11dcdb49e79847"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\child_candidate.py",
+      "bytes": 16448,
+      "sha256": "98c42f3cfda6f13a0fb108a51bf9f61dcd9503097d32c8b52b554aad5342b220"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\CODE-PINS.json",
+      "bytes": 4908,
+      "sha256": "22bfb0d48f96ff2991b7994fa595a82442a8da06a3ac69a8f76a8897b1e53d5d"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\CONFIGURATION.json",
+      "bytes": 5836,
+      "sha256": "0e1bad245ddedb43db0678cd3260c5c26ae6a728989466abc478217ecd5123cb"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\driver_candidate.py",
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\frozen-original-child_candidate.py.txt",
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\GATE10-FREEZE.json",
+      "bytes": 28752,
+      "sha256": "eabef5cc798afbdc7f3e77af7320e8d9c08935e4a727af37c643f39dfaf33996"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\GATE10.md",
+      "bytes": 3508,
+      "sha256": "0aa0f3450c1b5e6ec67c4025dbf795e66b8036d5fa5449bd7a207f65ee4c9709"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\launcher_candidate.py",
+      "bytes": 28990,
+      "sha256": "efa6027be592f756979f40e5b2c0ca5802067a2a31b958b8c3dba0ac4292cc09"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\PAIR-PINS.json",
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\source-origin-inventory\\CODE-PINS.json",
+      "bytes": 4873,
+      "sha256": "055bd8d9ac14741df42aeb6973b83cc4d5af2fb1f162d910b3457a0b9fb965ce"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\source-origin-inventory\\fixture.py",
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\SOURCE-PINS.json",
+      "bytes": 3300,
+      "sha256": "e2fed051867dce4eaa29e007201361a04df5f41f372c3e8daf85ef13894503c4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\test_child_alias.py",
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\test_default_loader.py",
+      "bytes": 6025,
+      "sha256": "e0fe9b6fdf12ad275dad93242c7b3bebdf26f08b6b294686c8a5232c48b10b8f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-compact-pilot\\UPSTREAM20-PINS.json",
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97"
+    }
+  ]
+}

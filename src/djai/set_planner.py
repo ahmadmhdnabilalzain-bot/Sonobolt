@@ -10,7 +10,7 @@ from .mix_instructions import parse_mix_instructions
 
 RATE = 44100
 PULSES = 4
-POLICY = 'regular-pulse-set-planner-v1'
+POLICY = 'local-transition-pulse-set-planner-v1'
 
 
 def _digest(value):
@@ -70,11 +70,19 @@ def _solve(ordered, target):
     for index, item in enumerate(ordered[:-1]):
         beats, tempo = item['beats'], item['tempo']
         incoming = ordered[index+1]
+        # This deck enters at its original first pulse. Only the four intervals
+        # used by that incoming overlap need the local regularity contract.
+        if any(abs((incoming['beats'][j+1]-incoming['beats'][j]-incoming['period'])
+                   /incoming['tempo']) > .08 for j in range(PULSES)):
+            return None
         suffix_capacity = sum(math.floor((x['duration']-x['beats'][0])/x['tempo']*RATE) for x in ordered[index+1:])
         suffix_minimum = sum(round(2*x['period']/x['tempo']*RATE) for x in ordered[index+1:])
         options = []
         for cursor, previous, cost, choices in beam:
             for k in _candidate_indices(beats, tempo, cursor, target, len(ordered)-index, suffix_capacity, suffix_minimum):
+                if any(abs((beats[j+1]-beats[j]-item['period'])/tempo) > .08
+                       for j in range(k-PULSES, k)):
+                    continue
                 length = round((beats[k]-beats[0])/tempo*RATE)
                 available = math.floor((item['duration']-beats[0])/tempo*RATE)
                 if length > available:
@@ -129,7 +137,7 @@ def _solve(ordered, target):
 def plan_mix(request, reports):
     """Select all tracks, pulses and duration jointly for the technical pilot.
 
-    This deterministic policy supports regular estimated pulse grids only.
+    This deterministic policy requires stable estimated pulses in used overlaps.
     Its ordering and EQ choice are uncalibrated heuristics, not artistic grades.
     """
     target, tracks = _validate(request, reports)
@@ -163,8 +171,6 @@ def plan_mix(request, reports):
         item['tempo'] = common/item['bpm']
         if abs(item['tempo']-1) < 1e-12:
             item['tempo'] = 1.
-        if max(abs((b-a-item['period'])/item['tempo']) for a, b in zip(item['beats'], item['beats'][1:])) > .08:
-            return {**base, 'status': 'unsupported', 'reason': 'Local pulse irregularity requires a different transition policy.'}
     preserve = any(c['kind'] == 'preserve_upload_order' for c in instructions['constraints'])
     # Stable low-to-high source tempo is a bounded heuristic, with no 20! enumeration.
     ordered = items if preserve else sorted(items, key=lambda x: (x['bpm'], x['track']['upload_index']))
@@ -175,7 +181,7 @@ def plan_mix(request, reports):
         proven = target > upper or target < lower
         return {**base, 'status': 'infeasible' if proven else 'unsupported',
                 'reason': ('Duration violates available content bounds.' if proven else
-                           'Bounded regular-pulse search exhausted; this does not prove general infeasibility.')}
+                           'Bounded local-transition pulse search exhausted; this does not prove general infeasibility.')}
     _, _, choices, final_length = solved
     scheduled, transitions, evidence = [], [], []
     cursor = 0
@@ -197,6 +203,7 @@ def plan_mix(request, reports):
                 'start_frame': cursor, 'frames': overlap, 'technique': 'bass_exchange'})
     limitations = ['Estimated pulse grids are not verified downbeats or phrases.',
                    'Ordering, four-pulse overlaps and bass exchange are uncalibrated technical policies.',
+                   'Pulse stability is checked only in used overlaps; irregular timing elsewhere is not corrected.',
                    'Final unprotected tail ends at the exact requested sample and may cut musical or lyrical content.',
                    'Instrument, lyric, harmonic, stylistic and artistic compatibility are not established.']
     plan = {'plan_schema_version': 'scheduled-performance-plan-v1', 'sample_rate_hz': RATE,

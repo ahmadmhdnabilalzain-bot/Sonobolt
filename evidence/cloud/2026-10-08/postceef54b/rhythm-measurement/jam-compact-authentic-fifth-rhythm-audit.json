@@ -1,0 +1,172 @@
+{
+  "status": "read_only_original_rhythm_and_json_budget_audit",
+  "guard": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e",
+  "source_hashes_checked": 113,
+  "source_hash_errors": [],
+  "request_raw_sha256": "9977a9b84776cc77ef827eaa38a9a3f8d91bd5e2c018da5b8fc683135b21af3a",
+  "request_semantic_sha256": "777e449ad7c32671b0c388a2378afd109512815f5dc6d8ed1a7614cda975a9e6",
+  "target_frames": 2646000,
+  "common_output_bpm": 143.55475058558505,
+  "maps": [
+    {
+      "track_id": "track-001",
+      "upload_index": 0,
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "map_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-cfadb452c49740b4a3eeaf966b3b7ff7/analysis.json",
+      "map_bytes": 9044267,
+      "map_sha256": "4ecd737d7cce4774a7d222ff8cf6b18befde64ef5eea8289216e0dbced812dad",
+      "map_semantic_sha256": "838133e68aebf0d1c28d3b4e4059d298b8d21b2cf26115d78aa5c8847683b92f",
+      "report_duration_seconds": 216.555238,
+      "header_duration_seconds": 216.607347,
+      "planning_duration_seconds": 216.555238,
+      "beats_count": 514,
+      "strictly_increasing": true,
+      "median_period_seconds": 0.4179589999999962,
+      "bpm": 143.55475058558505,
+      "tempo_multiplier": 1.0,
+      "global_max_deviation_seconds": 0.11610000000001719,
+      "worst_original_interval_indices": [
+        499,
+        500
+      ],
+      "worst_original_interval_seconds": [
+        207.029116,
+        207.563175
+      ],
+      "stable_five_pulse_window_count": 498,
+      "initial_ingress_stable": true,
+      "first_stable_original_ingress_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "track_id": "track-002",
+      "upload_index": 1,
+      "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "map_path": "/workspaces/djai-engine/.runtime/verification/guarded-4fa92bfe55704e82be2e293ba441629e/worker/analysis/automatic-map-353c311c5ef84f57b9a0f0088998d66a/analysis.json",
+      "map_bytes": 9993398,
+      "map_sha256": "c9240ccd8f8300edc3a810007277038724789fd1b711b26d8e4887c4aa1b728e",
+      "map_semantic_sha256": "e1ac8c092bc54941fdf1dd741e7bbf30ee0872368b9c2be14d21c66751de88dd",
+      "report_duration_seconds": 233.63322,
+      "header_duration_seconds": 233.665306,
+      "planning_duration_seconds": 233.63322,
+      "beats_count": 548,
+      "strictly_increasing": true,
+      "median_period_seconds": 0.4179589999999962,
+      "bpm": 143.55475058558505,
+      "tempo_multiplier": 1.0,
+      "global_max_deviation_seconds": 0.046440000000004034,
+      "worst_original_interval_indices": [
+        58,
+        59
+      ],
+      "worst_original_interval_seconds": [
+        24.613152,
+        25.077551
+      ],
+      "stable_five_pulse_window_count": 544,
+      "initial_ingress_stable": true,
+      "first_stable_original_ingress_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "fixed_initial_ingress_compatible_exit_count": 111,
+  "first_compatible_exits": [
+    {
+      "exit_original_pulse_index": 6,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 114688,
+      "overlap_frames": 75776,
+      "incoming_start_frame": 38912,
+      "last_frames": 2607088,
+      "reconstructed_max_pair_residual_seconds": 0.04643972335600915
+    },
+    {
+      "exit_original_pulse_index": 7,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 132096,
+      "overlap_frames": 73728,
+      "incoming_start_frame": 58368,
+      "last_frames": 2587632,
+      "reconstructed_max_pair_residual_seconds": 0.023220585034013436
+    },
+    {
+      "exit_original_pulse_index": 8,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 150528,
+      "overlap_frames": 72704,
+      "incoming_start_frame": 77824,
+      "last_frames": 2568176,
+      "reconstructed_max_pair_residual_seconds": 0.02322055328798175
+    },
+    {
+      "exit_original_pulse_index": 9,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 168960,
+      "overlap_frames": 72704,
+      "incoming_start_frame": 96256,
+      "last_frames": 2549744,
+      "reconstructed_max_pair_residual_seconds": 0.02322073696145112
+    },
+    {
+      "exit_original_pulse_index": 10,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 186368,
+      "overlap_frames": 71680,
+      "incoming_start_frame": 114688,
+      "last_frames": 2531312,
+      "reconstructed_max_pair_residual_seconds": 0.046439920634920515
+    },
+    {
+      "exit_original_pulse_index": 11,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 204800,
+      "overlap_frames": 72704,
+      "incoming_start_frame": 132096,
+      "last_frames": 2513904,
+      "reconstructed_max_pair_residual_seconds": 0.023220149659863805
+    },
+    {
+      "exit_original_pulse_index": 12,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 222208,
+      "overlap_frames": 71680,
+      "incoming_start_frame": 150528,
+      "last_frames": 2495472,
+      "reconstructed_max_pair_residual_seconds": 0.046440333333333014
+    },
+    {
+      "exit_original_pulse_index": 13,
+      "outgoing_source_start_seconds": 0.417959,
+      "incoming_source_start_seconds": 0.441179,
+      "first_frames": 240640,
+      "overlap_frames": 71680,
+      "incoming_start_frame": 168960,
+      "last_frames": 2477040,
+      "reconstructed_max_pair_residual_seconds": 0.046440517006802386
+    }
+  ],
+  "limits": "Original full maps unchanged, no repaired or invented pulses, no source/report write, model, transcript emission or reference read. Metadata compatibility only; no executed plan, render, beat accuracy, phrase or artistic proof."
+}

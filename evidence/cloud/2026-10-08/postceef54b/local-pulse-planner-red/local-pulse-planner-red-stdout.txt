@@ -1,0 +1,114 @@
+FF.F.......                                                              [100%]
+=================================== FAILURES ===================================
+____ test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[0] ____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-207/test_irregular_pulse_outside_o0')
+planner = <module 'djai._local_pulse_planner_candidate' from '/workspaces/djai-engine/.runtime/staged-local-pulse-planner/set_planner.py'>
+source_index = 0
+
+    @pytest.mark.parametrize('source_index', [0, 1])
+    def test_irregular_pulse_outside_overlap_keeps_original_map_and_renders(tmp_path, planner, source_index):
+        request, reports = case(tmp_path)
+        beats = reports[source_index]['analysis']['rhythm']['beats_seconds']
+        beats[40] += .12  # 20.12 s: beyond every selected source interval in this 12 s case.
+        assert max(abs(b-a-.5) for a, b in zip(beats, beats[1:])) > .08
+>       planning, _, _ = run_connected(tmp_path, planner, request, reports)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:146: in run_connected
+    check_original_geometry(request, reports, planning)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'pending_interpretation', 'text': 'keep upload order...mum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 12.0, ...}
+reports = [{'analysis': {'rhythm': {'beats_seconds': [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, ...], 'bpm': 120, 'downbeats_seconds': [], '...'frames': []}}, 'capabilities': [], 'evidence': [], 'processing': {'fixture_scope': 'local pulse controls only'}, ...}]
+planning = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...fferent transition policy.', 'request_sha256': '653f0ec0d81b05eb8e80b422479581a3ef17c84319763fb32b2226f8605f0354', ...}
+
+    def check_original_geometry(request, reports, planning):
+        """Independent source-index, local interval and integer placement oracle."""
+>       assert planning['status'] == 'planned', planning.get('reason')
+E       AssertionError: Local pulse irregularity requires a different transition policy.
+E       assert 'unsupported' == 'planned'
+E         
+E         - planned
+E         + unsupported
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:100: AssertionError
+____ test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[1] ____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-207/test_irregular_pulse_outside_o1')
+planner = <module 'djai._local_pulse_planner_candidate' from '/workspaces/djai-engine/.runtime/staged-local-pulse-planner/set_planner.py'>
+source_index = 1
+
+    @pytest.mark.parametrize('source_index', [0, 1])
+    def test_irregular_pulse_outside_overlap_keeps_original_map_and_renders(tmp_path, planner, source_index):
+        request, reports = case(tmp_path)
+        beats = reports[source_index]['analysis']['rhythm']['beats_seconds']
+        beats[40] += .12  # 20.12 s: beyond every selected source interval in this 12 s case.
+        assert max(abs(b-a-.5) for a, b in zip(beats, beats[1:])) > .08
+>       planning, _, _ = run_connected(tmp_path, planner, request, reports)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:146: in run_connected
+    check_original_geometry(request, reports, planning)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'pending_interpretation', 'text': 'keep upload order...mum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 12.0, ...}
+reports = [{'analysis': {'rhythm': {'beats_seconds': [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, ...], 'bpm': 120, 'downbeats_seconds': [], '...'frames': []}}, 'capabilities': [], 'evidence': [], 'processing': {'fixture_scope': 'local pulse controls only'}, ...}]
+planning = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...fferent transition policy.', 'request_sha256': 'fb83f8de3aa296c43ab8848046068139df47746b10d34d62cc84d9955d877761', ...}
+
+    def check_original_geometry(request, reports, planning):
+        """Independent source-index, local interval and integer placement oracle."""
+>       assert planning['status'] == 'planned', planning.get('reason')
+E       AssertionError: Local pulse irregularity requires a different transition policy.
+E       assert 'unsupported' == 'planned'
+E         
+E         - planned
+E         + unsupported
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:100: AssertionError
+____ test_bad_near_fair_exit_is_skipped_without_rewriting_original_indices _____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-207/test_bad_near_fair_exit_is_ski0')
+planner = <module 'djai._local_pulse_planner_candidate' from '/workspaces/djai-engine/.runtime/staged-local-pulse-planner/set_planner.py'>
+
+    def test_bad_near_fair_exit_is_skipped_without_rewriting_original_indices(tmp_path, planner):
+        request, reports = case(tmp_path)
+        beats = reports[0]['analysis']['rhythm']['beats_seconds']
+        beats[15] += .12
+        # k=16 is the fair regular-grid exit, but its four-interval window is unsafe.
+        assert max(abs(beats[j+1]-beats[j]-.5) for j in range(12, 16)) > .08
+        # A genuine nearby original window (k=14) remains stable and has enough content.
+        assert beats[14]-beats[10] == 2 and beats[10] == 5
+>       planning, _, _ = run_connected(tmp_path, planner, request, reports)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:146: in run_connected
+    check_original_geometry(request, reports, planning)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'pending_interpretation', 'text': 'keep upload order...mum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 12.0, ...}
+reports = [{'analysis': {'rhythm': {'beats_seconds': [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, ...], 'bpm': 120, 'downbeats_seconds': [], '...'frames': []}}, 'capabilities': [], 'evidence': [], 'processing': {'fixture_scope': 'local pulse controls only'}, ...}]
+planning = {'instructions': {'clauses': [{'constraint_index': 0, 'end_offset': 17, 'start_offset': 0, 'status': 'recognized_synta...fferent transition policy.', 'request_sha256': 'cda369fe84645dcd6ea18e38a8bb82489cac08b5633fff6e877dc47e37a60f1e', ...}
+
+    def check_original_geometry(request, reports, planning):
+        """Independent source-index, local interval and integer placement oracle."""
+>       assert planning['status'] == 'planned', planning.get('reason')
+E       AssertionError: Local pulse irregularity requires a different transition policy.
+E       assert 'unsupported' == 'planned'
+E         
+E         - planned
+E         + unsupported
+
+.runtime/staged-local-pulse-planner/test_local_pulse_planner.py:100: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/local-pulse-planner-red-tests.xml -
+=========================== short test summary info ============================
+FAILED .runtime/staged-local-pulse-planner/test_local_pulse_planner.py::test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[0]
+FAILED .runtime/staged-local-pulse-planner/test_local_pulse_planner.py::test_irregular_pulse_outside_overlap_keeps_original_map_and_renders[1]
+FAILED .runtime/staged-local-pulse-planner/test_local_pulse_planner.py::test_bad_near_fair_exit_is_skipped_without_rewriting_original_indices
+3 failed, 8 passed in 4.16s

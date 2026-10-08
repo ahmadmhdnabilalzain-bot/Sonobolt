@@ -4,7 +4,87 @@
 
 ## Current cloud continuation
 
-### Current integrated source and next actual trial
+### Integrated music-planning epoch: production gate earned
+
+The two separately earned candidates are integrated: set_planner12497B/d6930c18
+and automatic_analysis43549B/b8dc5d03. Only local overlap interval checks and
+the conservative ten-second sound admission declaration changed. Original
+native clock, jobs/grants/caps/models, full maps and complete report identities
+remain unchanged. Both permanent regressions retain their original test bodies.
+Exact current127source/test pin19585B/db4ae1ce binds113core+14selected tests;
+the runtime and development copies match. Historical compact121/source pins
+remain historical and must not be rebound or used to admit this source epoch.
+
+Actual production guardacdea7f297ea4ee7a792fc6a6462e460 completed0,
+source_inventory_unchanged=true/61.102324342s/307.4765625MiB; selected14modules
+collected300 and passed300/0fail/error/skip, XML59.986s. All127 identities
+separately matched remotely afterward and four literal copies ended0.
+Local pulse staged11GREEN0321 and sound admission staged10GREEN763b were
+separate runs; no combined21-case execution is inferred. Registry1063 literal
+records retains every prior row; source/evidence update is ready for publication.
+
+The prepared public20 diagnostic reuses exactly the original20 owned14sWAVs
+in fixed carrier order, one120.456s/5312110frame case. CURRENT-FREEZE21756B/
+d18b955c binds137 source/fixture identities, independently CLEAR. It remains
+unexecuted until root completes remote copying and source admission. Fresh
+inactive local-pulse pilot default10/alias7 and an authentic diagnostic are
+pending; old pilot releases cannot admit new code. No numerical job is running.
+No public20 success, authentic mix, Arabic/chorus/universal accuracy or expert
+musical acceptance is claimed. Full customer objective remains unfinished.
+
+Seventh cleanup is complete and independently verified:32redundant staging
+files/425352logicalB,192retained original physical/hash authorities, zero
+directories. Cumulative1152files/209605921logicalB. Exact historical records
+are under evidence/cleanup/postceef54b; no physical disk-free delta measured.
+Only fresh proven duplicates may be removed after verified publication.
+
+### Published compact epoch and its authentic failure (historical)
+
+
+Source/evidence is published at ceef54b25c59baca903d318d4f24726d3e4e852a:
+95 owned files, commit/push exit0, localHEAD/origin/main/native remote/GitHubAPI
+all matched and worktree was clean after push. Static3575 tracked files/
+128510466B/1427PythonASTs/769 originals/1027 cloud receipts/91 selected-document
+links passed with zero errors and identical index/working bytes. Working and
+staged diff checks exited0. Fresh CI37788445984 completed SUCCESS at that exact
+commit: both platforms1502collected/1490pass/12skip/0failerror;
+XML116.035s Linux/189.594s Windows. Five optional jobs and native/public steps
+were skipped. Six exact metadata files preserve those separate CI results.
+
+Original absolute parent trial SSH77536 ended1. Guard4fa92bfe55704e82be2e293ba441629e
+FAILED2/372.6435778689993s/1353.5234375MiB, summaryUNSUPPORTED:
+Local pulse irregularity requires a different transition policy. Both analyses
+completed voice/sound/lyrics/pitch/notes; stems/sections unavailable. Both
+analysis paths exist, but zero evaluated transitions, empty predictions/scores
+and no plan/render/mix. Failed guard has no final unchanged-source assertion.
+Separate read-only measurement23387c363cc440c28f00fe9e77f56a12 completed0,
+source unchanged/1.008620048s/56.04296875MiB;113launchcore hashes had0errors
+and192family identities separately matched. Compact maps9044267/9993398B
+fit the unchanged16MiB limit. Firstsource worst original interval499→500 at
+207.029116→207.563175s deviates.1161s; initial ingress windows stable on both.
+111 source-bound integer placements satisfy unchanged.08/nativecapacity/cues,
+as metadata only. No accuratebeat, executedplan or musical-quality claim.
+
+Current causal local-pulse RED6826437a1e564d5db9b6688ca5b45732 FAILED1:
+11cases exactly3intended originalwholetrack-veto failures/8pass/0error/skip,
+XML4.151s; guard5.226576779s/181.84375MiB.122 frozen identities separately
+matched after the failed guard. Four literal copies ended0. The source is
+unchanged while a staged single-planner repair is prepared: require stable
+original intervals in actual incoming/outgoing overlaps and retain the original
+pair residual limit. No later ingress cue search, new tolerance or repaired
+timestamp. GREEN and production integration are pending; no unchanged authentic
+retry is authorized. Registry currently1047literal records; newly preserved
+metadata/docs are unpublished. No numerical cloud job is running.
+
+Seventh native local cleanup completed0 after original physical/hash/index/
+publishedceef54b checks immediately before each exact removal:32 redundant
+staging files/425352logicalB, zero directories.192 retained family/source
+authorities and121production rows matched postflight. Independent postflight completed and matched all original expectations. Cumulative1152files/209605921logicalB; no measured physicalfree
+delta or model/environment leaf preservation claim. No old executor may replay.
+Active sources, media, models, environments, receipts and unpublished work stay
+protected. The full expert-DJ/music-understanding acceptance remains unfinished.
+
+### Evidence leading to the current compact epoch
 
 Last verified publication before the compact repair:f2f504df4d954c188a2b7ce8c67158d2a0112b70. LocalHEAD,
 origin/main, native remote and GitHubAPI main matched after push; worktree was

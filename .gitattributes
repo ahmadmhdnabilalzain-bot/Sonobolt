@@ -15,3 +15,6 @@ third_party/structure-runtime-dependencies/python-dateutil-2.9.0.post0/METADATA.
 
 # Exact preserved6399 CPU startup archive retains historical doubled CR endings.
 development/structure-forward-diagnostic-candidate/frozen-original-startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
+
+# Exact failed admission XML retains pytest's original diagnostic whitespace.
+development/twenty-admission-candidate/actual-red/tests.xml whitespace=-blank-at-eol,cr-at-eol

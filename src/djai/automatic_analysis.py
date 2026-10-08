@@ -66,7 +66,7 @@ BRANCHES = (
     # defers that optional worker without increasing any shared deadline.
     # It is not a guaranteed execution-time bound for arbitrary recordings.
     Branch('dedicated_voice', 'dedicated_voice_activity', minimum_startup_seconds=5.),
-    Branch('sound_candidates', 'sound_evidence', minimum_available_mib=768),
+    Branch('sound_candidates', 'sound_evidence', minimum_available_mib=768, minimum_startup_seconds=10.),
     # Full-recording transcription receives three allocation units. This is a
     # fixed scheduling policy, not a recording-specific execution-time bound.
     Branch('lyrics', 'lyrics', 'sound_candidates', 1536, allocation_weight=3.),

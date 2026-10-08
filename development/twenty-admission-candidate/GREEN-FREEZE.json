@@ -1,0 +1,80 @@
+{
+  "cases": 10,
+  "files": {
+    "ACTUAL-RED.json": {
+      "bytes": 1329,
+      "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f"
+    },
+    "README.md": {
+      "bytes": 4277,
+      "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    "SOURCE-ORIGIN.json": {
+      "bytes": 18310,
+      "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754"
+    },
+    "actual-red/guard.json": {
+      "bytes": 14932,
+      "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817"
+    },
+    "actual-red/stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "actual-red/stdout.txt": {
+      "bytes": 6196,
+      "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3"
+    },
+    "actual-red/tests.xml": {
+      "bytes": 7587,
+      "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601"
+    },
+    "frozen-red-epoch/README.md": {
+      "bytes": 3722,
+      "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405"
+    },
+    "frozen-red-epoch/RED-FREEZE.json": {
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    "frozen-red-epoch/SOURCE-ORIGIN.json": {
+      "bytes": 18267,
+      "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219"
+    },
+    "frozen-red-epoch/originals/automatic_analysis.py": {
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+    },
+    "frozen-red-epoch/originals/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "frozen-red-epoch/test_twenty_admission.py": {
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    },
+    "originals/automatic_analysis.py": {
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+    },
+    "originals/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "test_twenty_admission.py": {
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    }
+  },
+  "green_executed": false,
+  "jobs_bytes_unchanged": true,
+  "phase": "minimal-staged-repair-awaiting-actual-green",
+  "production_core_113_unchanged": true,
+  "schema": "djai.twenty-admission-green-freeze.v1",
+  "source_delta": "sound_candidates minimum_startup_seconds=10. only",
+  "test_bytes_unchanged": true
+}
