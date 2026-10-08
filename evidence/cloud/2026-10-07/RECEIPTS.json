@@ -1873,6 +1873,273 @@
     "scope": "Linuxbase1457pass12skip;Windows1441pass16fixturepreconditionfail12skip,0errorsboth. All16Windowsfailbefore subjectat containerheaderduration-baseline>.02 because actualFFprobe9.0.2essentials reportsnativeequal;Linux6.1.1 reportscontainergap. No WindowsGREEN, fixture repairpending, no failure attribution to productionruntime itself. Supersedes prior in-progress observation.",
     "status": "completed"
   },
+  "ci_37774719502_6920_base_success": {
+    "conclusion": "success",
+    "head_sha": "6920b30c7aba34be50ef5d65801825bbb22455f3",
+    "job_conclusions": [
+      {
+        "conclusion": "success",
+        "databaseId": 113302583739,
+        "name": "Base software (ubuntu-24.04)"
+      },
+      {
+        "conclusion": "success",
+        "databaseId": 113302583987,
+        "name": "Base software (windows-2022)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113302584708,
+        "name": "Connected transport and timing candidates (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113302585348,
+        "name": "Development container smoke check (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113302585508,
+        "name": "Unfinished staged software (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113302585695,
+        "name": "CPU PyTorch software (manual)"
+      },
+      {
+        "conclusion": "skipped",
+        "databaseId": 113302585930,
+        "name": "Repair candidates (manual)"
+      }
+    ],
+    "platforms": {
+      "ubuntu-24.04": {
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "hostname": "runnervm8df0l",
+          "name": "pytest",
+          "skipped": "12",
+          "tests": "1470",
+          "time": "108.196",
+          "timestamp": "2026-10-08T12:08:44.198052+00:00"
+        },
+        "passed": 1458,
+        "runtime": {
+          "ffmpeg": {
+            "path": "/usr/bin/ffmpeg",
+            "version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+          },
+          "ffprobe": {
+            "path": "/usr/bin/ffprobe",
+            "version": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers"
+          },
+          "node": {
+            "path": "/opt/hostedtoolcache/node/22.23.3/x64/bin/node",
+            "version": "v22.23.3"
+          },
+          "packages": {
+            "Pygments": "2.21.0",
+            "audioread": "3.1.0",
+            "certifi": "2026.7.22",
+            "cffi": "2.1.1",
+            "charset-normalizer": "3.5.2",
+            "cloudpickle": "3.1.2",
+            "decorator": "5.3.1",
+            "djai-local": "0.9.0",
+            "idna": "3.20",
+            "iniconfig": "2.3.1",
+            "joblib": "1.6.0",
+            "lazy-loader": "0.6",
+            "librosa": "0.11.0",
+            "llvmlite": "0.50.0",
+            "mir_eval": "0.8.2",
+            "msgpack": "1.2.3",
+            "narwhals": "2.26.0",
+            "numba": "0.68.0",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "pip": "26.2.1",
+            "platformdirs": "4.12.4",
+            "pluggy": "1.6.0",
+            "pooch": "1.9.0",
+            "psutil": "7.2.2",
+            "pycparser": "3.0",
+            "pytest": "8.4.2",
+            "requests": "2.34.2",
+            "scikit-learn": "1.9.1",
+            "scipy": "1.15.3",
+            "setuptools": "79.0.1",
+            "soundfile": "0.13.1",
+            "soxr": "1.1.0",
+            "threadpoolctl": "3.7.0",
+            "typing_extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          },
+          "python": "3.11.16 (main, Aug 13 2026, 02:46:14) [GCC 13.3.0]",
+          "rubberband_filter": true
+        },
+        "skip_messages": {
+          "Actual FFmpeg/EBU execution requires the parent-granted guarded slot.": 3,
+          "Explicit model installation required": 2,
+          "No prior actual inference activations": 1,
+          "collection skipped": 1,
+          "could not import 'torch': No module named 'torch'": 5
+        }
+      },
+      "windows-2022": {
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "hostname": "runnervmdlhio",
+          "name": "pytest",
+          "skipped": "12",
+          "tests": "1470",
+          "time": "166.568",
+          "timestamp": "2026-10-08T12:09:07.596835+00:00"
+        },
+        "passed": 1458,
+        "previous_79a8_failed_same_names_now_passed": [
+          [
+            "tests.test_native_clock_endpoints",
+            "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]"
+          ],
+          [
+            "tests.test_native_clock_endpoints",
+            "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]"
+          ],
+          [
+            "tests.test_native_clock_endpoints",
+            "test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail"
+          ],
+          [
+            "tests.test_native_clock_endpoints",
+            "test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[base]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[small-int8]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[turbo-int8]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[base]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[small-int8]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[turbo-int8]"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_small_lyric_canonical_shortfall_retains_native_source_and_uncovered_tail"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_sound_worker_passes_native_clock_to_classifier_and_publishes_original_clock"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_sound_original_source_change_still_rejected_after_classifier"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_forced_turbo_probe_accepts_native_clock_without_changing_decoder_policy"
+          ],
+          [
+            "tests.test_native_clock_workers",
+            "test_forced_turbo_probe_keeps_original20ms_canonical_bound"
+          ]
+        ],
+        "previous_gapless_case_replaced_by_two_passing_parameter_cases": [
+          [
+            "tests.test_native_decoded_timeline",
+            "test_gapless_source_clock_matches_real_decode_with_actual_or_controlled_header[actual]"
+          ],
+          [
+            "tests.test_native_decoded_timeline",
+            "test_gapless_source_clock_matches_real_decode_with_actual_or_controlled_header[controlled_offset]"
+          ]
+        ],
+        "runtime": {
+          "ffmpeg": {
+            "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.EXE",
+            "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+          },
+          "ffprobe": {
+            "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffprobe.EXE",
+            "version": "ffprobe version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+          },
+          "node": {
+            "path": "C:\\hostedtoolcache\\windows\\node\\22.23.3\\x64\\node.EXE",
+            "version": "v22.23.3"
+          },
+          "packages": {
+            "Pygments": "2.21.0",
+            "audioread": "3.1.0",
+            "certifi": "2026.7.22",
+            "cffi": "2.1.1",
+            "charset-normalizer": "3.5.2",
+            "cloudpickle": "3.1.2",
+            "colorama": "0.4.6",
+            "decorator": "5.3.1",
+            "djai-local": "0.9.0",
+            "idna": "3.20",
+            "iniconfig": "2.3.1",
+            "joblib": "1.6.0",
+            "lazy-loader": "0.6",
+            "librosa": "0.11.0",
+            "llvmlite": "0.50.0",
+            "mir_eval": "0.8.2",
+            "msgpack": "1.2.3",
+            "narwhals": "2.26.0",
+            "numba": "0.68.0",
+            "numpy": "2.2.6",
+            "packaging": "26.3",
+            "pip": "26.2.1",
+            "platformdirs": "4.12.4",
+            "pluggy": "1.6.0",
+            "pooch": "1.9.0",
+            "psutil": "7.2.2",
+            "pycparser": "3.0",
+            "pytest": "8.4.2",
+            "requests": "2.34.2",
+            "scikit-learn": "1.9.1",
+            "scipy": "1.15.3",
+            "setuptools": "65.5.0",
+            "soundfile": "0.13.1",
+            "soxr": "1.1.0",
+            "threadpoolctl": "3.7.0",
+            "typing_extensions": "4.16.0",
+            "urllib3": "2.8.0"
+          },
+          "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+          "rubberband_filter": true
+        },
+        "skip_messages": {
+          "Actual FFmpeg/EBU execution requires the parent-granted guarded slot.": 3,
+          "Explicit model installation required": 2,
+          "No prior actual inference activations": 1,
+          "collection skipped": 1,
+          "could not import 'torch': No module named 'torch'": 5
+        }
+      }
+    },
+    "run_id": 37774719502,
+    "scope": "Both base jobs succeeded,1470collected/1458passed/12skipped each. Fifteen prior Windows failing names now pass; prior gapless helper renamed/replaced by two passing actual/controlled parameter cases. Optional native/public steps and five manual jobs skipped; no new effects/model/candidate acceptance. Original79a8 failure and failed authentic trial remain literal.",
+    "status": "completed"
+  },
   "ci_c2a267f_manual": {
     "base_each": {
       "deselected_reported": 2,
@@ -8094,6 +8361,162 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-portability-41-tests.xml",
       "sha256": "1b22e981e4f93cd3fb40f082880520dd90bf2db0b665e35ad284701daffb6de8",
       "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-tests.xml"
+    },
+    {
+      "bytes": 228251,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-ubuntu-24.04\\verification\\base-tests.xml",
+      "sha256": "e2277482bf3009daf5b71dca8de9fc36927603c8e887a7702566a7bc4d7da666",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/ubuntu-24.04/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1428,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-ubuntu-24.04\\verification\\runtime.json",
+      "sha256": "73bfa0546918cbcc5b61900ee4d41a09e92b1d6a2d5e7675275d9a8f95c4db62",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/ubuntu-24.04/verification/runtime.json"
+    },
+    {
+      "bytes": 228100,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-windows-2022\\verification\\base-tests.xml",
+      "sha256": "900371ee3109510645bbae08ce3cb16cb33f189082d60f1a168d0506e1a3a72e",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/windows-2022/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1745,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-windows-2022\\verification\\runtime.json",
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/windows-2022/verification/runtime.json"
+    },
+    {
+      "bytes": 172,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-windows-2022\\verification\\ffmpeg-acquisition.json",
+      "sha256": "23657a99679b35a680e0740c54c1773010c8fb0903140c8e6e42ec6b9a547e6b",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/windows-2022/verification/ffmpeg-acquisition.json"
+    },
+    {
+      "bytes": 9413,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-6920-ci-run.json",
+      "sha256": "c664009acb05db054b6fead6eb60a3fd16271015cb88858c13e89afe3770839f",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/ci/native-clock-6920-ci-run.json"
+    },
+    {
+      "bytes": 14964,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-red-guard.json",
+      "sha256": "b4bf3def9967cf212e2bac2ea54fb9011152e361f049a89a59ccf2de208b6513",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-red/optional-budget-allocation-red-guard.json"
+    },
+    {
+      "bytes": 17977,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-red-stdout.txt",
+      "sha256": "b53574d806a7ba560841a2556d0b0c87fefa228f55fd6a5d1bb380be2c364a4e",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-red/optional-budget-allocation-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-red/optional-budget-allocation-red-stderr.txt"
+    },
+    {
+      "bytes": 21152,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-red-tests.xml",
+      "sha256": "0308a5c5f7430441ccc67aed7876d71b9c200dc9b9a23e3fab71f74b1335de1d",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-red/optional-budget-allocation-red-tests.xml"
+    },
+    {
+      "bytes": 15086,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-green-guard.json",
+      "sha256": "d989c37095284eb231c89da3c91d3c46cdf92dd06e35a8b746f12559ae55d26d",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-green/optional-budget-allocation-green-guard.json"
+    },
+    {
+      "bytes": 213,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-green-stdout.txt",
+      "sha256": "226d75ee7506ba6d23e9c27b149915dca319cf67d84e39fc7c55ef9d2dcb90ee",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-green/optional-budget-allocation-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-green/optional-budget-allocation-green-stderr.txt"
+    },
+    {
+      "bytes": 4237,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-allocation-green-tests.xml",
+      "sha256": "8071a82b30e4729aa74bc183d5fffcc83c1037e57ccac6c30e8942a6cc84892a",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-green/optional-budget-allocation-green-tests.xml"
+    },
+    {
+      "bytes": 15455,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-production-guard.json",
+      "sha256": "c42eb3c4b24a757255d7055ea4a8c0afeec022724c99549a6228993fedc816f3",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-production/optional-budget-production-guard.json"
+    },
+    {
+      "bytes": 369,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-production-stdout.txt",
+      "sha256": "a56922571a64082d503cc3cf04f512210a7e5ae8529f06570b6e58d56e928683",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-production/optional-budget-production-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-production-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-production/optional-budget-production-stderr.txt"
+    },
+    {
+      "bytes": 28029,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\optional-budget-production-tests.xml",
+      "sha256": "76d914716e89e7be935f6a163c5e8c3e84a7ee1f671b22e7799bc567eb40bfb5",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/optional-budget-production/optional-budget-production-tests.xml"
+    },
+    {
+      "bytes": 15063,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-default10-guard.json",
+      "sha256": "74ad562fae6c84c9592c845e2036252e897e6d0f78a5fe074524be89fffaeafd",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-default10/jam-budget-default10-guard.json"
+    },
+    {
+      "bytes": 201,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-default10-stdout.txt",
+      "sha256": "82fe8def02ab03d3c93dedbc31a066c7896faa9196266ca94a10b64503f81b44",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-default10/jam-budget-default10-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-default10-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-default10/jam-budget-default10-stderr.txt"
+    },
+    {
+      "bytes": 2230,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-default10-tests.xml",
+      "sha256": "d5893b9d867a4f4f198fbceef3cfe501ba33a7ee6cc4e5d8428fffe1940f5966",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-default10/jam-budget-default10-tests.xml"
+    },
+    {
+      "bytes": 15087,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-alias7-guard.json",
+      "sha256": "ed6c51ae988d992e0448f8b803cfcb34fcec11aa89e7dd3cbcb8bcac03cf8b4f",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-guard.json"
+    },
+    {
+      "bytes": 197,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-alias7-stdout.txt",
+      "sha256": "2105d185d4f899a933b14f291a129fdfac380e28e767afda8a349d28a35f9a5e",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-alias7-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-stderr.txt"
+    },
+    {
+      "bytes": 1588,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-budget-alias7-tests.xml",
+      "sha256": "456d0afa197ef7c8bd64ffc286bdfb920335813934cda262b564b8a6fa4f686f",
+      "tracked_path": "evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-tests.xml"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -9319,6 +9742,79 @@
     ],
     "scope": "Seven affected production test modules/57pass after core worker integration; preceding wrong import-mode invocation produced2synthetic collectionerrors/zero executedtests. No successful authentic paired rerun/inference/quality claim."
   },
+  "jam_budget_current_alias7_green": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      "development/jam-alt-budget-pilot-candidate/test_child_alias.py",
+      "--junitxml=.runtime/cloud-reports/jam-budget-alias7-tests.xml"
+    ],
+    "elapsed_seconds": 1.4105783869999868,
+    "guard_id": "c9e8b3d34c8b40ffbacd657e6d64e41c",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "7",
+      "time": "0.490",
+      "timestamp": "2026-10-08T12:47:13.149627+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14547.328125,
+    "passed": 7,
+    "peak_process_tree_rss_mib": 61.63671875,
+    "returncode": 0,
+    "scope": "Separate current alias7 admission software gate, not a combined17 run. Unchanged parent source; only two child admission pins refreshed to earned current10. Parent separately verified96remote postfreeze identities. Core two-source production190 unchanged. Authentic retry pending; no model/runtime-fit/musical acceptance.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "jam_budget_current_default10_green": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "development/jam-alt-budget-pilot-candidate/test_default_loader.py",
+      "--junitxml=.runtime/cloud-reports/jam-budget-default10-tests.xml"
+    ],
+    "elapsed_seconds": 1.6119660680014931,
+    "guard_id": "f5c5ee1dc55045f58bfa34518cf042f1",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "10",
+      "time": "0.713",
+      "timestamp": "2026-10-08T12:37:52.188862+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14503.484375,
+    "passed": 10,
+    "peak_process_tree_rss_mib": 124.25390625,
+    "returncode": 0,
+    "scope": "Current default10 configuration software gate with only two core pins refreshed. SOURCE21/CODE29 memberships retained and peer-reviewed; parent74postfreeze separately verified. Historical previous29 authorities retained. Child remained inactive(None) atgate; alias7 and authentic fixed-pair rerun pending. No model/runtime-fit/artistic acceptance.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
   "linked_product_evidence_two_software_reds": {
     "correction": "Version-only private harness correction; no product repair claimed. Corrected gate20 intended failures/3controls with all four connected consumers reached.",
@@ -10179,6 +10675,194 @@
     "peak_rss_mib": 60.6796875,
     "scope": "Original controlled connected route with expensive numeric/model boundaries replaced and actual tiny files. Original29 expected causal RED; no actual model/inference or engineered GREEN claim.",
     "skipped": 0
+  },
+  "optional_budget_allocation_original_21_green": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      ".runtime/staged-optional-budget-allocation/test_optional_budget_allocation.py",
+      "--junitxml=.runtime/cloud-reports/optional-budget-allocation-green-tests.xml"
+    ],
+    "elapsed_seconds": 1.611818092998874,
+    "guard_id": "00169ffc3c074eae85ff9eb8081d3b07",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "21",
+      "time": "0.817",
+      "timestamp": "2026-10-08T12:26:40.402759+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14543.98828125,
+    "passed": 21,
+    "peak_process_tree_rss_mib": 61.6640625,
+    "returncode": 0,
+    "scope": "Original candidate21 GREEN after earned allocation/preflight repair; original RED retained. Parent separately verified39 candidate+external identities and integrated two core files/permanent regression with ROOT/HERE-only test geometry adaptation and unchanged test-function AST. Integrated gate pending; no authentic runtime-fit or music acceptance.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "optional_budget_allocation_original_21_red": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      ".runtime/staged-optional-budget-allocation/test_optional_budget_allocation.py",
+      "--junitxml=.runtime/cloud-reports/optional-budget-allocation-red-tests.xml"
+    ],
+    "elapsed_seconds": 1.8085634119997849,
+    "failed": 13,
+    "failure_predicates": [
+      {
+        "message": "assert 49.8 == 106.71428571428571 \u00b1 1.1e-04\n  \n  comparison failed\n  Obtained: 49.8\n  Expected: 106.71428571428571 \u00b1 1.1e-04",
+        "name": "test_full_recording_lyrics_gets_three_units_of_the_existing_window",
+        "type": null
+      },
+      {
+        "message": "AssertionError: assert [35.714285714...71428571, ...] == approx([27.77...78 \u00b1 2.8e-05])\n  \n  comparison failed. Mismatched elements: 7 / 7:\n  Max absolute difference: 47.61904761904762\n  Max relative difference: 1.3333333333333337\n  Index | Obtained           | Expected                   \n  0     | 35.714285714285715 | 27.77777777777778 \u00b1 2.8e-05\n  1     | 35.714285714285715 | 27.77777777777778 \u00b1 2.8e-05...\n  \n  ...Full output truncated (5 lines hidden), use '-vv' to show",
+        "name": "test_spending_every_grant_conserves_one_track_window_and_later_reserves",
+        "type": null
+      },
+      {
+        "message": "assert 47.6 == 102.0 \u00b1 1.0e-04\n  \n  comparison failed\n  Obtained: 47.6\n  Expected: 102.0 \u00b1 1.0e-04",
+        "name": "test_registry_and_last_resource_callbacks_are_charged_before_weighted_grant",
+        "type": null
+      },
+      {
+        "message": "TypeError: Branch.__init__() got an unexpected keyword argument 'allocation_weight'",
+        "name": "test_branch_weight_must_be_finite_positive_and_not_boolean[True]",
+        "type": null
+      },
+      {
+        "message": "TypeError: Branch.__init__() got an unexpected keyword argument 'allocation_weight'",
+        "name": "test_branch_weight_must_be_finite_positive_and_not_boolean[0.0]",
+        "type": null
+      },
+      {
+        "message": "TypeError: Branch.__init__() got an unexpected keyword argument 'allocation_weight'",
+        "name": "test_branch_weight_must_be_finite_positive_and_not_boolean[-1.0]",
+        "type": null
+      },
+      {
+        "message": "TypeError: Branch.__init__() got an unexpected keyword argument 'allocation_weight'",
+        "name": "test_branch_weight_must_be_finite_positive_and_not_boolean[nan]",
+        "type": null
+      },
+      {
+        "message": "TypeError: Branch.__init__() got an unexpected keyword argument 'allocation_weight'",
+        "name": "test_branch_weight_must_be_finite_positive_and_not_boolean[inf]",
+        "type": null
+      },
+      {
+        "message": "Failed: DID NOT RAISE <class 'djai.jobs_lifecycle_trial_d84a4cee751049a9808796609c228c54.WorkerResourceError'>",
+        "name": "test_expired_preflight_never_launches_and_keeps_typed_failure[probe]",
+        "type": null
+      },
+      {
+        "message": "Failed: DID NOT RAISE <class 'djai.jobs_lifecycle_trial_55987d5aa5a54598afbde0c8aa3bc1e3.WorkerResourceError'>",
+        "name": "test_expired_preflight_never_launches_and_keeps_typed_failure[implementation_hash]",
+        "type": null
+      },
+      {
+        "message": "Failed: DID NOT RAISE <class 'djai.jobs_lifecycle_trial_cdd6e9aaf4c14e8cbc7d620d16b0a749.WorkerResourceError'>",
+        "name": "test_expired_preflight_never_launches_and_keeps_typed_failure[request_write]",
+        "type": null
+      },
+      {
+        "message": "assert 0.19999999999999996 == 1.2 \u00b1 1.2e-06\n  \n  comparison failed\n  Obtained: 0.19999999999999996\n  Expected: 1.2 \u00b1 1.2e-06",
+        "name": "test_successful_short_preflight_is_included_in_published_elapsed_time",
+        "type": null
+      },
+      {
+        "message": "Failed: DID NOT RAISE <class 'djai.jobs_lifecycle_trial_5d7772fdf6ac40f38f24ee77eb59188c.WorkerResourceError'>",
+        "name": "test_worker_cannot_spend_preflight_time_again_after_launch",
+        "type": null
+      }
+    ],
+    "guard_id": "e5d2776abe3f479d9ec77192a62cc86c",
+    "junit": {
+      "errors": "0",
+      "failures": "13",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "21",
+      "time": "1.061",
+      "timestamp": "2026-10-08T12:19:50.143936+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14542.18359375,
+    "passed": 8,
+    "peak_process_tree_rss_mib": 62.73828125,
+    "raw_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw_stdout_sha256": "b53574d806a7ba560841a2556d0b0c87fefa228f55fd6a5d1bb380be2c364a4e",
+    "returncode": 1,
+    "scope": "Original candidate-only RED: three weighted-allocation/conservation assertions, five missing allocation_weight API cases, three expired-preflight non-rejections, one published elapsed omission and one worker re-spend non-rejection. Eight existing controls pass; no implementation or GREEN/inference/paired-fit claim. Parent separately recorded28postfreeze identities; failed guard has no final source-unchanged assertion.",
+    "source_inventory_unchanged_claim": false,
+    "status": "failed"
+  },
+  "optional_budget_integrated_production_190_green": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_optional_budget_allocation.py",
+      "tests/test_automatic_analysis.py",
+      "tests/test_worker_lifecycle.py",
+      "tests/test_isolated_worker_supervisor.py",
+      "tests/test_mix_execution.py",
+      "tests/test_mix_automatic_job.py",
+      "tests/test_lyrics_entrypoint.py",
+      "tests/test_native_decoded_timeline.py",
+      "tests/test_native_clock_workers.py",
+      "tests/test_native_clock_endpoints.py",
+      "tests/test_lyric_word_boundaries.py",
+      "--junitxml=.runtime/cloud-reports/optional-budget-production-tests.xml"
+    ],
+    "elapsed_seconds": 35.57956909299901,
+    "guard_id": "e8cda820e9f54d1c9b607ef73009da98",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "190",
+      "time": "33.979",
+      "timestamp": "2026-10-08T12:30:19.281442+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14313.1484375,
+    "passed": 190,
+    "peak_process_tree_rss_mib": 352.546875,
+    "returncode": 0,
+    "scope": "Eleven production test modules after two-core-file allocation/preflight integration and permanent same-body regression. Parent separately checked13 source/test pins PRE/POST. Current native-clock six-core unchanged. Controlled software acceptance only; no authentic runtime/model/paired-mix/artistic success.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
   },
   "pjs_notes_sound_lyrics": {
     "accepted_lyric_segments": 0,

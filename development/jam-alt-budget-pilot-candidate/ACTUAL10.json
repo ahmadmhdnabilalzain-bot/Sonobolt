@@ -1,0 +1,68 @@
+{
+  "status": "actual10GREEN",
+  "guard_id": "f5c5ee1dc55045f58bfa34518cf042f1",
+  "tests": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 0.713,
+  "elapsed_seconds": 1.6119660680014931,
+  "peak_process_tree_rss_mib": 124.25390625,
+  "minimum_sampled_available_memory_mib": 14503.484375,
+  "source_inventory_unchanged": true,
+  "receipts": {
+    ".runtime/cloud-reports/jam-budget-default10-guard.json": {
+      "bytes": 15063,
+      "sha256": "74ad562fae6c84c9592c845e2036252e897e6d0f78a5fe074524be89fffaeafd"
+    },
+    ".runtime/cloud-reports/jam-budget-default10-stdout.txt": {
+      "bytes": 201,
+      "sha256": "82fe8def02ab03d3c93dedbc31a066c7896faa9196266ca94a10b64503f81b44"
+    },
+    ".runtime/cloud-reports/jam-budget-default10-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-budget-default10-tests.xml": {
+      "bytes": 2230,
+      "sha256": "d5893b9d867a4f4f198fbceef3cfe501ba33a7ee6cc4e5d8428fffe1940f5966"
+    }
+  },
+  "selected_launcher_files": {
+    "launcher_candidate.py": {
+      "bytes": 28989,
+      "sha256": "1875bb3d0642ee14ffa1613c0b6fce1b7421b4b1f916c7d0cc13fe6ad22dc6db"
+    },
+    "CODE-PINS.json": {
+      "bytes": 4623,
+      "sha256": "33baa81c34edee763744d06a2c0c14025e10ae800b15585d9a758f66ac7e4894"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    }
+  },
+  "historical_gate10": {
+    "bytes": 12861,
+    "sha256": "06cb98f28ae4c7b39eecf8a823629c503a732af9883f69915495c2a3f921e238"
+  },
+  "inactive_child_archive": {
+    "frozen-gate10-inactive-child_candidate.py.txt": {
+      "bytes": 16447,
+      "sha256": "a2364fdb5520cb679bda9c9a9c6c5f20a7ebbedb6aaeecdafcf5b3b7dba094d8"
+    }
+  },
+  "test_names": [
+    "test_candidate_default_inventory_refreshes_only_three_genuine_publisher20_sources",
+    "test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference",
+    "test_real_default_loader_imports_actual20_driver_parser_and_scorer_without_numeric_execution",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[pending_actual_publisher10_green_no_authentic_activation]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[unknown]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[driver_candidate.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[publisher_reference.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[scorer_candidate.py]",
+    "test_existing_prepared_clock_identity_cannot_be_rebased_to_changed_bytes"
+  ],
+  "scope": "Exact current optional-budget launcher configuration earned by this actual10 gate. No child alias7 result, authentic pair completion, cold-fit or musical accuracy claimed."
+}

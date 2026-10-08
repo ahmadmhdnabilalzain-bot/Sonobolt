@@ -203,6 +203,9 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
             or isinstance(memory_mib, bool) or not isinstance(memory_mib, (int, float))
             or not math.isfinite(memory_mib) or not 512 <= memory_mib <= 6144):
         raise ValueError('Invalid worker resource settings.')
+    # The caller's allowance includes source/code/request preflight. Isolated
+    # callers retain the earlier start captured before selected-runtime checks.
+    started = time.monotonic() if _isolated is None else _isolated['started']
     path = path.resolve()
     try:
         identity = file_hash(path)
@@ -244,7 +247,6 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
     if _isolated is not None:
         environment.update(CUDA_VISIBLE_DEVICES='-1',TF_NUM_INTRAOP_THREADS='2',TF_NUM_INTEROP_THREADS='2',
                            PYTHONDONTWRITEBYTECODE='1')
-    started = time.monotonic() if _isolated is None else _isolated['started']
     peak = 0
     process = None
     owner = None
@@ -307,8 +309,8 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
 
     try:
         verify_authorities()
-        if _isolated is not None and time.monotonic()-started > timeout_seconds:
-            raise WorkerResourceError('Isolated allowance exhausted before the selected process launch.')
+        if time.monotonic()-started > timeout_seconds:
+            raise WorkerResourceError('Worker allowance exhausted during preflight before process launch.')
         with (destination/'worker.log').open('w', encoding='utf-8') as log:
             try:
                 command = [sys.executable,'-m',module,str(request_path)]

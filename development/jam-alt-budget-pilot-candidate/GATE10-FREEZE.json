@@ -1,0 +1,308 @@
+{
+  "status": "frozen_configuration_only_pending_actual_default10_no_child_activation",
+  "destination": "development/jam-alt-budget-pilot-candidate",
+  "tests": 10,
+  "command": ".venv/bin/python -B -m pytest -q development/jam-alt-budget-pilot-candidate/test_default_loader.py --junitxml=.runtime/cloud-reports/jam-budget-default10-tests.xml",
+  "files": {
+    "child_candidate.py": {
+      "bytes": 16447,
+      "sha256": "a2364fdb5520cb679bda9c9a9c6c5f20a7ebbedb6aaeecdafcf5b3b7dba094d8"
+    },
+    "CODE-PINS.json": {
+      "bytes": 4623,
+      "sha256": "33baa81c34edee763744d06a2c0c14025e10ae800b15585d9a758f66ac7e4894"
+    },
+    "CONFIGURATION.json": {
+      "bytes": 5541,
+      "sha256": "d8f0d6d7e638fc387321231502da6953bf4259af6ebab2c54964f5c795c3d8d9"
+    },
+    "driver_candidate.py": {
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-child_candidate.py.txt": {
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+    },
+    "GATE10.md": {
+      "bytes": 3173,
+      "sha256": "6d4f5b06eabb9565a2f00d52065585ce2f1f038daa1da453c45a8128033a55ee"
+    },
+    "launcher_candidate.py": {
+      "bytes": 28989,
+      "sha256": "1875bb3d0642ee14ffa1613c0b6fce1b7421b4b1f916c7d0cc13fe6ad22dc6db"
+    },
+    "PAIR-PINS.json": {
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    "publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "source-origin-inventory/CODE-PINS.json": {
+      "bytes": 4611,
+      "sha256": "8c9dd5157580d852e1ff10c9d16199f1734e0df2cb8b969f29bc4f45d5f075be"
+    },
+    "source-origin-inventory/fixture.py": {
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3215,
+      "sha256": "e99fe92c99fb6896d038085181684c2f54c17e822224de518b0862da7503c3ce"
+    },
+    "supervisor_candidate.py": {
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    "test_child_alias.py": {
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137"
+    },
+    "test_default_loader.py": {
+      "bytes": 6024,
+      "sha256": "296de18ccc4417dd9934348b3d7a659f7a724957b2d38dee794a9ff8862e15b4"
+    },
+    "UPSTREAM20-PINS.json": {
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97"
+    }
+  },
+  "external_files": {
+    "src/djai/automatic_analysis.py": {
+      "bytes": 43507,
+      "sha256": "216b68c33913dfedbdd28902abf6c4f1c3f55daf3360cbae35b3239d525ec0fb"
+    },
+    "src/djai/mix_execution.py": {
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    "src/djai/mix_request.py": {
+      "bytes": 3405,
+      "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
+    },
+    "src/djai/contracts.py": {
+      "bytes": 13080,
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "src/djai/engine.py": {
+      "bytes": 12536,
+      "sha256": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70"
+    },
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    "src/djai/lyric_recurrence.py": {
+      "bytes": 20566,
+      "sha256": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250"
+    },
+    "src/djai/voice_activity_query.py": {
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    },
+    "src/djai/scheduled_render.py": {
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    "src/djai/set_planner.py": {
+      "bytes": 12107,
+      "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde"
+    },
+    "src/djai/technique_selection.py": {
+      "bytes": 14882,
+      "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+    },
+    "src/djai/technique_controls.py": {
+      "bytes": 10025,
+      "sha256": "a065d88b13a57ce1d367f451798785ae42ebf40b168260248edd5d88da2470d1"
+    },
+    "src/djai/candidate_proposals.py": {
+      "bytes": 21080,
+      "sha256": "dd86e2ebe16cec9fdb8ea00855a49a7db7053b12ff118fe92b954a8bae56c333"
+    },
+    "src/djai/passage_activity.py": {
+      "bytes": 2473,
+      "sha256": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5"
+    },
+    "src/djai/cut_boundaries.py": {
+      "bytes": 14371,
+      "sha256": "68c02449b364a1f52b5bae2518dfc9f2bda4dbec9846cb6cdd352fefc618bf24"
+    },
+    "src/djai/performance_contract.py": {
+      "bytes": 5298,
+      "sha256": "3e4fd2329cbb936162543bc41ccedb0d8fc75820024e9dd25ad459ae2a57f21f"
+    },
+    "src/djai/effects.py": {
+      "bytes": 10556,
+      "sha256": "7dd9b37d07fff565d007a93419abc614ee5d97a4f7412a30eb65057879655623"
+    },
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "development/TRANSITION-REFERENCE-COMPARISON-READINESS.md": {
+      "bytes": 9619,
+      "sha256": "e65ecf86ffa227ff63d44df05cd5d31a0fecb29aa32bea810f5629d6eae6f599"
+    },
+    "src/djai/veracity_activity_worker.py": {
+      "bytes": 5302,
+      "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+    },
+    "src/djai/lyrics_worker.py": {
+      "bytes": 16487,
+      "sha256": "7907b1b7a1772c72973217aae61081f790dd66241b8dc8364e143bd020566281"
+    },
+    "src/djai/vocal_worker.py": {
+      "bytes": 1598,
+      "sha256": "e11417f24b2e66a6e8ac713f199b08ee9509444953898d967d53d91588b7ae39"
+    },
+    "src/djai/turbo_probe_worker.py": {
+      "bytes": 10787,
+      "sha256": "68e6971206cfa564bbb55dee8e756148aadd5399b45deb8823e2b38c5a5006c4"
+    },
+    "src/djai/veracity_probe_worker.py": {
+      "bytes": 5625,
+      "sha256": "67efce675e638ac962c067ae0a3378d6d3b135d1d1867906b6b808e0635ac759"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/ACTUAL10.json": {
+      "bytes": 1881,
+      "sha256": "8b102da60c08ec6bb3d0907f5f911fb697bc7dd6a68268835b8e7fe55a892c0e"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/ACTUAL7.json": {
+      "bytes": 1869,
+      "sha256": "48c35691c8a4528d453d490c4f57b2f2865cdbcaffc3594d6d3522b42c862d5b"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/child_candidate.py": {
+      "bytes": 16594,
+      "sha256": "a4ea9f0bccd6f7ded8f520b638fbc3c52e1becaea6893777bc35f58d952725e3"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/CODE-PINS.json": {
+      "bytes": 4625,
+      "sha256": "16a2d4282b29425178a5f6bc3d93f6ff4811ca44e84bd64ec818ec5607d3f2b9"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/CONFIGURATION.json": {
+      "bytes": 3369,
+      "sha256": "bb0ba3e1aa34551bb0a3a169885b22038866cdce25317910ce3f0331b1e2adeb"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/driver_candidate.py": {
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/FAMILY-RELEASE.md": {
+      "bytes": 3855,
+      "sha256": "931da5877ac416038da090baabadc0cd58c7f9238a22ea765fb9c204521ccf4b"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/frozen-before-alias-activation-child_candidate.py.txt": {
+      "bytes": 16453,
+      "sha256": "e0b3df905f836f640c7e47be134d714575fd8aff2bb7e22eb971a05dac246220"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/frozen-original-child_candidate.py.txt": {
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/GATE10-FREEZE.json": {
+      "bytes": 9010,
+      "sha256": "c8d279fdcfb4b5d29dcb2207c5afc21c349e270005e5f2e4bbf2a478ea1fb60d"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/GATE10.md": {
+      "bytes": 3670,
+      "sha256": "d40bdd7b74bf077d8b206d2297fd9d6f675598d301dcf1e823d64601bc3c8bf6"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/GATE7-FREEZE.json": {
+      "bytes": 10511,
+      "sha256": "8a0dee6b3cc97447d09d616ceeb98471455724830002ca7e1722455587141802"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/GATE7.md": {
+      "bytes": 2462,
+      "sha256": "ca04af212a3bb9c2cc73d6173445372b112426f374239844f1c70f38a8002e22"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/launcher_candidate.py": {
+      "bytes": 28995,
+      "sha256": "2a31f479ed20d900079f658170fba9372ae4513657e8cb748cb7fc18c868be37"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/PAIR-PINS.json": {
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/PREPARATION-ORIGINS.json": {
+      "bytes": 3240,
+      "sha256": "b2654d4bb067107b0d403b3ebd9a9f04758bd65f8413e25a899b1206cc998315"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/PREPARATION.md": {
+      "bytes": 3000,
+      "sha256": "fa028b85a5fe2baae2f4493ab815d33349147a237c16fcbbca6a221cc1e0dea2"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/source-origin-inventory/CODE-PINS.json": {
+      "bytes": 4629,
+      "sha256": "59bc6b53f40f2cde91166a7f822500610b2805e3f963b88c016cd6650ac6e599"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/source-origin-inventory/fixture.py": {
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/SOURCE-PINS.json": {
+      "bytes": 3212,
+      "sha256": "62d79ccbba1acbc6cd29f2a7cf00935c99aab84a5de1bf690e5f29c4d761b69a"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/supervisor_candidate.py": {
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/test_child_alias.py": {
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/test_default_loader.py": {
+      "bytes": 6030,
+      "sha256": "7d503222ca8c439bfb144f8ebc3bb0de59e431382a3d966c88aa29cee24374ca"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/UPSTREAM20-PINS.json": {
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/VERIFIED-RELEASE.json": {
+      "bytes": 1519,
+      "sha256": "83f595e5b3ad80cc6d55e7417f52991e0aa45718165f81164a95ef703f1c9305"
+    },
+    "development/jam-alt-native-clock-pilot-candidate/FAMILY-VERIFIED-RELEASE.json": {
+      "bytes": 4755,
+      "sha256": "823e48ccbe7d8b897f61bb0a13c24531e23c7e1d0cc707490b818885a4642462"
+    },
+    "development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py": {
+      "bytes": 10570,
+      "sha256": "939d5ac8cc6a7f3d65e3b801b0847b5b2857b626a4f90ac57a6b63a13be33b27"
+    }
+  },
+  "validation": "Source bytes/full SHA and AST compile only; exact function/class/decorator/assertion equivalence; no project import/test/model/process execution.",
+  "activation": "Child pins None; VERIFIED-RELEASE absent. Old release preserved externally only, never copied to this active family."
+}

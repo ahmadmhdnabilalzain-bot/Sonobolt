@@ -49,6 +49,13 @@ class Branch:
     dependency: str | None = None
     minimum_available_mib: int = 512
     minimum_startup_seconds: float = 1.
+    allocation_weight: float = 1.
+
+    def __post_init__(self):
+        if (isinstance(self.allocation_weight, bool)
+                or not isinstance(self.allocation_weight, (int, float))
+                or not math.isfinite(self.allocation_weight) or self.allocation_weight <= 0):
+            raise ValueError('Branch allocation weight must be finite and positive.')
 
 
 # Ordering is policy, not a learned artistic rank. Sound scores are reused by
@@ -60,7 +67,9 @@ BRANCHES = (
     # It is not a guaranteed execution-time bound for arbitrary recordings.
     Branch('dedicated_voice', 'dedicated_voice_activity', minimum_startup_seconds=5.),
     Branch('sound_candidates', 'sound_evidence', minimum_available_mib=768),
-    Branch('lyrics', 'lyrics', 'sound_candidates', 1536),
+    # Full-recording transcription receives three allocation units. This is a
+    # fixed scheduling policy, not a recording-specific execution-time bound.
+    Branch('lyrics', 'lyrics', 'sound_candidates', 1536, allocation_weight=3.),
     Branch('stems', 'separation', minimum_available_mib=2048),
     Branch('sections', 'semantic_structure', 'stems', 1536),
     # The observed 20-track cold pyin worker exceeded a 5.888 s grant.
@@ -136,10 +145,16 @@ class SharedJobBudget:
         pool = max(0., self.deadline-now-self.reserve_render-self.reserve_baseline*remaining_tracks)
         return now+pool/(remaining_tracks+1)
 
-    def allowance(self, track_deadline, pending_branches):
+    def allowance(self, track_deadline, pending_branches, *, weight=1.):
+        # Keep the existing keyword: equal-unit callers still pass a count;
+        # weighted callers pass the remaining mass, including this branch.
+        if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or value <= 0 for value in (pending_branches, weight))
+                or weight > pending_branches):
+            raise ValueError('Allocation weight and pending weight mass must be finite, positive and conserved.')
         self.guard_analysis()
         remaining = min(track_deadline, self.deadline-self.reserve_render)-self.clock()
-        return max(0., remaining/max(1, pending_branches))
+        return max(0., remaining)*(weight/pending_branches)
 
 
 class LocalAdapters:
@@ -504,15 +519,17 @@ def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=N
         _guard_resources(budget, adapters)
         deadline = budget.optional_deadline(remaining_tracks)
         for index, branch in enumerate(BRANCHES):
+            pending_weight = sum(item.allocation_weight for item in BRANCHES[index:])
             row = {'name': branch.name, 'argument': branch.argument, 'status': 'pending',
-                   'uncertainty': 'unavailable', 'network_used': False}
+                   'uncertainty': 'unavailable', 'network_used': False,
+                   'allocation_weight': branch.allocation_weight, 'pending_allocation_weight': pending_weight}
             record['branches'].append(row)
             save()
             if branch.dependency and branch.dependency not in outputs:
                 row.update(status='dependency_unavailable', reason='No verified '+branch.dependency+' artifact.')
                 continue
             resources = _guard_resources(budget, adapters)
-            allowance = budget.allowance(deadline, len(BRANCHES)-index)
+            allowance = budget.allowance(deadline, pending_weight, weight=branch.allocation_weight)
             if allowance < 1:
                 row.update(status='deferred_budget', reason='Shared job reserves remaining sources and rendering.')
                 continue
@@ -535,7 +552,7 @@ def analyze_automatic(path, *, output_root, budget, remaining_tracks, adapters=N
                     continue
                 # Resource observers can consume time. Compute the actual grant
                 # after the last observer, immediately before worker execution.
-                allowance = budget.allowance(deadline, len(BRANCHES)-index)
+                allowance = budget.allowance(deadline, pending_weight, weight=branch.allocation_weight)
                 if allowance < branch.minimum_startup_seconds:
                     row.update(status='deferred_budget',
                                reason='Optional worker startup allowance is unavailable after checkpoint verification.',

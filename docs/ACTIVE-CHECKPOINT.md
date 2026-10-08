@@ -6,6 +6,59 @@
 
 ### Current integrated source and next actual trial
 
+Current publication:6920b30c7aba34be50ef5d65801825bbb22455f3. LocalHEAD,
+origin/main, native remote and GitHubAPI main matched after push; worktree was
+clean. Static3417 tracked files/1394 Python ASTs/769 preserved originals/960
+cloud receipts/90 selected-document links passed with zero errors and identical
+index/working bytes; working and staged diff checks exited0. Fresh push CI
+37774719502 completed SUCCESS at that exact commit. Linux and Windows each
+collected1470 cases:1458pass/12skip/0fail/error (XML108.196s/166.568s).
+Five optional jobs and native/public flow steps were skipped. Six literal
+metadata files preserve that result; no learned-model/music acceptance follows.
+The old79a8 Windows failure,
+third authentic failure, standalone runtime observation, new41 gate and sixth
+cleanup are all published literally. Root is preserving the single serial
+cloud slot for the reviewed budget candidate; no numerical job is running.
+
+Optional-allocation RED e5d2776abe3f479d9ec77192a62cc86c reached all13 intended
+failures and8 controls passed;21cases/0errors/skips (XML1.061s). GuardFAILED1
+at1.808563412s/62.73828125MiB. Four raw copies ended0 and the28 frozen
+candidate/external identities matched remotely before and afterward. The failed
+guard has no final source-unchanged assertion. The two byte-exact subjects remain
+unmodified production copies in that RED epoch. Candidate GREEN00169ffc3c074eae85ff9eb8081d3b07
+passed all21/0other (XML0.817s), guard complete0/source unchanged1.611818093s/
+61.6640625MiB. Four raw copies ended0 and39 frozen identities matched afterward.
+The exact two-source repair is integrated locally and in the cloud:
+automatic_analysis.py43507B/216b68c33913dfedbdd28902abf6c4f1c3f55daf3360cbae35b3239d525ec0fb;
+jobs.py28629B/f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184.
+Permanent test16078B/9995e9e327de554bd1ad63823c626a2f1733a3fea931142827ae7368ea5cd1a5
+changes only ROOT/HERE path constants; all other AST nodes match the candidate.
+Independent integration review passed. Production11-module gate e8cda820e9f54d1c9b607ef73009da98
+passed190/0other (XML33.979s), guard complete0/source unchanged35.579569093s/352.546875MiB.
+All four copies ended0;13 current source/test pins2508B/b3c6ca9a75e024ff20649a89b90658ebd48265bf461323b1ebebe642ba23e456
+matched remotely before and after. Lyrics receives3 fixed units versus1 for
+other branches within the original track deadline; worker preflight consumes
+its original allowance and exhaustion cannot launch a process. No whole-job
+cap, reserve, model option, startup floor or fatal policy changed.
+The immutable older pilot source pins now describe their historical epoch.
+The separate minimal current family is development/jam-alt-budget-pilot-candidate.
+Its actual default10 f5c5ee1dc55045f58bfa34518cf042f1 passed10/0other
+(XML0.713s), complete0/source unchanged1.611966068s/124.25390625MiB.
+All four raw copies ended0 and74 frozen identities matched after that run.
+The compatible launcher-only release then bound the exact new launcher, its
+CODE-PINS, fixed protocol and those four receipts; only two child admission
+pins changed. Alias7 c9e8b3d34c8b40ffbacd657e6d64e41c passed7/0other (XML0.490s),
+complete0/source unchanged1.410578387s/61.63671875MiB. Four raw copies ended0
+and96 frozen identities matched before/after. The10 and7 are distinct actual
+executions, not a combined17 gate. The inactive child bytes and original
+GATE10 remain preserved; the prior29-file family is unchanged. The new28-file
+family is frozen in FAMILY-VERIFIED-RELEASE.json17493B/b9584ccb2ab1bf55b3aad78ed4e8aadd1f15782037c2da4ea886a3a00908c0f5.
+All103 current-family/external identities matched locally and remotely after
+seven exact final-release/raw metadata copies ended0. Next: publish it with
+the repair/evidence, then invoke
+the original absolute parent CLI for the materially changed authentic pair.
+No real-song fit, accuracy or musical acceptance follows from these gates.
+
 The six reviewed files are now integrated byte-exact in local and cloud core:
 `audio.py`9f7651b6, `lyrics_worker.py`7907b1b7, `vocal_worker.py`e11417f2,
 `turbo_probe_worker.py`68e69712, `veracity_activity_worker.py`f268cd18 and
@@ -58,8 +111,8 @@ The new41 passed41/zero failures/errors/skips18.520s; guardea6bc796 completed0/
 source unchanged19.704230643s/281.984375MiB. Four raw copies ended0 and13 fresh
 portability pins2178B/7d96d1bc1e636803e2399b8a900e2ee66b4c962fb90190dede161ea17265a4ba
 matched remotely before/after. The original production40 pin and earned pilot
-family remain unchanged. New Windows CI still needs execution after publication;
-no Windows-success claim applies to79a8.
+family remain unchanged. Fresh6920 Linux/Windows CI now succeeded as recorded
+above; no Windows-success claim applies to79a8.
 The materially changed fixed pair completed FAILED2 under the same600s/3072MiB cap:
 guard e8ba5575c1874d30bac67b02db88cd1b, direct absolute original parent CLI,
 child issuer grantbe5e4dca3ebad04628941cab7a7157422f33025f7595416881115f273bac3ec6.
@@ -79,9 +132,9 @@ accepted candidate segments:3 windows low-vocal not attempted,3 candidate,
 2 uncertain. No transcript or gold was copied/read. This is one recording's
 observed runtime, not an unseen-source bound, accuracy or paired-mix acceptance.
 Executed3731B/bb1d4428 source is archived in development/jam-alt-lyric-runtime-first-measurement.py.
-No numerical job is currently running. Next: publish this coherent packet,
-complete exact-commit Windows/Linux CI, then earn a bounded optional-allocation
-and preflight-timer repair. Audio owns only new ignored staged candidates;
+No numerical job is currently running. Next: earn a bounded optional-allocation
+and preflight-timer repair after the reached causal RED. Audio owns only new
+ignored staged candidates;
 architecture reviews conservation and fatal/cleanup invariants. Root owns the
 single serial cloud slot. Never increase the whole600/3072 allowance or weaken
 fatal errors to hide a failed worker.
@@ -102,9 +155,9 @@ models, environments, active/unpublished work and current authorities remain
 protected. All three authentic attempts failed without predictions or a mix;
 expert/universal/Arabic and independent artistic acceptance remain open.
 
-### 8 October: shared native clock repair in progress
+### Historical 8 October checkpoint: shared native clock repair
 
-The latest verified publication is `5e38d019dcb6e55116bebd08c2076d8847c14410`.
+At this earlier checkpoint the verified publication was `5e38d019dcb6e55116bebd08c2076d8847c14410`.
 Local HEAD, origin/main, native remote main and GitHub API main agreed; the
 publication check recorded3150 indexed files/119338926B,1360 Python ASTs,
 769 original-preservation rows,875 exact cloud receipts and89 selected links,

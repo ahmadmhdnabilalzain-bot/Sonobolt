@@ -118,3 +118,28 @@ Cumulative completed cleanup is994 files /208,348,628 logical bytes (198.696735M
 The earlier combined source-writing/parser preparation command was automatically rejected with rejected: blocked by policy before execution. Separate reversible file creation/static parse was accepted; the subsequent parent-reviewed actual deletion was accepted and completed. The preparation rejection is distinct from the actual cleanup outcome; this action is not currently blocked.
 
 [Exact fifth cleanup receipts](../evidence/cleanup/post7f942/README.md).
+
+## Sixth verified preparation cleanup
+
+After publication of `79a8b83dff5e92d6da90cec303467b92c8643bc4`, the fresh
+allowlist removed 126 duplicate files from five superseded native-clock staging
+folders: 831,941 logical bytes and zero directories. Execution
+`2163e01877844d7db635805d3a1eeec6` completed with no execution or postcheck error.
+All 126 originals matched their exact committed archives before removal. The
+postflight verified every selected original absent, every preservation
+counterpart unchanged, and 56 retained physical/hash authorities unchanged.
+An independent read-only postflight passed the same selected scope.
+
+The exact cleanup packet contains 14 preserved records plus an archive manifest
+and note, published at `6920b30c7aba34be50ef5d65801825bbb22455f3`.
+[Sixth cleanup manifest](../evidence/cleanup/post79a8b83/MANIFEST.json).
+These executed scripts and allowlists are historical records and must not be
+replayed. The two later test-fixture changes began after cleanup verification;
+the retained snapshots describe the earlier cleanup-time source epoch.
+
+**Cumulative completed cleanup: 1,120 files / 209,180,569 logical bytes
+(199.490136 MiB).** Original recordings, the plan ZIP, models, environments,
+active sources and unpublished work remain protected. No physical disk-free
+change, exhaustive model/filesystem inventory or exhaustive open-handle survey
+was measured. GitHub publication preserves tracked source and metadata; ignored
+assets require their own preservation evidence before deletion.

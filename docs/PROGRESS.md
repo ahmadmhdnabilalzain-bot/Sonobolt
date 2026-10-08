@@ -3308,3 +3308,63 @@ The fixture adjustment retains genuine MP3 encoding/decoding, baseline and raw F
 This is a Linux cloud software gate. It does not establish WindowsGREEN: the recorded79a8 Windows16precondition failures remain literal and a fresh committed CI run is still required. It does not change production budget/model options or establish successful authentic paired mixing, transcription accuracy or music quality. Four exact raw guard/stdout/stderr/XML records bring956→960, retaining all956earlier records unchanged. Sixth cleanup remains complete at1,120files/209,180,569logical bytes; no further cleanup is performed here.
 
 [Exact Linux portability gate XML](../evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-tests.xml).
+
+## Current6920 CI: both base platforms succeeded (966 receipts)
+
+GitHub run37774719502 completed SUCCESS at exact6920b30c7aba34be50ef5d65801825bbb22455f3. Both Linux and Windows collected1,470tests:1,458passed/12skipped/0failures/errors each. Linux JUnit108.196s; Windows166.568s. Fifteen Windows cases that failed fixture preconditions in79a8 retain their exact names and now pass. The former gapless helper case was replaced by two passing actual-header/controlled-offset parameter cases. Original79a8 failure receipts remain unchanged; this fresh run establishes current base software recovery.
+
+Runtime records retain LinuxFFmpeg/FFprobe6.1.1 and Windows9.0.2 essentials, with Rubber Band available on both. Five separate optional manual jobs were skipped (connected transport/timing, development container, unfinished staging, CPU PyTorch, repair candidates); native customer/public-path steps were also skipped. This run verifies the selected base software scope, not new native/model inference, optional candidate/effects gates or customer music quality. The authentic third paired trial remains failed and its lyric-runtime observation remains a separate one-recording measurement.
+
+Six exact XML/runtime/acquisition/run-API metadata files bring960→966, preserving all960earlier records unchanged. Sixth cleanup remains complete at1,120files/209,180,569logical bytes. Registry/README/PROGRESS are frozen after hash/link/whitespace validation.
+
+[Final run API](../evidence/cloud/2026-10-08/post6920b30/ci/native-clock-6920-ci-run.json), [Linux XML](../evidence/cloud/2026-10-08/post6920b30/ci/ubuntu-24.04/verification/base-tests.xml), [Windows XML](../evidence/cloud/2026-10-08/post6920b30/ci/windows-2022/verification/base-tests.xml).
+
+## Optional allocation/preflight original causal RED (970 receipts)
+
+Guarde5d2776abe3f479d9ec77192a62cc86c FAILED with returncode1. Actual XML collected21cases:13intended feature failures/8passing controls/0errors/skips, JUnit1.061s (stdout rounds1.07s). Outer elapsed1.8085634119997849s, sampled tree peak62.73828125MiB/minimum available14542.18359375MiB under original600-second/3072-MiB limits. This failed guard contains no final source_inventory_unchanged assertion; the separately reported28-pin postfreeze is not substituted for one.
+
+Literal failures include three allocation/conservation/callback-charge mismatches, five absent allocation_weight API validations, three preflight-expiry cases that did not raise the typed resource error, one published elapsed-time omission, and one worker preflight-time re-spend non-rejection. All eight controls passed. These are candidate software failures with controlled boundaries; no new implementation, syntheticGREEN, real-model performance, resource-fit or paired-mix success is claimed.
+
+Four exact raw guard/stdout/stderr/XML metadata records bring966→970 with all966prior records unchanged. Raw streams are independently hashed and copied byte-exact; empty stderr is retained. Current6920base CI success and all earlier failed authentic trials remain separate literal outcomes. Registry/README/PROGRESS are frozen after validation.
+
+[Exact original optional-budget RED XML](../evidence/cloud/2026-10-08/post6920b30/optional-budget-red/optional-budget-allocation-red-tests.xml).
+
+## Optional allocation/preflight candidate21GREEN (974 receipts)
+
+Guard00169ffc3c074eae85ff9eb8081d3b07 completed0 with source_inventory_unchanged=true. All21cases passed with0failures/errors/skips, JUnit0.817s; outer1.611818092998874s, sampled tree peak61.6640625MiB/minimum available14543.98828125MiB under original600-second/3072-MiB guard limits. Exact stdout/stderr hashes match the successful guard. The original13-failure RED remains literal and unchanged.
+
+This earns the selected candidate allocation/preflight software behavior. Parent separately verified39candidate/external identities and integrated exactly two core files plus a permanent test whose ROOT/HERE geometry adaptation retains the same test-function AST. The integrated gate is still pending at this checkpoint. No authentic recording runtime-fit, paired-mix success, altered outer limits, or music quality is established by these controlled software cases.
+
+Four exact guard/stdout/stderr/XML receipts bring970→974, preserving all970earlier records unchanged. Registry/README/PROGRESS are frozen after hash/link/whitespace validation.
+
+[Exact candidate21 GREEN XML](../evidence/cloud/2026-10-08/post6920b30/optional-budget-green/optional-budget-allocation-green-tests.xml).
+
+## Integrated optional-budget production gate:190passed (978 receipts)
+
+Guarde8cda820e9f54d1c9b607ef73009da98 completed0 with source_inventory_unchanged=true. All190selected cases in11production test modules passed with0failures/errors/skips. Exact JUnit33.979s; outer35.57956909299901s, sampled tree peak352.546875MiB/minimum available14313.1484375MiB under original600-second/3072-MiB limits. Literal stdout/stderr hashes match the successful guard.
+
+This fresh gate supersedes the earlier pending-integration observation and verifies the selected production software integration of two allocation/preflight core files plus the permanent same-body regression. Parent separately verified13source/test identities before and after execution; the six native-clock core files remain unchanged. It does not establish authentic recording runtime-fit, model accuracy, successful paired mixing or artistic quality. Candidate21GREEN and original21RED remain distinct literal histories.
+
+Four exact guard/stdout/stderr/XML receipts bring974→978, preserving all974earlier records unchanged. Registry/README/PROGRESS are frozen after hash/link/whitespace validation.
+
+[Exact integrated production190 XML](../evidence/cloud/2026-10-08/post6920b30/optional-budget-production/optional-budget-production-tests.xml).
+
+## Current budget-family default10 software gate (982 receipts)
+
+Guardf5c5ee1dc55045f58bfa34518cf042f1 completed0 with source_inventory_unchanged=true. All10cases passed with0failures/errors/skips, JUnit0.713s; outer1.6119660680014931s, sampled tree peak124.25390625MiB/minimum available14503.484375MiB. Exact literal stdout/stderr hashes match the successful guard.
+
+The current configuration refresh changes only two core code pins while retaining SOURCE21/CODE29 membership; parent separately verified74remote postfreeze identities and peer review checked those boundaries. Previous historical29authorities remain preserved. The child was inactive(None) at this gate; this records only the actual default10 software result. Alias7 and an authentic paired rerun remain pending. No actual model runtime-fit, final paired prediction, mix success or music-quality conclusion follows.
+
+Four exact guard/stdout/stderr/XML metadata receipts bring978→982 while all978earlier records remain unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact current default10 XML](../evidence/cloud/2026-10-08/post6920b30/jam-budget-default10/jam-budget-default10-tests.xml).
+
+## Current budget-family alias7 software gate (986 receipts)
+
+Guardc9e8b3d34c8b40ffbacd657e6d64e41c completed0 with source_inventory_unchanged=true. All7cases passed with0failures/errors/skips, exact JUnit0.490s (stdout rounds0.49s); outer1.4105783869999868s, sampled tree peak61.63671875MiB/minimum available14547.328125MiB. Literal stdout/stderr hashes match the successful guard.
+
+The parent source remains unchanged; only two child admission pins were refreshed to the earned current10release. Parent separately verified96remote postfreeze identities. Current default10 and alias7 are separate actual gates: no combined17run is claimed. The two integrated core files and production190gate remain unchanged. Authentic paired retry is still pending; these admission/configuration software cases do not establish actual model runtime-fit, paired-mix success or musical quality.
+
+Four exact guard/stdout/stderr/XML receipts bring982→986 while all982prior records remain unchanged. Registry/README/PROGRESS are frozen after validation.
+
+[Exact separate current alias7 XML](../evidence/cloud/2026-10-08/post6920b30/jam-budget-alias7/jam-budget-alias7-tests.xml).
