@@ -6,3 +6,9 @@
 development/**/*.txt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 evidence/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 third_party/** whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+# Exact reviewed/executed probe bytes contain historical doubled CR endings.
+development/structure-runtime-readiness-candidate/startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
+development/structure-runtime-readiness-candidate/frozen-report-reviewed-startup_candidate.py whitespace=-blank-at-eol,cr-at-eol
+# Publisher reStructuredText headings use seven equals signs, not merge markers.
+third_party/structure-runtime-dependencies/pyparsing-3.3.3/METADATA.original conflict-marker-size=32
+third_party/structure-runtime-dependencies/python-dateutil-2.9.0.post0/METADATA.original conflict-marker-size=32

@@ -1,0 +1,113 @@
+{
+  "schema": "djai.structure-startup-report-field-review.v1",
+  "status": "static_source_and_pickle_opcode_review_only_not_unpickled_or_loaded",
+  "original_draft": {
+    "file": "frozen-original-startup_candidate.py",
+    "bytes": 14433,
+    "sha256": "98bf4074d409c018ae31b24b9208c2f76513ff5e1e3929f06232f0acc16cd083"
+  },
+  "reviewed_wheel_sha256": "c41d6203726e058c6ecf02c513a6c2473d46145b4839446691c211184b5abdc1",
+  "config_member": {
+    "path": "allin1_infer/config.py",
+    "bytes": 4904,
+    "sha256": "9c758a22a9ae3dfe7c4969a52b51aac917daa5325f3b1cdc3ad9bd94828d9b7e"
+  },
+  "declared_config_fields": {
+    "DataConfig": {
+      "num_instruments": "<required>",
+      "num_labels": "<required>"
+    },
+    "HarmonixConfig": {
+      "num_instruments": "4",
+      "num_labels": "10"
+    },
+    "Config": {
+      "fps": "100",
+      "depth": "11",
+      "num_heads": "2",
+      "dim_input": "81",
+      "dim_embed": "24"
+    }
+  },
+  "checkpoint_sha256": "0db596dfb0995f41d62f6267d76a9d54c046f1649bd35e1dbeca0c5f9a7b8acd",
+  "pickle_member": {
+    "path": "harmonix-fold0-0vra4ys2/data.pkl",
+    "bytes": 104106,
+    "sha256": "b09b81919ab28345c0efa064b8cd7597ae51eb42d2535cfb7dabb70c32a8445b"
+  },
+  "serialized_key_token_observations": [
+    {
+      "key": "fps",
+      "opcode_offset": 101662,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          100
+        ]
+      ]
+    },
+    {
+      "key": "depth",
+      "opcode_offset": 101786,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          11
+        ]
+      ]
+    },
+    {
+      "key": "num_labels",
+      "opcode_offset": 102149,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          10
+        ]
+      ]
+    },
+    {
+      "key": "num_instruments",
+      "opcode_offset": 102427,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          4
+        ]
+      ]
+    },
+    {
+      "key": "dim_embed",
+      "opcode_offset": 102659,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          24
+        ]
+      ]
+    },
+    {
+      "key": "dim_input",
+      "opcode_offset": 102680,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          81
+        ]
+      ]
+    },
+    {
+      "key": "num_heads",
+      "opcode_offset": 102840,
+      "adjacent_integer_tokens": [
+        [
+          "BININT1",
+          2
+        ]
+      ]
+    }
+  ],
+  "limits": "pickletools inspected bounded opcode metadata only; no unpickling, object construction, model/numerical import or test. Token observations do not replace actual loaded config.",
+  "report_adjustment": "All seven fields are declared and serialized tokens are present. Optional reporting now converts config with resolve=False/throw_on_missing=False and reports observed integer or explicit unknown without defaults. CPU/eval/exactclass/stricttensors remain unchanged.",
+  "primary_omegaconf_2_3_api_context": "https://raw.githubusercontent.com/omry/omegaconf/v2.3.0/omegaconf/omegaconf.py"
+}

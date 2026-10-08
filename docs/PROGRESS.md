@@ -1185,3 +1185,249 @@ builder stdout, guard and original complete provider inventory. All recorded
 sizes and SHA-256 values were checked against preserved evidence copies.
 
 Exact receipts are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md); the [builder source-origin manifest](../development/structure-package-build-candidate/SOURCE-ORIGIN.json) binds the published source packet.
+
+## Manual CI at ced3d47: exact selected scope retained
+
+The parent verified successful manual GitHub Actions run **37701638846** at
+source snapshot `ced3d47`. Its actual preserved JUnit receipts show:
+
+| Job | Collected | Passed | Skipped | Failures/errors | Seconds |
+|---|---:|---:|---:|---:|---:|
+| Linux base | 1,429 | 1,423 | 6 | 0 / 0 | 74.800 |
+| Windows base | 1,429 | 1,423 | 6 | 0 / 0 | 127.808 |
+| Selected repair candidates | 1,054 | 1,054 | 0 | 0 / 0 | 95.975 |
+
+The base counts are JUnit counts; configured deselections are not inferred as
+passes. Exact runtime JSON retains Python/package/FFmpeg/Node observations and
+Rubber Band filter availability. This preservation covers **base and candidate
+jobs only**; it adds no native/public-path/Torch receipt or authentic model
+inference result. The separate push run `37701530496` is not combined with this
+manual candidate scope. CI success is not musical accuracy or customer artistry
+acceptance, and does not establish the pending All-In-One CPU startup.
+
+The manifest now retains **385 unique exact files**: all prior 380 plus these
+five compact selected CI metadata files. All sizes/SHA-256 values were checked
+against preserved evidence copies. Old deleted cleanup originals were not reread.
+
+Exact compact receipts and scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Modern pinned resolution and actual offline runtime installation
+
+The strictly pinned modern dry-run completed under guard
+`960689ec64fb4d279c8e72a7d09680db`: exit 0/source unchanged,
+**4.224176 seconds**, peak **80.890625 MiB**. Its exact plan selected seventeen
+new packages, including all six fixed targets: all-in-one-infer3.1.0, Hydra1.3.2,
+OmegaConf2.3.0, ANTLR4.9.3, Demucs-infer4.2.2 and madmom-infer0.2.0. This is
+separate from the rejected older plan, which remains preserved without installation.
+
+The first installer attempt failed **before installation**: guard
+`f9e29ccf5ea54a4dabba9b0b4d5548fd`, exit 1, **1.005210 seconds**, peak
+**40.539062 MiB**, with `Duplicate installed distribution metadata.` The parent
+identified duplicate DJAI editable metadata visible through source and primary
+site packages. The corrected inventory explicitly selects primary site-packages;
+source code is independently bound by the outer guard and startup probe. The
+original failed result, exact stderr and empty stdout remain retained. Its failed
+guard does not assert final source identity.
+
+The corrected offline install completed under guard
+`4879d2f527844b36ae7283d728b8751b`: exit 0/source unchanged,
+**35.367512 seconds**, peak **114.796875 MiB**. The exact stdout SHA matches the
+guard. It reports seventeen newly installed reviewed packages and `No broken
+requirements found.` The resulting original installed closure is **9,522,407 bytes**,
+SHA-256 `6b5b4fd10a9990534f28def0a61d1928fa7acec8609719a843909a6b038209e1`.
+Its status remains **offline_installed_not_model_verified**.
+
+The original complete inventory remains **32,111 declared files / 66 package
+versions**, unchanged. Independently comparing the two preserved inventories
+confirmed every original file row and version is retained. The resulting primary
+inventory has **83 packages / 33,735 declared files / 2,755,117,284 logical bytes**.
+The original inventory's size/SHA also matches the installed closure's recorded
+binding. These are declared primary distribution files and their physical/byte
+identities, not exhaustive OS/ABI or loaded-instruction proof.
+
+The source-only installer packet is preserved at
+`development/structure-runtime-install-candidate/`: six byte-exact reviewed
+source/metadata copies plus SOURCE-ORIGIN.json, including current installer,
+original before primary-scope correction, acquisition/copy-list/hash-lock and
+built ANTLR wheel review. No package archive, model, recording, gold reference or
+secret was copied by this batch. The original runtime staging paths remain part
+of the contract; provenance copies are not relocated installer entry points.
+**Actual All-In-One CPU loading and inference remain unverified by this install.**
+
+### Connected verifier original RED retained
+
+The connected candidate's original RED collected **26 cases: ten failures /
+sixteen controls passing**, zero errors/skips, **101.066 seconds**. Guard
+`6d38a14e00ef446a848037e5cd55930c` failed exit 1 in **101.678655 seconds**,
+peak **52.257813 MiB**. This is the original context-construction/propagation
+regression gate with controlled numerical/process boundaries; it establishes
+neither an implemented repair nor authentic model execution. Later repaired
+source needs its own actual GREEN; this RED remains unchanged.
+
+The manifest now retains **396 unique exact files**, all original 385 plus eleven
+selected metadata files. Recorded sizes and SHA-256 values were checked against
+preserved copies. No deleted old cleanup original was reread.
+
+Exact metadata and scopes are retained in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md); the [installer source-origin manifest](../development/structure-runtime-install-candidate/SOURCE-ORIGIN.json) binds source copies.
+
+## Actual genuine All-In-One CPU loading check
+
+Guard `4178ed2479b342f1a45e675ac1d48dc0` completed exit 0/source unchanged:
+**91.202211 seconds**, peak **441.894531 MiB**, under the original600-second /
+3072-MiB limits. Exact JSON stdout SHA
+`b9ce30ab3157e9b214c531cd54fb8d27ea2d9e46d7c1b0bb170631f614651562`
+matches the guard. Its status is **complete_cpu_checkpoint_load_only**.
+
+The real installed allin1_infer package root imported, and the original
+worker-selected `load_structure_model(ensemble=False)` returned genuine
+`allin1_infer.models.allinone.AllInOne` in **eval mode**, with **300,631 parameter
+values** and **491 named parameter/buffer records**, all on CPU. Import took
+**4.194598 seconds** and loading **0.095073 seconds**; the whole guarded duration
+also includes repeated byte/physical audits and terminal checks. The original
+**33,735 dependency file rows**, **113 production Python source files**, checkpoint,
+fold manifest and seven All-In-One notice identities were checked through stdout.
+
+Every nested config observation has status **observed_config_value**: fps100,
+dim_input81, dim_embed24, depth11, num_heads2, num_instruments4 and num_labels10.
+These are loaded configuration/geometry observations, not detected sections.
+**No forward pass, recording, stems, labels, section accuracy or musical output
+was produced.** Loading does not establish Arabic/style coverage, chorus roles,
+occurrence instructions, total ABI/OS closure or loaded-instruction attestation.
+The earlier failures, dry-run and installation receipts keep their original scopes.
+
+The manifest now retains **398 unique exact files**, all prior 396 plus these two
+original startup receipts. All recorded sizes/SHA-256 values were rechecked against
+preserved copies. No old deleted cleanup original was reread.
+
+Exact loading-only results are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Connected verifier candidate: actual repaired GREEN
+
+The source-pinned context construction and propagation candidate passed its
+unchanged **26 cases**, zero failures/errors/skips, **74.914 seconds**. Guard
+`c0b89d874b17400fb653d017e6a67c0c` completed exit 0/source unchanged in
+**75.944970 seconds**, peak **56.730469 MiB**, under the original600-second /
+3072-MiB limits. The exact original RED remains retained separately.
+
+This checks candidate engineering wiring with controlled numerical/process
+boundaries: the genuine verifier context, its checked handoff through parent,
+child, backend and publication, plus original default-path controls. It does not
+establish a sealed v3 runtime, real PJS stem inference, a600-second authentic
+backend fit, musical accuracy or customer artistry acceptance. No original
+sealed v2 helper or production default was promoted by preserving this gate.
+
+The manifest now retains **400 unique exact files**, all prior 398 plus the two
+original GREEN receipts. All recorded sizes/SHA-256 values were checked against
+preserved evidence copies; no deleted old cleanup original was reread.
+
+Exact scoped receipts are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Unprofiled lifecycle measurement and v3 preparation regression gates
+
+The exact unprofiled lifecycle JSON reports the same original selection,
+8,358,375 bytes / SHA-256
+`c1b2043e9418daeb7d4cb71c2ec61a9a7eb1b7d248d4701fd49189b4475bbdd3`.
+Three actual wall-clock phases measured **37.492060 seconds** for original
+discovery, **41.313836 seconds** for genuine full baseline and **20.573592 seconds**
+for one original-byte repeat. Its outer guard completed exit 0/source unchanged
+in **100.451804 seconds**, peak sampled process-tree **136.789063 MiB**; stdout
+SHA matches the original guard. Separately, Linux process high-water RSS through
+report preparation is **150.167969 MiB**. The measures have different sampling
+and scope. No profiler was enabled and no function-call count, numerical import
+or model inference is asserted. Cache/system load can affect the phase times.
+
+The separate v3 clone/seal candidate's original RED collected **23 cases**, all
+23 failing, zero errors/skips, **0.430 seconds**. Its failed guard exited1 after
+**1.405886 seconds**, peak **47.144531 MiB**, without a final unchanged-source
+assertion. The repaired source subsequently passed the unchanged **23 cases**,
+zero failures/errors/skips, **1.602 seconds**. Guard
+`0f3a7c07570b4236bcc89800405356e3` completed exit0/source unchanged in
+**2.615788 seconds**, peak **48.113281 MiB**. These are preparation regression
+tests with controlled fixtures, not an actual v3 clone/seal installation or a
+real PJS inference result. The original failures retain their exact scope.
+
+The manifest now retains **406 unique exact files**, all prior400 plus six
+original measurement/RED/GREEN metadata receipts. All recorded sizes and SHA-256
+values were checked against preserved evidence copies; no deleted cleanup
+original or active WIP was copied into this evidence batch.
+
+Exact receipt scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Original descriptor-reader and v3 publication-scaling RED retained
+
+The descriptor-reader candidate's original RED collected **33 cases: eight
+failures /25 controls passing**, zero errors/skips, **2.834 seconds**. Guard
+`c8ca37475dfd49e699edfbf2172c7259` failed exit1 in **3.817166 seconds**, peak
+**49.441406 MiB**. The separate v3 publication-scaling RED collected **three
+cases, all failing**, zero errors/skips, **0.866 seconds**. Guard
+`03b6c665f5ab45bfb2cead81faa9360f` failed exit1 in **1.808978 seconds**, peak
+**47.835938 MiB**. Neither failed guard asserts final source identity.
+
+These are original causal regression gates for separate bounded development
+repairs. No repaired GREEN, descriptor performance result, actual v3 installation
+or authentic model inference is established by this batch. Both failures remain
+preserved beside the earlier successful gates with their exact scopes.
+
+The manifest now retains **410 unique exact files**, all prior406 plus these
+four original RED metadata receipts. All sizes and SHA-256 values were checked
+against preserved evidence copies; no deleted cleanup originals were reread.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Combined v3 preparation/scaling candidate: actual GREEN
+
+The unchanged v3 preparation23 cases plus three publication-scaling regressions
+passed together: **26 passed**, zero failures/errors/skips, **2.298 seconds**.
+Guard `1bd186c9febe49bc8ad82f470b990aef` completed exit0/source unchanged in
+**3.219428 seconds**, peak **48.292969 MiB**. These are controlled fixture
+regression gates. They do not establish an authentic v3 clone/seal installation,
+model execution or production promotion. The earlier23-case and three-case
+original failures remain preserved unchanged.
+
+The manifest now retains **412 unique exact files**, all prior410 plus these
+two actual GREEN metadata receipts. All preserved sizes/SHA-256 values match
+and paths are unique; no deleted cleanup originals were reread.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Descriptor-reader candidate: actual repaired GREEN
+
+The unchanged descriptor-reader gate passed **33 cases**, zero failures/errors/
+skips, **2.546 seconds**. Guard `f19568ae5e8b4c84b5614b09ef3a80cc` completed
+exit0/source unchanged in **3.418147 seconds**, peak **49.976563 MiB**. The
+original33-case RED remains preserved with its eight failures/25 controls.
+
+This tiny-fixture gate verifies the descriptor-reader regression contract. It
+contains no authentic full-asset performance measurement, model inference,
+sealed installation or production promotion. The separate direct publisher
+PJS diagnostic remains source-only pending independent review and execution.
+
+The manifest now retains **414 unique exact files**, all prior412 plus the two
+original descriptor GREEN metadata receipts. All sizes/SHA-256 values match
+preserved copies and paths are unique; no old deleted originals were reread.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Authentic unprofiled descriptor lifecycle measured
+
+The actual descriptor lifecycle measured **37.083156 seconds** for original
+installed-selection discovery, **41.134873 seconds** for genuine original full
+baseline and **11.400974 seconds** for one original-byte descriptor repeat.
+The selected original buffer remains8,358,375 bytes, SHA-256
+`c1b2043e9418daeb7d4cb71c2ec61a9a7eb1b7d248d4701fd49189b4475bbdd3`,
+with20,285 original asset rows. Guard `abae459593f7440e95426acfa3f99f44`
+completed exit0/source unchanged in **90.609349 seconds**, peak sampled
+process-tree **137.164063 MiB**. Separate Linux process high-water RSS through
+report preparation was **152.957031 MiB**; the measurement scopes differ.
+
+This is authentic full-asset audit cost, without numerical or model execution.
+It does not prove a full route fits600 seconds. The static estimate for42 repeats,
+two baselines and discovery is approximately598 seconds before DSP/inference;
+that estimate is not an executed route result. Further optimization is separate
+from the direct publisher diagnostic publication repair, which remains pending.
+
+The manifest now retains **416 unique exact files**, all prior414 plus the two
+original descriptor lifecycle metadata receipts. Preserved sizes/SHA-256 values
+match and paths are unique; no deleted cleanup originals were reread.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).

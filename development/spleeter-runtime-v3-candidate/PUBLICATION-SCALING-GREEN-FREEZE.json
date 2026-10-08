@@ -1,0 +1,39 @@
+{
+  "schema": "djai.spleeter-v3-publication-scaling-green-freeze.v1",
+  "status": "implemented_after_actual_red_not_executed_locally",
+  "red_tests": 3,
+  "combined_green_tests": 26,
+  "red_guard": "03b6c665f5ab45bfb2cead81faa9360f",
+  "files": [
+    {
+      "path": "clone_candidate.py",
+      "bytes": 25222,
+      "sha256": "62297479e382fb967a768f78a9d1288d2ac47467e1384b934c5b24c410fdaa2d"
+    },
+    {
+      "path": "test_clone_candidate.py",
+      "bytes": 12239,
+      "sha256": "9468bdf8b0eafa680422dc0510296ac3acb1f6e1cb32f6d4635497bc3d803ebe"
+    },
+    {
+      "path": "test_publication_and_parse_scaling.py",
+      "bytes": 4351,
+      "sha256": "e6b3c282c03d152dfaf21795c795698b354a77b1f407df614ceec089abbd3100"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 7836,
+      "sha256": "0e500db252d42aa8ca13a55b8e00da2d2826329952ed315b6ac9d5d71f57a1d0"
+    },
+    {
+      "path": "PUBLICATION-SCALING-RED.md",
+      "bytes": 3469,
+      "sha256": "193ed1c1bbf455c438f1286c67eaeeac9ad8598d56828a2a361041fc8188ab94"
+    },
+    {
+      "path": "frozen-before-publication-scaling-clone_candidate.py",
+      "bytes": 23662,
+      "sha256": "0c30c012b5b6442edd3d1fb99dbd13856f4377a48088996027210802d73f043b"
+    }
+  ]
+}

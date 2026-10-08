@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="26" time="101.066" timestamp="2026-10-07T23:25:14.279827+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_original_connected_output_is_finite_exact_frame_and_preserves_gain" time="1.060" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_child_constructs_one_genuine_context_and_runs_full_schema_once" time="13.964"><failure message="AssertionError: Entry must construct exactly one child baseline.&#10;assert 0 == 1&#10; +  where 0 = len([])&#10; +    where [] = &lt;test_connected_verifier.Trace object at 0x7d2284a17210&gt;.constructors">case = namespace(job={'source': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_child_constructs_one_g...c06935cefe', hook=False, providers=[&lt;_djai_spleeter_isolated_contract.InstalledOnlyProvider object at 0x7d22849d2450&gt;])
+
+    def test_child_constructs_one_genuine_context_and_runs_full_schema_once(case):
+        with Trace() as seen:result=execute(case)
+        assert result['status']=='complete'
+&gt;       assert len(seen.constructors)==1,'Entry must construct exactly one child baseline.'
+E       AssertionError: Entry must construct exactly one child baseline.
+E       assert 0 == 1
+E        +  where 0 = len([])
+E        +    where [] = &lt;test_connected_verifier.Trace object at 0x7d2284a17210&gt;.constructors
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:139: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_same_child_verifier_reaches_entry_worker_backend_and_installed_provider" time="14.262"><failure message="assert 0 == 1&#10; +  where 0 = len([])&#10; +    where [] = &lt;test_connected_verifier.Trace object at 0x7d2284a5c090&gt;.constructors">case = namespace(job={'source': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_same_child_verifier_re...e109349a66', hook=False, providers=[&lt;_djai_spleeter_isolated_contract.InstalledOnlyProvider object at 0x7d22849d2650&gt;])
+
+    def test_same_child_verifier_reaches_entry_worker_backend_and_installed_provider(case):
+        with Trace() as seen:execute(case)
+&gt;       assert len(seen.constructors)==1
+E       assert 0 == 1
+E        +  where 0 = len([])
+E        +    where [] = &lt;test_connected_verifier.Trace object at 0x7d2284a5c090&gt;.constructors
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:145: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_each_connected_repeat_still_hashes_every_original_selected_file" time="17.698"><failure message="AssertionError: A no-op audit or unchanged original path cannot establish this gate.&#10;assert []&#10; +  where [] = &lt;test_connected_verifier.Trace object at 0x7d2284b27d10&gt;.repeats">case = namespace(job={'source': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_each_connected_repeat_...def4b6e999', hook=False, providers=[&lt;_djai_spleeter_isolated_contract.InstalledOnlyProvider object at 0x7d2284a3fd90&gt;])
+
+    def test_each_connected_repeat_still_hashes_every_original_selected_file(case):
+        with Trace() as seen:execute(case)
+        required={row['path'] for row in case.job['selection']['local_assets']}
+&gt;       assert seen.repeats,'A no-op audit or unchanged original path cannot establish this gate.'
+E       AssertionError: A no-op audit or unchanged original path cannot establish this gate.
+E       assert []
+E        +  where [] = &lt;test_connected_verifier.Trace object at 0x7d2284b27d10&gt;.repeats
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:156: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_provider_lookup_does_not_reconstruct_schema_or_allow_network" time="14.389"><failure message="AssertionError: assert ([('/workspace...ion/runtime')] == []&#10;  &#10;  Left contains one more item: ('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_provider_lookup_does_not_0/installation/model', '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_provider_lookup_does_not_0/installation/runtime')&#10;  Use -v to get more diff)">case = namespace(job={'source': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_provider_lookup_does_n...2abf2c4199', hook=False, providers=[&lt;_djai_spleeter_isolated_contract.InstalledOnlyProvider object at 0x7d2284911a90&gt;])
+
+    def test_provider_lookup_does_not_reconstruct_schema_or_allow_network(case):
+        with Trace() as seen:execute(case)
+        assert case.providers
+        installed=case.providers[0]
+        with Trace() as lookup:
+            assert installed.get('4stems')==str(case.model)
+&gt;       assert lookup.schemas==[] and len(lookup.repeats)==1
+E       AssertionError: assert ([('/workspace...ion/runtime')] == []
+E         
+E         Left contains one more item: ('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_provider_lookup_does_not_0/installation/model', '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_provider_lookup_does_not_0/installation/runtime')
+E         Use -v to get more diff)
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:166: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[version-model]" time="0.190" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[import-runtime]" time="0.225" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[cpu-external]" time="0.384" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[resample-runtime-tree]" time="0.511" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[provider-model-tree]" time="0.763" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[model-model]" time="0.674" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[writer-runtime]" time="0.499" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[restore-external]" time="0.977" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_real_callback_mutation_never_retains_completed_child_publication[model-verifier]" time="1.066"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'OSError'&gt;, &lt;class 'RuntimeError'&gt;)">case = namespace(job={'source': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_real_callback_mutation...efb69026144', hook=True, providers=[&lt;_djai_spleeter_isolated_contract.InstalledOnlyProvider object at 0x7d2284a80390&gt;])
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d22849dec50&gt;
+phase = 'model', role = 'verifier'
+
+    @pytest.mark.parametrize('phase,role',[
+        ('version','model'),('import','runtime'),('cpu','external'),
+        ('resample','runtime-tree'),('provider','model-tree'),('model','model'),
+        ('writer','runtime'),('restore','external'),('model','verifier')])
+    def test_real_callback_mutation_never_retains_completed_child_publication(case,monkeypatch,phase,role):
+        c=case
+        def damage():
+            if not c.hook:c.hook=True;changed(c,role)
+        if phase=='version':
+            original=c.options['version_reader']
+            def observe(name):value=original(name);damage();return value
+            c.options['version_reader']=observe
+        elif phase=='import':
+            original=c.options['module_loader']
+            def observe(name):value=original(name);damage();return value
+            c.options['module_loader']=observe
+        elif phase=='cpu':
+            original=c.modules['tensorflow'].config.set_visible_devices
+            def observe(*args):value=original(*args);damage();return value
+            c.modules['tensorflow'].config.set_visible_devices=observe
+        elif phase=='resample':
+            audio.wav(Path(c.job['source']),[(.25,-.125)]*32,rate=48000,mode='wb')
+            c.job['source_sha256']=audio.digest(Path(c.job['source']))
+            audio.runtime_tests.write(c.request,c.job);c.request_hash=audio.digest(c.request)
+            original=c.modules['scipy.signal'].resample_poly
+            def observe(*args,**kwargs):value=original(*args,**kwargs);damage();return value
+            c.modules['scipy.signal'].resample_poly=observe
+        elif phase in {'provider','model'}:
+            original=c.modules['spleeter.separator'].Separator
+            class ChangedSeparator(original):
+                def separate(self,*args,**kwargs):
+                    if phase=='provider':damage()
+                    value=super().separate(*args,**kwargs)
+                    if phase=='model':damage()
+                    return value
+            c.modules['spleeter.separator'].Separator=ChangedSeparator
+        elif phase=='writer':
+            original=c.entry._BACKEND.write_reserved_float
+            def observe(*args,**kwargs):value=original(*args,**kwargs);damage();return value
+            monkeypatch.setattr(c.entry._BACKEND,'write_reserved_float',observe)
+        else:
+            original=c.entry._BACKEND._Backend.install_provider
+            def observe(self,provider):
+                restore=original(self,provider)
+                def after():value=restore();damage();return value
+                return after
+            monkeypatch.setattr(c.entry._BACKEND._Backend,'install_provider',observe)
+&gt;       with pytest.raises((ValueError,OSError,RuntimeError)):execute(c)
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'OSError'&gt;, &lt;class 'RuntimeError'&gt;)
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:218: Failed</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_module_file_read_observer_cannot_be_skipped_by_adjacent_audit_coalescing" time="0.225" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_default_route_still_has_one_supervised_launch_and_original_cleanup" time="1.654" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_connected_parent_reuses_provided_context_and_child_builds_independent_baseline" time="18.922"><failure message="AssertionError: Only the new child baseline may reconstruct schema in this call.&#10;assert 40 == 1&#10; +  where 40 = len([('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/model...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/runtime'), ...])&#10; +    where [('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/model...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/runtime'), ...] = &lt;test_connected_verifier.Trace object at 0x7d22849a55d0&gt;.schemas">parent = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d2284865210&gt;
+
+    def test_connected_parent_reuses_provided_context_and_child_builds_independent_baseline(parent):
+        h=parent
+        with Trace() as seen:result=run_parent(h)
+        assert result['status']=='complete' and len(h.commands)==1
+&gt;       assert len(seen.schemas)==1,'Only the new child baseline may reconstruct schema in this call.'
+E       AssertionError: Only the new child baseline may reconstruct schema in this call.
+E       assert 40 == 1
+E        +  where 40 = len([('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/model...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/runtime'), ...])
+E        +    where [('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/model...paces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_connected_parent_reuses_p0/installation/runtime'), ...] = &lt;test_connected_verifier.Trace object at 0x7d22849a55d0&gt;.schemas
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:273: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_refuses_unbound_context_before_any_launch[arbitrary-object]" time="1.483"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)">parent = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d228473fc50&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_parent_refuses_unbound_co0')
+kind = 'arbitrary-object'
+
+    @pytest.mark.parametrize('kind',['arbitrary-object','rebased-context','different-selection'])
+    def test_parent_refuses_unbound_context_before_any_launch(parent,tmp_path,kind):
+        h=parent;bad=h.verifier
+        if kind=='arbitrary-object':bad=object()
+        elif kind=='rebased-context':bad._selection=b'{}'
+        else:
+            other=tmp_path/'other-installation';other.mkdir()
+            model,runtime,_,_=external_fixture.installed(other)
+            bad=context(h.case,h.case.contract.installed_selection(model,runtime))
+&gt;       with pytest.raises((ValueError,RuntimeError)):run_parent(h,context_override=bad)
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:290: Failed</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_refuses_unbound_context_before_any_launch[rebased-context]" time="1.488"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)">parent = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d2284688050&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_parent_refuses_unbound_co1')
+kind = 'rebased-context'
+
+    @pytest.mark.parametrize('kind',['arbitrary-object','rebased-context','different-selection'])
+    def test_parent_refuses_unbound_context_before_any_launch(parent,tmp_path,kind):
+        h=parent;bad=h.verifier
+        if kind=='arbitrary-object':bad=object()
+        elif kind=='rebased-context':bad._selection=b'{}'
+        else:
+            other=tmp_path/'other-installation';other.mkdir()
+            model,runtime,_,_=external_fixture.installed(other)
+            bad=context(h.case,h.case.contract.installed_selection(model,runtime))
+&gt;       with pytest.raises((ValueError,RuntimeError)):run_parent(h,context_override=bad)
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:290: Failed</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_refuses_unbound_context_before_any_launch[different-selection]" time="1.586"><failure message="Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)">parent = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d2284689310&gt;
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-94/test_parent_refuses_unbound_co2')
+kind = 'different-selection'
+
+    @pytest.mark.parametrize('kind',['arbitrary-object','rebased-context','different-selection'])
+    def test_parent_refuses_unbound_context_before_any_launch(parent,tmp_path,kind):
+        h=parent;bad=h.verifier
+        if kind=='arbitrary-object':bad=object()
+        elif kind=='rebased-context':bad._selection=b'{}'
+        else:
+            other=tmp_path/'other-installation';other.mkdir()
+            model,runtime,_,_=external_fixture.installed(other)
+            bad=context(h.case,h.case.contract.installed_selection(model,runtime))
+&gt;       with pytest.raises((ValueError,RuntimeError)):run_parent(h,context_override=bad)
+E       Failed: DID NOT RAISE any of (&lt;class 'ValueError'&gt;, &lt;class 'RuntimeError'&gt;)
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:290: Failed</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_real_observers_cannot_publish_changed_original_authority[scan-model]" time="1.309" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_real_observers_cannot_publish_changed_original_authority[scan-runtime-tree]" time="1.391" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_real_observers_cannot_publish_changed_original_authority[terminal-external]" time="1.622" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_real_observers_cannot_publish_changed_original_authority[terminal-model-tree]" time="1.455" /><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_real_observers_cannot_publish_changed_original_authority[terminal-verifier]" time="1.592"><failure message="Failed: DID NOT RAISE &lt;class 'Exception'&gt;">parent = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d228451c1d0&gt;
+callback = 'terminal', role = 'verifier'
+
+    @pytest.mark.parametrize('callback,role',[
+        ('scan','model'),('scan','runtime-tree'),('terminal','external'),
+        ('terminal','model-tree'),('terminal','verifier')])
+    def test_parent_real_observers_cannot_publish_changed_original_authority(parent,callback,role):
+        h=parent
+        def damage():
+            if not h.case.hook:h.case.hook=True;changed(h.case,role)
+        if callback=='scan':
+            original=h.scan_audio;seen=[]
+            def observe(path):
+                result=original(path);seen.append(path)
+                if len(seen)==5:damage()
+                return result
+            h.scan_audio=observe
+        else:
+            def observe(path,value):
+                if path.name=='job-status.json' and value.get('status')=='complete':damage()
+            h.on_write=observe
+&gt;       with pytest.raises(Exception) as caught:run_parent(h)
+E       Failed: DID NOT RAISE &lt;class 'Exception'&gt;
+
+development/spleeter-performance-integration-candidate/test_connected_verifier.py:312: Failed</failure></testcase><testcase classname="development.spleeter-performance-integration-candidate.test_connected_verifier" name="test_parent_request_contains_no_context_or_cached_verification_authority" time="1.471" /></testsuite></testsuites>

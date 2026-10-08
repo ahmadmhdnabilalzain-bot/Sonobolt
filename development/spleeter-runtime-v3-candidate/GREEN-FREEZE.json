@@ -1,0 +1,33 @@
+{
+  "schema": "djai.spleeter-v3-clone-green-freeze.v1",
+  "status": "implemented_not_executed_locally",
+  "actual_red_tests": 23,
+  "red_guard": "d442a2f1f74b4fbf88190f4639e4b41e",
+  "files": [
+    {
+      "path": "clone_candidate.py",
+      "bytes": 23662,
+      "sha256": "0c30c012b5b6442edd3d1fb99dbd13856f4377a48088996027210802d73f043b"
+    },
+    {
+      "path": "test_clone_candidate.py",
+      "bytes": 12239,
+      "sha256": "9468bdf8b0eafa680422dc0510296ac3acb1f6e1cb32f6d4635497bc3d803ebe"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 7600,
+      "sha256": "60cfaac3c9ffaba3503e07884d776047007fe8321fe147ffd2b4063e1b345ee9"
+    },
+    {
+      "path": "frozen-red-clone_candidate.py",
+      "bytes": 9645,
+      "sha256": "58f8c65c3a42b54547143b27ecc86b2a927489f753aefe58102ec10ac73a501a"
+    },
+    {
+      "path": "frozen-original-clone_spleeter_runtime_v2.py",
+      "bytes": 15632,
+      "sha256": "54172eda5df6d0a9edeed662f60e14cb437145e407af853458eebeaca6db4160"
+    }
+  ]
+}

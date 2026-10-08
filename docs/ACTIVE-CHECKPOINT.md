@@ -6,12 +6,18 @@
 
 ### Latest preserved snapshot and live verification
 
-Private GitHub main and local HEAD now match
-`4945154140512760e341c212daf728fb83930409`. The static publication check verified
-1,674 tracked files, 36,565,026 bytes, 1,062 Python syntax files and all 769
-original preservation records; index bytes matched working files, 76 local links
+Latest verified GitHub publication and Codespace source:
+`ced3d4710df796aa1ae8158c36e477fb6b971217`. Its static publication check verified
+1,763 tracked files, 39,005,706 bytes, 1,076 Python syntax files and all 769
+original preservation records; index bytes matched working files, 77 local links
 resolved and no errors were reported. Both working and cached documentation
-whitespace checks passed. Push-triggered run `37696646663` completed both base
+whitespace checks passed. Manual run `37701638846` passed 1,054 candidate cases
+in 95.975 seconds. Both base platforms passed 1,423 with six skips out of 1,429
+collected (Linux 74.800 / Windows 127.808 seconds). Native/public/Torch gates were
+not selected in this run. The separate push run `37701530496` remains a distinct
+scope; no new model or artistic acceptance follows from these software gates.
+
+Preceding publication `4945154`: push-triggered run `37696646663` completed both base
 platforms with 1,420 passed, nine skipped and two configured deselections;
 manual candidate/native/public/PyTorch jobs were not selected in that run.
 Fresh manual candidate and real-effect run `37697370851` completed successfully:
@@ -77,7 +83,86 @@ Guard `89b6d25b93bb48e0a41bc0778111af1c` completed exit zero/source unchanged in
 pip/setuptools files and the interpreter stayed unchanged. The output is 144,555
 bytes / SHA-256 `21e16d33ade396f39415748216d0a27ed9d4053f31607f450b765f56ed269d9d`.
 This proves the recorded isolated build, not runtime compatibility. The generated
-wheel review and strict modern resolution precede installation/model startup.
+wheel passed complete archive/RECORD/source comparison. The strict modern plan
+resolved 17 exact wheels with no numerical-base replacements; their full publisher
+hashes, archive records and original license notices were verified before transfer.
+The first installer guard stopped before installation on duplicate editable-project
+metadata (primary dist-info and source egg-info). Exact primary-site inventory
+scope fixed that harness defect without changing package or numerical requirements.
+The corrected offline install guard `4879d2f527844b36ae7283d728b8751b` completed
+exit zero/source unchanged: 35.367512 seconds, 114.796875 MiB sampled peak,
+`pip check` exit zero. All 32,111 original declared primary package files and
+original package versions stayed unchanged. The installed primary closure now
+contains 83 packages and 33,735 declared files, 2,755,117,284 logical bytes.
+Its receipt is 9,522,407 bytes / SHA-256
+`6b5b4fd10a9990534f28def0a61d1928fa7acec8609719a843909a6b038209e1`.
+This is declared primary package closure, not exhaustive OS/native/loaded-instruction
+attestation. Genuine CPU checkpoint loading completed under guard
+`4178ed2479b342f1a45e675ac1d48dc0`: exit zero/source unchanged, 91.202211 seconds,
+441.894531 MiB sampled peak. The actual package import took 4.194598 seconds and
+local checkpoint loading 0.095073 seconds; the genuine AllInOne class is in CPU
+evaluation mode, with 300,631 parameter values. The recorded config observations
+are fps 100, input dimension 81, embed dimension 24, depth 11, two heads, four
+instruments and ten labels. These are observed model configuration, not claims
+about successfully identified instruments or labels. No forward inference/audio
+or independently evaluated structure/chorus result was produced by this probe.
+
+The connected verifier wiring reproduced ten failures and sixteen controls across
+26 cases (101.066 seconds), then all 26 unchanged cases passed in 74.914 seconds.
+GREEN guard `c0b89d874b17400fb653d017e6a67c0c` completed exit zero/source unchanged
+in 75.944970 seconds, 56.730469 MiB sampled peak. One genuine child baseline is
+shared through entry/worker/backend/provider, and an original parent context stays
+out of serialized requests. The default supervisor remains distinct. No full-byte
+checkpoint was removed; this is earned context wiring, not a sealed v3 or authentic
+PJS separation result. Unprofiled measurement guard
+`cc913585b55d4b95b63b008a28186549` completed exit zero/source unchanged in
+100.451804 seconds, with 136.789063 MiB sampled process-tree peak. Discovery,
+genuine baseline and one complete original-byte repeat took 37.492060,
+41.313836 and 20.573592 seconds respectively. The same original selection remained
+byte-identical. Its Linux process high-water observation is distinct from the
+sampled outer-guard peak. No hidden fourth full asset audit was performed.
+Static repeated-check counts at that measured cost do not justify another unchanged
+600-second full integration attempt. A separate descriptor-relative full-file reader
+is being earned without replacing hashes with timestamps. The distinct direct
+publisher diagnostic will isolate actual model inference cost; it will not promote
+the connected customer workflow. The v3 clone/seal packet reproduced all 23 expected
+stub failures, zero errors/skips, in 0.430 seconds (guard failed exit 1 in 1.405886
+seconds, 47.144531 MiB peak). The unchanged 23-case implementation then passed all
+23 cases, zero errors/skips, in 1.602 seconds. Guard
+`0f3a7c07570b4236bcc89800405356e3` completed exit zero/source unchanged in
+2.615788 seconds with 48.113281 MiB sampled peak. A separate three-case gate
+reproduced two receipt-retraction failures and one excessive whole-authority
+parsing failure (87 parses in the wider tiny fixture), zero errors/skips, in
+0.866 seconds; guard `03b6c665f5ab45bfb2cead81faa9360f` failed exit one in
+1.808978 seconds, 47.835938 MiB peak. These defects require repair before a real
+clone. The independent 33-case descriptor-reader RED reproduced eight failures
+and 25 controls, zero errors/skips, in 2.834 seconds; guard
+`c8ca37475dfd49e699edfbf2172c7259` failed exit one in 3.817166 seconds with
+49.441406 MiB peak. No real runtime clone or new model inference followed from
+these fixture checks. The clone repair passed the combined 26 unchanged cases,
+zero errors/skips, in 2.298 seconds; guard
+`1bd186c9febe49bc8ad82f470b990aef` completed exit zero/source unchanged in
+3.219428 seconds, 48.292969 MiB peak. The descriptor repair passed all 33
+unchanged cases, zero errors/skips, in 2.546 seconds; guard
+`f19568ae5e8b4c84b5614b09ef3a80cc` completed exit zero/source unchanged in
+3.418147 seconds, 49.976563 MiB peak.
+
+Authentic descriptor measurement `abae459593f7440e95426acfa3f99f44` completed
+exit zero/source unchanged in 90.609349 seconds, 137.164063 MiB sampled tree
+peak. Its actual three phases were discovery 37.083156, genuine baseline
+41.134873 and full original-byte repeat 11.400974 seconds. The original
+selection stayed byte-identical at 8,358,375 bytes / 20,285 asset rows. The
+152.957031 MiB Linux process high-water observation has a different scope from
+the outer sampled peak. No numerical import or model ran. At this repeat cost,
+42 repeats plus two baselines and discovery total about 598 seconds before DSP;
+this static estimate still does not justify an unchanged whole-route retry.
+Further physical-snapshot/tree-reading cost reduction must preserve all bytes,
+physical identities and membership checks. Direct diagnostic launch is held on
+three concrete source-review issues: legitimate nonmodule typing registry
+entries, full selected-asset closure after publication callbacks, and retraction
+of an owned complete journal if subsequent failure-journal writing also fails.
+Next: earn these repairs, measure cost, actual immutable setup, then full-source
+PJS integration. No v3 clone or authentic new separation has been completed.
 
 The second local cleanup is verified complete: 297 individual metadata duplicates,
 12,819,486 logical bytes, no directories. Exact committed counterparts, all target

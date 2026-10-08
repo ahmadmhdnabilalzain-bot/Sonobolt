@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="33" time="2.834" timestamp="2026-10-08T00:06:48.222350+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_equal_independent_selection_and_genuine_schema_baseline" time="0.086" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_repeat_avoids_original_per_asset_whole_ancestry_reconstruction" time="0.084"><failure message="AssertionError: A repeat must not reconstruct each original full pathname twice.&#10;assert Counter({'pat..., 'file': 23}) == {}&#10;  &#10;  Left contains 2 more items:&#10;  {'file': 23, 'path': 46}&#10;  Use -v to get more diff">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_repeat_avoids_origina...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+
+    def test_repeat_avoids_original_per_asset_whole_ancestry_reconstruction(case):
+        context = verifier(case); calls = Counter()
+        wanted = {case.contract._file.__code__:'file', case.contract._path.__code__:'path'}
+        old = sys.getprofile()
+        def observe(frame, event, arg):
+            if event == 'call' and frame.f_code in wanted: calls[wanted[frame.f_code]] += 1
+        sys.setprofile(observe)
+        try: context.assert_frozen(case.selected)
+        finally: sys.setprofile(old)
+&gt;       assert calls == {}, 'A repeat must not reconstruct each original full pathname twice.'
+E       AssertionError: A repeat must not reconstruct each original full pathname twice.
+E       assert Counter({'pat..., 'file': 23}) == {}
+E         
+E         Left contains 2 more items:
+E         {'file': 23, 'path': 46}
+E         Use -v to get more diff
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:173: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_each_repeat_reads_all_original_bytes_once_and_never_uses_cached_content" time="0.161" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_full_byte_reads_use_original_leaf_handles_and_no_follow_relative_opens" time="0.074"><failure message="assert False&#10; +  where False = all(&lt;generator object test_full_byte_reads_use_original_leaf_handles_and_no_follow_relative_opens.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94f52d40&gt;)">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_full_byte_reads_use_o...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c94f6b010&gt;
+
+    def test_full_byte_reads_use_original_leaf_handles_and_no_follow_relative_opens(case, monkeypatch):
+        context = verifier(case); observer = IOObserver(monkeypatch)
+        context.assert_frozen(case.selected)
+        wanted = {row['path'] for row in case.selected['local_assets']}
+        leaves = [row for row in observer.leaf_handles if row[0] in wanted]
+        assert {row[0] for row in leaves} == wanted
+&gt;       assert all(flags is not None and flags &amp; os.O_NOFOLLOW and relative
+                   for _, _, _, flags, relative in leaves)
+E       assert False
+E        +  where False = all(&lt;generator object test_full_byte_reads_use_original_leaf_handles_and_no_follow_relative_opens.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94f52d40&gt;)
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:194: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_wide_inventory_has_bounded_descriptors_and_closes_them_after_every_repeat" time="0.320"><failure message="assert 0 &gt; 0&#10; +  where 0 = &lt;test_descriptor_verifier.IOObserver object at 0x768c955ed1d0&gt;.directory_opens">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_wide_inventory_has_bo...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c9530abd0&gt;
+
+    def test_wide_inventory_has_bounded_descriptors_and_closes_them_after_every_repeat(case, monkeypatch):
+        receipt_path = case.runtime/'runtime-manifest.json'
+        receipt = json.loads(receipt_path.read_bytes())
+        for index in range(40):
+            relative = f'wide/{index:02}/member.bin'; path = case.runtime/relative
+            path.parent.mkdir(parents=True); path.write_bytes(bytes([index]))
+            receipt['files'][relative] = fixtures.fixture.identity(path)
+        fixtures.fixture.write(receipt_path, receipt)
+        case.selected = case.contract.installed_selection(case.model, case.runtime)
+        context = verifier(case); observer = IOObserver(monkeypatch)
+        for _ in range(3):
+            context.assert_frozen(case.selected)
+            assert observer.fds == {}
+&gt;       assert observer.directory_opens &gt; 0
+E       assert 0 &gt; 0
+E        +  where 0 = &lt;test_descriptor_verifier.IOObserver object at 0x768c955ed1d0&gt;.directory_opens
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:213: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_original_size_and_mtime_do_not_hide_changed_bytes[weights]" time="0.060" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_original_size_and_mtime_do_not_hide_changed_bytes[runtime]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_original_size_and_mtime_do_not_hide_changed_bytes[external]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_original_size_and_mtime_do_not_hide_changed_bytes[receipt]" time="0.060" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_original_size_and_mtime_do_not_hide_changed_bytes[helper]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_initial_forgery_still_fails_genuine_original_baseline[missing-asset]" time="0.056" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_initial_forgery_still_fails_genuine_original_baseline[forged-hash]" time="0.057" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_initial_forgery_still_fails_genuine_original_baseline[unknown-field]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_equal_bytes_in_replacement_inode_are_not_the_original_asset[weights]" time="0.060" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_equal_bytes_in_replacement_inode_are_not_the_original_asset[runtime]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_equal_bytes_in_replacement_inode_are_not_the_original_asset[external]" time="0.062" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_new_tree_member_is_not_approved_by_unchanged_expected_hashes[model]" time="0.060" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_new_tree_member_is_not_approved_by_unchanged_expected_hashes[runtime]" time="0.061" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[earlier-bytes]" time="0.073" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[earlier-aba]" time="0.073" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[new-member]" time="0.072" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[helper]" time="0.073" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[caller]" time="0.073" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[private-selection]" time="0.075" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_read_observer_cannot_rebase_or_change_prior_authorities[private-authority]" time="0.074" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_transient_alias_is_never_opened_even_if_path_is_restored_after_open[leaf]" time="0.075"><failure message="AssertionError: A rejected final audit still must not have followed the transient alias.&#10;assert False&#10; +  where False = all(&lt;generator object test_transient_alias_is_never_opened_even_if_path_is_restored_after_open.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94fa1b40&gt;)">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_transient_alias_is_ne...ibpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=True)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c9532b110&gt;
+boundary = 'leaf'
+
+    @pytest.mark.parametrize('boundary', ['leaf', 'ancestor'])
+    def test_transient_alias_is_never_opened_even_if_path_is_restored_after_open(case, monkeypatch, boundary):
+        context = verifier(case); path = target(case, 'runtime'); expected = path.stat()
+        alternate = case.runtime.parent/'untrusted-alternate'; alternate.mkdir()
+        (alternate/path.name).write_bytes(path.read_bytes())
+        moved = (path if boundary == 'leaf' else case.runtime).with_name('temporarily-original')
+        subject = path if boundary == 'leaf' else case.runtime
+        replacement = alternate/path.name if boundary == 'leaf' else alternate
+        observer = IOObserver(monkeypatch)
+        def restore():
+            if subject.is_symlink(): subject.unlink(); moved.rename(subject)
+        def before(name):
+            if name != str(path) or case.fired: return
+            case.fired = True; subject.rename(moved)
+            subject.symlink_to(replacement, target_is_directory=boundary == 'ancestor')
+        observer.before_open = before
+        observer.after_open = lambda name: restore() if name == str(path) else None
+        try:
+            try: context.assert_frozen(case.selected)
+            except (ValueError, OSError): pass
+        finally: restore()
+        assert case.fired
+        opened = [row for row in observer.leaf_handles if row[0] == str(path)]
+&gt;       assert all((dev, ino) == (expected.st_dev, expected.st_ino) for _, dev, ino, _, _ in opened), \
+            'A rejected final audit still must not have followed the transient alias.'
+E       AssertionError: A rejected final audit still must not have followed the transient alias.
+E       assert False
+E        +  where False = all(&lt;generator object test_transient_alias_is_never_opened_even_if_path_is_restored_after_open.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94fa1b40&gt;)
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:295: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_transient_alias_is_never_opened_even_if_path_is_restored_after_open[ancestor]" time="0.074"><failure message="AssertionError: A rejected final audit still must not have followed the transient alias.&#10;assert False&#10; +  where False = all(&lt;generator object test_transient_alias_is_never_opened_even_if_path_is_restored_after_open.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94fa1640&gt;)">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_transient_alias_is_ne...ibpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=True)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c951d6f50&gt;
+boundary = 'ancestor'
+
+    @pytest.mark.parametrize('boundary', ['leaf', 'ancestor'])
+    def test_transient_alias_is_never_opened_even_if_path_is_restored_after_open(case, monkeypatch, boundary):
+        context = verifier(case); path = target(case, 'runtime'); expected = path.stat()
+        alternate = case.runtime.parent/'untrusted-alternate'; alternate.mkdir()
+        (alternate/path.name).write_bytes(path.read_bytes())
+        moved = (path if boundary == 'leaf' else case.runtime).with_name('temporarily-original')
+        subject = path if boundary == 'leaf' else case.runtime
+        replacement = alternate/path.name if boundary == 'leaf' else alternate
+        observer = IOObserver(monkeypatch)
+        def restore():
+            if subject.is_symlink(): subject.unlink(); moved.rename(subject)
+        def before(name):
+            if name != str(path) or case.fired: return
+            case.fired = True; subject.rename(moved)
+            subject.symlink_to(replacement, target_is_directory=boundary == 'ancestor')
+        observer.before_open = before
+        observer.after_open = lambda name: restore() if name == str(path) else None
+        try:
+            try: context.assert_frozen(case.selected)
+            except (ValueError, OSError): pass
+        finally: restore()
+        assert case.fired
+        opened = [row for row in observer.leaf_handles if row[0] == str(path)]
+&gt;       assert all((dev, ino) == (expected.st_dev, expected.st_ino) for _, dev, ino, _, _ in opened), \
+            'A rejected final audit still must not have followed the transient alias.'
+E       AssertionError: A rejected final audit still must not have followed the transient alias.
+E       assert False
+E        +  where False = all(&lt;generator object test_transient_alias_is_never_opened_even_if_path_is_restored_after_open.&lt;locals&gt;.&lt;genexpr&gt; at 0x768c94fa1640&gt;)
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:295: AssertionError</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_replacement_after_open_cannot_make_original_handle_publish_success" time="0.068" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_open_and_read_failure_close_owned_descriptors_without_masking_primary[directory-open]" time="0.073"><failure message="Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_open_and_read_failure...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c95171bd0&gt;
+failure_at = 'directory-open'
+
+    @pytest.mark.parametrize('failure_at', ['directory-open', 'file-open', 'file-read'])
+    def test_open_and_read_failure_close_owned_descriptors_without_masking_primary(case, monkeypatch, failure_at):
+        context = verifier(case); observer = IOObserver(monkeypatch)
+        failure = RuntimeError('specific descriptor I/O fault')
+        original_open, original_read = observer.original_open, observer.original_read
+        def broken_open(path, flags, mode=0o777, *, dir_fd=None):
+            matching = (failure_at == 'directory-open' and flags &amp; os.O_DIRECTORY
+                        and observer.directory_opens &gt;= 2)
+            matching |= (failure_at == 'file-open' and not flags &amp; os.O_DIRECTORY)
+            if matching: case.fired = True; raise failure
+            return original_open(path, flags, mode, dir_fd=dir_fd)
+        def broken_read(fd, size):
+            if failure_at == 'file-read': case.fired = True; raise failure
+            return original_read(fd, size)
+        observer.original_open, observer.original_read = broken_open, broken_read
+&gt;       with pytest.raises(RuntimeError) as captured: context.assert_frozen(case.selected)
+E       Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:327: Failed</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_open_and_read_failure_close_owned_descriptors_without_masking_primary[file-open]" time="0.072"><failure message="Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_open_and_read_failure...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c95171010&gt;
+failure_at = 'file-open'
+
+    @pytest.mark.parametrize('failure_at', ['directory-open', 'file-open', 'file-read'])
+    def test_open_and_read_failure_close_owned_descriptors_without_masking_primary(case, monkeypatch, failure_at):
+        context = verifier(case); observer = IOObserver(monkeypatch)
+        failure = RuntimeError('specific descriptor I/O fault')
+        original_open, original_read = observer.original_open, observer.original_read
+        def broken_open(path, flags, mode=0o777, *, dir_fd=None):
+            matching = (failure_at == 'directory-open' and flags &amp; os.O_DIRECTORY
+                        and observer.directory_opens &gt;= 2)
+            matching |= (failure_at == 'file-open' and not flags &amp; os.O_DIRECTORY)
+            if matching: case.fired = True; raise failure
+            return original_open(path, flags, mode, dir_fd=dir_fd)
+        def broken_read(fd, size):
+            if failure_at == 'file-read': case.fired = True; raise failure
+            return original_read(fd, size)
+        observer.original_open, observer.original_read = broken_open, broken_read
+&gt;       with pytest.raises(RuntimeError) as captured: context.assert_frozen(case.selected)
+E       Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:327: Failed</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_open_and_read_failure_close_owned_descriptors_without_masking_primary[file-read]" time="0.073"><failure message="Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;">case = namespace(model=PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-98/test_open_and_read_failure...bpython.so', 'bytes': 33, 'sha256': '03c2ffa5e136628ff53a30b3046e4c57221103a233a5be8e29c13a654b4d7801'}]}, fired=False)
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x768c951dc4d0&gt;
+failure_at = 'file-read'
+
+    @pytest.mark.parametrize('failure_at', ['directory-open', 'file-open', 'file-read'])
+    def test_open_and_read_failure_close_owned_descriptors_without_masking_primary(case, monkeypatch, failure_at):
+        context = verifier(case); observer = IOObserver(monkeypatch)
+        failure = RuntimeError('specific descriptor I/O fault')
+        original_open, original_read = observer.original_open, observer.original_read
+        def broken_open(path, flags, mode=0o777, *, dir_fd=None):
+            matching = (failure_at == 'directory-open' and flags &amp; os.O_DIRECTORY
+                        and observer.directory_opens &gt;= 2)
+            matching |= (failure_at == 'file-open' and not flags &amp; os.O_DIRECTORY)
+            if matching: case.fired = True; raise failure
+            return original_open(path, flags, mode, dir_fd=dir_fd)
+        def broken_read(fd, size):
+            if failure_at == 'file-read': case.fired = True; raise failure
+            return original_read(fd, size)
+        observer.original_open, observer.original_read = broken_open, broken_read
+&gt;       with pytest.raises(RuntimeError) as captured: context.assert_frozen(case.selected)
+E       Failed: DID NOT RAISE &lt;class 'RuntimeError'&gt;
+
+development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py:327: Failed</failure></testcase><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_a_genuinely_rebuilt_other_selection_cannot_reuse_the_original_context" time="0.126" /><testcase classname="development.spleeter-performance-optimization-candidate.test_descriptor_verifier" name="test_numerical_libraries_are_never_imported_by_baseline_or_repeat" time="0.073" /></testsuite></testsuites>

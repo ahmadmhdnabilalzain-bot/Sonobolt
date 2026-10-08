@@ -1,0 +1,25 @@
+{
+  "expected_controls": 25,
+  "expected_failures": 8,
+  "files": {
+    "README.md": {
+      "bytes": 7417,
+      "sha256": "1a4791c24f7a92dbe55060d7b1716fba181b71311433d7fc8ade089e6c42246a"
+    },
+    "frozen-original-selection_verifier_candidate.py": {
+      "bytes": 8266,
+      "sha256": "964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff"
+    },
+    "selection_verifier_candidate.py": {
+      "bytes": 8266,
+      "sha256": "964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff"
+    },
+    "test_descriptor_verifier.py": {
+      "bytes": 16483,
+      "sha256": "ac4dab7c382cffb76ad220742057bc9380adc30daa2bb30753bc8b70d8545807"
+    }
+  },
+  "schema": "djai.spleeter-descriptor-verifier-red.v1",
+  "static_case_count": 33,
+  "status": "unfixed_no_actual_execution"
+}

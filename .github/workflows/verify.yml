@@ -117,6 +117,10 @@ jobs:
           development/spleeter-structure-evaluation-candidate/test_evaluate_connected.py
           development/spleeter-structure-evaluation-candidate/test_tree_membership.py
           development/spleeter-structure-evaluation-candidate/test_fixed_entry.py
+          development/spleeter-performance-integration-candidate/test_connected_verifier.py
+          development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py
+          development/spleeter-runtime-v3-candidate/test_clone_candidate.py
+          development/spleeter-runtime-v3-candidate/test_publication_and_parse_scaling.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
