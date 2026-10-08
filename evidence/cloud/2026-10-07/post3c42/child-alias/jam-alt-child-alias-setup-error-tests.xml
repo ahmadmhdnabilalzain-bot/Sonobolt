@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.155" timestamp="2026-10-08T09:07:25.793630+00:00" hostname="codespaces-9bbbbb"><testcase classname="" name="development.jam-alt-child-alias-candidate.test_earned_default10_regression" time="0.000"><error message="collection failure">development/jam-alt-child-alias-candidate/test_earned_default10_regression.py:31: in &lt;module&gt;
+    verified(ROOT / relative, (pin['bytes'], pin['sha256']))
+development/jam-alt-child-alias-candidate/test_earned_default10_regression.py:22: in verified
+    with Path(path).open('rb') as stream:
+         ^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspaces/djai-engine/development/jam-alt-child-default-readiness-candidate/VERIFIED-RELEASE.json'</error></testcase></testsuite></testsuites>

@@ -3066,3 +3066,31 @@ The NEW child source admits exact earneddefault10 path/source/release and retain
 Registry807 retains child10GREEN:10pass0other1.611s, guard824bb27d0c48497ebd5b0db25cc0275c complete0/sourceunchanged2.616732422s/141.58984375MiB. Parent-runtime7GREEN:7pass0other0.351s, guardd6a85f45c1c54c4db5dc34f397a960cc complete0/sourceunchanged1.411895438999636s/59.5234375MiB. [Child XML](../evidence/cloud/2026-10-07/post95ff/child-default/jam-alt-child-default-readiness-green-tests.xml), [parent XML](../evidence/cloud/2026-10-07/post95ff/parent-runtime/jam-alt-parent-runtime-green-tests.xml). Each originaltestset/source epoch is immutable; completeguardstdout/stderrhashes independently match.
 
 Childc9eb admits earneddefault10 and honestunsupported/incomplete/failed zero-score results; parent04a preserves existing interpreteralias/physicaltarget/fourruntimeproofs, with one stdlib-only existingvenv probe. These separate passes do not establish coupled aliasgrant→child admission. NEW separate candidateRED precedes any coupling repair or fixed-pair command activation. No authenticJAMaudio/model/reference/coldfit/musical acceptance is claimed. Earlier799 raw metadata remain exact.
+
+## Child alias7 reached RED; same-source17 repair gate pending
+
+Registry811 preserves actual7RED:5reached feature failures2controls0errors/skips0.622s, guardd461840271fa4d2bb33f2182d26e66e0 failed1/1.6081044960010331s/61.07421875MiB, no final source assertion. [Exact XML](../evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-tests.xml), [failed guard](../evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-red-guard.json). Validalias was rejected; three coherent corruptions and unknowncontroller wrongly delegated; two legacy/regular controls passed under genuine grant/nativecontext and declared process/resource/typed-operation boundaries.
+
+The separate NEW aliaschild repair uses only full-byte04a/4dce producer epochs and original alias/runtime/issuer/journal proofs; allseven tests/parent04a unchanged. SHA-pinned original10 functions re-exported with only HERE rebinding will exercise the same changedsource in a pending17-case gate. Earned parent7/child10 folders stay immutable. Authentic fixed-pair outercommand, public-publisher assets, media/model/reference run/coldfit/musical/default acceptance remain pending. Earlier807 raw metadata preserved exactly.
+
+## Child alias software gate: actual17GREEN; setup error retained (819 receipts)
+
+The exact NEW alias child passed all17 software cases (7 alias admission plus the unchanged10 original default cases targeted at the same source), zero failures/errors/skips, JUnit1.969s. Guard132a8f9ac78b4d7baa6aafa272fcc7d7 completed0/source inventory unchanged in3.018764734000797s, sampled process-tree peak137.68359375MiB/minimum available13520.1015625MiB under original600s/3072MiB/256MiB-floor limits. The genuine default-loader/LocalAdapters path retains deferred-memory and unsupported-planner controls under declared controlled boundaries.
+
+The first seventeen-case attempt, guard8017cac019344da3b60bfbf1d65f90ce, exited2 before executing any test: missing cloud child-default VERIFIED-RELEASE.json. JUnit contains one synthetic collection-error test (0.155s); guard elapsed1.0060533020005096s/51.8828125MiB. It is setup failure, separate from the earlier actual7RED five feature failures/two controls. The unchanged rerun followed exact nine external-pin verification and completed copies of the earned default/parent releases. Failed guards make no final unchanged-source claim.
+
+Eight literal raw files are preserved in post3c42/child-alias, bringing the registry811→819. Sources/tests/GREEN-FREEZE remain unchanged; the final candidate release binds the actual17 receipts. Authentic fixed-pair execution, native cold fit, model/reference accuracy, artistic quality and production default activation remain unverified. The next bounded task is the fixed-pair command pilot, with honest unsupported/incomplete outcomes retained.
+
+[Preserved seventeen-case guard](../evidence/cloud/2026-10-07/post3c42/child-alias/jam-alt-child-alias-green17-guard.json), [immutable candidate release](../development/jam-alt-child-alias-candidate/VERIFIED-RELEASE.json).
+
+## First authentic fixed-pair pilot failed before predictions (827 receipts)
+
+The genuine fixed-pair outer command reached the original default adapter analysis path, then failed on its first source. Guardbe4e8f0839b94f62b6c150849a5c6e09 exited1 in21.077525565999167s, sampled tree peak369.453125MiB/minimum available13323.3984375MiB. Original600s/3072MiB/256MiB-floor limits remain unchanged; this failed guard contains no final unchanged-source assertion.
+
+The retained driver summary is failed with0evaluated transitions, empty scores/prediction references/analysis paths. Its primary error is FatalAnalysisError: local voice-activity worker raised Invalid voice activity canonical timeline. The worker log and83-byte error receipt independently retain that ValueError. A secondary launcher saved-summary serialization comparison raised Original source/metadata/code identity bytes changed, masking the primary error in outer stderr. Isolated causal repairs are pending; no repaired-source or improved-result claim follows from this failure.
+
+The separate publisher acquisition receipt records two exact originals,5,672,448B and6,289,920B, with full expected SHA matches at fixed revision28302224954ef050fe752d1628dd9bac4fc8c02b. Its status is complete_exact_publisher_sources_not_decoded: acquisition succeeds separately from the failed analysis pilot. Existing frozen source notices/license metadata remain the attribution authority. No audio, raw reference lyrics or model assets are published with these receipts.
+
+Seven literal failed-pilot files plus one literal acquisition receipt bring819→827 records. The earlier alias17 software gate remains earned; authentic transition evaluation, complete pair predictions/mix, cold-fit acceptance and artistic quality remain open.
+
+[Failed pilot summary](../evidence/cloud/2026-10-07/post3c42/authentic-fixed-pair-first/jam-alt-authentic-first-summary.json), [fixed publisher acquisition](../evidence/cloud/2026-10-07/post3c42/authentic-fixed-pair-first/jam-alt-fixed-acquisition.json).

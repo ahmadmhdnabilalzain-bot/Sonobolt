@@ -4,6 +4,47 @@
 
 ## Current cloud continuation
 
+### Latest authentic-pair execution — supersedes older live-state entries
+
+Verified publication remains `3c42b0291bb8c8042d2679083d0b68f8dc72fd72` on
+private GitHub main. The new alias child is earned locally but not yet published.
+Its unchanged seventeen-case gate passed all17/zero failures/errors/skips in
+JUnit1.969s; guard132a8f9ac78b4d7baa6aafa272fcc7d7 completed0 with unchanged
+source inventory,3.018764734s and137.68359375MiB peak. All eight raw transfers
+for its separate setup error and successful run ended0; frozen33 and external9
+remote identities matched afterward. The first attempt was a missing-cloud-file
+collection error with zero tests executed, not an assertion result. Earned final
+alias release4f21a964 binds36 members plus its own manifest.
+
+The exact fixed two publisher originals were acquired directly in the existing
+cloud workspace, without uploading local music. Acquisitioncc922c314e8c425ea1e748a14dcd3c41
+completed with both original sizes/full SHA values. All four retained metadata
+copies ended0 and matched; all24 default code pins matched. This is setup
+provenance, not a musical result. The separate acquisition script is ignored.
+
+The first actual absolute supervisor CLI reached genuine automatic analysis but
+FAILED before predictions/renders/scores. Guardbe4e8f0839b94f62b6c150849a5c6e09
+ended1 after21.077525565999167s,369.453125MiB peak/minavailable13323.3984375;
+original600s/3072MiB limits held. Its failed guard makes no final unchanged-source
+assertion. Seven exact failure records and the acquisition record transferred0.
+The saved failed summary1059B/283e65f8468cbe886a5d6cc493f6507f91f858196f2b9a036b6393d03726ad14
+has zero evaluated transitions, empty scores and no predictions. Primary failure:
+voice-activity worker rejected the decoded timeline before model loading. Real
+header inspection showed Rxbyn MP3 container216.607347s, decoded mono FLOAT
+WAV4775043frames/22050Hz=216.555238s,52.109ms difference above the old20ms
+check. A separate failed-summary serialization order mismatch then obscured the
+primary error at launcher capture. Both failures are preserved, not accepted.
+
+No heavy job is currently running. Architecture owns a NEW isolated failed-summary
+repair; audio owns a NEW isolated native-decoded-clock repair. Root owns serial
+cloud RED/GREEN, reviewed integration, Git publication and any fresh allowlisted
+cleanup. Do not overwrite earned source folders, widen clock tolerance or reset
+the600s budget. Next: reproduce each causal defect, repair the smallest path,
+verify the connected new source family, then one changed fixed-pair rerun.
+All expert/universal/Arabic and artistic acceptance gates remain open. The four
+completed local cleanup epochs remain982files/208275318bytes; no fifth deletion
+has occurred. Protect current source, original media, models and environments.
+
 ### Latest preserved snapshot and live verification
 
 Latest continuation after95ff publication: manual37748418088 completedSUCCESS

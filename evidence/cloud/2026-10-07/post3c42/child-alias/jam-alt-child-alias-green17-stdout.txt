@@ -1,0 +1,3 @@
+.................                                                        [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-child-alias-green17-tests.xml -
+17 passed in 1.97s

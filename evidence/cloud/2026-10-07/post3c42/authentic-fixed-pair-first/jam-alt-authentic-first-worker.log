@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspaces/djai-engine/src/djai/veracity_activity_worker.py", line 92, in <module>
+    work(job)
+  File "/workspaces/djai-engine/src/djai/veracity_activity_worker.py", line 30, in work
+    raise ValueError('Invalid voice activity canonical timeline.')
+ValueError: Invalid voice activity canonical timeline.

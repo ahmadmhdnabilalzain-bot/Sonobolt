@@ -1,0 +1,61 @@
+{
+  "elapsed_seconds": 3.018764734000797,
+  "external_origin": {
+    "bytes": 1853,
+    "sha256": "a986526e2f112f6411bca90222fcf5001cc44f4b5166d55685c16143f869be22"
+  },
+  "guard_id": "132a8f9ac78b4d7baa6aafa272fcc7d7",
+  "junit": {
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "17",
+    "time": "1.969"
+  },
+  "parent": {
+    "bytes": 17222,
+    "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+  },
+  "peak_process_tree_rss_mib": 137.68359375,
+  "receipts": {
+    "jam-alt-child-alias-green17-guard.json": {
+      "bytes": 15269,
+      "sha256": "d95e27e79465948e65f6b2a3d5861d1d12159a9df9a0bf521e2a6dd413e13787"
+    },
+    "jam-alt-child-alias-green17-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "jam-alt-child-alias-green17-stdout.txt": {
+      "bytes": 208,
+      "sha256": "3d786588b8e6643549d19bb98fb43226470b0518536258bea11d1a6a686ef69c"
+    },
+    "jam-alt-child-alias-green17-tests.xml": {
+      "bytes": 3593,
+      "sha256": "aed04875c88a0dd6e5112d78e0aebc883bdf710386982e97bf3422d46dabead7"
+    }
+  },
+  "returncode": 0,
+  "schema_version": "jam-child-alias-actual17-v1",
+  "scope": "7 genuine alias admission cases plus unchanged 10 earned child-default cases re-exported against same NEW child; controlled process/resources/numerical boundaries; real default loader/LocalAdapters/automatic deferred-memory/unsupported planner controls. No authentic pair, media/models, native cold fit, scores, artistic quality or default activation.",
+  "setup_error": {
+    "elapsed_seconds": 1.0060533020005096,
+    "guard_id": "8017cac019344da3b60bfbf1d65f90ce",
+    "junit": {
+      "errors": "1",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "1",
+      "time": "0.155"
+    },
+    "peak_process_tree_rss_mib": 51.8828125,
+    "returncode": 2,
+    "scope": "Missing earned child-default VERIFIED-RELEASE.json caused one collection error and zero executed tests; JUnit represents collection error as one synthetic test. This is setup failure, not product RED. Failed guard has no final unchanged-source assertion."
+  },
+  "source": {
+    "bytes": 16590,
+    "sha256": "fbbe1e05eb7e1942253fedceef1c3a43a0aff64302dcd447d5403b86456f49da"
+  },
+  "source_inventory_unchanged": true,
+  "status": "actual17GREEN_candidate_only_authentic_pilot_pending"
+}

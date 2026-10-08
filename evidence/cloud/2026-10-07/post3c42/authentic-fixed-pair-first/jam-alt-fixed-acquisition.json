@@ -1,0 +1,175 @@
+{
+  "status": "complete_exact_publisher_sources_not_decoded",
+  "scope": "two exact original publisher MP3s; no decoding/model/lyrics",
+  "setup_allowance_seconds": 120.0,
+  "sources": [
+    {
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "bytes": 5672448,
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "physical": [
+        1796,
+        1619526,
+        5672448,
+        1791450791998239292,
+        1791450792091239291,
+        [
+          [
+            "/",
+            45,
+            1501908
+          ],
+          [
+            "/workspaces",
+            1796,
+            1441797
+          ],
+          [
+            "/workspaces/djai-engine",
+            1796,
+            1441945
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks",
+            1796,
+            1606334
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks/jam-alt-pilot",
+            1796,
+            1619519
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original",
+            1796,
+            1619521
+          ]
+        ]
+      ],
+      "status": "acquired_exact_original",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "license": {
+        "family": "CC BY",
+        "version": "3.0",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+      }
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "bytes": 6289920,
+      "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "physical": [
+        1796,
+        1619528,
+        6289920,
+        1791450794139239270,
+        1791450794243239269,
+        [
+          [
+            "/",
+            45,
+            1501908
+          ],
+          [
+            "/workspaces",
+            1796,
+            1441797
+          ],
+          [
+            "/workspaces/djai-engine",
+            1796,
+            1441945
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks",
+            1796,
+            1606334
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks/jam-alt-pilot",
+            1796,
+            1619519
+          ],
+          [
+            "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original",
+            1796,
+            1619521
+          ]
+        ]
+      ],
+      "status": "acquired_exact_original",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "license": {
+        "family": "CC BY",
+        "version": "3.0",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "part_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3.part-3f7ab61ad92042fb9efafc5d28fece43",
+      "bytes": 5672448,
+      "expected_bytes": 5672448,
+      "expected_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "status": "published_no_replace",
+      "observed_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+    },
+    {
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "part_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3.part-02494d6faf514414972d7b61b9055f5b",
+      "bytes": 6289920,
+      "expected_bytes": 6289920,
+      "expected_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "status": "published_no_replace",
+      "observed_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+    }
+  ],
+  "protocol": {
+    "path": "/workspaces/djai-engine/development/jam-alt-default-loader-candidate/FIXED-PROTOCOL.json",
+    "bytes": 3956,
+    "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e",
+    "physical": [
+      1796,
+      1619365,
+      3956,
+      1791446950883279017,
+      1791446950883279017,
+      [
+        [
+          "/",
+          45,
+          1501908
+        ],
+        [
+          "/workspaces",
+          1796,
+          1441797
+        ],
+        [
+          "/workspaces/djai-engine",
+          1796,
+          1441945
+        ],
+        [
+          "/workspaces/djai-engine/development",
+          1796,
+          1442004
+        ],
+        [
+          "/workspaces/djai-engine/development/jam-alt-default-loader-candidate",
+          1796,
+          1619360
+        ]
+      ]
+    ]
+  },
+  "elapsed_seconds": 3.9466474290002225
+}
