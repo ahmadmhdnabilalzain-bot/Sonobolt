@@ -1,0 +1,37 @@
+{
+  "authentic_v3_manifest_pin": null,
+  "guard": {
+    "elapsed_seconds": 3.8199774460008484,
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-96295917e43445cfa31eff31b89c4aef",
+    "peak_process_tree_rss_mib": 50.40625,
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "receipts": {
+    ".runtime\\cloud-reports\\spleeter-v3-inventory-green-guard.json": {
+      "bytes": 15107,
+      "sha256": "e502e8ecaebed30a58105e18713fe6c608fbf5b5a55a0208ef726ccf2292cce4"
+    },
+    ".runtime\\cloud-reports\\spleeter-v3-inventory-green.xml": {
+      "bytes": 3405,
+      "sha256": "6a4bfe3e7ae740d459a165799f723b15822e009fc613330a47d56c0d12e6fb89"
+    }
+  },
+  "schema": "djai.spleeter-v3-inventory-actual-green.v1",
+  "scope": "16tiny-clone/source/alias/preflight-cases; not authenticv3seal or inference",
+  "source": {
+    "bytes": 30571,
+    "sha256": "810685a5953fa7bf5b02431bcb0fba59a5f06c4a39b55a53ac153ace3a8914b9"
+  },
+  "tests": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "codespaces-9bbbbb",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "16",
+    "time": "2.824",
+    "timestamp": "2026-10-08T01:25:09.354674+00:00"
+  }
+}

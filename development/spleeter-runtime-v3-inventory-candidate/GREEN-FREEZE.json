@@ -1,0 +1,35 @@
+{
+  "authentic_v3_manifest_pin": null,
+  "earned_red": {
+    "errors": 0,
+    "failures": 15,
+    "guard": "6626cfc522374965a6e7d5ae50dbd41a",
+    "passes": 1,
+    "seconds": 2.808,
+    "skipped": 0,
+    "tests": 16
+  },
+  "files": {
+    "IMPLEMENTATION.md": {
+      "bytes": 4198,
+      "sha256": "6908a2d4e121c06e9baf5da4244fcf4ca69926d8b221af7adad16f15dc15c5a8"
+    },
+    "frozen-original-prepare_spleeter_runtime_inventory_v2.py": {
+      "bytes": 27900,
+      "sha256": "27feda92c436b284933f7e90ab74328e2e0bb0563b1caf9e989b728fef61e7cd"
+    },
+    "prepare_inventory_candidate.py": {
+      "bytes": 30571,
+      "sha256": "810685a5953fa7bf5b02431bcb0fba59a5f06c4a39b55a53ac153ace3a8914b9"
+    },
+    "test_inventory_preflight.py": {
+      "bytes": 10926,
+      "sha256": "203634726a6fdb67b1bb4c7723b354c17a277f72975aee515f57ee853387a733"
+    }
+  },
+  "no_local_tests_runtime_or_cloud_launch": true,
+  "original_nonmain_function_asts_unchanged": 10,
+  "runtime_stage_location": ".runtime/prepare_spleeter_runtime_inventory_v3.py",
+  "schema": "djai.spleeter-v3-inventory-green-packet.v1",
+  "status": "implemented_pending_actual_green"
+}

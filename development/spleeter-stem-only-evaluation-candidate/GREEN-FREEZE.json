@@ -1,0 +1,35 @@
+{
+  "actual_red": {
+    "controls": 2,
+    "errors": 0,
+    "failures": 25,
+    "guard": "a5ce6015bb0a43da911d984d0bff4f22",
+    "skips": 0,
+    "tests": 27
+  },
+  "files": {
+    "DESIGN.md": {
+      "bytes": 5392,
+      "sha256": "9cbd73476fcbef49818c7634aba39a0c65951a6ae5dafe65dffc18f212af4568"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 3247,
+      "sha256": "3b5575896314ee40c3306dc02c4ea85faaa855efdb2400f6797dce13a822bd2d"
+    },
+    "driver_candidate.py": {
+      "bytes": 17709,
+      "sha256": "707928a07fb3a576738a5c43db9f8e676a6e03bddb841ca5ecc1396d61830f7c"
+    },
+    "frozen-original-driver_candidate.py": {
+      "bytes": 2564,
+      "sha256": "fcdd219b1692e628785c10286df911d771401d662812ee71dd4f70b0fdf3df60"
+    },
+    "test_driver_candidate.py": {
+      "bytes": 11069,
+      "sha256": "b70bb1cb5ba626b5414be77260151f085ec998f5ba07c44d14f4bf86a43bf5e3"
+    }
+  },
+  "real_entry_status": "refuses_unknown_v3_seal; authentic_bootstrap_not_earned",
+  "schema": "djai.spleeter-stem-only-runner-green-freeze.v1",
+  "status": "implemented_after_actual_red_pending_green"
+}

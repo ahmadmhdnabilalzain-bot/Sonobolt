@@ -1743,3 +1743,161 @@ The expanded scope is95 new software cases, pending actual run after coherent
 source publication. Earlier CI receipts retain their original selection scope.
 
 Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Expanded published manual CI completed successfully
+
+[Manual CI37712532275](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37712532275)
+completed successfully at exact publication
+`07b6709052d05bdbf95b1cb6b340c18b533626ce`. The preceding push run37712111870
+completed successfully on both base platforms before this dispatch; it was not
+cancelled. Live GitHub API confirms workflow_dispatch/completed/success at07b.
+Only check_candidates/check_effects were enabled; native, public-path, Torch,
+container and unfinished-stage flags werefalse.
+
+| Actual selected gate | Collected | Passed | Skipped | Failures/errors | JUnit seconds |
+|---|---:|---:|---:|---:|---:|
+| Ordinary repair candidates |1224|1224|0|0/0|220.771|
+| Separate original-guard publication/stdout |16|16|0|0/0|0.529|
+| Windows base |1429|1423|6|0/0|156.741|
+| Linux base |1429|1423|6|0/0|90.052|
+
+The ordinary selector preserves the original1139 cases and actually adds
+metadata21, optimized-connected29 and new-folder metadata clone35. The separate
+16-case guard brings the new software scope to95 additional cases. All three
+new clone test files exercise the changed clone source; older-folder controls do
+not substitute for those new-folder results. Base exclusions and two explicit
+workflow deselections remain separate from JUnit's six recorded skips. The three
+real FFmpeg cut/echo/scratch cases are present and passed in each base XML.
+
+The separate16-case guard `79bbbe90f363410ba60a345841b3d5ff` completed
+exit0/source unchanged in **0.820708 seconds**, sampled process-tree peak
+**37.031250 MiB**. Exact stdout/stderr hashes match the guard. Its genuine
+stdout/FD tests run pytest -s under the original600-second/3072-MiB guard,
+without invoking the actual model diagnostic. The model/setup boundaries in
+these software gates remain controlled synthetic/tiny fixtures. This successful
+CI verifies the stated published software coverage; it does not establish an
+authentic connected runtime inference, section/chorus accuracy, broad music or
+language accuracy, musical quality or artistic acceptance. Native/public/Torch/
+container/staged coverage is not inferred from this unselected scope.
+
+The cloud registry now retains **458 unique exact files**, all prior449 plus
+nine selected metadata originals: two candidate XMLs, direct guard result/
+stdout/stderr and each base XML/runtime JSON. Job-scoped downloads were inspected;
+only those exact metadata files were copied, excluding FFmpeg archives, models,
+audio and reference text. Original RED history and separate genuine direct-PJS
+execution remain unchanged. These newnine receipts are local pending publication.
+
+Exact scopes and receipts are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Stem-only and inventory gates; first genuine structure forward
+
+The exact original RED and repaired GREEN receipts remain separate:
+
+| Software gate | Collected | Passed | Failed | Errors/skips | JUnit seconds | Outer seconds | Peak tree MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Stem-only original RED |27|2|25|0/0|5.100|6.025282|56.933594|
+| Stem-only unchanged GREEN |27|27|0|0/0|23.891|24.911148|58.738281|
+| Metadata-v3 inventory original RED |16|1|15|0/0|2.808|3.816037|51.656250|
+| Metadata-v3 inventory unchanged GREEN |16|16|0|0/0|2.824|3.819977|50.406250|
+
+Both GREEN guards completed exit0/source unchanged. RED guards failed exit1
+and do not assert final source identity. These gates use controlled expensive
+numerical/model boundaries and actual tiny files; they establish software
+contracts, without authentic inference or a completed runtime seal.
+
+The first genuine AllInOne CPU forward on the original full PJS-derived Spleeter
+stems completed under guard `d21ac4ab82614cf4a072d28059ba8a18`: exit0/source
+unchanged, **144.458406 seconds**, peak sampled process tree **562.695313 MiB**.
+The exact stdout SHA matches that guard, and its original source and direct
+journal bytes/SHA match the separately preserved successful direct diagnostic.
+Feature construction took **0.319894 seconds**, forward **0.503880 seconds**;
+input **4 x 1108 x 81**, function output **10 x 1108**, boundary output **1108**.
+Outputs were finite and probability column sums passed. The genuine CPU/eval
+model has **300,631 parameters**. These small phase times exclude full startup,
+asset audits and publication; the outer guard measures the whole attempt.
+
+**Known first-source gap:** the executed probe SHA
+`c8e526dd9dcdd441d90f2fef526c16d982259c1a4758e84c545a0ca0341f2082`
+used journal.read_bytes() after identity capture, allowing an unbounded late-grown
+journal allocation before length/hash rejection. The parent archived this source
+and changed only the current read to stream.read(pin+1), source prefix d37a19687.
+A genuine repaired-source rerun is pending. This first successful execution does
+not verify that later repair or close the original bounded-read defect.
+
+The reused Japanese solo singing source is PJS corpus ver1.1, Junya Koguchi and
+Shinnosuke Takamichi, CC BY-SA 4.0. Source is full 531,692 mono PCM24 frames at
+48 kHz; each original stereo stem is 488,493 frames at 44.1 kHz. The Spleeter
+model band is 11.025 kHz and structure frontend frequency-coverage compatibility
+remains unvalidated. Section/chorus labels and musical accuracy were not
+evaluated; no Arabic/broad music, connected-v3 or artistic acceptance follows.
+
+The registry now retains **468 unique exact files**, all prior458 plus eight
+original software-gate XML/guard receipts and two first-forward metadata files.
+Only selected metadata was copied; no media, model, gold text or runtime package
+bytes were included. These newten receipts are local pending publication.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Authentic v3 runtime inventory completed; inference remains unverified
+
+The authentic v3 inventory completed under guard
+`087c426d3a5f45dba1aa15744da4e5db`: exit0/source unchanged,
+**303.512144 seconds**, sampled process-tree peak **137.230469 MiB**.
+The exact summary retains status **inventoried_not_inference_verified** and
+records **19,148 prefix files /1,126 external files /63 packages /441 native
+targets**. Actual local manifest/package/external-asset row counts match the
+summary; preserved manifest/external bytes and SHA match its declared identities.
+No cloud package files were rehashed by this metadata-preservation step.
+
+The manifest is **3,626,674 bytes**, SHA-256
+`8bfb4c58780a44352b81942b652be026849911f5662964ab1a58cb8d050e80be`.
+The external receipt is **556,922 bytes**, SHA-256
+`fca8b28133d6074e3a4d9066636ebf3bcbf9d5d038fa9f69ad16707b81a3a964`.
+The summary's **250.744569-second** measurement precedes terminal audits; the
+outer **303.512144 seconds** is the complete operation. Original runtime/clone
+provenance remains in the exact receipts. This inventory does not establish a
+successful connected worker inference, musical/section-label accuracy or
+artistic acceptance. The repaired genuine structure-forward rerun remains
+pending and separate from the known-gap first forward observation.
+
+The registry now retains **472 unique exact files**, all prior468 plus four
+original authentic-inventory metadata files. These additions are local pending
+publication; no model, media or runtime package bytes were copied.
+
+Exact scope is in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Repaired bounded-read source: genuine structure-forward rerun completed
+
+The genuine repaired-source rerun completed under guard
+`69464cfc9331456799ed7c5c1911e6bd`: exit0/source unchanged,
+**137.421317 seconds**, sampled process-tree peak **532.828125 MiB**.
+Its exact stdout SHA matches that guard and reports the actual **19,687-byte**
+probe SHA `d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef`.
+This source uses the bounded journal read stream.read(pin+1). The original c8
+execution and its known gap remain separately preserved without alteration.
+
+Input **4 x 1108 x 81**, function output **10 x 1108**, boundary output **1108**
+were finite and probability column sums passed. Both output hashes are identical
+to the first c8 run; original source/journal bindings and shapes also match.
+Feature construction took **0.330956 seconds**, forward **0.405761 seconds**.
+These phase costs exclude full startup/assets/publication. This verifies the
+stated technical rerun of the repaired source, without musical or section/chorus
+accuracy. Frontend frequency-coverage compatibility remains unvalidated. The
+same reused PJS Japanese solo singing source and CC BY-SA 4.0 attribution apply.
+
+The registry now retains **474 unique exact files**, all prior472 plus this
+rerun's original stdout/guard. New metadata remains local pending publication.
+
+A narrow pending workflow extension appends only the exact inventory16 and
+stem-only27 test files to the published ordinary1224 selector. All previous
+selectors, separate guarded direct16 step, artifact paths, inputs and other
+jobs remain unchanged. The intended ordinary scope is **1267 software cases**;
+no expanded CI execution is claimed before coherent publication and dispatch.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+Lightweight PyYAML parsing in the existing cloud primary interpreter passed.
+Comparison with the published workflow confirmed that only the two ordinary
+candidate paths were appended; all other parsed values and steps match. Both
+exact local test paths exist. No project import, tests, model execution or
+workflow dispatch occurred in this source check.

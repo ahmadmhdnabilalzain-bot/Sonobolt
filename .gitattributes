@@ -12,3 +12,6 @@ development/structure-runtime-readiness-candidate/frozen-report-reviewed-startup
 # Publisher reStructuredText headings use seven equals signs, not merge markers.
 third_party/structure-runtime-dependencies/pyparsing-3.3.3/METADATA.original conflict-marker-size=32
 third_party/structure-runtime-dependencies/python-dateutil-2.9.0.post0/METADATA.original conflict-marker-size=32
+
+# Exact preserved6399 CPU startup archive retains historical doubled CR endings.
+development/structure-forward-diagnostic-candidate/frozen-original-startup_candidate.py whitespace=-blank-at-eol,cr-at-eol

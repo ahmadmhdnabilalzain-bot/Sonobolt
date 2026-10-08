@@ -6,6 +6,38 @@
 
 ### Latest preserved snapshot and live verification
 
+Current published local/private GitHub main is07b6709052d05bdbf95b1cb6b340c18b533626ce;
+HEAD/origin/native remote ref/GitHub commit API agreed. Its static publication
+verified2,014 files /68,707,097 bytes /1,143 Python syntax files, all769 preservation
+records and449 declared cloud receipts,85 selected-document links in the next
+working snapshot, with original84 links at its actual publication. Expanded
+manual37712532275 succeeded: ordinary1,224 cases220.771 seconds and separate
+guarded16 cases0.529 seconds; Linux/Windows each1,423 passed/six skipped,
+90.052/156.741 seconds. Real cut/echo/scratch software cases passed on both.
+Native/public/Torch/container/staged flags were unselected.
+
+Subsequent authentic v3 inventory087c426d completed exit0/source unchanged in
+303.512144 seconds at137.230469 MiB. Manifest3,626,674 bytes /8bfb4c58 has exactly
+19,148 prefix files,63 packages and1,126 external files, with441 native-target
+observations. Full saved map matches originalv2 plus three declared helper
+replacements and one verifier addition. No v3 worker inference result exists yet.
+Its source810685a5 and unchanged16-case gate are released; the separate
+707928a0 stem-only runner passed all27 cases23.891 seconds, outer4e29e943
+complete0/source unchanged24.911148 seconds /58.738281 MiB. New actual CLI
+bootstrap remains unimplemented until its earned guard/receipt gate.
+
+Repaired structure-forward diagnosticd37a1bd1 completed on original successful
+full-PJS Spleeter stems under69464cfc, exit0/source unchanged137.421317 seconds
+/532.828125 MiB. Input4×1108×81, function10×1108 and boundary1108 probabilities
+were finite with column sums checked. Actual feature/forward0.330956/0.405761
+seconds differ from total audited execution. Both output hashes match the first
+c8e526 run, whose unbounded journal-read gap is preserved and repaired only in
+the later source. No section-reference or accuracy test was run. Universal
+languages/genres, accurate chorus instructions and expert DJ quality remain open.
+New source/evidence after07b is pending coherent publication; current cloud
+receipt registry update is being frozen. All cleanup totals remain928 files,
+201,283,722 logical bytes, with protected inputs/environments retained.
+
 Verified publication 8642fc2312ed4182535b6258a4a315c293dfd124:
 local HEAD, origin/main, native remote main and GitHub commit API matched.
 Static index verification covered 1,997 files /65,115,182 bytes /1,138 Python

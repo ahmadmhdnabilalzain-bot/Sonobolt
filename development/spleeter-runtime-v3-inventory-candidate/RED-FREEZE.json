@@ -1,0 +1,30 @@
+{
+  "authentic_v3_manifest_pin": null,
+  "expected_cases": 16,
+  "expected_controls": 1,
+  "expected_failures": 15,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 5376,
+      "sha256": "6b5ddb10ec24c3da94adde258f8407ec2498dd85f95c513eabb03881d71cceac"
+    },
+    "frozen-original-prepare_spleeter_runtime_inventory_v2.py": {
+      "bytes": 27900,
+      "sha256": "27feda92c436b284933f7e90ab74328e2e0bb0563b1caf9e989b728fef61e7cd"
+    },
+    "prepare_inventory_candidate.py": {
+      "bytes": 28556,
+      "sha256": "c5ebf7e64042df8d9a0ebd9e756308f167b0be9d5444e6dccbbaa189928f90cf"
+    },
+    "test_inventory_preflight.py": {
+      "bytes": 10926,
+      "sha256": "203634726a6fdb67b1bb4c7723b354c17a277f72975aee515f57ee853387a733"
+    }
+  },
+  "no_local_tests": true,
+  "original_loader_and_publication_functions_unchanged": true,
+  "original_main_and_all_functions_unchanged": true,
+  "schema": "djai.spleeter-v3-inventory-red.v1",
+  "scope": "Tiny real cloned files plus actual coordinator validation; loader/source fixture boundary substituted; no package/runtime/native execution",
+  "status": "unimplemented_pending_actual_red"
+}

@@ -1,0 +1,47 @@
+{
+  "evidence": {
+    ".runtime/cloud-reports/spleeter-stem-only-green-guard.json": {
+      "bytes": 15103,
+      "sha256": "60b131796c80092115d396541a6d763e4549d02e12c76d3fde0829b8d2c32f35"
+    },
+    ".runtime/cloud-reports/spleeter-stem-only-green.xml": {
+      "bytes": 5213,
+      "sha256": "dc482dbef0607ec38cc79f4fd61d9ada5ee02dd5c2cab781899de48e3789a220"
+    }
+  },
+  "files": {
+    "ACTUAL-GREEN.md": {
+      "bytes": 1892,
+      "sha256": "99c7d754385f656d82bd0a120605eaef170cff7b73adc4feaf9d9a89d2bd0433"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 1093,
+      "sha256": "bceaaf54432253a02df36940ce4dc9c60a1bfab045519635668813d44fe1c10d"
+    },
+    "driver_candidate.py": {
+      "bytes": 17709,
+      "sha256": "707928a07fb3a576738a5c43db9f8e676a6e03bddb841ca5ecc1396d61830f7c"
+    },
+    "frozen-original-driver_candidate.py": {
+      "bytes": 2564,
+      "sha256": "fcdd219b1692e628785c10286df911d771401d662812ee71dd4f70b0fdf3df60"
+    },
+    "test_driver_candidate.py": {
+      "bytes": 11069,
+      "sha256": "b70bb1cb5ba626b5414be77260151f085ec998f5ba07c44d14f4bf86a43bf5e3"
+    }
+  },
+  "guard_id": "4e29e9432d1b4520918b49e307977ea6",
+  "result": {
+    "errors": 0,
+    "failures": 0,
+    "junit_seconds": 23.891,
+    "outer_seconds": 24.911147917999187,
+    "passed": 27,
+    "sampled_tree_peak_mib": 58.73828125,
+    "skips": 0,
+    "tests": 27
+  },
+  "schema": "djai.spleeter-stem-only-runner-verified-release.v1",
+  "status": "verified_runner_not_authentic_bootstrap_or_model_run"
+}

@@ -2932,6 +2932,156 @@
       "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-v3-metadata-clone-first-receipt.json",
       "bytes": 3410685,
       "sha256": "9dd1e7e889a8c04b82e81532cf6931582920367f271938b028f555a1f56d4088"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-candidates\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/candidates/candidate-tests.xml",
+      "bytes": 268373,
+      "sha256": "9eb13f29050463a0a300fe7dcba403e5dbce229d40562a5b28488628f4e3a1d0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-candidates\\verification\\direct-publication-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/candidates/direct-publication-tests.xml",
+      "bytes": 3142,
+      "sha256": "ac743eeb42e81c1851f383139f40659836cf825719ff04ad924cb8e106e41678"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-candidates\\.runtime\\verification\\guarded-79bbbe90f363410ba60a345841b3d5ff\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/candidates/direct-guard/result.json",
+      "bytes": 17223,
+      "sha256": "a6b22b6a422cd0397fc9507667663383a63706da8729b89eaaca9eb6be3cbdaf"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-candidates\\.runtime\\verification\\guarded-79bbbe90f363410ba60a345841b3d5ff\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/candidates/direct-guard/stdout.txt",
+      "bytes": 976,
+      "sha256": "a601f0e6eb12b94cb9979c7b084d608d63351188a9067a740d903ec176f6e8a9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-candidates\\.runtime\\verification\\guarded-79bbbe90f363410ba60a345841b3d5ff\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/candidates/direct-guard/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/windows/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "c6b0690f76e5b189927b90ba140d8ae5cfd04fcbb047820ac68373b7d75f65f9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/windows/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/linux/base-tests.xml",
+      "bytes": 220469,
+      "sha256": "562680c04bbadb5164ef2632373cf936cc0db45e0d0f340bef6dba0d5ba943e5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-07b6709-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/ci/linux/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-only-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-stem-only-red.xml",
+      "bytes": 43765,
+      "sha256": "1d0d5f0883751d864b6e31cddbe4735c4bb18dbdd4ab9ad02f21fc5a74aea999"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-only-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-stem-only-red-guard.json",
+      "bytes": 14975,
+      "sha256": "1f945432718e6d09c9464082c776b18f6e55d2df55f419eb67a94983aaeb3d76"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-only-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-stem-only-green.xml",
+      "bytes": 5213,
+      "sha256": "dc482dbef0607ec38cc79f4fd61d9ada5ee02dd5c2cab781899de48e3789a220"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-only-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-stem-only-green-guard.json",
+      "bytes": 15103,
+      "sha256": "60b131796c80092115d396541a6d763e4549d02e12c76d3fde0829b8d2c32f35"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-red.xml",
+      "bytes": 29451,
+      "sha256": "6d5ebdc622d039c10af0a4fa8cbde4d8f20aa5ba50b3993cc7d43115b8a3e574"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-red-guard.json",
+      "bytes": 14983,
+      "sha256": "8c809d4b6122478a6dfc6ba2b051fde865b1d86a6b950f21442d020d2af1c06a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-green.xml",
+      "bytes": 3405,
+      "sha256": "6a4bfe3e7ae740d459a165799f723b15822e009fc613330a47d56c0d12e6fb89"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-green-guard.json",
+      "bytes": 15107,
+      "sha256": "e502e8ecaebed30a58105e18713fe6c608fbf5b5a55a0208ef726ccf2292cce4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-forward-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/structure-forward-first-guard.json",
+      "bytes": 14976,
+      "sha256": "75e79ea69dfcd3746e5245ce5e6c33ab4b063c061c9e626871e31d17da9a7097"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-forward-first-stdout.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/structure-forward-first-stdout.json",
+      "bytes": 97776,
+      "sha256": "25f96820d04ee2b2c2d168c17aea142538aa70d7791d9b2f97f94290393a859d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-first-guard.json",
+      "bytes": 14941,
+      "sha256": "ee7cca6f83e19466a79930bbc2751059839a82707e3a457a370144d5932aca83"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-first-manifest.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-first-manifest.json",
+      "bytes": 3626674,
+      "sha256": "8bfb4c58780a44352b81942b652be026849911f5662964ab1a58cb8d050e80be"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-first-summary.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-first-summary.json",
+      "bytes": 8424,
+      "sha256": "b07f264902075601eda61840d5a4b254e39e032664a068b618dbc5f7c04d01d2"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-inventory-first-external.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/spleeter-v3-inventory-first-external.json",
+      "bytes": 556922,
+      "sha256": "fca8b28133d6074e3a4d9066636ebf3bcbf9d5d038fa9f69ad16707b81a3a964"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-forward-bounded-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/structure-forward-bounded-guard.json",
+      "bytes": 14975,
+      "sha256": "f0dca65d93f9f628aaaf746c4e5d594c814cc66ff7968a3ca213cfc8c46b85fb"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-forward-bounded-stdout.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post07b/structure-forward-bounded-stdout.json",
+      "bytes": 97776,
+      "sha256": "a41c360701295d40613357f7dd94ce7735165b2e15f4a44c52b1d1790aaa97a1"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -4329,5 +4479,390 @@
       "sha256": "d1b8b4973d9200de8bcc0b8b3252318991a388bf0e0d81f3d503a3494a382317"
     },
     "scope": "Authentic exclusive v3 runtime copy with original/clone terminal byte audits; no seal or inference verified. Outer279.049637s includes later terminal audits; inner219.139154s receipt timestamp precedes them. Preserver checked exact receipts only, without remote fullfile rehash or package/model operation."
+  },
+  "ci_37712532275_manual": {
+    "commit": "07b6709052d05bdbf95b1cb6b340c18b533626ce",
+    "run_url": "https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37712532275",
+    "live_api_event": "workflow_dispatch",
+    "live_api_status": "completed",
+    "live_api_conclusion": "success",
+    "prior_push_run": "37712111870",
+    "prior_push_waited_to_completion_success_no_cancellation": true,
+    "inputs": {
+      "check_candidates": true,
+      "check_effects": true,
+      "check_staged": false,
+      "check_container": false,
+      "check_native": false,
+      "check_public_path": false,
+      "check_torch": false
+    },
+    "junit": {
+      "candidates/candidate-tests.xml": {
+        "collected": 1224,
+        "passed": 1224,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "junit_seconds": 220.771
+      },
+      "candidates/direct-publication-tests.xml": {
+        "collected": 16,
+        "passed": 16,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "junit_seconds": 0.529
+      },
+      "windows": {
+        "collected": 1429,
+        "passed": 1423,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6,
+        "junit_seconds": 156.741,
+        "real_ffmpeg_case_names": [
+          "test_real_ffmpeg_cut_ramp_executes_declared_stereo_exchange",
+          "test_real_ffmpeg_echo_retains_measured_tail_and_source_identity",
+          "test_real_ffmpeg_scratch_is_ducked_and_bound_to_prepared_source_controls"
+        ]
+      },
+      "linux": {
+        "collected": 1429,
+        "passed": 1423,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 6,
+        "junit_seconds": 90.052,
+        "real_ffmpeg_case_names": [
+          "test_real_ffmpeg_cut_ramp_executes_declared_stereo_exchange",
+          "test_real_ffmpeg_echo_retains_measured_tail_and_source_identity",
+          "test_real_ffmpeg_scratch_is_ducked_and_bound_to_prepared_source_controls"
+        ]
+      }
+    },
+    "direct_guard": {
+      "output_directory": "/home/runner/work/djai-engine/djai-engine/.runtime/verification/guarded-79bbbe90f363410ba60a345841b3d5ff",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 0.8207081589999916,
+      "peak_process_tree_rss_mib": 37.03125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "a601f0e6eb12b94cb9979c7b084d608d63351188a9067a740d903ec176f6e8a9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "direct_stdout_stderr_hashes_match_guard": true,
+    "ordinary_candidate_coverage": {
+      "original_selected_cases": 1139,
+      "metadata_verifier_new": 21,
+      "optimized_connected_new": 29,
+      "new_metadata_clone_source_tests": 35,
+      "total": 1224
+    },
+    "direct_separate_original_guarded_cases": 16,
+    "new_software_cases_total": 95,
+    "base_deselections_declared_in_workflow": 2,
+    "preserved_exact_metadata_files": 9,
+    "scope": "Published selector actual software execution, including genuine guard FD contract and real FFmpeg base techniques. Controlled model boundaries/tiny fixtures; no model/audio download, authentic connected inference, section roles, musical accuracy or artistic acceptance. Native/public/Torch/container/staged flags unselected."
+  },
+  "stem_only_evaluation_red": {
+    "collected": 27,
+    "passed": 2,
+    "failed": 25,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 5.1,
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-a5ce6015bb0a43da911d984d0bff4f22",
+      "status": "failed",
+      "returncode": 1,
+      "elapsed_seconds": 6.025282470000093,
+      "peak_process_tree_rss_mib": 56.93359375,
+      "minimum_sampled_available_memory_mib": 14572.9375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries; actual tiny files. Software contract verification only, no authentic model or runtime seal."
+  },
+  "stem_only_evaluation_green": {
+    "collected": 27,
+    "passed": 27,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 23.891,
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-4e29e9432d1b4520918b49e307977ea6",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 24.911147917999187,
+      "peak_process_tree_rss_mib": 58.73828125,
+      "minimum_sampled_available_memory_mib": 14547.6328125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "d2d9a501567f445a9f5164611c601e83eec118f173daef0165d7a7abd1a53fbd",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scope": "Controlled expensive numerical/model boundaries; actual tiny files. Software contract verification only, no authentic model or runtime seal."
+  },
+  "metadata_v3_inventory_preflight_red": {
+    "collected": 16,
+    "passed": 1,
+    "failed": 15,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.808,
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-6626cfc522374965a6e7d5ae50dbd41a",
+      "status": "failed",
+      "returncode": 1,
+      "elapsed_seconds": 3.8160365620024095,
+      "peak_process_tree_rss_mib": 51.65625,
+      "minimum_sampled_available_memory_mib": 14589.41015625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries; actual tiny files. Software contract verification only, no authentic model or runtime seal."
+  },
+  "metadata_v3_inventory_preflight_green": {
+    "collected": 16,
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.824,
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-96295917e43445cfa31eff31b89c4aef",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 3.8199774460008484,
+      "peak_process_tree_rss_mib": 50.40625,
+      "minimum_sampled_available_memory_mib": 14570.37890625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "da8eb3ce861c84ada75a0799983e6a8faa66da53fcd517b0ac47c951f47a4050",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scope": "Controlled expensive numerical/model boundaries; actual tiny files. Software contract verification only, no authentic model or runtime seal."
+  },
+  "genuine_structure_forward_first": {
+    "status": "technical_forward_observed_known_source_bounded_read_gap",
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-d21ac4ab82614cf4a072d28059ba8a18",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 144.45840625300116,
+      "peak_process_tree_rss_mib": 562.6953125,
+      "minimum_sampled_available_memory_mib": 14138.8359375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "25f96820d04ee2b2c2d168c17aea142538aa70d7791d9b2f97f94290393a859d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout_sha256_matches_guard": true,
+    "probe_source": {
+      "bytes": 19635,
+      "path": "/workspaces/djai-engine/development/structure-forward-diagnostic-candidate/forward_candidate.py",
+      "sha256": "c8e526dd9dcdd441d90f2fef526c16d982259c1a4758e84c545a0ca0341f2082",
+      "stamp": [
+        1796,
+        1853921,
+        19635,
+        1791422812333754033,
+        1791422812333754033
+      ]
+    },
+    "closure_identity": {
+      "bytes": 9522407,
+      "path": "/workspaces/djai-engine/.runtime/structure-runtime-installed.json",
+      "sha256": "6b5b4fd10a9990534f28def0a61d1928fa7acec8609719a843909a6b038209e1",
+      "stamp": [
+        1796,
+        1618378,
+        9522407,
+        1791415929011825221,
+        1791415929011825221
+      ]
+    },
+    "parameter_numel": 300631,
+    "model_eval": true,
+    "feature_seconds": 0.319893644998956,
+    "forward_seconds": 0.5038803419993201,
+    "input_shape": [
+      4,
+      1108,
+      81
+    ],
+    "function_shape": [
+      10,
+      1108
+    ],
+    "boundary_shape": [
+      1108
+    ],
+    "finite": true,
+    "probability_column_sums_verified": true,
+    "journal_identity": {
+      "bytes": 1383305,
+      "path": "/workspaces/djai-engine/benchmarks/spleeter-direct-diagnostic/evaluation-961fd4f178dd46cf84a24bf912fe774a/journal.json",
+      "sha256": "fad56fa70f2685618b122d5b59187a716bd1df7eb73a60fcddea21a40d2b7940",
+      "stamp": [
+        1796,
+        1853049,
+        1383305,
+        1791420903034773779,
+        1791420903034773779
+      ]
+    },
+    "original_direct_journal_and_source_bindings_match_preserved_receipt": true,
+    "source_geometry": {
+      "bits_per_sample": 24,
+      "bytes": 1599172,
+      "channels": 1,
+      "expected_canonical_frames": 488493,
+      "format_tag": 1,
+      "frames": 531692,
+      "sample_rate_hz": 48000,
+      "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+    },
+    "spleeter_band_hz": 11025,
+    "frontend_frequency_coverage_compatibility": "unvalidated",
+    "section_labels_evaluated": false,
+    "musical_accuracy_verified": false,
+    "known_gap": "Original c8 probe journal.read_bytes() could allocate an unbounded late-grown journal before length/SHA checks. Root preserved that source and changed only current read to stream.read(pin+1); genuine repaired-source rerun remains pending. Original complete guard is technical execution evidence, not proof that gap was closed.",
+    "repaired_source_prefix": "d37a19687",
+    "repaired_source_verification": "pending",
+    "attribution": "PJS corpus ver1.1; Junya Koguchi and Shinnosuke Takamichi",
+    "publisher": "https://sites.google.com/site/shinnosuketakamichi/research-topics/pjs_corpus",
+    "source_license": "CC BY-SA 4.0",
+    "scope": "One reused Japanese solo singing recording; original full Spleeter stems, finite genuine AllInOne CPU forward and probabilities. No section/chorus labels, musical accuracy, language generality, connected-v3 acceptance or artistic acceptance."
+  },
+  "authentic_metadata_runtime_v3_inventory_first": {
+    "status": "inventoried_not_inference_verified",
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-087c426d3a5f45dba1aa15744da4e5db",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 303.5121444530014,
+      "peak_process_tree_rss_mib": 137.23046875,
+      "minimum_sampled_available_memory_mib": 14408.0234375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "prefix_files": 19148,
+    "external_files": 1126,
+    "packages": 63,
+    "native_targets": 441,
+    "inner_summary_elapsed_seconds": 250.74456935600028,
+    "runtime_manifest": {
+      "bytes": 3626674,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-runtime-v3/runtime-manifest.json",
+      "sha256": "8bfb4c58780a44352b81942b652be026849911f5662964ab1a58cb8d050e80be"
+    },
+    "external_receipt": {
+      "bytes": 556922,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-setup-v3/external-assets.json",
+      "sha256": "fca8b28133d6074e3a4d9066636ebf3bcbf9d5d038fa9f69ad16707b81a3a964"
+    },
+    "prefix_clone_receipt": {
+      "bytes": 3410685,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-setup-v3/clone-receipt.json",
+      "sha256": "9dd1e7e889a8c04b82e81532cf6931582920367f271938b028f555a1f56d4088"
+    },
+    "exact_local_manifest_and_external_identities_match_summary": true,
+    "actual_manifest_file_package_external_counts_match_summary": true,
+    "no_preserver_cloud_package_rehash": true,
+    "scope": "Authentic v3 runtime inventory/seal metadata only; no inference, connected stem worker execution, section-label accuracy or artistic acceptance. Inner summary precedes final audits; outer guard is complete operation."
+  },
+  "genuine_structure_forward_bounded_rerun": {
+    "status": "complete_genuine_bounded_read_source_forward_technical_only",
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-69464cfc9331456799ed7c5c1911e6bd",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 137.42131659500228,
+      "peak_process_tree_rss_mib": 532.828125,
+      "minimum_sampled_available_memory_mib": 14165.0546875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "a41c360701295d40613357f7dd94ce7735165b2e15f4a44c52b1d1790aaa97a1"
+    },
+    "stdout_sha256_matches_guard": true,
+    "probe_source": {
+      "bytes": 19687,
+      "path": "/workspaces/djai-engine/development/structure-forward-diagnostic-candidate/forward_candidate.py",
+      "sha256": "d37a1bd162c1aecfe57f3e04de8997c2834ecc3514c32bf87c446ccc728766ef",
+      "stamp": [
+        1796,
+        1853921,
+        19687,
+        1791423229734749716,
+        1791423229734749716
+      ]
+    },
+    "feature_seconds": 0.33095564000177546,
+    "forward_seconds": 0.40576110600159154,
+    "input_shape": [
+      4,
+      1108,
+      81
+    ],
+    "function_shape": [
+      10,
+      1108
+    ],
+    "boundary_shape": [
+      1108
+    ],
+    "finite": true,
+    "probability_column_sums_verified": true,
+    "functions_sha256": "1e9d99544f035b50bad9a2ff6b8c9c029278d57aa392dd276a85acec8943df06",
+    "boundaries_sha256": "5f274ccab5fafb511a6196bf45fca83183ac944c88fbfd389772cb59bac04a7e",
+    "both_output_hashes_equal_first_c8_run": true,
+    "source_journal_and_shapes_equal_first_report": true,
+    "frontend_frequency_coverage_compatibility": "unvalidated",
+    "section_labels_evaluated": false,
+    "musical_accuracy_verified": false,
+    "source_license": "PJS CC BY-SA 4.0",
+    "scope": "Genuine rerun of repaired d37 bounded journal read source. Original known-gap c8 receipt preserved unchanged. Technical finite forward only; no section labels, chorus accuracy, broad music/language or artistic acceptance."
   }
 }

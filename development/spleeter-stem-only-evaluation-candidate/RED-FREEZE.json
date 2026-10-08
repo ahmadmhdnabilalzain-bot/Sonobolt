@@ -1,0 +1,32 @@
+{
+  "expected_controls": 2,
+  "expected_failures": 25,
+  "expected_tests": 27,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 5392,
+      "sha256": "9cbd73476fcbef49818c7634aba39a0c65951a6ae5dafe65dffc18f212af4568"
+    },
+    "driver_candidate.py": {
+      "bytes": 2564,
+      "sha256": "fcdd219b1692e628785c10286df911d771401d662812ee71dd4f70b0fdf3df60"
+    },
+    "frozen-original-driver_candidate.py": {
+      "bytes": 2564,
+      "sha256": "fcdd219b1692e628785c10286df911d771401d662812ee71dd4f70b0fdf3df60"
+    },
+    "test_driver_candidate.py": {
+      "bytes": 11069,
+      "sha256": "b70bb1cb5ba626b5414be77260151f085ec998f5ba07c44d14f4bf86a43bf5e3"
+    }
+  },
+  "local_verification": "AST and compile-only; no target imports or execution",
+  "parent_fixture": {
+    "bytes": 16841,
+    "path": "development/spleeter-optimized-connected-candidate/test_connected_verifier.py",
+    "sha256": "131921ae17a5691e7d1fb3cf7f4ffba192124bc7fb1c14f278f14ff9f0dc5408"
+  },
+  "real_v3_manifest": "unknown_no_launch",
+  "schema": "djai.spleeter-stem-only-driver-red.v1",
+  "status": "source_frozen_pending_actual_red"
+}

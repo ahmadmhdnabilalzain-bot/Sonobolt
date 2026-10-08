@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="15" skipped="0" tests="16" time="2.808" timestamp="2026-10-08T01:17:15.858328+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_genuine_v3_clone_preflight_derives_new_map_and_original_source_identities" time="0.158"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_genuine_v3_clone_preflight_derives_new_map_and_original_source_identities(case):
+        subject,clone,receipt,before = case
+&gt;       result = subject.validate_v3_clone()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory[copied-verifier]" time="0.158"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'copied-verifier'
+
+    @pytest.mark.parametrize('which',['copied-verifier','original-prefix','receipt','source-helper'])
+    def test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory(case,which):
+        subject,clone,_,_ = case
+        path = {'copied-verifier':clone.DESTINATION/'selection_verifier_candidate.py',
+                'original-prefix':clone.SOURCE/'bin/python',
+                'receipt':clone.OUTPUT/'clone-receipt.json',
+                'source-helper':clone.HELPER_SOURCE/'isolated_backend.py'}[which]
+        raw = path.read_bytes();assert raw
+        path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory[original-prefix]" time="0.158"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'original-prefix'
+
+    @pytest.mark.parametrize('which',['copied-verifier','original-prefix','receipt','source-helper'])
+    def test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory(case,which):
+        subject,clone,_,_ = case
+        path = {'copied-verifier':clone.DESTINATION/'selection_verifier_candidate.py',
+                'original-prefix':clone.SOURCE/'bin/python',
+                'receipt':clone.OUTPUT/'clone-receipt.json',
+                'source-helper':clone.HELPER_SOURCE/'isolated_backend.py'}[which]
+        raw = path.read_bytes();assert raw
+        path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory[receipt]" time="0.157"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'receipt'
+
+    @pytest.mark.parametrize('which',['copied-verifier','original-prefix','receipt','source-helper'])
+    def test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory(case,which):
+        subject,clone,_,_ = case
+        path = {'copied-verifier':clone.DESTINATION/'selection_verifier_candidate.py',
+                'original-prefix':clone.SOURCE/'bin/python',
+                'receipt':clone.OUTPUT/'clone-receipt.json',
+                'source-helper':clone.HELPER_SOURCE/'isolated_backend.py'}[which]
+        raw = path.read_bytes();assert raw
+        path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory[source-helper]" time="0.196"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'source-helper'
+
+    @pytest.mark.parametrize('which',['copied-verifier','original-prefix','receipt','source-helper'])
+    def test_invalid_genuine_clone_or_release_cannot_seed_a_new_inventory(case,which):
+        subject,clone,_,_ = case
+        path = {'copied-verifier':clone.DESTINATION/'selection_verifier_candidate.py',
+                'original-prefix':clone.SOURCE/'bin/python',
+                'receipt':clone.OUTPUT/'clone-receipt.json',
+                'source-helper':clone.HELPER_SOURCE/'isolated_backend.py'}[which]
+        raw = path.read_bytes();assert raw
+        path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_loaded_clone_callback_cannot_change_an_earlier_authority[source-helper]" time="0.158"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71f49dc8add0&gt;
+which = 'source-helper'
+
+    @pytest.mark.parametrize('which',['source-helper','clone-receipt'])
+    def test_loaded_clone_callback_cannot_change_an_earlier_authority(case,monkeypatch,which):
+        subject,clone,_,_ = case
+        original = clone.validate_clone_for_seal;observed = []
+        def changed():
+            answer = original();observed.append(True)
+            path = (clone.HELPER_SOURCE/'isolated_backend.py' if which == 'source-helper'
+                    else clone.OUTPUT/'clone-receipt.json')
+            raw = path.read_bytes();path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return answer
+        monkeypatch.setattr(clone,'validate_clone_for_seal',changed)
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_loaded_clone_callback_cannot_change_an_earlier_authority[clone-receipt]" time="0.159"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71f49da16090&gt;
+which = 'clone-receipt'
+
+    @pytest.mark.parametrize('which',['source-helper','clone-receipt'])
+    def test_loaded_clone_callback_cannot_change_an_earlier_authority(case,monkeypatch,which):
+        subject,clone,_,_ = case
+        original = clone.validate_clone_for_seal;observed = []
+        def changed():
+            answer = original();observed.append(True)
+            path = (clone.HELPER_SOURCE/'isolated_backend.py' if which == 'source-helper'
+                    else clone.OUTPUT/'clone-receipt.json')
+            raw = path.read_bytes();path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return answer
+        monkeypatch.setattr(clone,'validate_clone_for_seal',changed)
+&gt;       with pytest.raises((ValueError,OSError)):subject.validate_v3_clone()
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_main_connects_new_preflight_before_any_original_wheel_or_native_work" time="0.181"><failure message="FileNotFoundError: [Errno 2] No such file or directory: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_main_connects_new_preflig0/project/.runtime/spleeter-setup-v3/original-runtime-v1-manifest.json'">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71f49d94d410&gt;
+
+    def test_main_connects_new_preflight_before_any_original_wheel_or_native_work(case,monkeypatch):
+        subject,clone,_,before = case
+        original = subject.validate_v3_clone;seen = []
+        def checked():
+            value = original();seen.append(value)
+            return value
+        monkeypatch.setattr(subject,'validate_v3_clone',checked)
+        original_read = subject.read_pinned
+        class OriginalReceiptBoundaryReached(RuntimeError):pass
+        def stop(path,digest):
+            if Path(path) == subject.SETUP/'reviewed.json':
+                raise OriginalReceiptBoundaryReached('Actual main reached original wheel receipt boundary.')
+            return original_read(path,digest)
+        monkeypatch.setattr(subject,'read_pinned',stop)
+        # Heavy/native work must remain unreachable in this connected preflight test.
+        def forbidden(*args,**kwargs):raise AssertionError('Subprocess/native work ran before the test boundary.')
+        monkeypatch.setattr(subject,'command',forbidden)
+&gt;       with pytest.raises(OriginalReceiptBoundaryReached):subject.main()
+                                                           ^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:261: in main
+    old_raw,old_manifest_identity = pinned_buffer(
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:86: in pinned_buffer
+    path = physical(path)
+           ^^^^^^^^^^^^^^
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:57: in physical
+    if not path.is_absolute() or path.resolve(strict=True) != path:
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:993: in resolve
+    s = os.path.realpath(self, strict=strict)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen posixpath&gt;:416: in realpath
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_main_connects_new_preflig0/project/.runtime/spleeter-setup-v3'
+rest = '', strict = True, seen = {}
+
+&gt;   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_main_connects_new_preflig0/project/.runtime/spleeter-setup-v3/original-runtime-v1-manifest.json'
+
+&lt;frozen posixpath&gt;:460: FileNotFoundError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_seal_preflight_does_not_adopt_an_existing_manifest" time="0.158"><failure message="NotImplementedError: Requires observed v3 inventory-preflight RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_seal_preflight_does_not_adopt_an_existing_manifest(case):
+        subject,_,_,_ = case
+        witness = subject.PREFIX/'runtime-manifest.json';witness.write_bytes(b'foreign manifest')
+&gt;       with pytest.raises((ValueError,FileExistsError)):subject.validate_v3_clone()
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def validate_v3_clone():
+        """Earned clone/publication authority; RED before connecting original main."""
+&gt;       raise NotImplementedError('Requires observed v3 inventory-preflight RED.')
+E       NotImplementedError: Requires observed v3 inventory-preflight RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:488: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_genuine_loader_binds_the_fixed_clone_source_before_returning_a_module" time="0.168"><failure message="NotImplementedError: Requires observed exact v3 source-loader RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71f49d9536d0&gt;
+
+    def test_genuine_loader_binds_the_fixed_clone_source_before_returning_a_module(case,monkeypatch):
+        subject,_,_,_ = case
+        # Undo only the fixture loader seam; loading source has no model/package work.
+        literal = load('_inventory_loader_contract_fixture',HERE/'prepare_inventory_candidate.py')
+        monkeypatch.setattr(literal,'CLONE_SOURCE',subject.CLONE_SOURCE)
+        monkeypatch.setattr(literal,'CLONE_SHA',CLONE_SHA)
+&gt;       result = literal._load_clone()
+                 ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:152: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _load_clone():
+        """Pinned clone implementation; fixtures substitute source geometry only."""
+&gt;       raise NotImplementedError('Requires observed exact v3 source-loader RED.')
+E       NotImplementedError: Requires observed exact v3 source-loader RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:483: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_genuine_loader_rejects_a_changed_source_pin_before_import" time="0.162"><failure message="NotImplementedError: Requires observed exact v3 source-loader RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71f49dc3de90&gt;
+
+    def test_genuine_loader_rejects_a_changed_source_pin_before_import(case,monkeypatch):
+        subject,_,_,_ = case
+        literal = load('_inventory_loader_bad_pin_fixture',HERE/'prepare_inventory_candidate.py')
+        monkeypatch.setattr(literal,'CLONE_SOURCE',subject.CLONE_SOURCE)
+        monkeypatch.setattr(literal,'CLONE_SHA','0'*64)
+&gt;       with pytest.raises(ValueError):literal._load_clone()
+                                       ^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:163: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _load_clone():
+        """Pinned clone implementation; fixtures substitute source geometry only."""
+&gt;       raise NotImplementedError('Requires observed exact v3 source-loader RED.')
+E       NotImplementedError: Requires observed exact v3 source-loader RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:483: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_original_v1_alias_derives_v3_paths_without_using_v2_source_prefix" time="0.158"><failure message="NotImplementedError: Requires observed original-alias sysconfig RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_original_v1_alias_derives_v3_paths_without_using_v2_source_prefix(case):
+        subject,_,_,_ = case
+        alias = alias_fixture(subject);before = deepcopy(alias)
+&gt;       derived = subject.derive_v3_sysconfig(alias)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:182: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+alias = {'base_prefix': '/usr/local', 'prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_origin...de/pytest-113/test_original_v1_alias_derives0/project/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages', ...}}
+
+    def derive_v3_sysconfig(alias):
+        """Original v1 alias authority is separate from original v2 clone authority."""
+&gt;       raise NotImplementedError('Requires observed original-alias sysconfig RED.')
+E       NotImplementedError: Requires observed original-alias sysconfig RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:493: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_original_alias_corruption_cannot_create_v3_sysconfig_authority[wrong-prefix]" time="0.157"><failure message="NotImplementedError: Requires observed original-alias sysconfig RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'wrong-prefix'
+
+    @pytest.mark.parametrize('which',['wrong-prefix','non-string','unbound-prefix'])
+    def test_original_alias_corruption_cannot_create_v3_sysconfig_authority(case,which):
+        subject,_,_,_ = case
+        alias = alias_fixture(subject)
+        if which == 'wrong-prefix':alias['prefix'] = str(subject.SOURCE_PREFIX)
+        elif which == 'non-string':alias['sysconfig']['scripts'] = ['not','a','path']
+        else:alias['sysconfig']['scripts'] = str(subject.SOURCE_PREFIX/'bin')
+&gt;       with pytest.raises(ValueError):subject.derive_v3_sysconfig(alias)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+alias = {'base_prefix': '/usr/local', 'prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_origin...de/pytest-113/test_original_alias_corruption0/project/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages', ...}}
+
+    def derive_v3_sysconfig(alias):
+        """Original v1 alias authority is separate from original v2 clone authority."""
+&gt;       raise NotImplementedError('Requires observed original-alias sysconfig RED.')
+E       NotImplementedError: Requires observed original-alias sysconfig RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:493: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_original_alias_corruption_cannot_create_v3_sysconfig_authority[non-string]" time="0.158"><failure message="NotImplementedError: Requires observed original-alias sysconfig RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'non-string'
+
+    @pytest.mark.parametrize('which',['wrong-prefix','non-string','unbound-prefix'])
+    def test_original_alias_corruption_cannot_create_v3_sysconfig_authority(case,which):
+        subject,_,_,_ = case
+        alias = alias_fixture(subject)
+        if which == 'wrong-prefix':alias['prefix'] = str(subject.SOURCE_PREFIX)
+        elif which == 'non-string':alias['sysconfig']['scripts'] = ['not','a','path']
+        else:alias['sysconfig']['scripts'] = str(subject.SOURCE_PREFIX/'bin')
+&gt;       with pytest.raises(ValueError):subject.derive_v3_sysconfig(alias)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+alias = {'base_prefix': '/usr/local', 'prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_origin...de/pytest-113/test_original_alias_corruption1/project/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages', ...}}
+
+    def derive_v3_sysconfig(alias):
+        """Original v1 alias authority is separate from original v2 clone authority."""
+&gt;       raise NotImplementedError('Requires observed original-alias sysconfig RED.')
+E       NotImplementedError: Requires observed original-alias sysconfig RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:493: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_original_alias_corruption_cannot_create_v3_sysconfig_authority[unbound-prefix]" time="0.158"><failure message="NotImplementedError: Requires observed original-alias sysconfig RED.">case = (&lt;module '_explicit_v3_inventory_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-inventory-cand...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+which = 'unbound-prefix'
+
+    @pytest.mark.parametrize('which',['wrong-prefix','non-string','unbound-prefix'])
+    def test_original_alias_corruption_cannot_create_v3_sysconfig_authority(case,which):
+        subject,_,_,_ = case
+        alias = alias_fixture(subject)
+        if which == 'wrong-prefix':alias['prefix'] = str(subject.SOURCE_PREFIX)
+        elif which == 'non-string':alias['sysconfig']['scripts'] = ['not','a','path']
+        else:alias['sysconfig']['scripts'] = str(subject.SOURCE_PREFIX/'bin')
+&gt;       with pytest.raises(ValueError):subject.derive_v3_sysconfig(alias)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+alias = {'base_prefix': '/usr/local', 'prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-113/test_origin...de/pytest-113/test_original_alias_corruption2/project/.runtime/spleeter-runtime-v1/lib/python3.11/site-packages', ...}}
+
+    def derive_v3_sysconfig(alias):
+        """Original v1 alias authority is separate from original v2 clone authority."""
+&gt;       raise NotImplementedError('Requires observed original-alias sysconfig RED.')
+E       NotImplementedError: Requires observed original-alias sysconfig RED.
+
+development/spleeter-runtime-v3-inventory-candidate/prepare_inventory_candidate.py:493: NotImplementedError</failure></testcase><testcase classname="development.spleeter-runtime-v3-inventory-candidate.test_inventory_preflight" name="test_original_schema_loader_and_publication_operations_remain_in_candidate" time="0.014" /></testsuite></testsuites>

@@ -67,3 +67,22 @@ PowerShell executor, preflight, deletion journal and postflight.
 Across both cleanups, 861 files and 179,113,804 logical bytes (170.816 MiB)
 were removed. Disk free-space change was not measured. Both old allowlists
 are historical receipts and must not be replayed against their absent targets.
+
+
+### Third verified metadata cleanup
+
+After exact local/origin/private GitHub main a9e0ace agreed, the third fresh
+allowlist removed67 additional individual metadata duplicates,22,169,918 logical
+bytes, with zero directory removals. Every exact counterpart was in the committed
+Git tree and had matching bytes; postflight found all67 originals absent,
+all counterparts unchanged, and all23 selected retained authorities unchanged.
+The [third cleanup records](../evidence/cleanup/posta9/README.md) are published
+in8642fc2. That publication and later07b6709 source updates were independently
+verified against the remote ref and GitHub commit API.
+
+Across the three completed cleanups,928 redundant files and201,283,722 logical
+bytes (191.959 MiB) were removed. Actual disk-free change and exhaustive open
+handles were not measured. No earlier allowlist may be replayed. Original media,
+models, environments, project archives, active source and unpublished work remain.
+GitHub source publication does not back up ignored assets. Future deletions need
+a fresh exact allowlist and preservation check against a verified publication.
