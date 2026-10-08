@@ -1,0 +1,27 @@
+{
+  "expected_controls": 2,
+  "expected_failures": 20,
+  "expected_tests": 22,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 4852,
+      "sha256": "e9bf45fae14bf8bdb7bb3fde6f1f36483fb2856ef7f9b430948105e542c62022"
+    },
+    "bootstrap_candidate.py": {
+      "bytes": 19336,
+      "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+    },
+    "frozen-original-driver_candidate.py": {
+      "bytes": 17709,
+      "sha256": "707928a07fb3a576738a5c43db9f8e676a6e03bddb841ca5ecc1396d61830f7c"
+    },
+    "test_bootstrap_candidate.py": {
+      "bytes": 10302,
+      "sha256": "f183f322e6448e585ad87e112e931ab7be8785f50e6dc887f21574dbe40685d5"
+    }
+  },
+  "local_checks": "AST/compile-only; no target imports/tests/model",
+  "original_functions_including_main_ast_unchanged": true,
+  "schema": "djai.spleeter-stem-bootstrap-red.v1",
+  "status": "unconnected_main_pending_actual_red"
+}

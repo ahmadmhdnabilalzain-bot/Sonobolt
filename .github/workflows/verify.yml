@@ -129,6 +129,8 @@ jobs:
           development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py
           development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py
           development/spleeter-stem-only-evaluation-candidate/test_driver_candidate.py
+          development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py
+          development/spleeter-stem-loader-candidate/test_actual_loader.py
       - name: Verify direct publication and original stdout authority
         # These 16 software cases require authentic guard stdout, without pytest
         # FD capture. This does not invoke the actual model diagnostic --run.

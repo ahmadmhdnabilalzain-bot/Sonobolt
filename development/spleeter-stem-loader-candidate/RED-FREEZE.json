@@ -1,0 +1,43 @@
+{
+  "status": "unfixed_actual_loader_red_pending",
+  "static_expected": {
+    "tests": 8,
+    "intended_failures": 5,
+    "controls": 3
+  },
+  "prior_actual_bootstrap_failure": {
+    "guard": "a3030c12bc8244049da25edfa15cf2a0",
+    "status": "failed",
+    "returncode": 1,
+    "elapsed_seconds": 0.6031489209999563,
+    "evidence": {
+      ".runtime\\cloud-reports\\spleeter-stem-bootstrap-first-guard.json": {
+        "bytes": 14857,
+        "sha256": "f02854c3b083cd01221c685855404f0e1d294f63adb6b4391f17f46887c7a895"
+      },
+      ".runtime\\cloud-reports\\spleeter-stem-bootstrap-first-stderr.txt": {
+        "bytes": 1517,
+        "sha256": "4a665ee687dc53514744b18adb168588a97e6141386771292f7fbaaa9276fc34"
+      }
+    }
+  },
+  "files": {
+    "bootstrap_candidate.py": {
+      "bytes": 24948,
+      "sha256": "95beaaadd351f8456f1cd2194bfd4cf11b4311ab01b996aea5a69995d2c4764b"
+    },
+    "frozen-before-loader-repair.py": {
+      "bytes": 24948,
+      "sha256": "95beaaadd351f8456f1cd2194bfd4cf11b4311ab01b996aea5a69995d2c4764b"
+    },
+    "test_actual_loader.py": {
+      "bytes": 5867,
+      "sha256": "dea4c64ea9bf3b43d086898502f7263d76402876b31e1598dffc4ce6cd4e785c"
+    },
+    "DESIGN.md": {
+      "bytes": 3186,
+      "sha256": "d63b258dfdf2ed7918f4a80e543af422ccbd66dc6e1a67d3dfbe89c699674891"
+    }
+  },
+  "local_checks": "AST, compile without target execution and file identity only"
+}

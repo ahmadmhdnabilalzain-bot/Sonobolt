@@ -1,0 +1,7 @@
+{
+  "schema": "djai.cleanup-process-observation.v1",
+  "status": "read_only_no_deletion",
+  "time_utc": "2026-10-08T01:50:53.8465794Z",
+  "matches": [],
+  "limitation": "Command-line path observation only; not exhaustive open-handle detection. No unrelated process arguments retained."
+}

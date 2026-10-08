@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="20" skipped="0" tests="22" time="3.802" timestamp="2026-10-08T01:47:53.362272+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_original_runner_and_existing_functions_are_exactly_preserved" time="0.017" /><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_actual_seal_pin_is_explicit_and_the_original_runner_remains_unsealed" time="0.006" /><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_valid_fixed_main_reaches_genuine_supervisor_child_and_full_output" time="0.175"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418561850&gt;
+
+    def test_valid_fixed_main_reaches_genuine_supervisor_child_and_full_output(harness):
+        h=harness
+&gt;       assert h.driver.main()==0
+               ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_valid_fixed_main_reaches_0/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_start_precedes_guard_discovery_and_child_keeps_only_remaining_time" time="0.169"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74182ddf50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d74182df990&gt;
+
+    def test_start_precedes_guard_discovery_and_child_keeps_only_remaining_time(harness,monkeypatch):
+        h=harness;original=h.driver.guard_owner
+        def delayed():h.clock+=120;return original()
+        monkeypatch.setattr(h.driver,'guard_owner',delayed)
+        invoke=h.components.jobs.run_isolated_worker;grants=[]
+        def observed(*args,**kwargs):grants.append(kwargs['timeout_seconds']);return invoke(*args,**kwargs)
+        monkeypatch.setattr(h.components.jobs,'run_isolated_worker',observed)
+&gt;       assert h.driver.main()==0
+               ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_start_precedes_guard_disc0/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_invalid_fixed_entry_is_refused_before_guard_or_model[missing-arg]" time="0.169"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418563cd0&gt;
+kind = 'missing-arg'
+
+    @pytest.mark.parametrize('kind',['missing-arg','extra-arg','platform','bytecode','prefix'])
+    def test_invalid_fixed_entry_is_refused_before_guard_or_model(harness,kind):
+        h=harness
+        if kind=='missing-arg':h.driver.sys.argv=['bootstrap_candidate.py']
+        elif kind=='extra-arg':h.driver.sys.argv+=['--other']
+        elif kind=='platform':h.driver.sys.platform='win32'
+        elif kind=='bytecode':h.driver.sys.dont_write_bytecode=False
+        else:h.driver.sys.prefix=str(h.primary/'other')
+&gt;       with pytest.raises(ValueError,match='protocol|Linux|bytecode|prefix'):h.driver.main()
+                                                                              ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_invalid_fixed_entry_is_re0/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_invalid_fixed_entry_is_refused_before_guard_or_model[extra-arg]" time="0.171"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417fd9910&gt;
+kind = 'extra-arg'
+
+    @pytest.mark.parametrize('kind',['missing-arg','extra-arg','platform','bytecode','prefix'])
+    def test_invalid_fixed_entry_is_refused_before_guard_or_model(harness,kind):
+        h=harness
+        if kind=='missing-arg':h.driver.sys.argv=['bootstrap_candidate.py']
+        elif kind=='extra-arg':h.driver.sys.argv+=['--other']
+        elif kind=='platform':h.driver.sys.platform='win32'
+        elif kind=='bytecode':h.driver.sys.dont_write_bytecode=False
+        else:h.driver.sys.prefix=str(h.primary/'other')
+&gt;       with pytest.raises(ValueError,match='protocol|Linux|bytecode|prefix'):h.driver.main()
+                                                                              ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_invalid_fixed_entry_is_re1/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_invalid_fixed_entry_is_refused_before_guard_or_model[platform]" time="0.174"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418128f50&gt;
+kind = 'platform'
+
+    @pytest.mark.parametrize('kind',['missing-arg','extra-arg','platform','bytecode','prefix'])
+    def test_invalid_fixed_entry_is_refused_before_guard_or_model(harness,kind):
+        h=harness
+        if kind=='missing-arg':h.driver.sys.argv=['bootstrap_candidate.py']
+        elif kind=='extra-arg':h.driver.sys.argv+=['--other']
+        elif kind=='platform':h.driver.sys.platform='win32'
+        elif kind=='bytecode':h.driver.sys.dont_write_bytecode=False
+        else:h.driver.sys.prefix=str(h.primary/'other')
+&gt;       with pytest.raises(ValueError,match='protocol|Linux|bytecode|prefix'):h.driver.main()
+                                                                              ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_invalid_fixed_entry_is_re2/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_invalid_fixed_entry_is_refused_before_guard_or_model[bytecode]" time="0.179"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418451610&gt;
+kind = 'bytecode'
+
+    @pytest.mark.parametrize('kind',['missing-arg','extra-arg','platform','bytecode','prefix'])
+    def test_invalid_fixed_entry_is_refused_before_guard_or_model(harness,kind):
+        h=harness
+        if kind=='missing-arg':h.driver.sys.argv=['bootstrap_candidate.py']
+        elif kind=='extra-arg':h.driver.sys.argv+=['--other']
+        elif kind=='platform':h.driver.sys.platform='win32'
+        elif kind=='bytecode':h.driver.sys.dont_write_bytecode=False
+        else:h.driver.sys.prefix=str(h.primary/'other')
+&gt;       with pytest.raises(ValueError,match='protocol|Linux|bytecode|prefix'):h.driver.main()
+                                                                              ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_invalid_fixed_entry_is_re3/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_invalid_fixed_entry_is_refused_before_guard_or_model[prefix]" time="0.173"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418271a90&gt;
+kind = 'prefix'
+
+    @pytest.mark.parametrize('kind',['missing-arg','extra-arg','platform','bytecode','prefix'])
+    def test_invalid_fixed_entry_is_refused_before_guard_or_model(harness,kind):
+        h=harness
+        if kind=='missing-arg':h.driver.sys.argv=['bootstrap_candidate.py']
+        elif kind=='extra-arg':h.driver.sys.argv+=['--other']
+        elif kind=='platform':h.driver.sys.platform='win32'
+        elif kind=='bytecode':h.driver.sys.dont_write_bytecode=False
+        else:h.driver.sys.prefix=str(h.primary/'other')
+&gt;       with pytest.raises(ValueError,match='protocol|Linux|bytecode|prefix'):h.driver.main()
+                                                                              ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_invalid_fixed_entry_is_re4/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_missing_actual_guard_stops_before_runtime_preflight" time="0.173"><failure message="AssertionError: Regex pattern did not match.&#10; Regex: 'actual guard missing'&#10; Input: 'Actual fixed guard/bootstrap entry awaits its own earned binding.'">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418450cd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417ee2510&gt;
+
+    def test_missing_actual_guard_stops_before_runtime_preflight(harness,monkeypatch):
+        h=harness
+        def missing():h.hook=True;raise RuntimeError('actual guard missing')
+        monkeypatch.setattr(h.driver,'guard_owner',missing)
+&gt;       with pytest.raises(RuntimeError,match='actual guard missing'):h.driver.main()
+                                                                      ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_missing_actual_guard_stop0/private-driver/driver_candidate.py:325: NotImplementedError
+
+During handling of the above exception, another exception occurred:
+
+harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7418450cd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417ee2510&gt;
+
+    def test_missing_actual_guard_stops_before_runtime_preflight(harness,monkeypatch):
+        h=harness
+        def missing():h.hook=True;raise RuntimeError('actual guard missing')
+        monkeypatch.setattr(h.driver,'guard_owner',missing)
+&gt;       with pytest.raises(RuntimeError,match='actual guard missing'):h.driver.main()
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'actual guard missing'
+E        Input: 'Actual fixed guard/bootstrap entry awaits its own earned binding.'
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:131: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reused_guard_pid_is_rejected_before_launch" time="0.172"><failure message="assert ([])&#10; +  where [] = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181de050&gt;.owner_calls">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181de050&gt;
+
+    def test_reused_guard_pid_is_rejected_before_launch(harness):
+        h=harness;h.live_owner['birth_ticks']+=1
+        with pytest.raises((ValueError,RuntimeError)):h.driver.main()
+&gt;       assert h.owner_calls and not h.commands
+E       assert ([])
+E        +  where [] = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181de050&gt;.owner_calls
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:138: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_earlier_authority_cannot_be_changed_by_guard_discovery[runtime-manifest]" time="0.171"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74183c7450&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74183c7450&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417fac210&gt;
+kind = 'runtime-manifest'
+
+    @pytest.mark.parametrize('kind',['runtime-manifest','setup-receipt','entry-source'])
+    def test_earlier_authority_cannot_be_changed_by_guard_discovery(harness,monkeypatch,kind):
+        h=harness;original=h.driver.guard_owner
+        def changed():
+            result=original();h.hook=True
+            path={'runtime-manifest':h.case.runtime/'runtime-manifest.json',
+                'setup-receipt':h.receipt_root/'receipt-0.json','entry-source':h.driver_path}[kind]
+            raw=path.read_bytes();path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return result
+        monkeypatch.setattr(h.driver,'guard_owner',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and not h.loaded and not h.commands
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74183c7450&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:152: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_earlier_authority_cannot_be_changed_by_guard_discovery[setup-receipt]" time="0.172"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da4310&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da4310&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417e03690&gt;
+kind = 'setup-receipt'
+
+    @pytest.mark.parametrize('kind',['runtime-manifest','setup-receipt','entry-source'])
+    def test_earlier_authority_cannot_be_changed_by_guard_discovery(harness,monkeypatch,kind):
+        h=harness;original=h.driver.guard_owner
+        def changed():
+            result=original();h.hook=True
+            path={'runtime-manifest':h.case.runtime/'runtime-manifest.json',
+                'setup-receipt':h.receipt_root/'receipt-0.json','entry-source':h.driver_path}[kind]
+            raw=path.read_bytes();path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return result
+        monkeypatch.setattr(h.driver,'guard_owner',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and not h.loaded and not h.commands
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da4310&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:152: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_earlier_authority_cannot_be_changed_by_guard_discovery[entry-source]" time="0.171"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da5c90&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da5c90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417c39dd0&gt;
+kind = 'entry-source'
+
+    @pytest.mark.parametrize('kind',['runtime-manifest','setup-receipt','entry-source'])
+    def test_earlier_authority_cannot_be_changed_by_guard_discovery(harness,monkeypatch,kind):
+        h=harness;original=h.driver.guard_owner
+        def changed():
+            result=original();h.hook=True
+            path={'runtime-manifest':h.case.runtime/'runtime-manifest.json',
+                'setup-receipt':h.receipt_root/'receipt-0.json','entry-source':h.driver_path}[kind]
+            raw=path.read_bytes();path.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return result
+        monkeypatch.setattr(h.driver,'guard_owner',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and not h.loaded and not h.commands
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417da5c90&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:152: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[setup-receipt]" time="0.171"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417cdef90&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417cdef90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417ced250&gt;
+kind = 'setup-receipt'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417cdef90&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[code-member]" time="0.169"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181286d0&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181286d0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417b53310&gt;
+kind = 'code-member'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d74181286d0&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[code-tree]" time="0.170"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417e123d0&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417e123d0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417e11650&gt;
+kind = 'code-tree'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417e123d0&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[guard-birth]" time="0.172"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc8950&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc8950&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417e03b10&gt;
+kind = 'guard-birth'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc8950&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[model-tree]" time="0.171"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc9dd0&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc9dd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417d1ab90&gt;
+kind = 'model-tree'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417dc9dd0&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority[rebased-receipts]" time="0.175"><failure message="assert (False)&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417ca7010&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417ca7010&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417c0c350&gt;
+kind = 'rebased-receipts'
+
+    @pytest.mark.parametrize('kind',['setup-receipt','code-member','code-tree','guard-birth','model-tree','rebased-receipts'])
+    def test_reached_final_stdout_resource_callback_cannot_publish_changed_bootstrap_authority(harness,monkeypatch,kind):
+        h=harness;original=h.driver.resource_observation
+        def changed():
+            result=original()
+            if h.stream.getvalue() and not h.hook:
+                h.hook=True
+                if kind=='setup-receipt':(h.receipt_root/'receipt-0.json').write_bytes(b'late original receipt changed')
+                elif kind=='code-member':(h.core/'consumer.py').write_bytes(b'late original code changed')
+                elif kind=='code-tree':(h.core/'unexpected.py').write_bytes(b'new member after stdout')
+                elif kind=='guard-birth':h.live_owner['birth_ticks']+=1
+                elif kind=='model-tree':fixture.connected.changed(h.case,'model-tree')
+                else:h.driver.BOOTSTRAP_RECEIPTS.clear()
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',changed)
+        with pytest.raises((ValueError,RuntimeError,OSError)):h.driver.main()
+&gt;       assert h.hook and len(h.commands)==1
+E       assert (False)
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417ca7010&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:171: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_final_stdout_observation_cost_is_inside_original600_seconds" time="0.172"><failure message="assert False&#10; +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417a8be90&gt;.hook">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417a8be90&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417a8bcd0&gt;
+
+    def test_final_stdout_observation_cost_is_inside_original600_seconds(harness,monkeypatch):
+        h=harness;original=h.driver.resource_observation
+        def expired():
+            result=original()
+            if h.stream.getvalue():h.hook=True;h.clock=h.started+600
+            return result
+        monkeypatch.setattr(h.driver,'resource_observation',expired)
+        with pytest.raises((ValueError,RuntimeError,TimeoutError)):h.driver.main()
+&gt;       assert h.hook;fixture.no_complete(h)
+        ^^^^^^^^^^^^^
+E       assert False
+E        +  where False = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417a8be90&gt;.hook
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:184: AssertionError</failure></testcase><testcase classname="development.spleeter-stem-only-bootstrap-candidate.test_bootstrap_candidate" name="test_valid_runner_return_adds_no_new_resource_or_writer_callback" time="0.173"><failure message="NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.">harness = &lt;_direct_supervisor_production_fixture.Harness object at 0x7d7417b0bfd0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d7417b093d0&gt;
+
+    def test_valid_runner_return_adds_no_new_resource_or_writer_callback(harness,monkeypatch):
+        h=harness;original_run=h.driver.run_diagnostic;original_resource=h.driver.resource_observation
+        original_writer=h.driver.publish_summary
+        returned=[]
+        def run(**kwargs):value=original_run(**kwargs);returned.append(True);return value
+        def observe():
+            assert not returned,'Bootstrap observers must finish before the runner final full asset proof.'
+            return original_resource()
+        def writer(*args,**kwargs):
+            assert not returned,'No extra summary writer may run after the final runner proof.'
+            return original_writer(*args,**kwargs)
+        monkeypatch.setattr(h.driver,'run_diagnostic',run)
+        monkeypatch.setattr(h.driver,'resource_observation',observe)
+        monkeypatch.setattr(h.driver,'publish_summary',writer)
+&gt;       assert h.driver.main()==0 and returned and len(h.commands)==1
+               ^^^^^^^^^^^^^^^
+
+development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def main():
+        if V3_MANIFEST_PIN is None:
+            raise ValueError('Authentic v3 runtime seal is not available; no diagnostic may launch.')
+&gt;       raise NotImplementedError('Actual fixed guard/bootstrap entry awaits its own earned binding.')
+E       NotImplementedError: Actual fixed guard/bootstrap entry awaits its own earned binding.
+
+.runtime/temp/pytest-of-vscode/pytest-116/test_valid_runner_return_adds_0/private-driver/driver_candidate.py:325: NotImplementedError</failure></testcase></testsuite></testsuites>

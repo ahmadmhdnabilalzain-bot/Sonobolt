@@ -6,25 +6,55 @@
 
 ### Latest preserved snapshot and live verification
 
-Current published local/private GitHub main is07b6709052d05bdbf95b1cb6b340c18b533626ce;
-HEAD/origin/native remote ref/GitHub commit API agreed. Its static publication
-verified2,014 files /68,707,097 bytes /1,143 Python syntax files, all769 preservation
-records and449 declared cloud receipts,85 selected-document links in the next
-working snapshot, with original84 links at its actual publication. Expanded
-manual37712532275 succeeded: ordinary1,224 cases220.771 seconds and separate
-guarded16 cases0.529 seconds; Linux/Windows each1,423 passed/six skipped,
-90.052/156.741 seconds. Real cut/echo/scratch software cases passed on both.
-Native/public/Torch/container/staged flags were unselected.
+Last independently verified predecessor publication is
+4fede71aaa46b19e81be8336c9481a3c019e14a4; HEAD/origin/native remote ref/GitHub
+commit API agreed. Its static publication verified2,065 files /74,296,006 bytes
+/1,152 Python syntax files, all769 preservation records,474 declared cloud
+receipts and85 selected-document links, with exact index/working bytes and
+zero errors. Working and cached diff checks passed. Push37714593680 and expanded
+manual37714986433 succeeded: ordinary1,267 cases243.977 seconds and separate
+guarded16 cases0.611 seconds; Linux/Windows each1,423 passed/six skipped,
+77.010/176.104 seconds. Real cut/echo/scratch software cases passed on both.
+Native/public/Torch/container/staged flags were unselected. The next frozen
+publication batch contains500 exact cloud receipts /89,356,761 bytes and
+445 checked cloud-document links, plus the separate fourth-cleanup packet.
+Workflow semantic comparison passed: only the two bootstrap/loader ordinary
+paths were appended, for expected1,297 plus separate guarded16 cases. This
+expanded workflow has not yet run at its next publication.
+The Codespace source checkout remainsd6bd40d, with exact subsequent development
+candidate files copied separately; it is not represented as the full4fede tree.
 
 Subsequent authentic v3 inventory087c426d completed exit0/source unchanged in
 303.512144 seconds at137.230469 MiB. Manifest3,626,674 bytes /8bfb4c58 has exactly
 19,148 prefix files,63 packages and1,126 external files, with441 native-target
 observations. Full saved map matches originalv2 plus three declared helper
-replacements and one verifier addition. No v3 worker inference result exists yet.
+replacements and one verifier addition. This inventory-only stage did not run
+v3 inference; the later genuine result is recorded below.
 Its source810685a5 and unchanged16-case gate are released; the separate
 707928a0 stem-only runner passed all27 cases23.891 seconds, outer4e29e943
 complete0/source unchanged24.911148 seconds /58.738281 MiB. New actual CLI
-bootstrap remains unimplemented until its earned guard/receipt gate.
+bootstrap95beaaad passed all22 frozen cases10.146 seconds, outerb0de89dd
+complete0/source unchanged11.051488 seconds /57.867188 MiB. Its first genuine
+launch failed before inference: a3030c12 failed exit1/0.603149 seconds,
+with a relative import error in the actual private jobs loader. The22 cases
+did not exercise that actual import boundary. A separate real-helper loader
+regression and one namespace-literal repair subsequently addressed this failure
+as recorded below. Original packets and failure evidence are retained.
+
+The subsequent package-name-only repair79919110 passed all30 cases (eight
+actual helper-loader cases plus the original22),10.453 seconds; outer932f3a5d
+complete0/source unchanged11.451433 seconds /70.964844 MiB. Its genuine full
+recording runb5355399 completed exit0/source unchanged461.902353 seconds,
+sampled peak2008.148438 MiB, under the unchanged600/3072/256 limits. Four named
+stereo FLOAT44.1k stems each contain488,493 frames. Saved request/result/status,
+full derivative closure and owned worker cleanup agree. Removing only the three
+audited supervisor-added fields and canonically serializing derives3,630,395
+bytes with the recorded original worker hash; this is a reproducible derivation,
+not a downloaded original raw worker buffer. The saved summary plus one newline
+matches original guard stdout
+SHA. This is v3 technical execution on the reused11.077-second Japanese solo
+singing recording, not separation, chorus, Arabic or artistic accuracy evidence.
+Exact new metadata and earned source remain pending coherent publication.
 
 Repaired structure-forward diagnosticd37a1bd1 completed on original successful
 full-PJS Spleeter stems under69464cfc, exit0/source unchanged137.421317 seconds
@@ -34,9 +64,27 @@ seconds differ from total audited execution. Both output hashes match the first
 c8e526 run, whose unbounded journal-read gap is preserved and repaired only in
 the later source. No section-reference or accuracy test was run. Universal
 languages/genres, accurate chorus instructions and expert DJ quality remain open.
-New source/evidence after07b is pending coherent publication; current cloud
-receipt registry update is being frozen. All cleanup totals remain928 files,
-201,283,722 logical bytes, with protected inputs/environments retained.
+The fourth verified metadata cleanup removed54 individual duplicates,
+6,991,596 logical bytes and zero directories after verified4fede publication.
+Both native postflight and a separate fresh postflight passed; all27 retained
+authorities and committed counterparts remain exact. Total across four cleanups
+is982 files /208,275,318 logical bytes (198.627 MiB). Receipts are preserved in
+[the fourth cleanup packet](../evidence/cleanup/post4fede/README.md), pending
+publication. No old cleanup packet may be replayed. Actual disk-free change
+was not measured; ignored assets are not backed up by source publication.
+
+The entries below are earlier checkpoint evidence and do not supersede this
+latest verification state.
+
+The [functional reference packet](../development/structure-reference-evaluation-candidate/README.md)
+identifies owned accompanied SALAMI1182 as the next exploratory functional pilot,
+1078 as a known-region absence control, and1054 as annotator disagreement.
+Fresh audio/annotation identity checks passed. Their current MP3 editions have
+not been independently aligned to the indexed annotation editions, so they
+remain provisional comparisons rather than qualified accuracy gold. Exact
+recording reuse rights and checkpoint training overlap are separately unverified.
+No new permission flow or private-exploration prohibition is inferred. No owned
+accompanied Arabic song with independent functional labels was identified.
 
 Verified publication 8642fc2312ed4182535b6258a4a315c293dfd124:
 local HEAD, origin/main, native remote main and GitHub commit API matched.

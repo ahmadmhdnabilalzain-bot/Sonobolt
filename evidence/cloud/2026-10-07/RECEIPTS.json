@@ -3082,6 +3082,162 @@
       "tracked_path": "evidence/cloud/2026-10-07/post07b/structure-forward-bounded-stdout.json",
       "bytes": 97776,
       "sha256": "a41c360701295d40613357f7dd94ce7735165b2e15f4a44c52b1d1790aaa97a1"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/windows/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "a1051402265d1d13e39d28db682243b45fbd8ddb3fb2b938c39c223dd8d47492"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/windows/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/linux/base-tests.xml",
+      "bytes": 220467,
+      "sha256": "b2065511706fd6828f0e8986477d4f6048e1c98ae3b81002b4e8961542129930"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/linux/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-candidates\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/candidates/candidate-tests.xml",
+      "bytes": 276484,
+      "sha256": "8e852742431493f2f25fe78e89f52e39cb257a36c609d1ca18a02a734f2083e3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-candidates\\verification\\direct-publication-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/candidates/direct-publication-tests.xml",
+      "bytes": 3142,
+      "sha256": "08656f7fd1da5e4e9e2ed47354855804b78060fb5952871d93d604377b79572c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-candidates\\.runtime\\verification\\guarded-f973edc252624d958b2e8e01ed50cf99\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/candidates/direct-guard/result.json",
+      "bytes": 17224,
+      "sha256": "be77e387c0d40893e5d64f6478c123f157bb0a0c5548eec264346990fea9ebb7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-candidates\\.runtime\\verification\\guarded-f973edc252624d958b2e8e01ed50cf99\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/candidates/direct-guard/stdout.txt",
+      "bytes": 971,
+      "sha256": "de8ad4ed15fd93cc8997c2fcc7279c99678e766292a117333950537b2c83332b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4fede71-candidates\\.runtime\\verification\\guarded-f973edc252624d958b2e8e01ed50cf99\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/ci/candidates/direct-guard/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-red.xml",
+      "bytes": 36020,
+      "sha256": "d0e60e6d7c89983bb26e3438c692d9e078dc61911af42367a6a8dddb670f5945"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-red-guard.json",
+      "bytes": 14985,
+      "sha256": "dc2d76b43c9291f9932241466ad22afca454bfe2f498952da0c055b9f7f69023"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-green.xml",
+      "bytes": 4586,
+      "sha256": "0ea839f4fe80b65c416f30f386295d83ecadb795505259d8a97c87a7514398af"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-green-guard.json",
+      "bytes": 15110,
+      "sha256": "2f5617e270bd55008cb0743a11adc9016807e0bf7a05158d792b654b979c34ca"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-first-guard.json",
+      "bytes": 14857,
+      "sha256": "f02854c3b083cd01221c685855404f0e1d294f63adb6b4391f17f46887c7a895"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-bootstrap-first-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-bootstrap-first-stderr.txt",
+      "bytes": 1517,
+      "sha256": "4a665ee687dc53514744b18adb168588a97e6141386771292f7fbaaa9276fc34"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-loader-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-loader-red.xml",
+      "bytes": 13815,
+      "sha256": "8aac5985455b2cb0f28c7716898b77935dede84767bf8cdb83f5fcb4c56c0d95"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-loader-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-loader-red-guard.json",
+      "bytes": 14968,
+      "sha256": "7ba0e668e05a30d9f882f8f304b50243eda4c1bb09d6e5a57f8bf14ec6fbb9a5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-loader-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-loader-green.xml",
+      "bytes": 6092,
+      "sha256": "e5ad8be14304ef718608e2dde202a59273d2e3b06c166371aa4d9969bac7edb6"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-loader-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-loader-green-guard.json",
+      "bytes": 15177,
+      "sha256": "f78e67def195cfc8ccce605bb0864064d3d954f147762f78526958f913a2f5a9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-v3-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-guard.json",
+      "bytes": 14971,
+      "sha256": "a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-v3-first-summary.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-summary.json",
+      "bytes": 8380330,
+      "sha256": "90fafe7262d79964e7e62eeec0b06438598ae098b4229f3031ea03a4bb1fbd47"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-v3-first-separation.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-separation.json",
+      "bytes": 10011681,
+      "sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-v3-first-request.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-request.json",
+      "bytes": 10158242,
+      "sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-stem-v3-first-status.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-status.json",
+      "bytes": 16607,
+      "sha256": "3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-occurrence-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/chorus-occurrence-red.xml",
+      "bytes": 44955,
+      "sha256": "a150024f125fc60bf4ec666718c4a34095267bf3282472c30e6dae7f82f3baf1"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\chorus-occurrence-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post4fede/chorus-occurrence-red-guard.json",
+      "bytes": 14981,
+      "sha256": "f17df347f0bd1bf03fc95c73e628f1e25369a99eaac3fef1632a9a9ba34954da"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -4864,5 +5020,470 @@
     "musical_accuracy_verified": false,
     "source_license": "PJS CC BY-SA 4.0",
     "scope": "Genuine rerun of repaired d37 bounded journal read source. Original known-gap c8 receipt preserved unchanged. Technical finite forward only; no section labels, chorus accuracy, broad music/language or artistic acceptance."
+  },
+  "ci_37714986433_manual": {
+    "status": "completed_success",
+    "run_id": 37714986433,
+    "source_commit": "4fede71aaa46b19e81be8336c9481a3c019e14a4",
+    "url": "https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37714986433",
+    "event": "workflow_dispatch",
+    "inputs": {
+      "check_candidates": true,
+      "check_effects": true,
+      "check_staged": false,
+      "check_container": false,
+      "check_native": false,
+      "check_public_path": false,
+      "check_torch": false
+    },
+    "ordinary_candidates": {
+      "collected": 1267,
+      "passed": 1267,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 243.977
+    },
+    "guarded_direct16": {
+      "collected": 16,
+      "passed": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 0.611
+    },
+    "windows_base": {
+      "collected": 1429,
+      "passed": 1423,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "junit_seconds": 176.104
+    },
+    "linux_base": {
+      "collected": 1429,
+      "passed": 1423,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "junit_seconds": 77.01
+    },
+    "direct_guard": {
+      "output_directory": "/home/runner/work/djai-engine/djai-engine/.runtime/verification/guarded-f973edc252624d958b2e8e01ed50cf99",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 1.025820058000022,
+      "peak_process_tree_rss_mib": 37.5234375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "direct_stdout_stderr_hashes_match_guard": true,
+    "real_ffmpeg_cut_echo_scratch_present_passed_both_bases": true,
+    "preceding_push_run": {
+      "run_id": 37714593680,
+      "status": "completed_success",
+      "terminal_before_manual_dispatch": true,
+      "no_cancellation": true
+    },
+    "scope": "Explicit published ordinary1267 plus separate direct16 software cases and both base/effects gates. Synthetic/model boundaries remain controlled. Native/public/Torch/container/staged flags false, no model inference or musical acceptance."
+  },
+  "spleeter_stem_bootstrap_red": {
+    "collected": 22,
+    "passed": 2,
+    "failed": 20,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 3.802,
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-9238921150d1481caf59b6a2cd94c45a",
+      "elapsed_seconds": 4.820525891998841,
+      "peak_process_tree_rss_mib": 59.31640625,
+      "minimum_sampled_available_memory_mib": 14568.2109375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries and genuine tiny-file/import software contracts; no authentic inference from this gate."
+  },
+  "spleeter_stem_bootstrap_green": {
+    "collected": 22,
+    "passed": 22,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 10.146,
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-b0de89dd2f9f4c86bdf4680e4bc7e013",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 11.051487953001924,
+      "peak_process_tree_rss_mib": 57.8671875,
+      "minimum_sampled_available_memory_mib": 14554.39453125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "dd5bed9bec72cb430ac580b06430d823359c0db7be4113f486934c0fd4421878",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scope": "Controlled expensive numerical/model boundaries and genuine tiny-file/import software contracts; no authentic inference from this gate."
+  },
+  "spleeter_stem_loader_red": {
+    "collected": 8,
+    "passed": 3,
+    "failed": 5,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.504,
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-24e316ffa2b64be3879efee872b7235e",
+      "elapsed_seconds": 1.406668745999923,
+      "peak_process_tree_rss_mib": 63.8359375,
+      "minimum_sampled_available_memory_mib": 14446.28515625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Controlled expensive numerical/model boundaries and genuine tiny-file/import software contracts; no authentic inference from this gate."
+  },
+  "spleeter_stem_loader_green": {
+    "collected": 30,
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 10.453,
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-932f3a5d3e654dd2bfd01f4f6c0d2665",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 11.45143328600534,
+      "peak_process_tree_rss_mib": 70.96484375,
+      "minimum_sampled_available_memory_mib": 14420.953125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "a280eb326e2676bc1fdd73590cb5b8db4f778ad17b93ef15af387dc8709a596d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scope": "Controlled expensive numerical/model boundaries and genuine tiny-file/import software contracts; no authentic inference from this gate."
+  },
+  "stem_bootstrap_first_authentic_launch_failed": {
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-a3030c12bc8244049da25edfa15cf2a0",
+      "elapsed_seconds": 0.6031489209999563,
+      "peak_process_tree_rss_mib": 18.37890625,
+      "minimum_sampled_available_memory_mib": 14568.70703125,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "failure": "ImportError: attempted relative import with no known parent package, while loading candidate jobs module. Failed before model inference.",
+    "stderr_bytes": 1517,
+    "stderr_sha256": "4a665ee687dc53514744b18adb168588a97e6141386771292f7fbaaa9276fc34",
+    "scope": "Actual launcher setup failure, distinct from software RED and later repaired authentic execution."
+  },
+  "authentic_stem_only_v3_first": {
+    "status": "complete_technical_execution_only",
+    "guard": {
+      "status": "complete",
+      "returncode": 0,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-b535539914e24ed1b5a44d95663bb9c5",
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 461.90235279400076,
+      "peak_process_tree_rss_mib": 2008.1484375,
+      "minimum_sampled_available_memory_mib": 12851.0390625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "stdout_sha256": "2c9265f10b3c852e1586d75c0a0bcf1c6b24f649a71d62ac3f1dcf899fa3c69d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "summary_separation_equals_saved_separation": true,
+    "saved_separation_sha256_matches_status_result": true,
+    "saved_request_sha256_matches_status_request": true,
+    "stdout_derivation": "Exact preserved summary raw bytes, which have no trailing newline, followed by one LF byte; SHA256 equals guard.stdout_sha256. No duplicate stdout file retained.",
+    "summary_plus_one_lf_sha256": "2c9265f10b3c852e1586d75c0a0bcf1c6b24f649a71d62ac3f1dcf899fa3c69d",
+    "summary_raw_bytes": 8380330,
+    "source_geometry": {
+      "bits_per_sample": 24,
+      "bytes": 1599172,
+      "channels": 1,
+      "expected_canonical_frames": 488493,
+      "format_tag": 1,
+      "frames": 531692,
+      "sample_rate_hz": 48000,
+      "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+    },
+    "source_identity": {
+      "bytes": 1599172,
+      "path": "/workspaces/djai-engine/benchmarks/pjs-pilot/original/PJS_corpus_ver1.1/pjs100/pjs100_song.wav",
+      "sha256": "55c285f8d8f0e6113ab20e66a1e1e5981785df2bf282cea132834672bcf3cffa"
+    },
+    "source_notice": {
+      "bytes": 2358,
+      "path": "/workspaces/djai-engine/benchmarks/pjs-pilot/original/PJS_corpus_ver1.1/README.md",
+      "sha256": "97ae7aa710f64565e90a3be5eaaab0cfb57912d655a37455743220cca01f0345"
+    },
+    "canonical_frames": 488493,
+    "stems": [
+      {
+        "channels": 2,
+        "frames": 488493,
+        "name": "drums",
+        "normalization_applied": false,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/drums.wav",
+        "sample_peak": 0.00458401907235384,
+        "sample_rate_hz": 44100,
+        "sha256": "78ffb131d8b6a67f60a36d27eb94266cc1f55d3b5b2706cfbb0ae38237b19c69",
+        "time_origin_seconds": 0
+      },
+      {
+        "channels": 2,
+        "frames": 488493,
+        "name": "bass",
+        "normalization_applied": false,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/bass.wav",
+        "sample_peak": 2.9577666282420978e-05,
+        "sample_rate_hz": 44100,
+        "sha256": "7a1e5adee7446e95503ca0c5acdf841b1b50961125c6252383445b07f79d04f7",
+        "time_origin_seconds": 0
+      },
+      {
+        "channels": 2,
+        "frames": 488493,
+        "name": "other",
+        "normalization_applied": false,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/other.wav",
+        "sample_peak": 0.002867389004677534,
+        "sample_rate_hz": 44100,
+        "sha256": "fbf0a01a55bc591e605a87ef3a0c5108003436e5dfbdbc6f5cdba00bf8f2c503",
+        "time_origin_seconds": 0
+      },
+      {
+        "channels": 2,
+        "frames": 488493,
+        "name": "vocals",
+        "normalization_applied": false,
+        "path": "/workspaces/djai-engine/benchmarks/spleeter-stem-only-evaluation-v3/diagnostic-c61f358089ba41cc9fcf49420d8d5a67/worker/job-b930b59c6dab41808a072fb1ac2448bb/vocals.wav",
+        "sample_peak": 0.369046688079834,
+        "sample_rate_hz": 44100,
+        "sha256": "1d95433834450507fad743fa54d3745dee5bb2a621272d8ad115f088293df652",
+        "time_origin_seconds": 0
+      }
+    ],
+    "supervision": {
+      "cleanup_complete": true,
+      "containment_mode": "observed_pid_birth",
+      "unobserved_descendants_excluded": true,
+      "request_sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc",
+      "worker_result_sha256_before_supervisor_fields": "e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2",
+      "implementation_hashes": {
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/jobs.py": "8df2fc25c157747727fba1f34d357a625cf333cbb8a1c54f2f469e5589b9b695",
+        "/workspaces/djai-engine/src/djai/__init__.py": "6e31f85dda6d95b40af04cb264421830ed1cc3d7bec08b094330660509634bc7",
+        "/workspaces/djai-engine/src/djai/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+        "/workspaces/djai-engine/src/djai/activation_max.py": "d2e28b0cd3c3fabb4a6cb77a19eb3f0ae01b286b7f8d1e4e16d8b9abc65992e1",
+        "/workspaces/djai-engine/src/djai/audio.py": "1c7f30440a877b14e6a4d9fce230327bb795a8023e075a702e050cd59c8c820d",
+        "/workspaces/djai-engine/src/djai/audio_text_similarity.py": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e",
+        "/workspaces/djai-engine/src/djai/automatic_analysis.py": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e",
+        "/workspaces/djai-engine/src/djai/basic_pitch_model.py": "e67b52d4282f5d163abf959708ce0ba5efcde70188b4f549c586052029f9dec7",
+        "/workspaces/djai-engine/src/djai/basic_pitch_notes.py": "1e992978ea0f5504e7f67f522a1cacbdda150405aa6026dde96cdf15e89dbf75",
+        "/workspaces/djai-engine/src/djai/basic_pitch_worker.py": "a9075fa8d9ee06d649249cc127588fcbb32f00cefaf5e9f1043ebaedf4bb3ea8",
+        "/workspaces/djai-engine/src/djai/batch.py": "119d7efe542cc7e7e88b8175be5851d4f2f95b8fdfcd4f4f9f78006e63a389b9",
+        "/workspaces/djai-engine/src/djai/beat_frontend_worker.py": "e45edc71906cf5a15a5b975de67df5410b544d39881f8a916f97e46639dcfb28",
+        "/workspaces/djai-engine/src/djai/cache.py": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07",
+        "/workspaces/djai-engine/src/djai/candidate_comparison.py": "682e1c04e933f3f0bebfe0da8ba301bbc27a927201f2aee518d1d5bdbf04aeea",
+        "/workspaces/djai-engine/src/djai/candidate_proposals.py": "dd86e2ebe16cec9fdb8ea00855a49a7db7053b12ff118fe92b954a8bae56c333",
+        "/workspaces/djai-engine/src/djai/candidates.py": "b1ad1bcf086d5c0b3d29a1ce95eda6a425d35ea634d3471c31c10c5689721060",
+        "/workspaces/djai-engine/src/djai/chunks.py": "64ae6ee836d1d3a256d458b513c40be3a813b5d3eadae522705e69a58dc1a1ac",
+        "/workspaces/djai-engine/src/djai/clap_model.py": "183c16d24818e81c93cc5b637f93fbe50aa2c5e31bd33c900aeac2f54eabec6e",
+        "/workspaces/djai-engine/src/djai/clap_worker.py": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df",
+        "/workspaces/djai-engine/src/djai/cli.py": "99f5e5e5c4a0212f409588f2f08c2a7e53ea4ec1890e761cc9c51ad872561885",
+        "/workspaces/djai-engine/src/djai/contracts.py": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820",
+        "/workspaces/djai-engine/src/djai/ct2_lyric_output.py": "caab1a38e93b911326a605631e82a5aacd7054147eb29df5b4698254e9d856f9",
+        "/workspaces/djai-engine/src/djai/cue_observations.py": "778c860bd3d27a97b9b95346c627d4400e75bc60d315aa61626b764f40d75ecb",
+        "/workspaces/djai-engine/src/djai/cut_boundaries.py": "68c02449b364a1f52b5bae2518dfc9f2bda4dbec9846cb6cdd352fefc618bf24",
+        "/workspaces/djai-engine/src/djai/deck.py": "6b3462316548e6ac72f7da789221c93d618b41ec378779b82604fed714205d67",
+        "/workspaces/djai-engine/src/djai/deck_filter.py": "99d5921344be31cd77b82379a021533490391d6ff21890daed2c47fc89d4687e",
+        "/workspaces/djai-engine/src/djai/dedicated_voice_activity.py": "97b4f77b3c9c2499fecc6c4c25bc5a0005a3b9d96f238138d045c0e14fa3c6ec",
+        "/workspaces/djai-engine/src/djai/demo.py": "207e356f3d0eeebb5e93b8b8a09fc6610df43c99259644381dfbbd2c6a94da1c",
+        "/workspaces/djai-engine/src/djai/downbeat_constraints.py": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa",
+        "/workspaces/djai-engine/src/djai/duration.py": "c4c570bfa8f75243aa7871d555d296dec3ad3ce36dd93840452db8249b08168a",
+        "/workspaces/djai-engine/src/djai/effects.py": "7dd9b37d07fff565d007a93419abc614ee5d97a4f7412a30eb65057879655623",
+        "/workspaces/djai-engine/src/djai/engine.py": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70",
+        "/workspaces/djai-engine/src/djai/evaluation.py": "8fd0e54a782b669c62d4cddc64aa14532585b5175f1a8ca7240d2ad039f1aa5f",
+        "/workspaces/djai-engine/src/djai/evaluation_uncertainty.py": "3020346806eb5f1f37e300070259ab2c98b4b5b1775a140653eb98b9d619f2ff",
+        "/workspaces/djai-engine/src/djai/fast_lyric_model.py": "5b62be2573750eabe7a07d6773334a93ff7c08f436a3743a6ec6a6ab88d4b6e2",
+        "/workspaces/djai-engine/src/djai/features.py": "638b7f238a8628927f04052712c04355e1da362988228a00ac3feef8d0e4a465",
+        "/workspaces/djai-engine/src/djai/filter_sweep.py": "082f7a5f6e2dcd3ad8ccb2415d0c6d91abb4ec04e82e156b8e6dc27a7c6d0ad2",
+        "/workspaces/djai-engine/src/djai/fusion.py": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34",
+        "/workspaces/djai-engine/src/djai/harmony.py": "f4b840b5b394cef63a56e70c32b855f48871b8a266e5c21cafe86c0c54260890",
+        "/workspaces/djai-engine/src/djai/htdemucs_model.py": "50f3eea971867e72df69dc916fe0705d1f6896ad1f58e2b3b85ea7c56db2167f",
+        "/workspaces/djai-engine/src/djai/htdemucs_worker.py": "2b70b2dae5529a95f4d77ce5ec02a991cb55e0b18d16cbd44ea3822ff23f5d7b",
+        "/workspaces/djai-engine/src/djai/instrument_evaluation.py": "1642aa54c07bb3e0237075bcd39e7d354e46213e86c24f7bb83f5f0ec5fd0fbb",
+        "/workspaces/djai-engine/src/djai/instrument_profile.py": "24f9acb6f5cd2715cfa7b1e65196c6dd81ba6fd1d0f554fa096ad5b784be5c61",
+        "/workspaces/djai-engine/src/djai/instrument_thresholds.py": "df36d914f31cb3ec72aa76e3a0a0e8e69502f09792dd693b7a70e6ff744acf52",
+        "/workspaces/djai-engine/src/djai/jobs.py": "039c471d56682e2c0ca1f728546c5ae6582e9b10d792706565669a16e611d2fc",
+        "/workspaces/djai-engine/src/djai/loop_regions.py": "2515bdc417e3bd9552cb7cf44d6e533fe5955d721ec8f714879beea4b6a4e3a4",
+        "/workspaces/djai-engine/src/djai/lyric_comparison_summary.py": "93814fc70475583f9994c60a2075b8967d9ef583b4a11adf1af11d2fb77ad773",
+        "/workspaces/djai-engine/src/djai/lyric_model.py": "872975e1f70c51519dceacf95b63160ed651fc6c710f4cf6254332609787ee53",
+        "/workspaces/djai-engine/src/djai/lyric_recurrence.py": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250",
+        "/workspaces/djai-engine/src/djai/lyrics.py": "d938bc2dc022df8b45d41b9aee806508414d01b143d111cf1bfb1f3764f63458",
+        "/workspaces/djai-engine/src/djai/lyrics_policy_diagnostic_worker.py": "c2302075378f3aed1bdd30404fdec36603aa7197d0eb94aec0ffdd787245f270",
+        "/workspaces/djai-engine/src/djai/lyrics_worker.py": "7e4c17bce44cc4a55725f45d2c058712074dff3b2daf7ebed096d3e615f2fae1",
+        "/workspaces/djai-engine/src/djai/mix_controller.py": "da556d12ddcc30e3e7124d7b55822147b187ed00c722272c74822e2334f30850",
+        "/workspaces/djai-engine/src/djai/mix_execution.py": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3",
+        "/workspaces/djai-engine/src/djai/mix_gui.py": "d084e8f1e84ea1ef9e397148cb63aeb3a4fe30516453b158e623487059e5c3d8",
+        "/workspaces/djai-engine/src/djai/mix_instructions.py": "5c9f8985cbd5676bda3e78c6206ab1fc2bdc37617219ca27ea8651bde64c608f",
+        "/workspaces/djai-engine/src/djai/mix_job.py": "d7843b263f8ced3dd0f92df191caf7f77dae39f7f169216650acce5d5c1e3079",
+        "/workspaces/djai-engine/src/djai/mix_job_worker.py": "8f0eba42c23543867070b97a61f99df6e617a71297492ddb9795712856d7b7b0",
+        "/workspaces/djai-engine/src/djai/mix_request.py": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376",
+        "/workspaces/djai-engine/src/djai/models.py": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858",
+        "/workspaces/djai-engine/src/djai/music_reference.py": "1586dba76f1fde4d85be852c8efd4afdb82b4e0ec276845ad6a37474d6139716",
+        "/workspaces/djai-engine/src/djai/note_evaluation.py": "78d96e6560fe294547733bcba5e73b2c9b4da266806e9453825ea166f0bfe436",
+        "/workspaces/djai-engine/src/djai/optional_branches.py": "483d48a7376b330681f6516282ae249aafe1fd74d717f81d828e29d4c90e6461",
+        "/workspaces/djai-engine/src/djai/passage_activity.py": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5",
+        "/workspaces/djai-engine/src/djai/passages.py": "85a1e45a8a8da9108f58cf6b086d744c9f75d388d6d956370753c9d7ed5d7973",
+        "/workspaces/djai-engine/src/djai/performance_contract.py": "3e4fd2329cbb936162543bc41ccedb0d8fc75820024e9dd25ad459ae2a57f21f",
+        "/workspaces/djai-engine/src/djai/pitch.py": "6da13481e5738b501f0e76d100869bd989fa22d14436faae84bef9345d5abc66",
+        "/workspaces/djai-engine/src/djai/pitch_distribution.py": "1e934cf4d184f602793fc424188a13580e76f7024596b1634d7935fa7c11e2cb",
+        "/workspaces/djai-engine/src/djai/pitch_evaluation.py": "d897b2f08cc48e8e67041e072f3bd0f0f2d2139f4ad3437a9b0057f8556d4fb9",
+        "/workspaces/djai-engine/src/djai/pitch_expression.py": "18ff0a04b41302828d17e53ef73d7a618453bc445c3382f163ed378a5d44c2ef",
+        "/workspaces/djai-engine/src/djai/pitch_tracking.py": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa",
+        "/workspaces/djai-engine/src/djai/pitch_worker.py": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044",
+        "/workspaces/djai-engine/src/djai/pulse_cycles.py": "f64e512aabeaa8995fe245d98101798057a8c3f8648fa88bc136483fc59cec3e",
+        "/workspaces/djai-engine/src/djai/quality.py": "fa1899f82e22df4ba859205760ad99562f7656915cdea826f313b6a4e0919458",
+        "/workspaces/djai-engine/src/djai/render.py": "88cab7c9b14a0cd1e4cf03b242e7b1c194ba30e049b7ae4b7c07bff8bf930864",
+        "/workspaces/djai-engine/src/djai/render_audit.py": "a88e4dd5bf29c65edfaa22bf1e317c5c7a2f73b606cce2620703ca273f622889",
+        "/workspaces/djai-engine/src/djai/repetition.py": "aefc9a9220d0b54756e33396cfaa31679f13507144973dbd16d0b75cbaf570e6",
+        "/workspaces/djai-engine/src/djai/report.py": "00b2b2ee25e1a0f2220455c739a47cfd9c1eeffcf7e52c5855b5f99e35b26116",
+        "/workspaces/djai-engine/src/djai/resources.py": "135f33952a815f26dac6a6f726fae64e8eefa734c1c97c43855e272f5144d1a5",
+        "/workspaces/djai-engine/src/djai/scheduled_render.py": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d",
+        "/workspaces/djai-engine/src/djai/semantic.py": "8795c372c18f4edecd67ea8aa687e059e9fd758277b7d8c7c28d5879434af524",
+        "/workspaces/djai-engine/src/djai/semantic_chunks.py": "6eab0d3632b55558434f70e23bec741875402b5e1616bc5fdce12595b2e19b70",
+        "/workspaces/djai-engine/src/djai/separation.py": "7767171f232340fcf203d92b91f66ac813311b45adc6786e8a0574885be39e4f",
+        "/workspaces/djai-engine/src/djai/set_planner.py": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde",
+        "/workspaces/djai-engine/src/djai/set_render.py": "bb69665394c0df064bfc11058392d9c7fbda3f4be17623a5ffb2d48d7696ceae",
+        "/workspaces/djai-engine/src/djai/sound_tags.py": "3760d119ad75d5f025629c659d04ec993af033d81ee46d3a74df3a817879e1be",
+        "/workspaces/djai-engine/src/djai/source_activity.py": "a5373b13ff2dbf3c2be44065cab2a2ebcdcfa1a4f0523b58af5da69b1450d864",
+        "/workspaces/djai-engine/src/djai/source_pitch.py": "f21c6b6b2c498f358db40a39038b02d639bd04e8d600ff30d05291f7847959d7",
+        "/workspaces/djai-engine/src/djai/stem_model.py": "dadcf094975b9e4158a41fad407a31bc8c91a5c235e51ae78609c05204e671d4",
+        "/workspaces/djai-engine/src/djai/stems_worker.py": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e",
+        "/workspaces/djai-engine/src/djai/structure.py": "ec0ab705754d67497f1718f02b5a1bd0c066338d8f25b32e697767bc3e214ad4",
+        "/workspaces/djai-engine/src/djai/structure_evaluation.py": "ff0023a7328576035b2cbc4bf154fd2e7b3dff8dba8d3660ac8eaa5b1a1e71dc",
+        "/workspaces/djai-engine/src/djai/structure_features.py": "4344a2c97d484dd85f758cb64598afdcaa2b89b6449156f6188cb8be7f04f792",
+        "/workspaces/djai-engine/src/djai/structure_model.py": "3edba732a4e6a254ed9fb594a2ef27e41b823aafd2f1ee51a726d6eb0505af31",
+        "/workspaces/djai-engine/src/djai/structure_worker.py": "b5ed751cec7d03b9654193081a8326a6c699c3aa9a8f8106497b938a9e2933e3",
+        "/workspaces/djai-engine/src/djai/tag_model.py": "d305a96c6fc3793976479ff4ece6cf66c63e231397d1138519751d868f5d0fdb",
+        "/workspaces/djai-engine/src/djai/tag_model_cnn14.py": "4a529440674bf23cfb8e03c64ee0248e0ed5eafd5356921854515eb0373ae9bc",
+        "/workspaces/djai-engine/src/djai/technique_controls.py": "a065d88b13a57ce1d367f451798785ae42ebf40b168260248edd5d88da2470d1",
+        "/workspaces/djai-engine/src/djai/technique_selection.py": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6",
+        "/workspaces/djai-engine/src/djai/text_evaluation.py": "65dda6b05f99669dbed1a3632811ca777aff490a4c4bcced84a22d2a742c96ad",
+        "/workspaces/djai-engine/src/djai/timing.py": "5392edd4c9faf4d496b96e0a4228a988af95eacec6feabfc35d2b9d5b6e63283",
+        "/workspaces/djai-engine/src/djai/transition.py": "1919c5b6db6025e2f7d122bd4a4e40d99a3114a3b5e4c3a477b96f43f849f630",
+        "/workspaces/djai-engine/src/djai/turbo_int8_model.py": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f",
+        "/workspaces/djai-engine/src/djai/turbo_lyric_model.py": "1cc2a1bbed06be62e421de75f5b1a67cb5473abc7f1e29cf10386c0a458a1a90",
+        "/workspaces/djai-engine/src/djai/turbo_probe_worker.py": "2550f19c1a480851da4e00cf062468f20dad9cb936be6305b049edf5441889bd",
+        "/workspaces/djai-engine/src/djai/veracity_activity_worker.py": "1b91102790f7e73999435643707c4bd2829e5aa2243b0b324c04c90e79d12914",
+        "/workspaces/djai-engine/src/djai/veracity_model.py": "c59219f463e185733423cc1e903fcf11ecd2e0db9b0d1a3bf2763bc7d5954ab2",
+        "/workspaces/djai-engine/src/djai/veracity_network.py": "16925821a0fcea9c3ec6b89bf6f5d7f6cd052cd44c14c87cf2facd445b5db21a",
+        "/workspaces/djai-engine/src/djai/veracity_probe_worker.py": "d0da031e0e63872b8f5a053fc3eddecea1ccbb1adb1bfeeca875b13aec42c417",
+        "/workspaces/djai-engine/src/djai/veracity_streaming.py": "79e7964058cea27a5bfb6300633c86054cbeb05aaf3d6fd7837003b9096d8707",
+        "/workspaces/djai-engine/src/djai/vocal_worker.py": "e8abd1580d6161e0338502ad235f41a09ae76259093c40e48c8a31ed152b1c39",
+        "/workspaces/djai-engine/src/djai/voice_activity_query.py": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5",
+        "/workspaces/djai-engine/src/djai/word_overlap.py": "d088dfb2267084b89040f6c11cdd706702e3eb617dcacda3ef14eb918f826a29",
+        "/workspaces/djai-engine/src/djai/worker_publication.py": "c119c574275a2c8c89779cd09ae188e7b85901d500463cb6c178126ca5a87691",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/runtime_candidate.py": "d50e5c1a2e591213422767cb348d4e1a6afc0ae4acaf4a3cd6e116a718de23ef",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/external_contract.py": "edbe80bea14fddb8148d6a177f63bf58f6edd6b6d31ff9ae67f5b9901eba03e2",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_worker.py": "8e12e3dad4c1d171cdf7b2c258d5af233470aed4fca3dc1faa2221e1c860ddf4",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_backend.py": "754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_entry.py": "aef51eb19ab657608836e4191741d51e701a42681f8887fccb4b85fcf8d82c90",
+        "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/selection_verifier_candidate.py": "0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3"
+      }
+    },
+    "reconstruction_relative_rms": 0.04411130392502045,
+    "separation_accuracy_verified": false,
+    "outside_model_band": "unknown",
+    "attribution": "PJS corpus ver1.1; Junya Koguchi and Shinnosuke Takamichi",
+    "source_license": "CC BY-SA 4.0",
+    "scope": "Authentic full-source stem-only connected v3 technical execution under original whole600s/3072MiB guard. Sampled process-tree resource observation and observed PID-birth supervision, not OS containment or exclusion of unseen processes. No reference-stem/chorus/music/language or artistic acceptance. No preserver audio/model download, decoding or cloud rehash.",
+    "derived_pre_supervisor_worker_result": {
+      "removed_exact_fields": [
+        "isolated_execution",
+        "resources",
+        "supervision"
+      ],
+      "serialization": "json.dumps(sort_keys=True,ensure_ascii=False,separators=(comma,colon),allow_nan=False), UTF8 bytes; no added newline",
+      "bytes": 3630395,
+      "sha256": "e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2",
+      "equals_recorded_original_worker_hash": true,
+      "scope": "Derived from saved result dictionary; historical original raw worker buffer was not downloaded or independently reread. Derived bytes were checked but not stored as a redundant3.6MB copy."
+    }
+  },
+  "chorus_occurrence_candidate_original_red": {
+    "collected": 24,
+    "passed": 1,
+    "failed": 23,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 1.014,
+    "guard": {
+      "status": "failed",
+      "returncode": 1,
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-69382df36e1849fbbfd1dd628e52e117",
+      "elapsed_seconds": 2.0105520469951443,
+      "peak_process_tree_rss_mib": 124.69921875,
+      "minimum_sampled_available_memory_mib": 14520.30859375,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "scope": "Original24-case expected RED, unfinished source not included in this publication; acquired raw SALAMI reference files remain ignored and unpreserved here. No chorus capability or accuracy acceptance."
+  },
+  "workflow_pending_bootstrap_loader_extension": {
+    "current_sha256": "50c96ea8a7d0fedfba4ed58f7470b83afc1e62b5853b04412151dccc73f66313",
+    "comparison_commit": "4fede71aaa46b19e81be8336c9481a3c019e14a4",
+    "added_paths": [
+      "development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py",
+      "development/spleeter-stem-loader-candidate/test_actual_loader.py"
+    ],
+    "expected_ordinary_cases": 1297,
+    "separate_guarded_direct_cases": 16,
+    "scope": "Configuration extension only, no postpublication expanded CI run yet.",
+    "lightweight_pyyaml_semantic_comparison": "passed: exactly two ordinary test paths appended; all other parsed values identical",
+    "exact_local_paths_exist": true
   }
 }

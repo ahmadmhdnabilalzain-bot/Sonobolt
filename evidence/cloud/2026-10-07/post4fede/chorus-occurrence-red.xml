@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="23" skipped="0" tests="24" time="1.014" timestamp="2026-10-08T02:32:47.878026+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_existing_parser_and_function_metrics_remain_unchanged_control" time="0.004" /><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_frozen_full_song_second_chorus_connected_to_validated_report" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">@GOLD
+    def test_frozen_full_song_second_chorus_connected_to_validated_report():
+     raw=text('1182-functions-1.txt');reference=subject.parse_function_reference(raw)
+     bound=report(prediction(reference),177.293061224,'e63eca8c9f6a8b7da980ee16e9b7b4f243a610a21bf21ab72edac973bb9c1a44')
+     before=copy.deepcopy(bound)
+&gt;    result=subject.evaluate_function_reference(raw,bound)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0.0\tSilence\n0.272834467\tno_function\n1.619591836\tVerse\n26.004580498\tChorus\n51.750884353\tVerse\n75.990680272\t...s\n101.856530612\tVerse\n134.364195011\tChorus\n173.830249433\tno_function\n177.255328798\tSilence\n177.293061224\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit...ce': {'duration_seconds': 177.293061224, 'sha256': 'e63eca8c9f6a8b7da980ee16e9b7b4f243a610a21bf21ab72edac973bb9c1a44'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_adjacent_split_chorus_is_one_occurrence_despite_claimed_numbers" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_adjacent_split_chorus_is_one_occurrence_despite_claimed_numbers():
+     refs=simple();rows=prediction(refs)
+     rows[1:2]=[row(1,2,'chorus',77),row(2,3,'chorus',78)]
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,12)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None, 'end_seconds': 9.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_missing_middle_chorus_selects_wrong_observed_occurrence_despite_high_f1" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_missing_middle_chorus_selects_wrong_observed_occurrence_despite_high_f1():
+     refs=simple();rows=prediction(refs);rows[3]=row(5,7,'verse')
+     existing=subject.evaluate_functions(refs,rows,12)
+     assert existing['chorus_f1']&gt;.79
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,12)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:92: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_known_nonchorus_extra_shifts_observed_second_and_is_false_claim" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_known_nonchorus_extra_shifts_observed_second_and_is_false_claim():
+     refs=simple();rows=prediction(refs);rows[0]=row(0,.5,'chorus');rows.insert(1,row(.5,1,'verse'))
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,12)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'chorus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': Non...verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None, 'end_seconds': 9.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_endpoint_error_has_no_invented_threshold_or_acceptance_boolean" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_endpoint_error_has_no_invented_threshold_or_acceptance_boolean():
+     refs=simple();rows=prediction(refs);rows[3]=row(5.25,6.5,'chorus')
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,12,selected_end_seconds=7.4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_no_second_prediction_is_distinct_from_wrong_occurrence" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_no_second_prediction_is_distinct_from_wrong_occurrence():
+     refs=simple();rows=[row(0,1,'verse'),row(1,3,'chorus'),row(3,12,None)]
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,12)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...label': 'verse', 'score': 0.8}], 'candidate_label': None, 'candidate_occurrence_number': None, 'end_seconds': 12, ...}]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_unknown_prediction_gap_never_merges_or_qualifies_absolute_ordinal" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_unknown_prediction_gap_never_merges_or_qualifies_absolute_ordinal():
+     refs=subject.parse_function_reference('0\tVerse\n1\tChorus\n5\tVerse\n6\tEnd')
+     rows=[row(0,1,'verse'),row(1,2,'chorus'),row(2,3,None),row(3,5,'chorus'),row(5,6,'verse')]
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,6,occurrence_number=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 5.0, 'labels': ['chorus'], 'start_seconds': 1.0}, {'end_seconds': 6.0, 'labels': ['verse'], 'start_seconds': 5.0}]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...bel': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None, 'end_seconds': 6, ...}]
+duration = 6
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_unknown_reference_gap_cannot_be_erased_to_join_chorus_runs" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_unknown_reference_gap_cannot_be_erased_to_join_chorus_runs():
+     refs=subject.parse_function_reference('0\tVerse\n1\tChorus\n2\tno_function\n3\tChorus\n5\tVerse\n6\tEnd')
+&gt;    result=subject.evaluate_chorus_occurrences(refs,prediction(refs),6)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 2.0, 'labels': ['chorus'], 'start_se...ds': 5.0, 'labels': ['chorus'], 'start_seconds': 3.0}, {'end_seconds': 6.0, 'labels': ['verse'], 'start_seconds': 5.0}]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...l': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None, 'end_seconds': 6.0, ...}]
+duration = 6
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_owned_absence_control_excludes_unknown_tail_from_false_claims[1]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">annotator = 1
+
+    @pytest.mark.parametrize('annotator',[1,2])
+    @GOLD
+    def test_owned_absence_control_excludes_unknown_tail_from_false_claims(annotator):
+     raw=text(f'1078-functions-{annotator}.txt');refs=subject.parse_function_reference(raw)
+     rows=prediction(refs);unknown=next(r for r in rows if r['candidate_label'] is None and r['end_seconds']-r['start_seconds']&gt;10)
+     unknown['candidate_label']='chorus'
+&gt;    result=subject.evaluate_function_reference(raw,report(rows,refs[-1]['end_seconds']))['occurrence_evaluation']
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0.0\tSilence\n0.034829931\tIntro\n47.600657596\tVerse\n61.951995464\tInterlude\n76.251995464\tVerse\n90.69909297\tBridge\n123.103038548\tVerse\n143.102947845\tOutro\n161.879682539\tno_function\n177.19079365\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit...rce': {'duration_seconds': 177.19079365, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_owned_absence_control_excludes_unknown_tail_from_false_claims[2]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">annotator = 2
+
+    @pytest.mark.parametrize('annotator',[1,2])
+    @GOLD
+    def test_owned_absence_control_excludes_unknown_tail_from_false_claims(annotator):
+     raw=text(f'1078-functions-{annotator}.txt');refs=subject.parse_function_reference(raw)
+     rows=prediction(refs);unknown=next(r for r in rows if r['candidate_label'] is None and r['end_seconds']-r['start_seconds']&gt;10)
+     unknown['candidate_label']='chorus'
+&gt;    result=subject.evaluate_function_reference(raw,report(rows,refs[-1]['end_seconds']))['occurrence_evaluation']
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0.0\tsilence\n2.275555555\tIntro\n30.409637188\tIntro\n47.572947845\tVerse\n62.050657596\tInterlude\n76.310884353\tVerse\n90.697641723\tBridge\n122.994648526\tVerse\n142.777936507\tOutro\n161.614081632\tno_function\n177.202902494\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit...ce': {'duration_seconds': 177.202902494, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_false_chorus_in_owned_known_verse_is_counted_separately" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">@GOLD
+    def test_false_chorus_in_owned_known_verse_is_counted_separately():
+     refs=subject.parse_function_reference(text('1078-functions-1.txt'));rows=prediction(refs)
+     next(r for r in rows if r['candidate_label']=='verse')['candidate_label']='chorus'
+&gt;    result=subject.evaluate_chorus_occurrences(refs,rows,refs[-1]['end_seconds'])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:158: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 0.034829931, 'labels': ['silence'], 'start_seconds': 0.0}, {'end_seconds': 47.600657596, 'labels': ['...start_seconds': 76.251995464}, {'end_seconds': 123.103038548, 'labels': ['bridge'], 'start_seconds': 90.69909297}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': None, 'candidate_occurrence_number': None, 'e...ore': 0.8}], 'candidate_label': 'bridge', 'candidate_occurrence_number': None, 'end_seconds': 123.103038548, ...}, ...]
+duration = 177.19079365
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_frozen_alternate_annotations_remain_separate_and_postchorus_is_not_chorus" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">@GOLD
+    def test_frozen_alternate_annotations_remain_separate_and_postchorus_is_not_chorus():
+     first=subject.parse_function_reference(text('1054-functions-1.txt'))
+     second=subject.parse_function_reference(text('1054-functions-2.txt'))
+     bound=report(prediction(first),179.562131519)
+&gt;    a=subject.evaluate_function_reference(text('1054-functions-1.txt'),bound)['occurrence_evaluation']
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0.0\tSilence\n0.045714285\tIntro\n8.679591836\tVerse\n28.805714285\tChorus\n39.110680272\tpost-chorus\n48.911428571\t...28.125532879\tChorus\n138.158004535\tpost-chorus\n148.053106575\tOutro\n159.304671201\tno_function\n179.562131519\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit...ce': {'duration_seconds': 179.562131519, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_simultaneous_chorus_reference_labels_preserve_parser_membership" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_simultaneous_chorus_reference_labels_preserve_parser_membership():
+     refs=subject.parse_function_reference('0\tVerse\n1\tChorus\n1\tSolo\n3\tVerse\n4\tEnd')
+&gt;    result=subject.evaluate_chorus_occurrences(refs,[row(0,1,'verse'),row(1,3,'chorus'),row(3,4,'verse')],4,occurrence_number=1)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:177: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus', 'solo'], 'start_seconds': 1.0}, {'end_seconds': 4.0, 'labels': ['verse'], 'start_seconds': 3.0}]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...bel': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None, 'end_seconds': 4, ...}]
+duration = 4
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_missing_annotation_coverage_is_unknown_not_false_negative_gold" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_missing_annotation_coverage_is_unknown_not_false_negative_gold():
+     refs=subject.parse_function_reference('0\tVerse\n2\tEnd')
+&gt;    result=subject.evaluate_chorus_occurrences(refs,[row(0,2,'verse'),row(2,4,'chorus')],4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 2.0, 'labels': ['verse'], 'start_seconds': 0.0}]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...l': 'chorus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 4, ...}]
+duration = 4
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_connected_api_rejects_damaged_public_report_contract[source_identity]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">damage = 'source_identity'
+
+    @pytest.mark.parametrize('damage',['source_identity','overlap','nonfinite','vocabulary'])
+    def test_connected_api_rejects_damaged_public_report_contract(damage):
+     raw='0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd';refs=subject.parse_function_reference(raw)
+     bound=report(prediction(refs),3)
+     semantic=bound['analysis']['semantic_structure']
+     if damage=='source_identity':semantic['source_sha256']='b'*64
+     elif damage=='overlap':semantic['segments'][1]['start_seconds']=.5
+     elif damage=='nonfinite':semantic['segments'][0]['end_seconds']=float('nan')
+     else:semantic['segments'][0]['candidate_label']='invented_function'
+&gt;    with pytest.raises(ValueError):subject.evaluate_function_reference(raw,bound)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit....2.0', 'source': {'duration_seconds': 3, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_connected_api_rejects_damaged_public_report_contract[overlap]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">damage = 'overlap'
+
+    @pytest.mark.parametrize('damage',['source_identity','overlap','nonfinite','vocabulary'])
+    def test_connected_api_rejects_damaged_public_report_contract(damage):
+     raw='0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd';refs=subject.parse_function_reference(raw)
+     bound=report(prediction(refs),3)
+     semantic=bound['analysis']['semantic_structure']
+     if damage=='source_identity':semantic['source_sha256']='b'*64
+     elif damage=='overlap':semantic['segments'][1]['start_seconds']=.5
+     elif damage=='nonfinite':semantic['segments'][0]['end_seconds']=float('nan')
+     else:semantic['segments'][0]['candidate_label']='invented_function'
+&gt;    with pytest.raises(ValueError):subject.evaluate_function_reference(raw,bound)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit....2.0', 'source': {'duration_seconds': 3, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_connected_api_rejects_damaged_public_report_contract[nonfinite]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">damage = 'nonfinite'
+
+    @pytest.mark.parametrize('damage',['source_identity','overlap','nonfinite','vocabulary'])
+    def test_connected_api_rejects_damaged_public_report_contract(damage):
+     raw='0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd';refs=subject.parse_function_reference(raw)
+     bound=report(prediction(refs),3)
+     semantic=bound['analysis']['semantic_structure']
+     if damage=='source_identity':semantic['source_sha256']='b'*64
+     elif damage=='overlap':semantic['segments'][1]['start_seconds']=.5
+     elif damage=='nonfinite':semantic['segments'][0]['end_seconds']=float('nan')
+     else:semantic['segments'][0]['candidate_label']='invented_function'
+&gt;    with pytest.raises(ValueError):subject.evaluate_function_reference(raw,bound)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit....2.0', 'source': {'duration_seconds': 3, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_connected_api_rejects_damaged_public_report_contract[vocabulary]" time="0.001"><failure message="NotImplementedError: Connected report/reference evaluation is not implemented yet.">damage = 'vocabulary'
+
+    @pytest.mark.parametrize('damage',['source_identity','overlap','nonfinite','vocabulary'])
+    def test_connected_api_rejects_damaged_public_report_contract(damage):
+     raw='0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd';refs=subject.parse_function_reference(raw)
+     bound=report(prediction(refs),3)
+     semantic=bound['analysis']['semantic_structure']
+     if damage=='source_identity':semantic['source_sha256']='b'*64
+     elif damage=='overlap':semantic['segments'][1]['start_seconds']=.5
+     elif damage=='nonfinite':semantic['segments'][0]['end_seconds']=float('nan')
+     else:semantic['segments'][0]['candidate_label']='invented_function'
+&gt;    with pytest.raises(ValueError):subject.evaluate_function_reference(raw,bound)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference_text = '0\tVerse\n1\tChorus\n2\tVerse\n3\tEnd'
+report = {'analysis': {'rhythm': {'beats_seconds': [], 'bpm': None, 'status': 'unavailable'}, 'semantic_structure': {'capabilit....2.0', 'source': {'duration_seconds': 3, 'sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}
+
+    def evaluate_function_reference(reference_text, report, *, occurrence_number=2, selected_end_seconds=None, step=.1):
+        """Combine existing functional metrics and occurrence metrics on a validated report."""
+&gt;       raise NotImplementedError('Connected report/reference evaluation is not implemented yet.')
+E       NotImplementedError: Connected report/reference evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:69: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values[option0]" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">option = {'occurrence_number': True}
+
+    @pytest.mark.parametrize('option',[{'occurrence_number':True},{'occurrence_number':0},{'selected_end_seconds':float('inf')},{'selected_end_seconds':13}])
+    def test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values(option):
+     refs=simple()
+&gt;    with pytest.raises(ValueError):subject.evaluate_chorus_occurrences(refs,prediction(refs),12,**option)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values[option1]" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">option = {'occurrence_number': 0}
+
+    @pytest.mark.parametrize('option',[{'occurrence_number':True},{'occurrence_number':0},{'selected_end_seconds':float('inf')},{'selected_end_seconds':13}])
+    def test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values(option):
+     refs=simple()
+&gt;    with pytest.raises(ValueError):subject.evaluate_chorus_occurrences(refs,prediction(refs),12,**option)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values[option2]" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">option = {'selected_end_seconds': inf}
+
+    @pytest.mark.parametrize('option',[{'occurrence_number':True},{'occurrence_number':0},{'selected_end_seconds':float('inf')},{'selected_end_seconds':13}])
+    def test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values(option):
+     refs=simple()
+&gt;    with pytest.raises(ValueError):subject.evaluate_chorus_occurrences(refs,prediction(refs),12,**option)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values[option3]" time="0.001"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">option = {'selected_end_seconds': 13}
+
+    @pytest.mark.parametrize('option',[{'occurrence_number':True},{'occurrence_number':0},{'selected_end_seconds':float('inf')},{'selected_end_seconds':13}])
+    def test_selected_instruction_geometry_rejects_nonfinite_out_of_range_or_noninteger_values(option):
+     refs=simple()
+&gt;    with pytest.raises(ValueError):subject.evaluate_chorus_occurrences(refs,prediction(refs),12,**option)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 1.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 3.0, 'labels': ['chorus'], 'start_se....0, 'labels': ['verse'], 'start_seconds': 7.0}, {'end_seconds': 11.0, 'labels': ['chorus'], 'start_seconds': 9.0}, ...]
+prediction = [{'alternatives': [{'label': 'verse', 'score': 0.8}], 'candidate_label': 'verse', 'candidate_occurrence_number': None,...rus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 11.0, ...}, ...]
+duration = 12
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase><testcase classname="development.chorus-occurrence-evaluation-candidate.test_chorus_occurrences" name="test_fully_known_no_chorus_reference_is_absent_not_unknown" time="0.000"><failure message="NotImplementedError: Ordered chorus/end evaluation is not implemented yet.">def test_fully_known_no_chorus_reference_is_absent_not_unknown():
+     refs=subject.parse_function_reference('0\tVerse\n2\tBridge\n4\tEnd')
+&gt;    result=subject.evaluate_chorus_occurrences(refs,[row(0,4,'chorus')],4)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = [{'end_seconds': 2.0, 'labels': ['verse'], 'start_seconds': 0.0}, {'end_seconds': 4.0, 'labels': ['bridge'], 'start_seconds': 2.0}]
+prediction = [{'alternatives': [{'label': 'chorus', 'score': 0.8}], 'candidate_label': 'chorus', 'candidate_occurrence_number': None, 'end_seconds': 4, ...}]
+duration = 4
+
+    def evaluate_chorus_occurrences(reference, prediction, duration, *, occurrence_number=2, selected_end_seconds=None):
+        """Measure observed ordered chorus intervals without claiming calibrated compliance."""
+&gt;       raise NotImplementedError('Ordered chorus/end evaluation is not implemented yet.')
+E       NotImplementedError: Ordered chorus/end evaluation is not implemented yet.
+
+development/chorus-occurrence-evaluation-candidate/structure_evaluation.py:64: NotImplementedError</failure></testcase></testsuite></testsuites>

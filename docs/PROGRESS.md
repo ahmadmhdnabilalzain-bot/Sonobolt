@@ -1901,3 +1901,122 @@ Comparison with the published workflow confirmed that only the two ordinary
 candidate paths were appended; all other parsed values and steps match. Both
 exact local test paths exist. No project import, tests, model execution or
 workflow dispatch occurred in this source check.
+
+## Published expanded manual CI: ordinary1267 plus guarded16 passed
+
+[Manual CI37714986433](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37714986433)
+completed successfully at exact publication
+`4fede71aaa46b19e81be8336c9481a3c019e14a4`. Both base jobs in preceding push
+37714593680 reached terminal success before this authorized dispatch. Neither
+run was cancelled. Only candidates/effects flags were enabled; native,
+public-path, Torch, container and unfinished-stage flags were false.
+
+| Actual selected gate | Collected | Passed | Skipped | Failures/errors | JUnit seconds |
+|---|---:|---:|---:|---:|---:|
+| Ordinary repair candidates |1267|1267|0|0/0|243.977|
+| Separate guarded direct publication/stdout |16|16|0|0/0|0.611|
+| Windows base |1429|1423|6|0/0|176.104|
+| Linux base |1429|1423|6|0/0|77.010|
+
+The ordinary1267 retains all previous1224 and adds the exact inventory16 and
+stem-only27 files. The separate direct16 uses the original guard and pytest -s.
+Guard `f973edc252624d958b2e8e01ed50cf99` completed exit0/source unchanged in
+**1.025820 seconds**, sampled process-tree peak **37.523438 MiB**; preserved
+stdout/stderr hashes match that guard. Both base XMLs include passing real
+FFmpeg cut, echo and scratch cases. Two explicit workflow deselections remain
+separate from each JUnit's six skips; declared base exclusions remain unchanged.
+
+This is the stated published software coverage. These controlled tiny/synthetic
+fixtures do not establish genuine connected model inference, musical or
+section/chorus accuracy, broad language/music quality or artistic acceptance.
+Unselected native/public/Torch/container/staged scopes are not inferred.
+The separately preserved genuine direct PJS and bounded structure-forward
+attempts retain their actual independent scopes.
+
+The registry now retains **483 unique exact files**, all prior474 plus nine
+selected CI metadata originals: both candidate XMLs, exact direct guard/stdout/
+stderr, and base XML/runtime metadata on each platform. Job-scoped downloads
+were inspected; no FFmpeg archives, models, audio or reference text were copied.
+These newnine receipts are local pending publication.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Bootstrap/loader gates and authentic full-source v3 execution
+
+The exact original failures and repaired successes remain separate:
+
+| Software gate | Collected | Passed | Failed | Errors/skips | JUnit seconds |
+|---|---:|---:|---:|---:|---:|
+| Bootstrap original RED |22|2|20|0/0|3.802|
+| Bootstrap unchanged GREEN |22|22|0|0/0|10.146|
+| Actual-loader original RED |8|3|5|0/0|0.504|
+| Actual-loader plus prior bootstrap GREEN |30|30|0|0/0|10.453|
+| Chorus-occurrence original RED, source pending |24|1|23|0/0|1.014|
+
+Bootstrap GREEN guard b0de89dd2f9f4c86bdf4680e4bc7e013 completed exit0/source
+unchanged in11.051488 seconds,57.867188 MiB. Loader GREEN guard
+932f3a5d3e654dd2bfd01f4f6c0d2665 completed exit0/source unchanged in11.451433
+seconds,70.964844 MiB. These software gates retain controlled numerical/model
+boundaries. The first authentic bootstrap launch separately failed before
+inference: guard a3030c12bc8244049da25edfa15cf2a0, exit1,0.603149 seconds,
+18.378906 MiB, relative-import loader error. Its original stderr remains exact.
+The chorus24 RED is preserved as an unfinished development result; its source
+is excluded from this publication and acquired raw reference text stays ignored.
+
+The repaired authentic full-source stem-only v3 run then completed under guard
+`b535539914e24ed1b5a44d95663bb9c5`: exit0/source unchanged,
+**461.902353 seconds**, sampled process-tree peak **2008.148438 MiB**, within
+the original600-second/3072-MiB guard. Four full stereo stems each contain
+**488,493 frames at44.1 kHz**, with independent normalization false. The original
+PJS source identity is unchanged:531,692 mono PCM24 frames at48 kHz. Original
+PJS corpus ver1.1 attribution to Junya Koguchi and Shinnosuke Takamichi and
+CC BY-SA4.0 applies. No audio/model bytes were copied in this preservation.
+
+Independently checked metadata bindings: summary.separation equals the saved
+separation JSON; exact separation SHA matches status.result_sha256; exact request
+SHA matches status.request_sha256; both saved supervision/status report cleanup
+complete. The preserved **8,380,330-byte summary has no trailing newline**.
+SHA256(summary raw bytes followed by exactly one LF byte) equals the guard's
+stdout SHA `2c9265f10b3c852e1586d75c0a0bcf1c6b24f649a71d62ac3f1dcf899fa3c69d`.
+The redundant stdout copy was omitted; the derivation is recorded explicitly.
+
+This is authentic connected stem-only technical execution, not reference-stem,
+chorus, broad music/language or artistic accuracy. Reconstruction relative RMS
+0.04411130392502045 is an observed consistency measure, not separation accuracy;
+outside the11.025-kHz model band remains unknown. Resource peaks are sampled;
+observed PID-birth supervision is not OS containment or proof about unseen
+processes. Source/stem hashes are preserved reports, not a new preserver decode
+or rehash of cloud media.
+
+The fourth parent-executed cleanup removed54 verified metadata duplicates,
+6,991,596 logical bytes,zero directories. Independent postflight found all54
+absent,27 protected authorities retained and committed counterparts exact.
+Cumulative cleanup: **982 files /208,275,318 logical bytes**, about198.627 MiB;
+physical disk savings were not measured. Its separate eight-record archive is
+linked below and is not duplicated in the cloud registry. Old cleanup scripts
+are historical receipts, not instructions to replay.
+
+The cloud registry now retains **500 unique exact files**, all prior483 plus
+six bootstrap originals,four loader originals,five authentic-v3 originals and
+two chorus RED originals. These additions are local pending publication.
+
+The pending workflow appends only exact bootstrap22 and loader8 test paths to
+ordinary1267, expecting **1297 ordinary cases plus the separate guarded16**.
+Existing selectors, direct guard, artifact paths, inputs and other jobs remain
+unchanged. No newly expanded CI execution is claimed before publication.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md); cleanup has its [separate archive](../evidence/cleanup/post4fede/README.md).
+
+Lightweight PyYAML parsing/semantic comparison in the existing cloud primary
+interpreter passed: the current workflow differs from published4fede only by
+the two ordinary bootstrap/loader test paths. Both exact local paths exist.
+No project import, test/model job or new CI dispatch occurred in this check.
+
+Additional independent derived-worker binding: removing exactly the three
+supervisor-added fields isolated_execution/resources/supervision from the saved
+result and applying the released canonical JSON serialization produces
+**3,630,395 bytes**, SHA256
+`e684d14c07232549b045b294df2704098845416deb67d997e0c3c76fce3328d2`,
+matching the recorded original worker hash. This is a derivation from the saved
+dictionary; the historical original raw worker buffer was not downloaded or
+reread, and no redundant3.6-MB derived copy was preserved.

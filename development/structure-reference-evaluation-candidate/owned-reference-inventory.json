@@ -1,0 +1,143 @@
+{
+  "schema_version": "djai.structure-reference-readiness.v1",
+  "observed_at_utc": "2026-10-08T02:15:51.023173+00:00",
+  "observation": "stdlib streaming hashes and byte identities only; no audio decoding or inference",
+  "salami_commit": "8e4f95d18a3ab628c53011fa5a43e9d3be27965d",
+  "salami_edition": "2.0",
+  "labels_license": "CC0; separate from recording rights",
+  "sources": [
+    {
+      "source_id": "SALAMI-1182",
+      "title": "Risk The Fall",
+      "creator": "JamesHunnicutt",
+      "audio": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1182.mp3",
+        "bytes": 3241472,
+        "sha256": "e63eca8c9f6a8b7da980ee16e9b7b4f243a610a21bf21ab72edac973bb9c1a44",
+        "md5": "2aee21df2cb353492faada418c6defc1"
+      },
+      "manifest": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1182-manifest.json",
+        "bytes": 1621,
+        "sha256": "75273b57fe3afad72af6bdc0c9cd02ae3986164706a302ed1dadcb1394d05f75",
+        "md5": "b628516275f67d3f35694d85783e72f2"
+      },
+      "source_family": "jameshunnicutt2009-06-13",
+      "publisher_url": "https://archive.org/download/jameshunnicutt2009-06-13/jameshunnicutt20090613d01t15.mp3",
+      "archive_original": "jameshunnicutt20090613d01t15.flac",
+      "edition_note": "SALAMI indexed jameshunnicutt20090613d01t15_vbr.mp3; current archive file is jameshunnicutt20090613d01t15.mp3. Encoder/timeline equivalence is not independently proven.",
+      "saved_audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+      "annotations": [
+        {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1182-functions-1.txt",
+          "bytes": 219,
+          "sha256": "7cc5b280ee91bb6c869d3231345221e54b00b59e2ae914fb93252c68908c8f41",
+          "md5": "8a31841c301c5f0212e2d6c227144e2d",
+          "annotator": 1,
+          "publisher_url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1182/parsed/textfile1_functions.txt",
+          "license": "CC0"
+        }
+      ],
+      "training_overlap": "unknown",
+      "scoring_status": "pending_original_edition_timeline_qualification",
+      "rights_scope": "personal_exploration_not_equivalent_to_commercial_corpus_or_distribution_clearance"
+    },
+    {
+      "source_id": "SALAMI-1078",
+      "title": "Southbound Train",
+      "creator": "Dead Mens Hollow",
+      "audio": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078.mp3",
+        "bytes": 4065792,
+        "sha256": "4d9cd0021ef0f97792b2d12d6202a24d626dc80e15b45ffcee37947fbc5325af",
+        "md5": "a7db3cf79b407ea268b34bf8af206fcc"
+      },
+      "manifest": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078-manifest.json",
+        "bytes": 1989,
+        "sha256": "313428f67e73807d9d6b7066604535d79e9ccdd225063a417763bd9e71275e52",
+        "md5": "9065e325083c9d7492f7110843713b46"
+      },
+      "source_family": "dmh2005-05-19.flac16",
+      "publisher_url": "https://archive.org/download/dmh2005-05-19.flac16/dmh2005-05-19d1t02.mp3",
+      "archive_original": "dmh2005-05-19d1t02.flac",
+      "edition_note": "SALAMI indexed dmh2005-05-19d1t02_vbr.mp3; current archive file is dmh2005-05-19d1t02.mp3. Encoder/timeline equivalence is not independently proven.",
+      "saved_audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+      "annotations": [
+        {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078-functions-1.txt",
+          "bytes": 192,
+          "sha256": "38173615c3fe94d8c167a8dbea03311df0265f78365b8f6e2149aaf8a387b210",
+          "md5": "e6ecc7f93e863ee5f108cbeb6cfeaeb8",
+          "annotator": 1,
+          "publisher_url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1078/parsed/textfile1_functions.txt",
+          "license": "CC0"
+        },
+        {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078-functions-2.txt",
+          "bytes": 213,
+          "sha256": "cff83581efde537af34310e19b8c273377ae23b5d86ecee1277034744f1c8ce0",
+          "md5": "1cf5883f075c893c0e44bec401202a83",
+          "annotator": 2,
+          "publisher_url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1078/parsed/textfile2_functions.txt",
+          "license": "CC0"
+        }
+      ],
+      "training_overlap": "unknown",
+      "scoring_status": "pending_original_edition_timeline_qualification",
+      "rights_scope": "personal_exploration_not_equivalent_to_commercial_corpus_or_distribution_clearance"
+    },
+    {
+      "source_id": "SALAMI-1054",
+      "title": "You Done Me Wrong",
+      "creator": "Cindy Woolf with the Mark Bilyeu Band",
+      "audio": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054.mp3",
+        "bytes": 4420608,
+        "sha256": "fe4c1c587c19d11e6bddf5e81fd20504329041435632d9d14614102179007f7d",
+        "md5": "f1fc1cbd31e150ce8718710b6c130147"
+      },
+      "manifest": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054-manifest.json",
+        "bytes": 2063,
+        "sha256": "fea595eaf142a835240b88613a025384bde1a5a7b35548a0124a253a67a6fb2b",
+        "md5": "19ab297ee9735ec2af6ca2954ae95fce"
+      },
+      "source_family": "cindywoolf2006-02-01.shnf",
+      "publisher_url": "https://archive.org/download/cindywoolf2006-02-01.shnf/cindywoolf2006-02-01d1t02.mp3",
+      "archive_original": "cindywoolf2006-02-01d1t02.shn",
+      "edition_note": "SALAMI indexed the former _vbr.mp3 URL; current archive metadata exposes .mp3 derived from the same named SHN original. Encoder/timeline equivalence is not independently proven.",
+      "saved_audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+      "annotations": [
+        {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054-functions-1.txt",
+          "bytes": 309,
+          "sha256": "0a5be321ee0deef60c47a9c63a4cbc4c023036bba78819f1a40b56e9c8593f83",
+          "md5": "11ae353f64c64dcabb0d5d7f0b03f80e",
+          "annotator": 1,
+          "publisher_url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1054/parsed/textfile1_functions.txt",
+          "license": "CC0"
+        },
+        {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054-functions-2.txt",
+          "bytes": 306,
+          "sha256": "06a294b1c2aaa26f05bfb10bd8496168e11b473dfab78ae5dc4e0a743d54c19d",
+          "md5": "78899e8a2805e7bc58c28d7cac46b21f",
+          "annotator": 2,
+          "publisher_url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1054/parsed/textfile2_functions.txt",
+          "license": "CC0"
+        }
+      ],
+      "training_overlap": "unknown",
+      "scoring_status": "pending_original_edition_timeline_qualification",
+      "rights_scope": "personal_exploration_not_equivalent_to_commercial_corpus_or_distribution_clearance"
+    }
+  ],
+  "gold_eligible_now": false,
+  "acceptance_blockers": [
+    "exact original annotation timeline versus currently owned MP3 derivative not qualified",
+    "model/checkpoint-level identity training overlap not closed",
+    "no already-owned accompanied Arabic recording with independent functional-role labels identified"
+  ],
+  "raw_annotation_storage": "Ignored benchmarks/salami-pilot originals and benchmarks/chorus-occurrence-reference-fixtures copies; not embedded in source-publication metadata."
+}

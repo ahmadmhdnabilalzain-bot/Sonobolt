@@ -86,3 +86,23 @@ handles were not measured. No earlier allowlist may be replayed. Original media,
 models, environments, project archives, active source and unpublished work remain.
 GitHub source publication does not back up ignored assets. Future deletions need
 a fresh exact allowlist and preservation check against a verified publication.
+
+### Fourth verified metadata cleanup
+
+After exact local HEAD, origin/main and actual private remote main agreed at
+`4fede71aaa46b19e81be8336c9481a3c019e14a4`, a new fixed allowlist removed
+54 additional individual metadata duplicates /6,991,596 logical bytes, with
+zero directories removed. The default preflight made no deletion. Actual
+execution completed all54 fresh per-file checks and its full postflight;
+a separate fresh postflight also passed. All54 committed counterparts remain
+exact and all27 selected retained authorities remain unchanged, including
+the four current authentic v3 seal authorities. Both source owners released
+the selected original metadata copies before removal.
+
+The [fourth cleanup receipts](../evidence/cleanup/post4fede/README.md) preserve
+the allowlist, preparation scripts/review, sanitized observation, preflight,
+execution and independent postflight. Across four completed cleanups,
+982 files /208,275,318 logical bytes (198.627 MiB) were removed. Actual
+disk-free change and exhaustive open handles were not measured. All these
+cleanup packets are historical and must not be replayed. Source, music,
+models, environments, project archives and unpublished work remain protected.

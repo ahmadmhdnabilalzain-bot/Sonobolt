@@ -1,0 +1,48 @@
+{
+  "status": "implemented_pending_actual_unchanged_22_case_gate",
+  "actual_red": {
+    "guard": "9238921150d1481caf59b6a2cd94c45a",
+    "tests": 22,
+    "failures": 20,
+    "passes": 2,
+    "errors": 0,
+    "skips": 0,
+    "pytest_seconds": 3.802
+  },
+  "local_verification": "AST, compile without target execution, hashes and retained XML only",
+  "original_non_main_functions_ast_unchanged": 10,
+  "files": {
+    "bootstrap_candidate.py": {
+      "bytes": 24948,
+      "sha256": "95beaaadd351f8456f1cd2194bfd4cf11b4311ab01b996aea5a69995d2c4764b"
+    },
+    "test_bootstrap_candidate.py": {
+      "bytes": 10302,
+      "sha256": "f183f322e6448e585ad87e112e931ab7be8785f50e6dc887f21574dbe40685d5"
+    },
+    "frozen-original-driver_candidate.py": {
+      "bytes": 17709,
+      "sha256": "707928a07fb3a576738a5c43db9f8e676a6e03bddb841ca5ecc1396d61830f7c"
+    },
+    "frozen-before-bootstrap-repair.py": {
+      "bytes": 19336,
+      "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+    },
+    "frozen-before-bootstrap-repair-DESIGN.md": {
+      "bytes": 4852,
+      "sha256": "e9bf45fae14bf8bdb7bb3fde6f1f36483fb2856ef7f9b430948105e542c62022"
+    },
+    "DESIGN.md": {
+      "bytes": 5554,
+      "sha256": "fa5f4a3308b78575f8b700190aab9dfe4c578cc5afa57e48a8130b020f2b7170"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 3943,
+      "sha256": "6a54b2b04e92a8e0c173233d677653415cf8be2d3747efa679cdcc4d08b4a2c8"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 907,
+      "sha256": "1a3b37055edb2857612527375ea11235f980044e69556d1624ad95fbdde64ac4"
+    }
+  }
+}
