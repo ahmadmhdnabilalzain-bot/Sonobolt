@@ -6,6 +6,51 @@
 
 ### Latest preserved snapshot and live verification
 
+Publication d6928a214488a9fb36656c7eb1b34d73c61bb531 supersedes the e44 source
+snapshot below. All four authorities agree: local HEAD/origin/main, native
+remote main and GitHub commit API. Its109 files preserve the repaired historical
+invocation, earned private product handoff and578 cloud receipts, with seven
+additional CI selectors. Streamed verification passed2,320 files /108,523,665
+bytes /1,199 Python ASTs /769 original records /578 indexed receipts /88 selected
+links, zero errors and exact working/index bytes. Working/cached diff checks,
+commit and push exited0. Current production backend selection is unchanged.
+Manual expanded verification37729013142 finished failed at exactlyd692; its same-ref
+concurrency replaced push37728948682, which is cancelled rather than a failed
+test verdict. Both manual base artifacts passed1,423/six skips, Linux90.534s
+and Windows170.939s; all three real effects passed on each. Ordinary candidates
+collected1,434:1,394 passed/five skipped/35 setup errors/zero assertion failures,
+379.125s. All35 errors are the forward admission fixture's absent original
+Codespace receipt path. Historical30 and product32 passed; separate guarded
+direct16 was skipped after that setup failure and has no new verdict. Exact
+terminal metadata is preserved in the595-receipt registry; no CI pass is
+inferred for unselected native/public/model/container scopes.
+
+The new linked-product-evidence-candidate is unpublished and protected. Its
+initial22-case fixture was static only. Refrozen23-case packet f98c28fe added a
+genuine plan/render-control contract and unchanged customer-path control, keeping
+subjects/stubs and other cases unchanged. First actual23-case run58f66e90
+failed with16 intended graph failures/one control/six connected setup errors
+from the private package's missing __version__. A version-only harness repair
+then reached all connected consumers:18059ba4 failed with20 intended failures,
+three controls/zero errors or skips,2.661s JUnit; guard3.616346018s/187.23046875MiB.
+Both raw metadata sets are separately preserved. Candidate-only implementation
+is now authorized from the reached RED. Original sources/test cases remain
+protected; no production promotion or model/musical acceptance is established.
+No new audio, model or runtime leaf is involved.
+The forward fixture's portability-only fallback is frozen11945bd5: original
+receipt hashes and admission/forward sources stay fixed. Four causal cases and
+the45-case repaired gate are pending. The existing Codespace remains ShuttingDown;
+an attempted start returned409 already-running; both waiting SSH clients were
+terminated before any heavy launch. The existing manual GitHub workflow now
+includes the guarded archived-fixture causal4 (requires three reached failures
+and one control) and the repaired four tests in ordinary candidates. Publication
+and fresh manual CI are the next gate; no run result is inferred from preparation.
+The new transition-reference readiness document remains unpublished; it proposes
+a bounded diagnostic using existing licensed JAM-ALT recordings and withheld
+line intervals. It has not executed and does not establish human DJ preference.
+The982-file cleanup total remains unchanged. These active assets and WIP are
+retained; old deletion packets must not be replayed.
+
 Publication e44e948f5786aa14233c29982be98afdd863fc7d is now independently
 verified against local HEAD/origin/main, native remote main and GitHub commit
 API. The97-file change publishes the additive installed chorus evaluator/CLI,

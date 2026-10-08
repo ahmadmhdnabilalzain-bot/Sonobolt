@@ -29,7 +29,8 @@ def payloads():
     result={}
     for role in subject.RECEIPT_PINS:
         retained=ROOT/'.runtime/cloud-reports'/('spleeter-stem-v3-first-'+role+'.json')
-        path=retained if retained.is_file() else Path(subject.RECEIPT_PATHS[role])
+        published=ROOT/'evidence/cloud/2026-10-07/post4fede'/retained.name
+        path=retained if retained.is_file() else published
         raw=path.read_bytes()
         assert {'bytes':len(raw),'sha256':sha(raw)}==subject.RECEIPT_PINS[role]
         result[role]=raw

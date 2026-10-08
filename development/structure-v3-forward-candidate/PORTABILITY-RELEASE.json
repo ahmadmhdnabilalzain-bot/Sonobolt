@@ -1,0 +1,78 @@
+{
+  "status": "fixture_portability_repair_pending_actual_causal4_and_regression45",
+  "change_scope": "Only payloads fixture resolution; all nine original test function ASTs and admission/forward sources unchanged. New4 fixture tests and preserved original archive.",
+  "actual_trigger_parent_report": {
+    "run_id": 37729013142,
+    "source_prefix": "d692",
+    "collected": 1434,
+    "passed": 1394,
+    "skipped": 5,
+    "setup_errors": 35
+  },
+  "files": {
+    "test_stem_admission.py": {
+      "bytes": 9799,
+      "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+    },
+    "frozen-before-portability-test_stem_admission.py": {
+      "bytes": 9747,
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    "test_receipt_portability.py": {
+      "bytes": 3988,
+      "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+    },
+    "PORTABILITY.md": {
+      "bytes": 3733,
+      "sha256": "c34abcc703df8f5bf37a61adce8b6a51096fafe6e99d749d94460b46654ef109"
+    },
+    "forward_candidate.py": {
+      "bytes": 23558,
+      "sha256": "7574b9b1bdbb3bade363c1c48a60a9d9d015c95602dac06cfd405e6ef42b788e"
+    },
+    "stem_admission.py": {
+      "bytes": 12562,
+      "sha256": "ea788df624015d70448dce807f59d5aa8bfea394f0714a701a708b22f8e89700"
+    },
+    "test_final_input_order.py": {
+      "bytes": 4096,
+      "sha256": "78ef0386b7a95b5bf8f7ffc06460d5e78698109b8685dad2ed0c3b3c93c4fb4b"
+    },
+    "AUTHENTIC-RELEASE.json": {
+      "bytes": 3045,
+      "sha256": "2a300e731f17475717526cc0a5b2d0ab9fd07750c1f5096452b9e8e36e6cc9b2"
+    },
+    "ACTUAL41-IDENTITIES.json": {
+      "bytes": 3007,
+      "sha256": "35c12d82e7ae27ec1850f23a6f695d02a037d74cfb1ab732fc03235fa6053355"
+    },
+    "ACTUAL-V3-FORWARD-IDENTITIES.json": {
+      "bytes": 10178,
+      "sha256": "1c87f0d92fe591c91295be02e7650dcd84719963386d0963d07332ddf4abb065"
+    }
+  },
+  "published_metadata": {
+    "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-guard.json": {
+      "bytes": 14971,
+      "sha256": "a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46"
+    },
+    "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-request.json": {
+      "bytes": 10158242,
+      "sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc"
+    },
+    "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-separation.json": {
+      "bytes": 10011681,
+      "sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"
+    },
+    "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-status.json": {
+      "bytes": 16607,
+      "sha256": "3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068"
+    },
+    "evidence/cloud/2026-10-07/post4fede/spleeter-stem-v3-first-summary.json": {
+      "bytes": 8380330,
+      "sha256": "90fafe7262d79964e7e62eeec0b06438598ae098b4229f3031ea03a4bb1fbd47"
+    }
+  },
+  "historical_manifest_policy": "AUTHENTIC-RELEASE/ACTUAL/old freeze records remain immutable evidence of their exact original epochs; this file binds only the new portability epoch and its dependencies.",
+  "local_validation": "stdlib hash/AST and compile-without-execution; no local pytest/project imports/numerics/cloud/model or production mutation."
+}

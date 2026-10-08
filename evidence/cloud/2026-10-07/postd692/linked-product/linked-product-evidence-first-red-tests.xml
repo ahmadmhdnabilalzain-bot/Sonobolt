@@ -1,0 +1,568 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="6" failures="16" skipped="0" tests="23" time="1.983" timestamp="2026-10-08T04:51:23.297294+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_original_metadata_fixture_is_finite_and_unchanged_control" time="0.018" /><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_retains_every_original_row_order_and_full_collection_identity" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_retains_every_origi0/owned'), ...}
+
+    def test_index_retains_every_original_row_order_and_full_collection_identity(item):
+        original=f.digest(item['rows'])
+&gt;       ref=f.subject.publish_dependency_index(iter(item['rows']),item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = &lt;list_iterator object at 0x74578c69db40&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_retains_every_origi0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[missing]" time="0.014"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi0/owned'), ...}
+damage = 'missing'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[reorder]" time="0.014"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi1/owned'), ...}
+damage = 'reorder'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi1/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[duplicate]" time="0.015"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi2/owned'), ...}
+damage = 'duplicate'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi2/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[last-byte]" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi3/owned'), ...}
+damage = 'last-byte'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_never_accepts_missi3/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_contradictory_same_path_cannot_be_rebased" time="0.015"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_contradictory_same_0/owned'), ...}
+
+    def test_index_contradictory_same_path_cannot_be_rebased(item):
+        changed={**item['rows'][0],'sha256':'f'*64}
+        with pytest.raises(ValueError):
+&gt;           f.subject.publish_dependency_index([*item['rows'],changed],item['root']/'published')
+
+development/linked-product-evidence-candidate/test_graph_contract.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_contradictory_sam...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_index_contradictory_same_0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_keeps_geometry_gain_upper_band_and_exact_original" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_keeps_geometry0/owned'), ...}
+
+    def test_projection_keeps_geometry_gain_upper_band_and_exact_original(item):
+        ref=item['artifact_ref'];original=Path(ref['path']).read_bytes()
+&gt;       view=f.subject.project_source_view(ref['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_keeps_geometry0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[source]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_0/owned'), ...}
+damage = 'source'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[frames]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_1/owned'), ...}
+damage = 'frames'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_1/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[stem]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_2/owned'), ...}
+damage = 'stem'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_2/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[gain]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_3/owned'), ...}
+damage = 'gain'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_3/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[upper-band]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_4/owned'), ...}
+damage = 'upper-band'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_4/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[artifact]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_5/owned'), ...}
+damage = 'artifact'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_5/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[foreign-selection]" time="0.015"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_6/owned'), ...}
+damage = 'foreign-selection'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_projection_cannot_invent_6/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_twenty_track_envelope_shares_originals_without_omitting_track_occurrences" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_twen...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_twenty_track_envelope_sha0/owned'), ...}
+
+    def test_twenty_track_envelope_shares_originals_without_omitting_track_occurrences(item):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_twenty_track_envelope_sha0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_genuine_20286_asset_and_ten_megabyte_record_projection_is_lossless" time="0.678"><failure message="NotImplementedError: Earned RED required: source-bound projection">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_genuine_20286_asset_and_t0')
+
+    @pytest.mark.skipif(os.environ.get('DJAI_LINKED_GENUINE_METADATA')!='1',reason='Exact owned ignored metadata opt-in; no media/model')
+    def test_genuine_20286_asset_and_ten_megabyte_record_projection_is_lossless(tmp_path):
+        # The original receipts remain ignored and unchanged. This is replay of
+        # metadata fields, not another native-supervision or leaf-byte qualification.
+        base=f.ROOT/'.runtime/cloud-reports'
+        request=base/'spleeter-stem-v3-first-request.json'
+        artifact=base/'spleeter-stem-v3-first-separation.json'
+        import hashlib
+        assert (request.stat().st_size,hashlib.sha256(request.read_bytes()).hexdigest())==(10158242,'1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc')
+        assert (artifact.stat().st_size,hashlib.sha256(artifact.read_bytes()).hexdigest())==(10011681,'c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662')
+        selected=json.loads(request.read_bytes())['selection']
+        record=json.loads(artifact.read_bytes())
+        assert len(selected['local_assets'])==20286
+        selectionref=f.write(tmp_path/'original-selection.json',selected)
+        # Retain a byte-identical physical metadata copy in this owned test folder.
+        target=tmp_path/'original-separation.json';target.write_bytes(artifact.read_bytes())
+        original=f.reference(target)
+&gt;       view=f.subject.project_source_view(target,selection_reference=selectionref,owned_root=tmp_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_genuine_20286_asset_and_t0/original-separation.json')
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_capture_retains_and_resolves_linked_collection_contract" time="0.571"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_df6c8d1182f342b4ba9880f9fcb5f916' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_capture_retains_an0')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_df6c8d1182f342b4ba9880f9fcb5f916' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_capture_retains_an0/private/mix_controller.py:21: ImportError</error></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_context_rejects_changed_last_linked_leaf" time="0.018"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_3a68fb5fc1184e7cb809536d53e30cf3' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_context_rejects_ch0')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_3a68fb5fc1184e7cb809536d53e30cf3' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_context_rejects_ch0/private/mix_controller.py:21: ImportError</error></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_controller_rejects_changed_indexed_leaf_after_canonical_copy" time="0.018"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_07fcfddccfd047dca5c7f9060e783e4f' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_controller_rejects0')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_07fcfddccfd047dca5c7f9060e783e4f' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_controller_rejects0/private/mix_controller.py:21: ImportError</error></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_customer_core_never_publishes_output_after_linked_leaf_changes[False]" time="0.019"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_1446f89ca9af4b8fa287121189c543a4' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_customer_core_neve0')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_1446f89ca9af4b8fa287121189c543a4' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_customer_core_neve0/private/mix_controller.py:21: ImportError</error></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_customer_core_never_publishes_output_after_linked_leaf_changes[True]" time="0.018"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_3c68f0994e8740a38ef5e119a81fa9c1' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_customer_core_neve1')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_3c68f0994e8740a38ef5e119a81fa9c1' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_customer_core_neve1/private/mix_controller.py:21: ImportError</error></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_parent_reader_small_twenty_track_reference_envelope_control" time="0.018"><error message="failed on setup with &quot;ImportError: cannot import name '__version__' from 'djai._linked_red_1a7be67dc115470fbd1301fe89f6c655' (unknown location)&quot;">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-136/test_actual_parent_reader_smal0')
+
+    @pytest.fixture
+    def consumers(tmp_path):
+&gt;       return f.private_consumers(tmp_path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/linked-product-evidence-candidate/harness.py:72: in private_consumers
+    controller=load(name+'.mix_controller',folder/'mix_controller.py')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+development/linked-product-evidence-candidate/harness.py:52: in load
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+&lt;frozen importlib._bootstrap_external&gt;:940: in exec_module
+    ???
+&lt;frozen importlib._bootstrap&gt;:241: in _call_with_frames_removed
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    """Supervise one local create-mix process without blocking the desktop UI."""
+    from __future__ import annotations
+    
+    from copy import deepcopy
+    from datetime import datetime, timezone
+    import hashlib
+    import json
+    import math
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+    import threading
+    import time
+    import uuid
+    
+    import psutil
+    import soundfile as sf
+    
+&gt;   from . import __version__
+E   ImportError: cannot import name '__version__' from 'djai._linked_red_1a7be67dc115470fbd1301fe89f6c655' (unknown location)
+
+.runtime/temp/pytest-of-vscode/pytest-136/test_actual_parent_reader_smal0/private/mix_controller.py:21: ImportError</error></testcase></testsuite></testsuites>

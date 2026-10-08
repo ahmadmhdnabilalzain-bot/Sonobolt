@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="20" skipped="0" tests="23" time="2.661" timestamp="2026-10-08T04:58:14.241151+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_original_metadata_fixture_is_finite_and_unchanged_control" time="0.018" /><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_retains_every_original_row_order_and_full_collection_identity" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_retains_every_origi0/owned'), ...}
+
+    def test_index_retains_every_original_row_order_and_full_collection_identity(item):
+        original=f.digest(item['rows'])
+&gt;       ref=f.subject.publish_dependency_index(iter(item['rows']),item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = &lt;list_iterator object at 0x70901286b490&gt;
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_retains_every_origi0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[missing]" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi0/owned'), ...}
+damage = 'missing'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[reorder]" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi1/owned'), ...}
+damage = 'reorder'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi1/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[duplicate]" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi2/owned'), ...}
+damage = 'duplicate'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi2/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks[last-byte]" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi3/owned'), ...}
+damage = 'last-byte'
+
+    @pytest.mark.parametrize('damage',['missing','reorder','duplicate','last-byte'])
+    def test_index_never_accepts_missing_reordered_duplicated_or_changed_chunks(item,damage):
+&gt;       ref=f.subject.publish_dependency_index(item['rows'],item['root']/'published',maximum_chunk_bytes=1024)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_mis...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_never_accepts_missi3/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_index_contradictory_same_path_cannot_be_rebased" time="0.016"><failure message="NotImplementedError: Earned RED required: lossless dependency index">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_inde...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_contradictory_same_0/owned'), ...}
+
+    def test_index_contradictory_same_path_cannot_be_rebased(item):
+        changed={**item['rows'][0],'sha256':'f'*64}
+        with pytest.raises(ValueError):
+&gt;           f.subject.publish_dependency_index([*item['rows'],changed],item['root']/'published')
+
+development/linked-product-evidence-candidate/test_graph_contract.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+rows = [{'bytes': 34, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_contradictory_sam...f-00005.bin', 'role': 'selected-5', 'sha256': 'c8282e882e36dd16f10c405196f23c654995affa81346d2ee6bf08a889058a55'}, ...]
+destination = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_index_contradictory_same_0/owned/published')
+
+    def publish_dependency_index(rows, destination, *, maximum_chunk_bytes=1024*1024):
+        """Preserve exact ordered rows and identities in owned bounded JSON chunks."""
+&gt;       raise NotImplementedError('Earned RED required: lossless dependency index')
+E       NotImplementedError: Earned RED required: lossless dependency index
+
+development/linked-product-evidence-candidate/linked_evidence.py:6: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_keeps_geometry_gain_upper_band_and_exact_original" time="0.016"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_keeps_geometry0/owned'), ...}
+
+    def test_projection_keeps_geometry_gain_upper_band_and_exact_original(item):
+        ref=item['artifact_ref'];original=Path(ref['path']).read_bytes()
+&gt;       view=f.subject.project_source_view(ref['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_keeps_geometry0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[source]" time="0.016"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_0/owned'), ...}
+damage = 'source'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[frames]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_1/owned'), ...}
+damage = 'frames'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_1/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[stem]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_2/owned'), ...}
+damage = 'stem'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_2/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[gain]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_3/owned'), ...}
+damage = 'gain'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_3/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[upper-band]" time="0.015"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_4/owned'), ...}
+damage = 'upper-band'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_4/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[artifact]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_5/owned'), ...}
+damage = 'artifact'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_5/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_projection_cannot_invent_or_silently_downgrade_original_evidence[foreign-selection]" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_proj...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_6/owned'), ...}
+damage = 'foreign-selection'
+
+    @pytest.mark.parametrize('damage',['source','frames','stem','gain','upper-band','artifact','foreign-selection'])
+    def test_projection_cannot_invent_or_silently_downgrade_original_evidence(item,damage):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_projection_cannot_invent_6/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_twenty_track_envelope_shares_originals_without_omitting_track_occurrences" time="0.014"><failure message="NotImplementedError: Earned RED required: source-bound projection">item = {'artifact_ref': {'bytes': 21294, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_twen...ixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_twenty_track_envelope_sha0/owned'), ...}
+
+    def test_twenty_track_envelope_shares_originals_without_omitting_track_occurrences(item):
+&gt;       view=f.subject.project_source_view(item['artifact_ref']['path'],selection_reference=item['selection_ref'],owned_root=item['root'])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_twenty_track_envelope_sha0/owned/separation.json'
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_graph_contract" name="test_genuine_20286_asset_and_ten_megabyte_record_projection_is_lossless" time="0.635"><failure message="NotImplementedError: Earned RED required: source-bound projection">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_genuine_20286_asset_and_t0')
+
+    @pytest.mark.skipif(os.environ.get('DJAI_LINKED_GENUINE_METADATA')!='1',reason='Exact owned ignored metadata opt-in; no media/model')
+    def test_genuine_20286_asset_and_ten_megabyte_record_projection_is_lossless(tmp_path):
+        # The original receipts remain ignored and unchanged. This is replay of
+        # metadata fields, not another native-supervision or leaf-byte qualification.
+        base=f.ROOT/'.runtime/cloud-reports'
+        request=base/'spleeter-stem-v3-first-request.json'
+        artifact=base/'spleeter-stem-v3-first-separation.json'
+        import hashlib
+        assert (request.stat().st_size,hashlib.sha256(request.read_bytes()).hexdigest())==(10158242,'1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc')
+        assert (artifact.stat().st_size,hashlib.sha256(artifact.read_bytes()).hexdigest())==(10011681,'c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662')
+        selected=json.loads(request.read_bytes())['selection']
+        record=json.loads(artifact.read_bytes())
+        assert len(selected['local_assets'])==20286
+        selectionref=f.write(tmp_path/'original-selection.json',selected)
+        # Retain a byte-identical physical metadata copy in this owned test folder.
+        target=tmp_path/'original-separation.json';target.write_bytes(artifact.read_bytes())
+        original=f.reference(target)
+&gt;       view=f.subject.project_source_view(target,selection_reference=selectionref,owned_root=tmp_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/linked-product-evidence-candidate/test_graph_contract.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+artifact_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_genuine_20286_asset_and_t0/original-separation.json')
+
+    def project_source_view(artifact_path, *, selection_reference, owned_root):
+        """Small exact source/geometry/stem view backed by unchanged full artifact."""
+&gt;       raise NotImplementedError('Earned RED required: source-bound projection')
+E       NotImplementedError: Earned RED required: source-bound projection
+
+development/linked-product-evidence-candidate/linked_evidence.py:16: NotImplementedError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_capture_retains_and_resolves_linked_collection_contract" time="0.600"><failure message="AssertionError: Real capture must not silently ignore linked dependency authority.&#10;assert None == [{'bytes': 2564, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retain...'bound-json-reference-v1', 'semantic_sha256': '500b1e153d4843bd3880649e538095b2f814d1e443170182a1f14be03219e3b6', ...}]&#10; +  where None = &lt;built-in method get of dict object at 0x708ffd61b680&gt;('dependency_indexes')&#10; +    where &lt;built-in method get of dict object at 0x708ffd61b680&gt; = {'dependencies': [{'bytes': 2504, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actu...rkspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retains_an0/job/analysis.json', ...}.get">consumers = (&lt;module 'djai._linked_red_5fa6ffbfbc9d4de08cd14425369e1f27.automatic_analysis' from '/workspaces/djai-engine/.runtime...aces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retains_an0/private/mix_controller.py'&gt;)
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retains_an0')
+
+    def test_actual_capture_retains_and_resolves_linked_collection_contract(consumers,tmp_path):
+        automatic,context,core,controller=consumers
+        c=f.fixture(tmp_path/'job');report=f.saved_map(c,c['root'],automatic)
+        closure=automatic.capture_dependency_closure(report,source_path=c['source'],owned_root=c['root'])
+&gt;       assert closure.get('dependency_indexes')==[c['index_ref']], 'Real capture must not silently ignore linked dependency authority.'
+E       AssertionError: Real capture must not silently ignore linked dependency authority.
+E       assert None == [{'bytes': 2564, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retain...'bound-json-reference-v1', 'semantic_sha256': '500b1e153d4843bd3880649e538095b2f814d1e443170182a1f14be03219e3b6', ...}]
+E        +  where None = &lt;built-in method get of dict object at 0x708ffd61b680&gt;('dependency_indexes')
+E        +    where &lt;built-in method get of dict object at 0x708ffd61b680&gt; = {'dependencies': [{'bytes': 2504, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actu...rkspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_capture_retains_an0/job/analysis.json', ...}.get
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:27: AssertionError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_context_rejects_changed_last_linked_leaf" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'Exception'&gt;">consumers = (&lt;module 'djai._linked_red_6bcbcaf2fd8d4788a0058f30996d889b.automatic_analysis' from '/workspaces/djai-engine/.runtime...aces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_context_rejects_ch0/private/mix_controller.py'&gt;)
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_context_rejects_ch0')
+
+    def test_actual_context_rejects_changed_last_linked_leaf(consumers,tmp_path):
+        automatic,context,core,controller=consumers
+        c=f.fixture(tmp_path/'job');report=f.saved_map(c,c['root'],automatic)
+        ctx=context.ExecutionContext(started_monotonic=1.,deadline_monotonic=601.,supervisor_guard=lambda:None,clock=lambda:1.)
+        ctx.retain_analysis(report,source_path=c['source'],owned_root=c['root'])
+        # Input/mapping must complete before this damage. Old inline-only context
+        # ignores every indexed leaf while still returning a purported file proof.
+        target=Path(c['rows'][-1]['path']);raw=target.read_bytes();target.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+&gt;       with pytest.raises(Exception,match='[Cc]hang|[Ii]dent|[Dd]ependen|[Aa]uthor'):
+E       Failed: DID NOT RAISE &lt;class 'Exception'&gt;
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:38: Failed</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_controller_rejects_changed_indexed_leaf_after_canonical_copy" time="0.043"><failure message="Failed: DID NOT RAISE &lt;class 'Exception'&gt;">consumers = (&lt;module 'djai._linked_red_8a4c26f086ec4402a04bbccb61c6d934.automatic_analysis' from '/workspaces/djai-engine/.runtime...aces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_controller_rejects0/private/mix_controller.py'&gt;)
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_controller_rejects0')
+
+    def test_actual_controller_rejects_changed_indexed_leaf_after_canonical_copy(consumers,tmp_path):
+        automatic,context,core,controller=consumers
+        owned=tmp_path/'job';c=f.fixture(owned);report=f.saved_map(c,c['root'],automatic)
+        closure=automatic.capture_dependency_closure(report,source_path=c['source'],owned_root=owned)
+        marker={'policy_version':controller.EXECUTION_POLICY,'canonical_maps':[],'planning':None}
+        value={'status':'unsupported','execution':marker,'automatic_analysis':[],'map_paths':[]}
+        source={'path':str(c['source']),'sha256':c['source_sha256']}
+        for i in range(2):
+            track=f'track-{i+1:03d}';copy=f.write(owned/'maps'/(track+'.json'),report)
+            marker['canonical_maps'].append({'track_id':track,'path':copy['path'],'sha256':copy['sha256'],
+                'semantic_sha256':copy['semantic_sha256'],'automatic_map_path':closure['map_path'],
+                'automatic_map_sha256':next(row['sha256'] for row in closure['dependencies'] if row['role']=='automatic_map')})
+            value['automatic_analysis'].append({'track_id':track,'closure':closure})
+            value['map_paths'].append(copy['path'])
+        owner=controller.MixController.__new__(controller.MixController);owner._sources=[source,source]
+        owner._state={};owner._inventory=[]
+        # Genuine canonical copy and old authority checks must pass first.
+        owner._verify_context_publication(value,owned/'result.json')
+        target=Path(c['rows'][-1]['path']);target.write_bytes(target.read_bytes()+b'!')
+&gt;       with pytest.raises(Exception,match='[Cc]hang|[Ii]dent|[Dd]ependen|[Aa]uthor'):
+E       Failed: DID NOT RAISE &lt;class 'Exception'&gt;
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:61: Failed</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_customer_core_never_publishes_output_after_linked_leaf_changes[False]" time="0.438" /><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_customer_core_never_publishes_output_after_linked_leaf_changes[True]" time="0.438"><failure message="AssertionError: A changed earlier indexed authority cannot leave a completed customer mix.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">consumers = (&lt;module 'djai._linked_red_2bbc89d9d0e24f5eb03f6821627654f6.automatic_analysis' from '/workspaces/djai-engine/.runtime...aces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_customer_core_neve1/private/mix_controller.py'&gt;)
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-137/test_actual_customer_core_neve1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x708ffd47bc50&gt;
+damage = True
+
+    @pytest.mark.parametrize('damage',[False,True])
+    def test_actual_customer_core_never_publishes_output_after_linked_leaf_changes(consumers,tmp_path,monkeypatch,damage):
+        automatic,context,core,controller=consumers
+        inputs=[f.fixture(tmp_path/f'input-{i}',number=1)['source'] for i in range(2)]
+        evidence=[];reached={'render':False,'damage':False}
+        def analysis(path,*,output_root,**kwargs):
+            c=f.fixture(Path(output_root)/('controlled-'+str(len(evidence))),source_path=path)
+            evidence.append(c)
+            return f.saved_map(c,c['root'],automatic)
+        monkeypatch.setattr(core,'analyze_automatic',analysis)
+        def render(plan,destination):
+            from djai.scheduled_render import _validate_plan
+            from djai.technique_controls import POLICY
+            target,tracks,edges,fades,controls=_validate_plan(plan)
+            assert target==plan['target_frames'] and len(tracks)==2
+            reached['render']=True;destination=Path(destination);destination.mkdir(parents=True)
+            output=destination/'mix.wav'
+            with wave.open(str(output),'wb') as w:
+                w.setnchannels(2);w.setsampwidth(2);w.setframerate(44100);w.writeframes(b'\0'*(plan['target_frames']*4))
+            result={'status':'complete','path':str(output.resolve()),'frames':target,
+                    'sample_rate_hz':44100,'plan_sha256':f.digest(plan),'output_sha256':f.reference_bytes(output),
+                    'transitions':edges,'effect_execution_policy':POLICY,
+                    'effect_automation':[{**control,'prepared_return_sha256':'a'*64} for control in controls]}
+            if damage:
+                changed=Path(evidence[0]['rows'][-1]['path'])
+                changed.write_bytes(changed.read_bytes()+b'!');reached['damage']=True
+            return result
+        monkeypatch.setattr(core,'render_scheduled_plan',render)
+        ctx=context.ExecutionContext(started_monotonic=1.,deadline_monotonic=601.,supervisor_guard=lambda:None,clock=lambda:1.)
+        result=core.create_mix(inputs,duration_seconds=2.5,output_root=tmp_path/'output',execution_context=ctx)
+        assert reached['render'], 'Real planner/control validator/core must reach the numerical render boundary.'
+        if damage:
+            assert reached['damage']
+&gt;           assert result['status']=='failed', 'A changed earlier indexed authority cannot leave a completed customer mix.'
+E           AssertionError: A changed earlier indexed authority cannot leave a completed customer mix.
+E           assert 'complete' == 'failed'
+E             
+E             - failed
+E             + complete
+
+development/linked-product-evidence-candidate/test_connected_consumers.py:98: AssertionError</failure></testcase><testcase classname="development.linked-product-evidence-candidate.test_connected_consumers" name="test_actual_parent_reader_small_twenty_track_reference_envelope_control" time="0.033" /></testsuite></testsuites>

@@ -2774,3 +2774,65 @@ CI dispatch or cleanup occurred in preservation. The registry now retains
 **578 unique exact files**.
 
 Exact [combined 32 GREEN XML](poste44/product-handoff/spleeter-product-combined-green-tests.xml), [guard](poste44/product-handoff/spleeter-product-combined-green-guard.json), [stdout](poste44/product-handoff/spleeter-product-combined-green-stdout.txt) and [stderr](poste44/product-handoff/spleeter-product-combined-green-stderr.txt).
+
+## Published d692 manual CI: candidate setup failure; both bases passed
+
+Manual run **37729013142** completed with overall **failure** at exact published
+commit d6928a214488a9fb36656c7eb1b34d73c61bb531. Candidates and effects were
+requested; native/public/CPU/container/staged gates were not requested. The
+ordinary JUnit report records **1434 cases: 1394 passed, five gold skips and
+35 setup errors**, zero assertion failures, in **379.125 s** (stdout379.17 s).
+All 35 errors belong to test_stem_admission and reference the absent fixed
+Codespace receipt /workspaces/djai-engine/.runtime/verification/guarded-b535539914e24ed1b5a44d95663bb9c5/result.json.
+The new forward scope had six passes/35 setup errors; repaired historical30 and
+product32 scopes both passed. This fixture-location failure is retained for
+repair, not globally skipped or presented as a successful expanded gate.
+
+The separate guarded direct16 step **did not run** after the candidate failure;
+no fresh direct XML or guard exists. The five ordinary skips are the explicitly
+owned gold cases excluded from Git. Both platform base jobs passed: **1423 passed,
+six skipped, two deselected**, zero failures/errors, JUnit **90.534 s Linux** and
+**170.939 s Windows**. Base logs explicitly record both deselections. All three
+real FFmpeg cut/echo/scratch cases passed on each platform.
+
+Push run **37728948682** at the same commit completed **cancelled**, with both
+bases canceled. Logs record 'The operation was canceled.' The committed workflow
+uses a workflow/ref concurrency group and cancel-in-progress:true, shared by the
+newer same-ref manual run. This configured supersession explains the cancellation;
+it supplies no pass/fail test verdict. Terminal run metadata and selected original
+cancellation log lines are retained separately from the manual failure.
+
+Nine exact metadata records now preserve two base XML/runtime pairs, ordinary
+candidate XML, failed candidate log, terminal manual/push metadata and the selected
+cancellation lines. No direct report is fabricated, and no raw gold, audio or
+model was copied. The registry now retains **587 unique exact files**. Source
+repair, publication and any rerun remain root-owned; no action beyond metadata
+preservation occurred. These are software scopes, with no musical promotion.
+
+Exact [candidate failure XML](poste44/ci-d692/candidates/candidate-tests.xml), [failed log](poste44/ci-d692/run/candidate-failed.log), [manual metadata](poste44/ci-d692/run/manual-failed-run.json), [canceled push](poste44/ci-d692/run/push-cancelled-run.json), [cancellation lines](poste44/ci-d692/run/push-cancellation-lines.json), [Linux XML](poste44/ci-d692/linux/base-tests.xml), [runtime](poste44/ci-d692/linux/runtime.json), [Windows XML](poste44/ci-d692/windows/base-tests.xml) and [runtime](poste44/ci-d692/windows/runtime.json).
+
+## Linked product evidence: initial and package-corrected RED retained
+
+The initial 23-case linked-evidence gate records **16 graph NotImplemented
+failures, one passing control and six connected fixture setup errors**, zero
+skips, in **1.983 s** according to JUnit (stdout rounds to 1.99 s). The six
+ImportErrors reference missing __version__ in the private fixture package.
+Guard58f66e90327e4ba2860c054b6d8aaeac failed with exit 1 in **3.013682032 s**,
+observing **172.50390625 MiB** peak process-tree RSS.
+
+After a **version-only harness correction**, the separate 23-case gate records
+**20 intended failures and three passing controls**, zero setup errors/skips,
+in **2.661 s** (stdout rounds to 2.67 s). Guard18059ba451a6410b965eb7279fca6a20
+failed with exit 1 in **3.616346018 s**, observing **187.23046875 MiB** peak tree
+RSS. All four connected consumers were reached. This fixes the fixture setup
+geometry; it is not a product implementation pass. Private candidate implementation
+is authorized, with subsequent GREEN and production promotion still unearned.
+
+Both RED guards retain launch identities but no final unchanged-source assertion.
+Each original XML, guard, stdout and empty stderr buffer is preserved separately;
+the initial setup failure is not rewritten. These are metadata/software tests,
+not model inference, numerical or musical acceptance. No raw gold, audio/model,
+source/test edit, staging, push, cleanup or heavy execution occurred in preservation.
+The registry now retains **595 unique exact files**.
+
+Exact [initial linked RED XML](postd692/linked-product/linked-product-evidence-first-red-tests.xml), [guard](postd692/linked-product/linked-product-evidence-first-red-guard.json), [stdout](postd692/linked-product/linked-product-evidence-first-red-stdout.txt), [stderr](postd692/linked-product/linked-product-evidence-first-red-stderr.txt), [corrected RED XML](postd692/linked-product/linked-product-evidence-package-corrected-red-tests.xml), [guard](postd692/linked-product/linked-product-evidence-package-corrected-red-guard.json), [stdout](postd692/linked-product/linked-product-evidence-package-corrected-red-stdout.txt) and [stderr](postd692/linked-product/linked-product-evidence-package-corrected-red-stderr.txt).

@@ -3706,6 +3706,108 @@
       "tracked_path": "evidence/cloud/2026-10-07/poste44/product-handoff/spleeter-product-combined-green-tests.xml",
       "bytes": 6562,
       "sha256": "856909fe4f563783d76df39caf831b5d6000305da0a57b77665e9a19b7c101c4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/linux/base-tests.xml",
+      "bytes": 220468,
+      "sha256": "5427125e63ceba42e12e16cee1a4c241118094b7b888c74a10eed3d4231f91dd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/linux/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/windows/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "7584cd8956fa7fe0dc6c1e5c540ff6028646ea40a8fb9c6795f205edacdb564d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/windows/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-candidates\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/candidates/candidate-tests.xml",
+      "bytes": 376308,
+      "sha256": "226c0fdf104570e2d0bd5055f382087ea2abbe7f534cfd06d2136056348c8b71"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-run-metadata\\candidate-failed.log",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/run/candidate-failed.log",
+      "bytes": 188829,
+      "sha256": "6463402cbf23658ad9265308010b1deb0481ba08dcdddf98b010e10d8276fe73"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-run-metadata\\manual-failed-run.json",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/run/manual-failed-run.json",
+      "bytes": 11368,
+      "sha256": "8c753b75daf012dd210d0e172da3e1ed328cd61d0f562b1e781316781cf7cdc9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-run-metadata\\push-cancelled-run.json",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/run/push-cancelled-run.json",
+      "bytes": 9275,
+      "sha256": "7e2d3758b60e49c91994e944a5d0a204607a7f75e70d9884cecd333316a77039"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-d692-run-metadata\\push-cancellation-lines.json",
+      "tracked_path": "evidence/cloud/2026-10-07/poste44/ci-d692/run/push-cancellation-lines.json",
+      "bytes": 318,
+      "sha256": "cf9f1cedf6fd2480f39d35dc34b8b8dbf2f2d58bec43ca4cffd859278d492bc8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-first-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-first-red-guard.json",
+      "bytes": 15134,
+      "sha256": "2099e208bf1a896500ce36cb888230922485fc6bafd7c4ca915b507ce7304b4f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-first-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-first-red-stdout.txt",
+      "bytes": 41838,
+      "sha256": "66991d8f3f299208c632155e32c34935fb9eded547fc211cf852561b7cf920f3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-first-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-first-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-first-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-first-red-tests.xml",
+      "bytes": 43596,
+      "sha256": "6882712c4be49c68aaf8b55c8a25e0337e9e4f8b834c1b3ba5cabdee9e41a8e4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-package-corrected-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-package-corrected-red-guard.json",
+      "bytes": 15148,
+      "sha256": "f6060161fa4b43381691169e4e6e1d3db6a955679a9c2f36dcb8e341bcd5f3dc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-package-corrected-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-package-corrected-red-stdout.txt",
+      "bytes": 38341,
+      "sha256": "8360d3dad495820e69fb9c3ce8979fad044fc88ef968725ed9897bafd7a1dc74"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-package-corrected-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-package-corrected-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-evidence-package-corrected-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-package-corrected-red-tests.xml",
+      "bytes": 40740,
+      "sha256": "8f76a3f7781796c8dda7f54bd5375e3393abefe2c3c90bd06c42ba489abc9f07"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -6848,5 +6950,115 @@
     "test_scope": "Original23 product handoff +5 final order +4 Trace cases unchanged; earned harness observer and private core18c33 order repair.",
     "limits_unchanged": true,
     "acceptance_scope": "Controlled model/process/render boundaries; no genuine full-size runtime fit, real-model timing or musical promotion."
+  },
+  "ci_37729013142_d692_manual_failure": {
+    "source_commit": "d6928a214488a9fb36656c7eb1b34d73c61bb531",
+    "run_id": 37729013142,
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "failure",
+    "requested_inputs": {
+      "check_candidates": true,
+      "check_effects": true,
+      "check_native": false,
+      "check_public_path": false,
+      "check_torch": false,
+      "check_container": false,
+      "check_staged": false
+    },
+    "workflow_sha256": "64c6ea9788f5a7ef8407114885721b17e947040c8d2965b56db257239c4820a8",
+    "candidate": {
+      "collected": 1434,
+      "passed": 1394,
+      "errors": 35,
+      "failed": 0,
+      "skipped": 5,
+      "junit_seconds": 379.125,
+      "error_class": "development.structure-v3-forward-candidate.test_stem_admission",
+      "cause": "35 setup errors: fixed historical Codespace guard /workspaces/djai-engine/.runtime/verification/guarded-b535539914e24ed1b5a44d95663bb9c5/result.json is absent on GitHub runner. No source fix or rerun in this receipt.",
+      "new_scope_outcomes": {
+        "forward": {
+          "tests": 41,
+          "passed": 6,
+          "errors": 35
+        },
+        "historical": {
+          "tests": 30,
+          "passed": 30
+        },
+        "product": {
+          "tests": 32,
+          "passed": 32
+        }
+      },
+      "gold_skips": 5
+    },
+    "direct_publication_16": "Step skipped because ordinary candidate gate failed; no new direct verdict/guard artifact.",
+    "bases": {
+      "linux": {
+        "passed": 1423,
+        "skipped": 6,
+        "deselected": 2,
+        "errors": 0,
+        "failed": 0,
+        "junit_seconds": 90.534
+      },
+      "windows": {
+        "passed": 1423,
+        "skipped": 6,
+        "deselected": 2,
+        "errors": 0,
+        "failed": 0,
+        "junit_seconds": 170.939
+      }
+    },
+    "effects": "All three real FFmpeg cut/echo/scratch cases passed on both bases.",
+    "not_requested": "Native/public/CPU/container/staged optional gates skipped.",
+    "push_run": {
+      "run_id": 37728948682,
+      "conclusion": "cancelled",
+      "bases": "both cancelled",
+      "literal_log": "The operation was canceled.",
+      "configured_reason": "Same workflow/ref concurrency group with cancel-in-progress:true; newer manual run supersedes same-ref push. Cancellation is not a test verdict."
+    },
+    "acceptance_scope": "Hosted candidate/base software gates only; no model, raw gold or musical acceptance."
+  },
+  "linked_product_evidence_two_software_reds": {
+    "runs": [
+      {
+        "label": "linked-product-evidence-first-red",
+        "guard_id": "58f66e90327e4ba2860c054b6d8aaeac",
+        "tests": 23,
+        "passed": 1,
+        "failed": 16,
+        "errors": 6,
+        "skipped": 0,
+        "junit_seconds": 1.983,
+        "guard_seconds": 3.013682031996723,
+        "peak_process_tree_rss_mib": 172.50390625,
+        "status": "failed",
+        "returncode": 1,
+        "final_source_identity_asserted": false
+      },
+      {
+        "label": "linked-product-evidence-package-corrected-red",
+        "guard_id": "18059ba451a6410b965eb7279fca6a20",
+        "tests": 23,
+        "passed": 3,
+        "failed": 20,
+        "errors": 0,
+        "skipped": 0,
+        "junit_seconds": 2.661,
+        "guard_seconds": 3.6163460179959657,
+        "peak_process_tree_rss_mib": 187.23046875,
+        "status": "failed",
+        "returncode": 1,
+        "final_source_identity_asserted": false
+      }
+    ],
+    "initial_setup_issue": "Six connected fixture setup ImportErrors: private package __version__ missing; sixteen graph NotImplemented failures plus one control.",
+    "correction": "Version-only private harness correction; no product repair claimed. Corrected gate20 intended failures/3controls with all four connected consumers reached.",
+    "implementation_status_at_receipt": "Architecture authorized private candidate implementation; no GREEN or production promotion yet.",
+    "scope": "Linked metadata graph and connected-consumer software tests; no raw gold/model/audio or numerical inference evidence."
   }
 }

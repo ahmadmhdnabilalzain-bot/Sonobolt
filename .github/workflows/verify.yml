@@ -74,6 +74,24 @@ jobs:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
       - run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Reproduce original receipt fixture failure
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys, xml.etree.ElementTree as ET
+          out = pathlib.Path('verification'); out.mkdir(exist_ok=True)
+          environment = dict(os.environ, DJAI_STEM_PORTABILITY_ORIGINAL='1')
+          result = subprocess.run([
+              sys.executable, 'scripts/run_guarded_check.py', '--',
+              sys.executable, '-B', '-m', 'pytest', '-q', '--import-mode=importlib',
+              'development/structure-v3-forward-candidate/test_receipt_portability.py',
+              '--junitxml=verification/receipt-portability-original.xml'
+          ], env=environment, check=False)
+          cases = list(ET.parse(out/'receipt-portability-original.xml').iter('testcase'))
+          outcomes = {name: sum(case.find(name) is not None for case in cases)
+                      for name in ('failure', 'error', 'skipped')}
+          assert result.returncode == 1 and len(cases) == 4
+          assert outcomes == {'failure': 3, 'error': 0, 'skipped': 0}, outcomes
+          print('Original receipt fixture: three reached failures and one control.')
       - name: Verify repair candidates
         env:
           DJAI_TECHNIQUES_REAL: ${{ inputs.check_effects && '1' || '0' }}
@@ -135,6 +153,7 @@ jobs:
           development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py
           development/structure-v3-forward-candidate/test_stem_admission.py
           development/structure-v3-forward-candidate/test_final_input_order.py
+          development/structure-v3-forward-candidate/test_receipt_portability.py
           development/salami-historical-comparison-candidate/test_historical_comparison.py
           development/salami-historical-comparison-candidate/test_invocation_association.py
           development/spleeter-product-integration-candidate/test_product_handoff.py
