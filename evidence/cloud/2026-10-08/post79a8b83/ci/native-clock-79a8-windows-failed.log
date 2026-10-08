@@ -1,0 +1,716 @@
+Base software (windows-2022)	Base dependency test gate	﻿2026-10-08T11:26:30.8931008Z ##[group]Run python -m pytest -q --junitxml=verification/base-tests.xml --ignore=tests/test_tag_model_cnn14.py --ignore=tests/test_veracity_network.py --ignore=tests/test_veracity_streaming.py --ignore=tests/test_veracity_activity_worker.py --deselect=tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback --deselect=tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8933932Z ^[[36;1mpython -m pytest -q --junitxml=verification/base-tests.xml --ignore=tests/test_tag_model_cnn14.py --ignore=tests/test_veracity_network.py --ignore=tests/test_veracity_streaming.py --ignore=tests/test_veracity_activity_worker.py --deselect=tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback --deselect=tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor^[[0m
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8976287Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8976645Z env:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8976868Z   PYTHONUTF8: 1
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8977053Z   OMP_NUM_THREADS: 2
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8977252Z   OPENBLAS_NUM_THREADS: 2
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8977470Z   MKL_NUM_THREADS: 2
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8977657Z   HF_HUB_OFFLINE: 1
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8977843Z   TRANSFORMERS_OFFLINE: 1
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8978048Z   HF_HUB_DISABLE_TELEMETRY: 1
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8978254Z   DO_NOT_TRACK: 1
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8978517Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.11.9\x64
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8979748Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.11.9\x64/lib/pkgconfig
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8980203Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.11.9\x64
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8980593Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.11.9\x64
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8980993Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.11.9\x64
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8981308Z   DJAI_TECHNIQUES_REAL: 0
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:30.8981517Z ##[endgroup]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:38.0119814Z ........................................................................ [  4%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:55.7688287Z ...........................................s..s.......s................. [  9%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:58.5538014Z ........................................................................ [ 14%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:26:58.9891237Z ........................................................................ [ 19%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:27:01.6678843Z ........................................................................ [ 24%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:27:16.3480976Z ........................................................................ [ 29%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:27:16.6515897Z ............................ss.......................................... [ 34%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:27:37.4589722Z ........................................................................ [ 39%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:27:45.6610542Z ........................................................................ [ 44%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:05.9604983Z ........................................................................ [ 49%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:08.2515530Z ........................................................................ [ 53%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:26.9713438Z ........................................................................ [ 58%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:35.3570557Z ......FFFFFFFFFF...FFFFFssF..............s.............................. [ 63%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:41.3677253Z ........................................................................ [ 68%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:46.0925055Z ........................................................................ [ 73%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:28:54.8725753Z ........................................................................ [ 78%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:05.6298858Z ......................................................sss............... [ 83%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:12.5926315Z ........................................................................ [ 88%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:16.8742043Z ........................................................................ [ 93%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:19.2095864Z ........................................................................ [ 98%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4991337Z ............................                                             [100%]
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4992525Z ================================== FAILURES ===================================
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4993602Z _ test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4994270Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4995274Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_nonempty_final_segment_an0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4996734Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213532C90>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4997498Z backend = 'base'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4997799Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4998216Z     @pytest.mark.parametrize('backend',['base','turbo-int8'])
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.4999334Z     def test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion(tmp_path,monkeypatch,backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5000600Z >       result,baseline,out=case(tmp_path,monkeypatch,backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5001438Z                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5001919Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5002333Z tests\test_native_clock_endpoints.py:53: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5003155Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5003947Z tests\test_native_clock_endpoints.py:23: in case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5005296Z     worker,source,out,baseline,header,job,calls=f.lyric_case(tmp_path,monkeypatch,backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5006315Z                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5007100Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5008268Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5009559Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5010463Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5011011Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5012049Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_nonempty_final_segment_an0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5013614Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213532C90>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5014473Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5014821Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5015287Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5016008Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5016635Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5017511Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5018885Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5020074Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5020629Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5021376Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5022466Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5023328Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5023942Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5024361Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5024741Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5025220Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5025844Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5026696Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5029206Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5030056Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5030858Z E           assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5031178Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5031486Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5032353Z _ test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5032929Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5033797Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_nonempty_final_segment_an1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5035241Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21BA321D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5035914Z backend = 'turbo-int8'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5036129Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5036421Z     @pytest.mark.parametrize('backend',['base','turbo-int8'])
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5037422Z     def test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion(tmp_path,monkeypatch,backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5038423Z >       result,baseline,out=case(tmp_path,monkeypatch,backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5039046Z                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5039386Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5039648Z tests\test_native_clock_endpoints.py:53: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5040342Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5041332Z tests\test_native_clock_endpoints.py:23: in case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5042248Z     worker,source,out,baseline,header,job,calls=f.lyric_case(tmp_path,monkeypatch,backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5043142Z                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5043809Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5044861Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5046088Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5046857Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5047242Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5048091Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_nonempty_final_segment_an1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5049403Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21BA321D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5050124Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5050381Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5050730Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5051391Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5051953Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5052757Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5054028Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5055002Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5055443Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5056064Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5056971Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5057748Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5058363Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5058782Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5059116Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5059556Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5060254Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5061140Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5061576Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5062208Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5062896Z E           assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5063180Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5063513Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5064369Z ___ test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail ___
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5064919Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5065821Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_short_canonical_nonempty_0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5067152Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D221A3D1D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5067662Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5068233Z     def test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail(tmp_path,monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5069293Z >       result,baseline,out=case(tmp_path,monkeypatch,'base',short=True)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5069981Z                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5070325Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5070568Z tests\test_native_clock_endpoints.py:67: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5071183Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5071817Z tests\test_native_clock_endpoints.py:23: in case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5072649Z     worker,source,out,baseline,header,job,calls=f.lyric_case(tmp_path,monkeypatch,backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5073788Z                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5074524Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5075667Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5076903Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5077713Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5078107Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5079023Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_short_canonical_nonempty_0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5080323Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D221A3D1D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5080999Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5081232Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5081540Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5082130Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5082647Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5083379Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5084677Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5085745Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5086221Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5086913Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5087793Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5088566Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5089198Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5089616Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5089958Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5090403Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5091112Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5091712Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5092287Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5092907Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5093603Z E           assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5093905Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5094197Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5095061Z ______ test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source ______
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5095598Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5096480Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_diagnostic_n0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5097770Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213534E50>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5098296Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5098810Z     def test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source(tmp_path,monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5099939Z >       worker,source,out,baseline,header,job,calls=f.turbo_case(tmp_path,monkeypatch)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5100792Z                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5101181Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5101416Z tests\test_native_clock_endpoints.py:78: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5102044Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5102720Z tests\test_native_clock_workers.py:168: in turbo_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5103627Z     worker, source, out, baseline, header, job = source_case(tmp_path, monkeypatch, 'turbo_probe_worker.py')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5104803Z                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5105600Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5106028Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5106951Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_diagnostic_n0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5108357Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213534E50>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5109134Z name = 'turbo_probe_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5109413Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5109766Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5110426Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5110991Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5111815Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5113156Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5114153Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5114597Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5115274Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5116200Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5117061Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5117735Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5118180Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5118549Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5119046Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5119748Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5120411Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5120838Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5121485Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5122237Z E           assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5122556Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5122889Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5123756Z _ test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[base] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5125231Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5126024Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5127680Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2219B7810>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5128310Z backend = 'base'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5128494Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5128735Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5129786Z     def test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5131084Z >       worker, source, out, baseline, header, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5131916Z                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5132273Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5132486Z tests\test_native_clock_workers.py:88: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5133047Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5133626Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5134732Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5135784Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5136686Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5137025Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5137770Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5138914Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2219B7810>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5139508Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5139706Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5139993Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5140503Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5140945Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5141593Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5142678Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5143528Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5143910Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5144454Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5145257Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5145914Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5146457Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5146823Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5147132Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5147520Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5148088Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5148614Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5148958Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5149495Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5150114Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5150407Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5150668Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5151478Z _ test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[small-int8] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5152042Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5152783Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5154053Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213540990>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5154609Z backend = 'small-int8'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5154799Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5155001Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5155897Z     def test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5157075Z >       worker, source, out, baseline, header, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5157887Z                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5158249Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5158448Z tests\test_native_clock_workers.py:88: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5158977Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5159552Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5160521Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5161543Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5162221Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5162552Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5163433Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5164538Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213540990>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5165102Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5165300Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5165566Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5166075Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5166508Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5167161Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5168228Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5169055Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5169425Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5169986Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5170728Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5171393Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5171929Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5172285Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5172589Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5173004Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5173554Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5174067Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5174397Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5174932Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5175534Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5175786Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5176061Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5176863Z _ test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[turbo-int8] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5177415Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5178246Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept2')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5179350Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213515A90>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5180094Z backend = 'turbo-int8'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5180279Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5180477Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5181345Z     def test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5182462Z >       worker, source, out, baseline, header, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5183227Z                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5183583Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5183774Z tests\test_native_clock_workers.py:88: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5184284Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5184856Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5185742Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5186730Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5187402Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5187720Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5188455Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_all_lyric_backends_accept2')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5189531Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213515A90>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5190318Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5190531Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5190798Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5191309Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5191743Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5192374Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5193478Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5194317Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5194683Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5195225Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5196008Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5196830Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5197426Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5197770Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5198059Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5198450Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5199002Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5199544Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5199890Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5200428Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5201068Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5201334Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5201587Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5202352Z _ test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[base] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5202833Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5203576Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5204713Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213537A10>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5205259Z backend = 'base'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5205418Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5205621Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5206440Z     def test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5207553Z >       worker, _, out, _, _, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5208166Z                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5208478Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5208677Z tests\test_native_clock_workers.py:101: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5209201Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5209762Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5210662Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5211667Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5212346Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5212678Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5213417Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5214564Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213537A10>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5215157Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5215367Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5215642Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5217492Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5217959Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5218622Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5219749Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5220650Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5221062Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5221611Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5222385Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5223064Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5223627Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5224012Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5224317Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5224723Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5225304Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5225842Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5226197Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5226772Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5227427Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5227705Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5227977Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5228746Z _ test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[small-int8] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5229262Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5230025Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5231189Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2134F6310>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5231763Z backend = 'small-int8'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5231957Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5232159Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5232985Z     def test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5233971Z >       worker, _, out, _, _, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5235640Z                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5235993Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5236239Z tests\test_native_clock_workers.py:101: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5236798Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5237406Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5238323Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5239369Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5240040Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5240377Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5241115Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall1')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5242246Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2134F6310>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5242808Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5243002Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5243273Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5243776Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5244212Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5244851Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5246081Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5246898Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5247263Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5247777Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5248501Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5249155Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5249679Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5250025Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5250308Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5250703Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5251253Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5251770Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5252105Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5252620Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5253232Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5253490Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5253743Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5254475Z _ test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[turbo-int8] _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5254969Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5255690Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall2')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5256778Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D221A0C3D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5257341Z backend = 'turbo-int8'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5257518Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5257735Z     @pytest.mark.parametrize('backend', BACKENDS)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5260753Z     def test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected(tmp_path, monkeypatch, backend):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5270300Z >       worker, _, out, _, _, job, calls = lyric_case(tmp_path, monkeypatch, backend)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5271432Z                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5271917Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5272276Z tests\test_native_clock_workers.py:101: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5273223Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5273963Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5275018Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5276170Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5276996Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5277461Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5278317Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_lyric_canonical_shortfall2')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5279589Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D221A0C3D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5280301Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5280646Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5281046Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5281715Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5282298Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5286673Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5288046Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5289223Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5289755Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5290441Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5291352Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5292149Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5292826Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5293323Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5293767Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5294302Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5295018Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5295690Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5296208Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5296907Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5297633Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5297988Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5298355Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5299168Z _ test_small_lyric_canonical_shortfall_retains_native_source_and_uncovered_tail _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5299730Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5300525Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_small_lyric_canonical_sho0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5301708Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21354B950>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5302291Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5302914Z     def test_small_lyric_canonical_shortfall_retains_native_source_and_uncovered_tail(tmp_path, monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5304000Z >       worker, _, _, baseline, _, job, calls = lyric_case(tmp_path, monkeypatch, 'base')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5304779Z                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5305198Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5305495Z tests\test_native_clock_workers.py:126: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5306137Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5306826Z tests\test_native_clock_workers.py:59: in lyric_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5307845Z     worker, source, destination, baseline, header, job = source_case(tmp_path, monkeypatch, 'lyrics_worker.py', gapless=gapless)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5308954Z                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5309897Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5310328Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5311148Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_small_lyric_canonical_sho0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5312362Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21354B950>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5313052Z name = 'lyrics_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5313348Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5313714Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5314340Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5314890Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5315624Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5316804Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5317773Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5318255Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5319065Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5319924Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5320838Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5321485Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5321946Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5322347Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5322862Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5323528Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5324147Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5324600Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5325262Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5325994Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5326357Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5326759Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5327635Z _ test_sound_worker_passes_native_clock_to_classifier_and_publishes_original_clock _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5328218Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5329061Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_sound_worker_passes_nativ0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5330268Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21354A510>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5330825Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5331441Z     def test_sound_worker_passes_native_clock_to_classifier_and_publishes_original_clock(tmp_path, monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5332638Z >       worker, _, out, baseline, header, job = source_case(tmp_path, monkeypatch, 'vocal_worker.py')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5333522Z                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5333965Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5334276Z tests\test_native_clock_workers.py:140: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5335031Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5335491Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5336344Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_sound_worker_passes_nativ0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5337564Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D21354A510>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5338243Z name = 'vocal_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5338545Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5338915Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5339573Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5340142Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5341221Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5342508Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5343544Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5344118Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5368959Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5369887Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5370671Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5371318Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5371771Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5372164Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5372660Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5373345Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5373957Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5374399Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5375019Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5375724Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5376089Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5376685Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5377509Z ______ test_sound_original_source_change_still_rejected_after_classifier ______
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5378048Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5378887Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_sound_original_source_cha0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5380118Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213511650>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5380660Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5381207Z     def test_sound_original_source_change_still_rejected_after_classifier(tmp_path, monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5382265Z >       worker, source, out, _, _, job = source_case(tmp_path, monkeypatch, 'vocal_worker.py')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5383077Z                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5383597Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5383905Z tests\test_native_clock_workers.py:156: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5384541Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5385032Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5385871Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_sound_original_source_cha0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5387072Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D213511650>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5387741Z name = 'vocal_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5388030Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5388400Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5389004Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5389533Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:26.5390281Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2359875Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2361080Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2361555Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2362306Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2363290Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2364224Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2364902Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2365701Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2366079Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2366586Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2367251Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2367832Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2368256Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2368922Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2369734Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2370100Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2370424Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2371347Z _ test_forced_turbo_probe_accepts_native_clock_without_changing_decoder_policy _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2371973Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2372927Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_probe_accept0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2374316Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2135163D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2374862Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2375473Z     def test_forced_turbo_probe_accepts_native_clock_without_changing_decoder_policy(tmp_path, monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2376607Z >       worker, _, out, baseline, header, job, calls = turbo_case(tmp_path, monkeypatch)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2377427Z                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2378092Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2378373Z tests\test_native_clock_workers.py:183: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2379047Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2379750Z tests\test_native_clock_workers.py:168: in turbo_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2381028Z     worker, source, out, baseline, header, job = source_case(tmp_path, monkeypatch, 'turbo_probe_worker.py')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2382029Z                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2382747Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2383106Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2383919Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_probe_accept0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2385144Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2135163D0>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2385770Z name = 'turbo_probe_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2386013Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2386313Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2386854Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2387301Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2387956Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2389067Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2389953Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2390330Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2390886Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2391639Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2392319Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2392865Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2393210Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2393495Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2393892Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2394451Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2394988Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2395401Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2396212Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2396831Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2397121Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2397381Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2398053Z _________ test_forced_turbo_probe_keeps_original20ms_canonical_bound __________
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2398479Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2399205Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_probe_keeps_0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2400332Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2219C0990>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2400779Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2401180Z     def test_forced_turbo_probe_keeps_original20ms_canonical_bound(tmp_path, monkeypatch):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2401995Z >       worker, _, out, _, _, job, calls = turbo_case(tmp_path, monkeypatch)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2402576Z                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2402874Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2403074Z tests\test_native_clock_workers.py:194: 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2404049Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2407707Z tests\test_native_clock_workers.py:168: in turbo_case
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2408700Z     worker, source, out, baseline, header, job = source_case(tmp_path, monkeypatch, 'turbo_probe_worker.py')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2409939Z                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2410704Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2411157Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2412013Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_forced_turbo_probe_keeps_0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2413286Z monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D2219C0990>
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2414008Z name = 'turbo_probe_worker.py'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2414344Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2414718Z     def source_case(tmp_path, monkeypatch, name, *, gapless=True):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2415357Z         source = tmp_path / 'native.wav'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2415909Z         with wave.open(str(source), 'wb') as writer:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2416655Z             writer.setnchannels(1); writer.setsampwidth(2); writer.setframerate(RATE)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2417835Z             writer.writeframes(b''.join(struct.pack('<h', round(4096 * math.sin(2 * math.pi * 440 * index / RATE))) for index in range(FRAMES)))
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2418823Z         encoded = tmp_path / 'gapless.mp3'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2419297Z         import subprocess
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2419929Z         subprocess.run([audio.executable('ffmpeg'), '-nostdin', '-v', 'error', '-n',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2420755Z             '-i', str(source), '-map', '0:a:0', '-c:a', 'libmp3lame', '-b:a', '128k',
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2421541Z             '-write_xing', '1', str(encoded)], capture_output=True, timeout=15,
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2422179Z             check=True, **audio._hidden())
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2422640Z         if not gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2423016Z             encoded = source
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2423509Z         baseline, _, _, _ = audio.load_audio(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2424166Z         assert baseline['duration_seconds'] == round(FRAMES / RATE, 6)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2424791Z         header = audio.probe(encoded)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2425224Z         if gapless:
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2425845Z >           assert header['duration_seconds'] - baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2426558Z E           assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2426897Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2427261Z tests\test_native_clock_workers.py:51: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2428055Z _______ test_gapless_source_clock_equals_genuine_baseline_not_container _______
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2428603Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2429623Z tmp_path = WindowsPath('C:/Users/runneradmin/AppData/Local/Temp/pytest-of-runneradmin/pytest-0/test_gapless_source_clock_equa0')
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2430453Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2430925Z     def test_gapless_source_clock_equals_genuine_baseline_not_container(tmp_path):
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2431666Z         subject,path,sha=case(tmp_path,mp3=True)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2432212Z         baseline,_,_,_=audio.load_audio(path)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2432720Z         header=audio.probe(path)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2433423Z >       assert header['duration_seconds']-baseline['duration_seconds'] > .02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2434113Z E       assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2434461Z 
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2434836Z tests\test_native_decoded_timeline.py:41: AssertionError
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2435674Z - generated xml file: D:\a\djai-engine\djai-engine\verification\base-tests.xml -
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2436525Z =========================== short test summary info ===========================
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2437602Z SKIPPED [1] tests\test_structure_features.py:5: could not import 'allin1_infer': No module named 'allin1_infer'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2438690Z SKIPPED [1] tests\test_basic_pitch.py:71: Explicit model installation required
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2439622Z SKIPPED [1] tests\test_basic_pitch.py:103: Explicit model installation required
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2440544Z SKIPPED [1] tests\test_basic_pitch.py:165: No prior actual inference activations
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2441772Z SKIPPED [1] tests\test_htdemucs_model.py:21: could not import 'torch': No module named 'torch'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2442869Z SKIPPED [1] tests\test_htdemucs_model.py:31: could not import 'torch': No module named 'torch'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2444004Z SKIPPED [2] tests\test_native_clock_workers.py:205: could not import 'torch': No module named 'torch'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2445233Z SKIPPED [1] tests\test_native_decoded_timeline.py:177: could not import 'torch': No module named 'torch'
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2446618Z SKIPPED [1] tests\test_technique_automation.py:266: Actual FFmpeg/EBU execution requires the parent-granted guarded slot.
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2448075Z SKIPPED [1] tests\test_technique_automation.py:287: Actual FFmpeg/EBU execution requires the parent-granted guarded slot.
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2449503Z SKIPPED [1] tests\test_technique_automation.py:303: Actual FFmpeg/EBU execution requires the parent-granted guarded slot.
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2451363Z FAILED tests/test_native_clock_endpoints.py::test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base] - assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2453256Z FAILED tests/test_native_clock_endpoints.py::test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8] - assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2455198Z FAILED tests/test_native_clock_endpoints.py::test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail - assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2457080Z FAILED tests/test_native_clock_endpoints.py::test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source - assert (1.000408 - 1.000408) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2459056Z FAILED tests/test_native_clock_workers.py::test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[base] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2461164Z FAILED tests/test_native_clock_workers.py::test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[small-int8] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2463261Z FAILED tests/test_native_clock_workers.py::test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[turbo-int8] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2465267Z FAILED tests/test_native_clock_workers.py::test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[base] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2467234Z FAILED tests/test_native_clock_workers.py::test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[small-int8] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2469429Z FAILED tests/test_native_clock_workers.py::test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[turbo-int8] - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2471388Z FAILED tests/test_native_clock_workers.py::test_small_lyric_canonical_shortfall_retains_native_source_and_uncovered_tail - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2474125Z FAILED tests/test_native_clock_workers.py::test_sound_worker_passes_native_clock_to_classifier_and_publishes_original_clock - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2475962Z FAILED tests/test_native_clock_workers.py::test_sound_original_source_change_still_rejected_after_classifier - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2477782Z FAILED tests/test_native_clock_workers.py::test_forced_turbo_probe_accepts_native_clock_without_changing_decoder_policy - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2479479Z FAILED tests/test_native_clock_workers.py::test_forced_turbo_probe_keeps_original20ms_canonical_bound - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2481120Z FAILED tests/test_native_decoded_timeline.py::test_gapless_source_clock_equals_genuine_baseline_not_container - assert (1.000385 - 1.000385) > 0.02
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:27.2482325Z 16 failed, 1441 passed, 12 skipped, 2 deselected in 174.79s (0:02:54)
+Base software (windows-2022)	Base dependency test gate	2026-10-08T11:29:28.1562264Z ##[error]Process completed with exit code 1.

@@ -1,0 +1,11 @@
+# Read-only staging source cleanup preparation
+
+Exactly 126 original files (831,941 logical bytes) in the five fixed .runtime/staged-native-clock folders are byte-for-byte duplicates of their working development archives and committed Git79a8b83dff5e92d6da90cec303467b92c8643bc4 blobs. Every original/counterpart and all ancestor paths were checked nonlinked/nonreparse; originals/counterparts are one-link regular files, with full hashes and stable physical identities. Original targets are untracked. Five committed archive notes are retained, not cleanup targets.
+
+AUDIT.json contains the exact per-file physical/hash/committed-counterpart records. ALLOWLIST.json lists only those126 absolute original paths and binds the audit. Zero directories are allowed for removal. prepare_audit.py performs reads and writes only its new audit files; it contains no deletion operation.
+
+All eight original metadata authorities protected by the fifth cleanup remain exact in bytes and physical stamps. Forty-three current pilot/production authority files were freshly retained and hash-checked. Source/scripts/tests/current-pilot text scan found no active references to the five staging paths. PROCESS-OBSERVATION.json is a sanitized local point-in-time observation. It cannot establish cloud process or open-handle absence.
+
+The active authentic guard e8ba must finish before parent cleanup. Parent must freshly verify original paths/stamps/hashes, publication counterparts/refs, target membership and current process use immediately before individual native LiteralPath deletion. No recursive deletion, moves, directory removal, previous allowlist replay, model/environment/media/script/docs cleanup or automatic execution is included.
+
+The eight protected objects are diagnostic/acquisition metadata, not a fresh model/environment leaf audit. All models, media, environment/native runtimes and unlisted originals are excluded and retained. Local HEAD/origin were checked; published remote equality is parent's earlier four-head observation, not independently refreshed here. Old staging paths in archived historical evidence remain recovery provenance; exact published archives retain all their original bytes. No files have been removed.

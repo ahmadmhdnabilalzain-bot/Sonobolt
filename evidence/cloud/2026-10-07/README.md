@@ -3555,3 +3555,55 @@ Four literal raw files bring931→935, with all931 prior rows unchanged, includi
 This receipt registry and its README/PROGRESS documentation are frozen for the next coherent source publication. Implementation/asset/model acquisition and actual next-pilot execution remain separately owned and require their actual receipts before status changes.
 
 [Updated alias7 guard](../2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-guard.json), [JUnit](../2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-tests.xml).
+
+## Third authentic pair attempt: lyric time-budget failure (945 receipts)
+
+The trial against published source79a8b83 failed with exit2 before paired predictions. Guarde8ba5575c1874d30bac67b02db88cd1b elapsed75.10741196200252s, sampled tree peak1275.03515625MiB/minimum available13432.61328125MiB. This failed guard has no successful final source-inventory assertion. The retained summary records FatalAnalysisError caused by WorkerResourceError: Worker exceeded its time budget, with0evaluated transitions and empty analysis paths/prediction references/scores. No mix/artistic outcome is accepted.
+
+The original lyric worker grant was44.63763372780013s, observed elapsed44.70635525700345s, sampled tree peak975.6484375MiB. Its status records cleanup_complete=true and cleanup_state=verified_observed_identities. Containment scope is observed_pid_birth and explicitly excludes unobserved descendants; this is not an exhaustive containment assertion. Progress records120.0s processed of216.555238s native-duration source at36.77598733200284s elapsed. Progress is not final accepted lyrics.
+
+Literal intermediate voice and sound metadata have worker statuscomplete within the FAILED wholetrial. Sound's inner analysis remains estimated/uncalibrated; neither intermediate artifact establishes accuracy or an accepted final prediction. The failed analysis map, lyric status/progress and empty outer streams/worker log are retained exactly. A separate manual candidate64-pin postcheck is not a successful guard final assertion.
+
+Ten exact raw metadata files are preserved under2026-10-08/post79a8b83/authentic-third, bringing935→945 while all935 prior records remain unchanged. GitHub run37769932637 was last reported in progress; no CI success is claimed here. Current pilot/repair originals remain protected; cleanup stays994files/208,348,628logical bytes and no sixth cleanup. Registry/README/PROGRESS freeze follows this literal failed-trial preservation.
+
+[Third failed guard](../2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-guard.json), [failed summary](../2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-summary.json), [lyric worker status](../2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-lyric-job-status.json), [progress](../2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-lyric-progress.json).
+
+## Current79a8 CI completed FAILURE: Linux passed, Windows fixture preconditions failed (952 receipts)
+
+GitHub run37769932637 is now completed/failure at exact79a8b83dff5e92d6da90cec303467b92c8643bc4, superseding the earlier in-progress observation. Linux base collected1469:1457passed/12skipped/0failures/errors, JUnit105.588s. Windows base collected1469:1441passed/16failures/12skipped/0errors, JUnit174.653s. The platform artifact XML/runtime identities and exact final run API are preserved; this is not an all-green CI result.
+
+All16 Windows failures stopped at the fixture precondition header.duration-baseline>.02, with exact equal values1.000385-1.000385 or1.000408-1.000408. They did not reach the subject worker/source behavior. Actual hosted Windows FFmpeg/FFprobe9.0.2 essentials reports native and container clocks equal for these fixture files; hosted Linux6.1.1 supplies the assumed container gap. This is a reached cross-platform fixture compatibility failure, not evidence of a production runtime failure in those16cases. The Windows fixture correction remains pending and currentWindowsGREEN is not claimed.
+
+Seven exact metadata files (Linux2, Windows3, final API1, failed Windows log1) bring945→952; all945 prior receipt rows remain unchanged. The earlier authentic third attempt remains a separate failed lyric-budget result with0evaluations/predictions/scores. No musical-quality/native-cold-fit acceptance follows from CI. Current raw data stays protected; cleanup remains994files and no sixth cleanup. Registry/README/PROGRESS are frozen again after this final-state correction.
+
+[Final CI API](../2026-10-08/post79a8b83/ci/native-clock-79a8-ci-run.json), [Linux XML](../2026-10-08/post79a8b83/ci/ubuntu/verification/base-tests.xml), [Windows XML](../2026-10-08/post79a8b83/ci/windows/verification/base-tests.xml), [failed Windows log](../2026-10-08/post79a8b83/ci/native-clock-79a8-windows-failed.log).
+
+## One-recording standalone lyric runtime observation (956 receipts)
+
+Guard65d2f2d5f36341de9eca7b09e7ef5781 completed with returncode0 and source_inventory_unchanged=true under the original enclosing600-second/3072-MiB sampled guard. Elapsed73.16866006400232s, sampled tree peak1061.9921875MiB, minimum sampled available memory13576.30078125MiB. The measurement completed the first216.555238s native-duration recording with base CPU transcription and the same already-complete sound evidence in72.95071453699711s.
+
+This separate observation used a223.9309256589986s allowance derived as five times the previously recorded44.7861851s lyric grant window. It did not change production allocation or model options. Of8windows,3were not attempted because vocal evidence was low,3were transcribed candidates and2remained unintelligible or uncertain;4accepted segments were reported. These are runtime/status observations, not transcription accuracy. No transcript, full model-output buffer or gold reference is published in this batch.
+
+Four exact guard/stdout/stderr/measurement metadata receipts bring952→956 with all952 previous rows unchanged. One recording does not establish an unseen-fit runtime bound or a successful paired mix: the third authentic pair remains failed and the Windows CI fixture failure remains pending. Native cleanup had a126-removal progress ledger but postflight was still ongoing; no completed sixth cleanup is claimed here. Registry/README/PROGRESS are frozen after receipt and document validation.
+
+[Exact standalone runtime measurement](../2026-10-08/post79a8b83/runtime-first/lyric-runtime-first-measurement.json).
+
+## Sixth local cleanup completed and independently verified
+
+This completion supersedes the earlier pending-postflight observation. Native execution2163e01877844d7db635805d3a1eeec6 exited0 and removed126 explicitly listed duplicate staging files totaling831,941logical bytes, with0directories removed and null execution/postcheck errors. Independent postflight92597B/SHA9eab6ecec9e5ce8e16e2c8e466e5c06fee7e59ebd4cc32a14af92d85084c7010 passed:126originals absent,126working/index/committed archive counterparts exact, and43current authorities+8previous metadata+5archive notes retained with original physical/hash identities. Four publication references agreed at79a8b83dff5e92d6da90cec303467b92c8643bc4.
+
+The cumulative total across six completed cleanups is1,120files/209,180,569logical bytes (199.490136MiB). Music, original sources, models, environments, current pilot and unpublished work were excluded. This is logical-byte accounting and scoped preservation evidence, not measured physical disk space, exhaustive filesystem/open-handle coverage, or a model/environment leaf audit. The original43-authority postflight describes the completed historical snapshot; later authorized fixture edits do not invalidate that snapshot or require the old hashes to remain current.
+
+Root preserved14exact execution/verification records plus MANIFEST and ARCHIVE-NOTE in the separate cleanup category. The cloud registry stays956records byte-unchanged. No cleanup executor or old allowlist was replayed by this metadata update.
+
+[Completed sixth cleanup manifest](../../cleanup/post79a8b83/MANIFEST.json).
+
+## Native-clock fixture portability gate:41passed on Linux (960 receipts)
+
+Guardea6bc796097540a584ead1b1ed6ff39c completed0 with source_inventory_unchanged=true. All41selected tests passed with0failures/errors/skips; JUnit18.520s, outer19.70423064300121s, sampled tree peak281.984375MiB/minimum available14351.26953125MiB under original600-second/3072-MiB guard limits.
+
+The fixture adjustment retains genuine MP3 encoding/decoding, baseline and raw FFprobe observations. A controlled native+.05s container-header adapter exercises the gap condition alongside an actual-header control, avoiding dependence on a particular FFprobe edition exposing that gap. Worker assertion bodies remain unchanged; the helper gained one parameter case. The six production core files and earned native-clock/GATE7 family remain unchanged. Parent separately verified13fresh fixture authority pins before and after this gate.
+
+This is a Linux cloud software gate. It does not establish WindowsGREEN: the recorded79a8 Windows16precondition failures remain literal and a fresh committed CI run is still required. It does not change production budget/model options or establish successful authentic paired mixing, transcription accuracy or music quality. Four exact raw guard/stdout/stderr/XML records bring956→960, retaining all956earlier records unchanged. Sixth cleanup remains complete at1,120files/209,180,569logical bytes; no further cleanup is performed here.
+
+[Exact Linux portability gate XML](../2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-tests.xml).

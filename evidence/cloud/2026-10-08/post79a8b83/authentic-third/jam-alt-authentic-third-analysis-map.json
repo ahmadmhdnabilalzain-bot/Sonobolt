@@ -1,0 +1,472 @@
+{
+  "policy_version": "automatic-evidence-bridge-v1",
+  "status": "failed",
+  "source_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+  "manifest_path": "/workspaces/djai-engine/.runtime/verification/guarded-e8ba5575c1874d30bac67b02db88cd1b/worker/analysis/automatic-map-1737dde47e224358a180925aeba77737/result.json",
+  "branches": [
+    {
+      "name": "dedicated_voice",
+      "argument": "dedicated_voice_activity",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "dedicated_voice",
+        "model": {
+          "name": "CPJKU veracity model_log_0mean",
+          "revision": "0983900f136173015f3c5d0b116be014edd33905",
+          "acquisition_manifest_sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f",
+          "assets": {
+            "LICENSE": {
+              "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56",
+              "bytes": 1094
+            },
+            "README.md": {
+              "sha256": "0a1bcaac0976e16d3011caabd541d6a930a60e059b69b63c8353862336d9eedd",
+              "bytes": 13037
+            },
+            "environment.yml": {
+              "sha256": "e768ce377614d20ed8e2c81a4e3fb1d9f6c013f61586df3c2f88f878c0af07b5",
+              "bytes": 5512
+            },
+            "dataset/jamendo/models/model_log_0mean/model.vars": {
+              "sha256": "3e27dd2bf027ac10998add291b33fac77bb9f53822b1dab3601f902a89086f77",
+              "bytes": 541
+            },
+            "svd/core/__init__.py": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0
+            },
+            "svd/core/model.py": {
+              "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c",
+              "bytes": 9823
+            },
+            "svd/core/audio.py": {
+              "sha256": "f6ab7eb67a6a0a2237709c43651d41b8d0063a7b4a458b9841dd1c6a75f763e9",
+              "bytes": 10601
+            },
+            "svd/utils/__init__.py": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0
+            },
+            "svd/utils/config.py": {
+              "sha256": "3695cc4f26bd41076e4296573b1c0f4e1e1aa5cbd0354955bc4d05b9ea8dd246",
+              "bytes": 1165
+            },
+            "svd/utils/io.py": {
+              "sha256": "c7d1e2ef383fbb2d529dab11f1882b212e739769aaca5db15ddabba4afa5264d",
+              "bytes": 1228
+            },
+            "svd/utils/labels.py": {
+              "sha256": "786b7414726f0dfd437c87b27de4f17bdbf6d803e60f7a569036590b3b140f8b",
+              "bytes": 586
+            },
+            "svd/utils/progress.py": {
+              "sha256": "94dd08eb07532593970290108c8a73e5694cda536982594da7bc05afe78fd147",
+              "bytes": 1685
+            },
+            "svd/default.vars": {
+              "sha256": "2172330a97efd19b8cd696ac133cadff2b2938a19ecabbcd1a9818afdb526df2",
+              "bytes": 1281
+            },
+            "svd/path_config.py": {
+              "sha256": "17f7e748e8879d873eefc4fa81f9c9be42f60d5c6b568854853455e02735cfb5",
+              "bytes": 3362
+            },
+            "svd/predict.py": {
+              "sha256": "1c51990b96852851efe5c58aff97567dc4bb71e936f1414daa04048536b0d75f",
+              "bytes": 7077
+            },
+            "svd/eval.py": {
+              "sha256": "ddd0fccf74fc3af37edd55b3c489ff071feee1bfad62800167f96f41a86475e4",
+              "bytes": 9778
+            },
+            "svd/train.py": {
+              "sha256": "b430f86b50ce2b4faee42e0876d21f1f5aa23569f90f4924e29e39101eae3c0e",
+              "bytes": 11309
+            },
+            "dataset/jamendo/models/model_log_0mean/model.pt": {
+              "sha256": "f09cd6a55c83c13640622ce67480443ce282e3124dd22fccee8a898bb2ba9dee",
+              "bytes": 7433173
+            },
+            "metadata/git-commit.json": {
+              "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54",
+              "bytes": 1821
+            },
+            "metadata/acquisition-attempt-1.json": {
+              "sha256": "12921662da9dffba0e2d647ebb51ab55879c391c1addec3a690a0f0f8fcf2e69",
+              "bytes": 769
+            },
+            "metadata/git-tree.json": {
+              "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223",
+              "bytes": 13581
+            }
+          },
+          "configuration_path": "dataset/jamendo/models/model_log_0mean/model.vars",
+          "license": "MIT repository; no separate checkpoint declaration supplied.",
+          "coverage": "Experimental music voice detector; annotation policy and local accuracy require evaluation.",
+          "training_overlap": "Checkpoint-specific recording overlap with local references unknown."
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/LICENSE",
+            "bytes": 1094,
+            "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/README.md",
+            "bytes": 13037,
+            "sha256": "0a1bcaac0976e16d3011caabd541d6a930a60e059b69b63c8353862336d9eedd"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/environment.yml",
+            "bytes": 5512,
+            "sha256": "e768ce377614d20ed8e2c81a4e3fb1d9f6c013f61586df3c2f88f878c0af07b5"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/dataset/jamendo/models/model_log_0mean/model.vars",
+            "bytes": 541,
+            "sha256": "3e27dd2bf027ac10998add291b33fac77bb9f53822b1dab3601f902a89086f77"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/__init__.py",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/model.py",
+            "bytes": 9823,
+            "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/audio.py",
+            "bytes": 10601,
+            "sha256": "f6ab7eb67a6a0a2237709c43651d41b8d0063a7b4a458b9841dd1c6a75f763e9"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/__init__.py",
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/config.py",
+            "bytes": 1165,
+            "sha256": "3695cc4f26bd41076e4296573b1c0f4e1e1aa5cbd0354955bc4d05b9ea8dd246"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/io.py",
+            "bytes": 1228,
+            "sha256": "c7d1e2ef383fbb2d529dab11f1882b212e739769aaca5db15ddabba4afa5264d"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/labels.py",
+            "bytes": 586,
+            "sha256": "786b7414726f0dfd437c87b27de4f17bdbf6d803e60f7a569036590b3b140f8b"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/progress.py",
+            "bytes": 1685,
+            "sha256": "94dd08eb07532593970290108c8a73e5694cda536982594da7bc05afe78fd147"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/default.vars",
+            "bytes": 1281,
+            "sha256": "2172330a97efd19b8cd696ac133cadff2b2938a19ecabbcd1a9818afdb526df2"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/path_config.py",
+            "bytes": 3362,
+            "sha256": "17f7e748e8879d873eefc4fa81f9c9be42f60d5c6b568854853455e02735cfb5"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/predict.py",
+            "bytes": 7077,
+            "sha256": "1c51990b96852851efe5c58aff97567dc4bb71e936f1414daa04048536b0d75f"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/eval.py",
+            "bytes": 9778,
+            "sha256": "ddd0fccf74fc3af37edd55b3c489ff071feee1bfad62800167f96f41a86475e4"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/svd/train.py",
+            "bytes": 11309,
+            "sha256": "b430f86b50ce2b4faee42e0876d21f1f5aa23569f90f4924e29e39101eae3c0e"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/dataset/jamendo/models/model_log_0mean/model.pt",
+            "bytes": 7433173,
+            "sha256": "f09cd6a55c83c13640622ce67480443ce282e3124dd22fccee8a898bb2ba9dee"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/metadata/git-commit.json",
+            "bytes": 1821,
+            "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/metadata/acquisition-attempt-1.json",
+            "bytes": 769,
+            "sha256": "12921662da9dffba0e2d647ebb51ab55879c391c1addec3a690a0f0f8fcf2e69"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/metadata/git-tree.json",
+            "bytes": 13581,
+            "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/veracity-svd-audit/acquisition-manifest.json",
+            "bytes": 13325,
+            "sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f"
+          }
+        ]
+      },
+      "selection_sha256": "9eaa0eeccf39d35cf26c14283dd4a91bc8cdbd57d99694766a2279214c98528a",
+      "timeout_seconds": 35.22468139685692,
+      "capability_status": "candidate_output",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/.runtime/verification/guarded-e8ba5575c1874d30bac67b02db88cd1b/worker/analysis/automatic-map-1737dde47e224358a180925aeba77737/job-5c70a5f286e64a72a50142468145ed67/voice-activity.json",
+      "artifact_sha256": "01e4e8b592a848df9a7335b56123fc645131a51636574cecde514fc00a103234",
+      "artifact_semantic_sha256": "8122f5400d7897b8f47f68a4b619b6c9ef0bd8a31ef35b1703c8e7b4604d487c",
+      "resources": {
+        "peak_process_tree_rss_mib": 263.1171875,
+        "elapsed_seconds": 14.556785045999277
+      },
+      "elapsed_seconds": 15.13704198999767
+    },
+    {
+      "name": "sound_candidates",
+      "argument": "sound_evidence",
+      "status": "complete",
+      "uncertainty": "uncalibrated_model",
+      "network_used": false,
+      "selection": {
+        "selection": "sound_candidates",
+        "model": {
+          "name": "PANNs Cnn6 AudioSet",
+          "assets": {
+            "checkpoint.pth": {
+              "url": "https://zenodo.org/records/3987831/files/Cnn6_mAP%3D0.343.pth?download=1",
+              "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+              "bytes": 23698321
+            },
+            "labels.csv": {
+              "url": "https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/master/metadata/class_labels_indices.csv",
+              "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+              "bytes": 14675
+            },
+            "ontology.json": {
+              "url": "https://raw.githubusercontent.com/audioset/ontology/master/ontology.json",
+              "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+              "bytes": 342780
+            }
+          },
+          "classes": 527,
+          "training": "AudioSet, per publisher; local corpus overlap not yet audited.",
+          "checkpoint_publisher_md5": "e25e26b84585b14c7754c91e48efc9be",
+          "coverage": "Clip-level sound scores; no local per-class accuracy or calibration established.",
+          "sample_rate_hz": 32000,
+          "window_size": 1024,
+          "hop_size": 320,
+          "mel_bins": 64,
+          "source": "https://zenodo.org/records/3987831"
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth",
+            "bytes": 23698321,
+            "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/labels.csv",
+            "bytes": 14675,
+            "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/ontology.json",
+            "bytes": 342780,
+            "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/panns-cnn6/manifest.json",
+            "bytes": 1190,
+            "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67"
+          }
+        ]
+      },
+      "selection_sha256": "9b2c4a62b1be71ecf1e030187bd947c540e9075d5a68f40e27a6be23bb5211c2",
+      "timeout_seconds": 38.56873841049977,
+      "capability_status": "candidate_output",
+      "coverage_status": "unvalidated",
+      "result_path": "/workspaces/djai-engine/.runtime/verification/guarded-e8ba5575c1874d30bac67b02db88cd1b/worker/analysis/automatic-map-1737dde47e224358a180925aeba77737/job-bbc4d9e7b9b0467a821d465fe5575061/sound-evidence.json",
+      "artifact_sha256": "3bb73cc7a0e1dfcd296328ff70cfd8e3dc4bc99889f38f9ca9384d66d1f4707a",
+      "artifact_semantic_sha256": "cba149a51296154398de0127ea45a1ca9af5f2bf784e37a1d716467b33ac2d53",
+      "resources": {
+        "peak_process_tree_rss_mib": 317.94921875,
+        "elapsed_seconds": 6.507833985000616
+      },
+      "elapsed_seconds": 7.3038870800010045
+    },
+    {
+      "name": "lyrics",
+      "argument": "lyrics",
+      "status": "pending",
+      "uncertainty": "unavailable",
+      "network_used": false,
+      "selection": {
+        "selection": "base",
+        "model": {
+          "name": "Whisper multilingual base",
+          "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e",
+          "bytes": 145262807,
+          "source_url": "https://openaipublic.azureedge.net/main/whisper/models/ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e/base.pt",
+          "package_version": "20250625",
+          "license": "MIT code and weights",
+          "license_source": "https://github.com/openai/whisper/blob/main/LICENSE",
+          "installed_at": "2026-09-15T14:32:44.269405+00:00",
+          "language_vocabulary": {
+            "en": "english",
+            "zh": "chinese",
+            "de": "german",
+            "es": "spanish",
+            "ru": "russian",
+            "ko": "korean",
+            "fr": "french",
+            "ja": "japanese",
+            "pt": "portuguese",
+            "tr": "turkish",
+            "pl": "polish",
+            "ca": "catalan",
+            "nl": "dutch",
+            "ar": "arabic",
+            "sv": "swedish",
+            "it": "italian",
+            "id": "indonesian",
+            "hi": "hindi",
+            "fi": "finnish",
+            "vi": "vietnamese",
+            "he": "hebrew",
+            "uk": "ukrainian",
+            "el": "greek",
+            "ms": "malay",
+            "cs": "czech",
+            "ro": "romanian",
+            "da": "danish",
+            "hu": "hungarian",
+            "ta": "tamil",
+            "no": "norwegian",
+            "th": "thai",
+            "ur": "urdu",
+            "hr": "croatian",
+            "bg": "bulgarian",
+            "lt": "lithuanian",
+            "la": "latin",
+            "mi": "maori",
+            "ml": "malayalam",
+            "cy": "welsh",
+            "sk": "slovak",
+            "te": "telugu",
+            "fa": "persian",
+            "lv": "latvian",
+            "bn": "bengali",
+            "sr": "serbian",
+            "az": "azerbaijani",
+            "sl": "slovenian",
+            "kn": "kannada",
+            "et": "estonian",
+            "mk": "macedonian",
+            "br": "breton",
+            "eu": "basque",
+            "is": "icelandic",
+            "hy": "armenian",
+            "ne": "nepali",
+            "mn": "mongolian",
+            "bs": "bosnian",
+            "kk": "kazakh",
+            "sq": "albanian",
+            "sw": "swahili",
+            "gl": "galician",
+            "mr": "marathi",
+            "pa": "punjabi",
+            "si": "sinhala",
+            "km": "khmer",
+            "sn": "shona",
+            "yo": "yoruba",
+            "so": "somali",
+            "af": "afrikaans",
+            "oc": "occitan",
+            "ka": "georgian",
+            "be": "belarusian",
+            "tg": "tajik",
+            "sd": "sindhi",
+            "gu": "gujarati",
+            "am": "amharic",
+            "yi": "yiddish",
+            "lo": "lao",
+            "uz": "uzbek",
+            "fo": "faroese",
+            "ht": "haitian creole",
+            "ps": "pashto",
+            "tk": "turkmen",
+            "nn": "nynorsk",
+            "mt": "maltese",
+            "sa": "sanskrit",
+            "lb": "luxembourgish",
+            "my": "myanmar",
+            "bo": "tibetan",
+            "tl": "tagalog",
+            "mg": "malagasy",
+            "as": "assamese",
+            "tt": "tatar",
+            "haw": "hawaiian",
+            "ln": "lingala",
+            "ha": "hausa",
+            "ba": "bashkir",
+            "jw": "javanese",
+            "su": "sundanese"
+          },
+          "coverage": "Vocabulary is model support, not measured singing/dialect accuracy.",
+          "language_count": 99
+        },
+        "local_assets": [
+          {
+            "path": "/workspaces/djai-engine/models/whisper-base/base.pt",
+            "bytes": 145262807,
+            "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e"
+          },
+          {
+            "path": "/workspaces/djai-engine/models/whisper-base/manifest.json",
+            "bytes": 2833,
+            "sha256": "f04cf3594e466d309d13fa52b744b4e9152d62db6005e330955504186d53555f"
+          }
+        ]
+      },
+      "selection_sha256": "6753854002e4823da3f98bb4bd358f4744a2cf92b3f1d26885a0cb56c19c873b",
+      "timeout_seconds": 44.78618513179972,
+      "elapsed_seconds": 45.17285965699921
+    }
+  ],
+  "limits": {
+    "deadline_monotonic": 22102.398112631,
+    "memory_mib": 3072,
+    "available_floor_mib": 256,
+    "render_reserve_seconds": 90.0,
+    "remaining_tracks": 1,
+    "hard_preemption": "enclosing_supervisor_required"
+  },
+  "network_used": false,
+  "full_music_understanding": false,
+  "limitations": [
+    "Attached outputs remain measured observations or uncalibrated candidates.",
+    "Completed workers do not establish comprehensive music understanding.",
+    "Dedicated voice scores do not change the existing transcription gate.",
+    "Low/absent scores and empty lyrics do not establish instrumental audio.",
+    "Sections do not establish reliable chorus instruction compliance.",
+    "Fine instruments, meter/groove, roles/meaning and artistry remain unfinished."
+  ],
+  "orchestrator_sha256": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e",
+  "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+  "error": {
+    "type": "FatalAnalysisError",
+    "message": "Local worker aborted (WorkerResourceError): Worker exceeded its time budget."
+  }
+}

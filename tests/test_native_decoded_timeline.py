@@ -1,4 +1,4 @@
-"""Production source clock: genuine tiny decoders and explicit malformed streams."""
+"""Genuine tiny decoders, actual/controlled header metadata and invalid streams."""
 from contextlib import contextmanager
 import hashlib
 import io
@@ -34,11 +34,24 @@ def case(tmp_path, *, channels=1, mp3=False):
     return module,path,hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test_gapless_source_clock_equals_genuine_baseline_not_container(tmp_path):
+@pytest.mark.parametrize('container_metadata', ['actual', 'controlled_offset'])
+def test_gapless_source_clock_matches_real_decode_with_actual_or_controlled_header(tmp_path,monkeypatch,container_metadata):
     subject,path,sha=case(tmp_path,mp3=True)
     baseline,_,_,_=audio.load_audio(path)
-    header=audio.probe(path)
-    assert header['duration_seconds']-baseline['duration_seconds'] > .02
+    raw_probe=audio.probe
+    raw_header=raw_probe(path)
+    header=dict(raw_header)
+    if container_metadata=='controlled_offset':
+        # This adapter models descriptive padding metadata; it does not replace
+        # either the genuine MP3 decoder or the baseline frame-count authority.
+        header['duration_seconds']=baseline['duration_seconds']+.05
+        def descriptive_probe(source):
+            observed=raw_probe(source)
+            if Path(source)==path:
+                observed=dict(observed,duration_seconds=header['duration_seconds'])
+            return observed
+        monkeypatch.setattr(subject,'probe',descriptive_probe)
+        assert header['duration_seconds']-baseline['duration_seconds'] > .02
     before=path.read_bytes()
     result=subject.native_decoded_timeline(path,expected_sha256=sha)
     assert result == {'source_sha256':sha,'source_duration_seconds':baseline['duration_seconds'],

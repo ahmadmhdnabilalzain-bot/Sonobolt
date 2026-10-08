@@ -11,7 +11,7 @@ The six reviewed files are now integrated byte-exact in local and cloud core:
 `turbo_probe_worker.py`68e69712, `veracity_activity_worker.py`f268cd18 and
 `veracity_probe_worker.py`67efce67. Originals were compared before every write
 and remain archived. Integration performed no local numerical imports/tests.
-Current13 source/test pins2080B/565055150b8bd3388c476187d8fb66f3c82b1061ffdf96bdc623b69288e4191b
+Original production40 epoch13 source/test pins2080B/565055150b8bd3388c476187d8fb66f3c82b1061ffdf96bdc623b69288e4191b
 matched remotely before and after checks.
 
 Corrected endpoint final RED71bad406 reproduced all3 intended failures/1 tail
@@ -41,17 +41,65 @@ actual gate and independently reviewed. Alias7 passed all7/zero other outcomes
 All four raw copies ended0, stream hashes matched and64 frozen identities
 matched remotely before and after the run. The registry now preserves935
 literal receipts, including all875 previously published rows unchanged.
-No numerical job is currently running. Next: preserve/publish the coherent
-current source/evidence, then run the changed fixed pair once under
-the same600s/3072MiB cap. Do not retry the same failing source unchanged.
+Source/evidence publication completed at79a8b83dff5e92d6da90cec303467b92c8643bc4:
+localHEAD, origin/main, native remote and GitHubAPI main matched; clean worktree.
+Static3374 tracked files/1391 Python ASTs/769 originals/935 receipts/89 selected
+document links passed with zero errors; working and staged diff checks exited0.
+GitHub push verification37769932637 completed FAILURE: Linux1457pass12skip/
+0failerror (XML105.588s); Windows1441pass16fixturefail12skip/0error
+(XML174.653s). All16 fail the synthetic fixture assumption that real FFprobe
+duration must exceed decoded duration by20ms. Windows FFprobe9.0.2 reports
+the genuine native duration here, whereas Linux6.1.1 retains padding.
+A deterministic descriptive-clock test boundary and genuine-header control
+are now integrated in exactly two permanent test files. Sourceworker fixtures
+retain genuine MP3/native/canonical decoding and raw probe; controlled duration
+is native+50ms. The helper tests actual and controlled headers separately.
+The new41 passed41/zero failures/errors/skips18.520s; guardea6bc796 completed0/
+source unchanged19.704230643s/281.984375MiB. Four raw copies ended0 and13 fresh
+portability pins2178B/7d96d1bc1e636803e2399b8a900e2ee66b4c962fb90190dede161ea17265a4ba
+matched remotely before/after. The original production40 pin and earned pilot
+family remain unchanged. New Windows CI still needs execution after publication;
+no Windows-success claim applies to79a8.
+The materially changed fixed pair completed FAILED2 under the same600s/3072MiB cap:
+guard e8ba5575c1874d30bac67b02db88cd1b, direct absolute original parent CLI,
+child issuer grantbe5e4dca3ebad04628941cab7a7157422f33025f7595416881115f273bac3ec6.
+RemoteGATE7 all64 and finalfamily all28 member checks passed before launch;
+manual post-runGATE7 all64 matched separately. The failed guard has no final
+source_inventory_unchanged assertion. Actual75.107411962s/1275.03515625MiB,
+minimum available13432.61328125MiB. Lyric worker exhausted44.637633728s grant
+at44.706355257s; verified observed-process cleanup completed. Its progress
+120/216.555238s at36.775987332s is not a complete lyric artifact. Voice and
+sound completed within this failed whole trial only. Ten literal metadata
+files preserve zeroevaluations/emptyanalysis_paths,predictions,scores.
+The separate same-source/base runtime measurement65d2f2d5 completed0/source
+unchanged73.168660064s/1061.9921875MiB within the original223.930925659s
+track optional window. It reused the same completed sound evidence and fixed
+model options; production allocation was unchanged. Eight windows yielded4
+accepted candidate segments:3 windows low-vocal not attempted,3 candidate,
+2 uncertain. No transcript or gold was copied/read. This is one recording's
+observed runtime, not an unseen-source bound, accuracy or paired-mix acceptance.
+Executed3731B/bb1d4428 source is archived in development/jam-alt-lyric-runtime-first-measurement.py.
+No numerical job is currently running. Next: publish this coherent packet,
+complete exact-commit Windows/Linux CI, then earn a bounded optional-allocation
+and preflight-timer repair. Audio owns only new ignored staged candidates;
+architecture reviews conservation and fatal/cleanup invariants. Root owns the
+single serial cloud slot. Never increase the whole600/3072 allowance or weaken
+fatal errors to hide a failed worker.
 
 Five source epochs are archived as126 exact copies plus five archive notes in
 development/jam-alt-native-clock-*; historical pins remain provenance rather
-than current-checkout admission. Current source/evidence changes are not yet
-published; latest verified main remains5e38d019. Cleanup remains994 files /
-208348628 logical bytes, with no sixth deletion packet prepared. All originals,
+than current-checkout admission. The minimal pilot family contains29 exact
+published files; its default10 and alias7 results are separately earned.
+Sixth cleanup2163e018 completed0 and independent postflight passed:126 oldstage
+duplicates removed/831941 logical bytes/zero dirs/null errors. All126 archives
+and56 retained physical/hash authorities matched after removal; fresh four
+publication references were79a8. The two fixture edits began only afterward.
+[Exact completed cleanup records](../evidence/cleanup/post79a8b83/MANIFEST.json)
+preserve14 byte-exact records and historical execution scripts: never replay.
+Cumulative1120 files/209180569 logical bytes (199.490136MiB). No physical disk-free
+or exhaustive filesystem/model-leaf/open-handle claim. All originals,
 models, environments, active/unpublished work and current authorities remain
-protected. Both authentic attempts still failed without predictions or a mix;
+protected. All three authentic attempts failed without predictions or a mix;
 expert/universal/Arabic and independent artistic acceptance remain open.
 
 ### 8 October: shared native clock repair in progress

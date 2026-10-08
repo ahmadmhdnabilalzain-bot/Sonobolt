@@ -1,0 +1,83 @@
+{
+  "status": "historical_completed_cleanup_exact_metadata_copies",
+  "publication_commit_at_removal": "79a8b83dff5e92d6da90cec303467b92c8643bc4",
+  "run_id": "2163e01877844d7db635805d3a1eeec6",
+  "removed_files": 126,
+  "removed_logical_bytes": 831941,
+  "removed_directories": 0,
+  "cumulative_files": 1120,
+  "cumulative_logical_bytes": 209180569,
+  "records": [
+    {
+      "file": "ALLOWLIST.json",
+      "bytes": 31275,
+      "sha256": "174bebcc50f2a4a28cb44579e5170fe4d8d37b2c15032168eaa1ac2ac8aade47"
+    },
+    {
+      "file": "AUDIT.json",
+      "bytes": 189150,
+      "sha256": "122be15fc7371a211109a571c81a5c7d56245891e6c6a153a1f104e06006971e"
+    },
+    {
+      "file": "PROCESS-OBSERVATION.json",
+      "bytes": 414,
+      "sha256": "1dea281a6a91217d309af15ce860a6fefd022dc61174f3832afc634b459d3754"
+    },
+    {
+      "file": "README.md",
+      "bytes": 2244,
+      "sha256": "ab79087367383100b22780bebb2e55b0ac6addccde638de5d7151d63b6697c63"
+    },
+    {
+      "file": "prepare_audit.py",
+      "bytes": 9942,
+      "sha256": "b9d2de40217f418b1e85f970a49484f13df4300c656035cdcd200611e6f9dea5"
+    },
+    {
+      "file": "PREPARATION-FREEZE.json",
+      "bytes": 794,
+      "sha256": "31673f4eb5303a7e926704918a3efb49edcf2c67c476e463427dfb436d600700"
+    },
+    {
+      "file": "validate_cleanup.py",
+      "bytes": 14949,
+      "sha256": "3d74be756cde00e8f305f5f84bdece19958c7344d1d70f50aaa46e76986949b4"
+    },
+    {
+      "file": "execute_cleanup.ps1",
+      "bytes": 9712,
+      "sha256": "5fbc58a298bdd65eb6a02df2293247e3ab43e7adb97be2af2c0f2b445cb6d0cb"
+    },
+    {
+      "file": "EXECUTION.md",
+      "bytes": 4605,
+      "sha256": "8cf7b4c9a4f573e3539a6b243805391040552d351e6265f40fb1d96973648a62"
+    },
+    {
+      "file": "EXECUTION-FREEZE.json",
+      "bytes": 1871,
+      "sha256": "ccf1f7fb7cc427a518b798e53902a6877b857f2c7e7cf5a952d80e9be33e7727"
+    },
+    {
+      "file": "preflight-2163e01877844d7db635805d3a1eeec6.json",
+      "bytes": 28470,
+      "sha256": "67fad181daf721fdd2b3735d821bbad1f8dc052c4e4f8ca142dcc348951ba08b"
+    },
+    {
+      "file": "ledger-2163e01877844d7db635805d3a1eeec6.jsonl",
+      "bytes": 111861,
+      "sha256": "55f933556d7c2b56ab84ea3ae83b8372204c4a0324c9fa79818eba327f8a0e72"
+    },
+    {
+      "file": "result-2163e01877844d7db635805d3a1eeec6.json",
+      "bytes": 33873,
+      "sha256": "d823186ec517ce665bb3ec9963edced77b38436a4e7952ec256f8b4143eb6065"
+    },
+    {
+      "file": "independent-postflight.json",
+      "bytes": 92597,
+      "sha256": "9eab6ecec9e5ce8e16e2c8e466e5c06fee7e59ebd4cc32a14af92d85084c7010"
+    }
+  ],
+  "limits": "Logical byte accounting; no physical disk-free, exhaustive filesystem, open-handle, model/environment leaf or product-readiness claim."
+}

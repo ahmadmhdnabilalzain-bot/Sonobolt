@@ -1761,6 +1761,118 @@
       }
     }
   },
+  "ci_37769932637_79a8_failure": {
+    "conclusion": "failure",
+    "head_sha": "79a8b83dff5e92d6da90cec303467b92c8643bc4",
+    "platforms": {
+      "ubuntu": {
+        "failure_preconditions": [],
+        "ffmpeg": {
+          "path": "/usr/bin/ffmpeg",
+          "version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+        },
+        "ffprobe": {
+          "path": "/usr/bin/ffprobe",
+          "version": "ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers"
+        },
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "12",
+          "tests": "1469",
+          "time": "105.588"
+        },
+        "passed": 1457
+      },
+      "windows": {
+        "failure_preconditions": [
+          {
+            "message": "assert (1.000408 - 1.000408) > 0.02",
+            "name": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]"
+          },
+          {
+            "message": "assert (1.000408 - 1.000408) > 0.02",
+            "name": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]"
+          },
+          {
+            "message": "assert (1.000408 - 1.000408) > 0.02",
+            "name": "test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail"
+          },
+          {
+            "message": "assert (1.000408 - 1.000408) > 0.02",
+            "name": "test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[base]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[small-int8]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_all_lyric_backends_accept_gapless_native_clock_and_keep_uncertain_empty_text[turbo-int8]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[base]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[small-int8]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_lyric_canonical_shortfall_beyond_original20ms_bound_still_rejected[turbo-int8]"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_small_lyric_canonical_shortfall_retains_native_source_and_uncovered_tail"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_sound_worker_passes_native_clock_to_classifier_and_publishes_original_clock"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_sound_original_source_change_still_rejected_after_classifier"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_forced_turbo_probe_accepts_native_clock_without_changing_decoder_policy"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_forced_turbo_probe_keeps_original20ms_canonical_bound"
+          },
+          {
+            "message": "assert (1.000385 - 1.000385) > 0.02",
+            "name": "test_gapless_source_clock_equals_genuine_baseline_not_container"
+          }
+        ],
+        "ffmpeg": {
+          "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffmpeg.EXE",
+          "version": "ffmpeg version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+        },
+        "ffprobe": {
+          "path": "D:\\a\\_temp\\djai-ffmpeg-download\\expanded\\ffmpeg-9.0.2-essentials_build\\bin\\ffprobe.EXE",
+          "version": "ffprobe version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+        },
+        "junit": {
+          "errors": "0",
+          "failures": "16",
+          "skipped": "12",
+          "tests": "1469",
+          "time": "174.653"
+        },
+        "passed": 1441
+      }
+    },
+    "run_id": 37769932637,
+    "scope": "Linuxbase1457pass12skip;Windows1441pass16fixturepreconditionfail12skip,0errorsboth. All16Windowsfailbefore subjectat containerheaderduration-baseline>.02 because actualFFprobe9.0.2essentials reportsnativeequal;Linux6.1.1 reportscontainergap. No WindowsGREEN, fixture repairpending, no failure attribution to productionruntime itself. Supersedes prior in-progress observation.",
+    "status": "completed"
+  },
   "ci_c2a267f_manual": {
     "base_each": {
       "deselected_reported": 2,
@@ -7832,6 +7944,156 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-alias7-tests.xml",
       "sha256": "b7ae5f91bbfbdb40ce815bc00cd84e9785c69913a7ac519c20c40cfd97d9af39",
       "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-tests.xml"
+    },
+    {
+      "bytes": 15347,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-guard.json",
+      "sha256": "f4a8bbf0d12f2f51a7cda4518c91c1a155c35f044ab456b498380da06f11a18a",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-guard.json"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-stderr.txt"
+    },
+    {
+      "bytes": 1013,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-summary.json",
+      "sha256": "ae693694b12cd02cf467dde6d845d46b5c38d7cbbc35dcf0ebe98b2cf3da3a5a",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-summary.json"
+    },
+    {
+      "bytes": 20026,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-analysis-map.json",
+      "sha256": "fc8e7f5cf3aa7521c295a1d9d401525540f81b403a709f64a7ab4658117c21e6",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-analysis-map.json"
+    },
+    {
+      "bytes": 15493,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-lyric-job-status.json",
+      "sha256": "d68186874d307182dd0ead98b6244ada48d46b18208d48c8aba47697cfd5265a",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-lyric-job-status.json"
+    },
+    {
+      "bytes": 106,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-lyric-progress.json",
+      "sha256": "2109997dc3576d35c1c98401b1594534009c1438d01b0f6a3906cce4558d0015",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-lyric-progress.json"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-lyric-worker.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-lyric-worker.log"
+    },
+    {
+      "bytes": 1446406,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-observed-voice.json",
+      "sha256": "01e4e8b592a848df9a7335b56123fc645131a51636574cecde514fc00a103234",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-observed-voice.json"
+    },
+    {
+      "bytes": 2085158,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-third-observed-sound.json",
+      "sha256": "3bb73cc7a0e1dfcd296328ff70cfd8e3dc4bc99889f38f9ca9384d66d1f4707a",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/authentic-third/jam-alt-authentic-third-observed-sound.json"
+    },
+    {
+      "bytes": 228051,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-ubuntu\\verification\\base-tests.xml",
+      "sha256": "9e9f9c17ee6e491ae97d3db9c34c86b266c9e389d8bcea4d0da0bf573f512ff3",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/ubuntu/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1428,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-ubuntu\\verification\\runtime.json",
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/ubuntu/verification/runtime.json"
+    },
+    {
+      "bytes": 267271,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-windows\\verification\\base-tests.xml",
+      "sha256": "80778953f2919b26d981e4313e5ea00e67522fb95b416114f470a59a349eb229",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/windows/verification/base-tests.xml"
+    },
+    {
+      "bytes": 172,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-windows\\verification\\ffmpeg-acquisition.json",
+      "sha256": "7604e8faabd115a02d997b91ce6ef1ffc8ed43bfa78363f2944de617171b51a4",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/windows/verification/ffmpeg-acquisition.json"
+    },
+    {
+      "bytes": 1745,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-windows\\verification\\runtime.json",
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/windows/verification/runtime.json"
+    },
+    {
+      "bytes": 9500,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-ci-run.json",
+      "sha256": "b4a8d38881d1af6d85ea6d861e25ab1d85291ce5a2545a9c7f65d128bcbfcf71",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/native-clock-79a8-ci-run.json"
+    },
+    {
+      "bytes": 105832,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-79a8-windows-failed.log",
+      "sha256": "aa35d52bdfa05dea347240b400509158cbb48bd4cad580097c11859e0b665904",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/ci/native-clock-79a8-windows-failed.log"
+    },
+    {
+      "bytes": 15046,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\lyric-runtime-first-guard.json",
+      "sha256": "b89b17bd094c6b482e295b156c20a536e5f1f3b04fdc33eedb882c61b5a678be",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/runtime-first/lyric-runtime-first-guard.json"
+    },
+    {
+      "bytes": 1757,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\lyric-runtime-first-stdout.txt",
+      "sha256": "8eb50e72fde72ec265198db3aa025a96222a1ec8502a21e34cd1a9675bebf1f3",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/runtime-first/lyric-runtime-first-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\lyric-runtime-first-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/runtime-first/lyric-runtime-first-stderr.txt"
+    },
+    {
+      "bytes": 1911,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\lyric-runtime-first-measurement.json",
+      "sha256": "d116521253f0d8e89501944d93e7885fbd63345c3b40d172b0ecbe97d0112d0a",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/runtime-first/lyric-runtime-first-measurement.json"
+    },
+    {
+      "bytes": 15236,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-portability-41-guard.json",
+      "sha256": "5142a090a54aa8cef1591a4fc2a25b354591576ec109897b9ef7da8e5c1cce89",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-guard.json"
+    },
+    {
+      "bytes": 209,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-portability-41-stdout.txt",
+      "sha256": "1a741df185ebe235e5a179f47c2fbd7cf76578422ca6baa1d48dcf016522bc04",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-portability-41-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-stderr.txt"
+    },
+    {
+      "bytes": 6484,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-portability-41-tests.xml",
+      "sha256": "1b22e981e4f93cd3fb40f082880520dd90bf2db0b665e35ad284701daffb6de8",
+      "tracked_path": "evidence/cloud/2026-10-08/post79a8b83/native-clock-portability/native-clock-portability-41-tests.xml"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -8356,6 +8618,44 @@
     "skipped": 0,
     "status": "failed",
     "tests": 6
+  },
+  "jam_alt_authentic_third_timeout": {
+    "ci_note": "37769932637 last reported in progress; no CI success claim in this receipt batch",
+    "elapsed_seconds": 75.10741196200252,
+    "evaluated_transitions": 0,
+    "guard_id": "e8ba5575c1874d30bac67b02db88cd1b",
+    "intermediate_observations": {
+      "scope": "Literal intermediate metadata artifacts within FAILED wholetrial; no accuracy/final prediction/evaluation acceptance",
+      "sound_inner_analysis_status": "estimated",
+      "sound_worker_status": "complete",
+      "voice_status": "complete"
+    },
+    "lyric_worker": {
+      "actual_elapsed_seconds": 44.70635525700345,
+      "cleanup_complete": true,
+      "cleanup_state": "verified_observed_identities",
+      "containment_mode": "observed_pid_birth",
+      "grant_seconds": 44.63763372780013,
+      "peak_process_tree_rss_mib": 975.6484375,
+      "progress": {
+        "duration_seconds": 216.555238,
+        "elapsed_seconds": 36.77598733200284,
+        "processed_seconds": 120.0
+      },
+      "unobserved_descendants_excluded": true
+    },
+    "minimum_sampled_available_memory_mib": 13432.61328125,
+    "peak_process_tree_rss_mib": 1275.03515625,
+    "predictions": {},
+    "primary_error": {
+      "message": "Local worker aborted (WorkerResourceError): Worker exceeded its time budget.",
+      "type": "FatalAnalysisError"
+    },
+    "returncode": 2,
+    "scope": "Authentic third pair failed before pairedpredictions on lyric timebudget; failedguard nofinalinventoryassertion; separate manual64candidate pins match does not convert failedguard to success.",
+    "scores": {},
+    "source_publication": "79a8b83",
+    "status": "failed"
   },
   "jam_alt_child_alias_17_green": {
     "elapsed_seconds": 3.018764734000797,
@@ -9197,6 +9497,74 @@
     "removed_logical_bytes": 73310,
     "scope": "Separate six-record local cleanup category; cloud827rawreceipts unchanged; deletion accepted and complete, earlier preparation-only rejection distinct."
   },
+  "lyric_runtime_first_standalone_observation": {
+    "allocation_scope": "Standalone observation allowed 5 * 44.78618513179972 seconds = 223.9309256589986 seconds; original production allocation and model options unchanged. This is not a paired trial or an unseen runtime bound.",
+    "cleanup_scope": "Native cleanup progress is not a completed cleanup verdict; postflight was still ongoing when this record was added.",
+    "elapsed_seconds": 73.16866006400232,
+    "guard_id": "65d2f2d5f36341de9eca7b09e7ef5781",
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "measurement": {
+      "accepted_segments": 4,
+      "backend": "base",
+      "configuration": {
+        "backend": "base",
+        "beam_size": 3,
+        "cpu_threads": null,
+        "device": "cpu",
+        "language": null,
+        "num_workers": null,
+        "requested_compute_type": "float32",
+        "runtime_reported_compute_type": null,
+        "task": "transcribe",
+        "temperature": 0,
+        "vocal_gate": 0.2,
+        "window_seconds": 30,
+        "word_timestamps": true
+      },
+      "duration_seconds": 216.555238,
+      "elapsed_seconds": 72.95071453699711,
+      "limits": "Existing enclosing 600-second / 3072-MiB sampled guard; no policy or model options changed.",
+      "map_sha256": "fc8e7f5cf3aa7521c295a1d9d401525540f81b403a709f64a7ab4658117c21e6",
+      "resources": {
+        "elapsed_seconds": 72.51439593399846,
+        "peak_process_tree_rss_mib": 1029.12890625
+      },
+      "result_path": "/workspaces/djai-engine/.runtime/lyric-runtime-fixed-first-20261008/job-f246ee5829784367b24cb22597469dc7/pipeline-37b615e838ee4b64a4e069ebced6c3cd.json",
+      "result_sha256": "368f81155d0f6e76f90304c22d69dd7f6ab21ab9c38d13da372b38742cb3a239",
+      "scope": "one exact source and backend runtime; no transfer bound or accuracy claim",
+      "script_sha256": "bb1d4428e1c99a3ad9ec980045e7a80e06874e48f9f3e839348c7c0c81e5ab45",
+      "sound_sha256": "3bb73cc7a0e1dfcd296328ff70cfd8e3dc4bc99889f38f9ca9384d66d1f4707a",
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "source_timeline": {
+        "channels": 2,
+        "container_duration_seconds": 216.607347,
+        "duration_seconds": 216.55523809523808,
+        "frames": 9550086,
+        "method": "native_decoded_frame_count",
+        "sample_rate_hz": 44100
+      },
+      "status": "complete_runtime_observation",
+      "timeout_seconds": 223.9309256589986,
+      "vocal_stage_reused": true,
+      "window_status_counts": {
+        "not_attempted_low_vocal_evidence": 3,
+        "transcribed_candidate": 3,
+        "unintelligible_or_uncertain": 2
+      },
+      "windows": 8
+    },
+    "minimum_sampled_available_memory_mib": 13576.30078125,
+    "peak_process_tree_rss_mib": 1061.9921875,
+    "retained_scope": "Four literal metadata receipts only; no transcript, full lyric model output or gold reference copied. Source/runtime observation does not establish accuracy or paired mix success.",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
   "metadata_runtime_clone_green": {
     "guard": {
       "elapsed_seconds": 4.02160288199957,
@@ -9636,6 +10004,49 @@
       }
     ],
     "scope": "Finalendpoint4 actually3reachedfeaturefail1tailcontrol afterpriorfixturecorrections; word3actualGREEN. Tinydecode/controlledmodel, previousfailedfixtureepochs retained; endpointGREEN/integratedproduction/authenticpair pending."
+  },
+  "native_clock_portability_41_linux_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_native_decoded_timeline.py",
+      "tests/test_native_clock_workers.py",
+      "tests/test_native_clock_endpoints.py",
+      "tests/test_lyric_word_boundaries.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-portability-41-tests.xml"
+    ],
+    "elapsed_seconds": 19.70423064300121,
+    "guard_id": "ea6bc796097540a584ead1b1ed6ff39c",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "hostname": "codespaces-9bbbbb",
+      "name": "pytest",
+      "skipped": "0",
+      "tests": "41",
+      "time": "18.520",
+      "timestamp": "2026-10-08T11:59:21.157732+00:00"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14351.26953125,
+    "passed": 41,
+    "peak_process_tree_rss_mib": 281.984375,
+    "production_scope": "Six core files and original native-production/GATE7 family unchanged; parent separately verified fresh13 fixture pins pre/post. No inference accuracy or altered production allocation.",
+    "returncode": 0,
+    "scope": "Linux cloud software test gate after fixture portability adjustment. Genuine MP3/baseline/raw probe remain; controlled native+0.05 container header adapter plus actual-header control. Worker assertion bodies unchanged; helper added one parameter case. No Windows pass or authentic paired-mix success established.",
+    "source_inventory_unchanged": true,
+    "status": "complete"
   },
   "native_clock_production_40_green": {
     "command": [

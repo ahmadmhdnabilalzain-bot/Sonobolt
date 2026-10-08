@@ -1,0 +1,56 @@
+{
+  "schema": "djai.cleanup-post79a8b83-execution-source-freeze.v1",
+  "status": "source_prepared_parser_checked_not_executed",
+  "publication_commit": "79a8b83dff5e92d6da90cec303467b92c8643bc4",
+  "candidate_count": 126,
+  "logical_bytes": 831941,
+  "directory_removal_count": 0,
+  "retained_current": 43,
+  "retained_previous_diagnostic_metadata": 8,
+  "retained_archive_notes": 5,
+  "checks": [
+    "Python AST/compile only; no module execution",
+    "Native PowerShell parser zero errors",
+    "Original preparation five-file freeze unchanged"
+  ],
+  "operational_preflight_run": false,
+  "deletion_run": false,
+  "files": {
+    "ALLOWLIST.json": {
+      "bytes": 31275,
+      "sha256": "174bebcc50f2a4a28cb44579e5170fe4d8d37b2c15032168eaa1ac2ac8aade47"
+    },
+    "AUDIT.json": {
+      "bytes": 189150,
+      "sha256": "122be15fc7371a211109a571c81a5c7d56245891e6c6a153a1f104e06006971e"
+    },
+    "PROCESS-OBSERVATION.json": {
+      "bytes": 414,
+      "sha256": "1dea281a6a91217d309af15ce860a6fefd022dc61174f3832afc634b459d3754"
+    },
+    "README.md": {
+      "bytes": 2244,
+      "sha256": "ab79087367383100b22780bebb2e55b0ac6addccde638de5d7151d63b6697c63"
+    },
+    "prepare_audit.py": {
+      "bytes": 9942,
+      "sha256": "b9d2de40217f418b1e85f970a49484f13df4300c656035cdcd200611e6f9dea5"
+    },
+    "PREPARATION-FREEZE.json": {
+      "bytes": 794,
+      "sha256": "31673f4eb5303a7e926704918a3efb49edcf2c67c476e463427dfb436d600700"
+    },
+    "validate_cleanup.py": {
+      "bytes": 14949,
+      "sha256": "3d74be756cde00e8f305f5f84bdece19958c7344d1d70f50aaa46e76986949b4"
+    },
+    "execute_cleanup.ps1": {
+      "bytes": 9712,
+      "sha256": "5fbc58a298bdd65eb6a02df2293247e3ab43e7adb97be2af2c0f2b445cb6d0cb"
+    },
+    "EXECUTION.md": {
+      "bytes": 4605,
+      "sha256": "8cf7b4c9a4f573e3539a6b243805391040552d351e6265f40fb1d96973648a62"
+    }
+  }
+}
