@@ -1,5 +1,29 @@
 # Implementation and verification record
 
+## 8 October 2026 — Verified word publication and cleanup-nine
+
+The 107-file word-protection slice is published at
+`483593aebbc51daa6104b607c8b46f914726fff3`, with local HEAD, origin/main,
+native remote and GitHub API in agreement. The static check passed:
+3,931 tracked files, 1,504 Python ASTs, 769 preserved originals,
+1,155 receipt records and 94 selected-document links, zero errors and exact
+working/index bytes. Both documentation diff checks passed. The private
+combined 19-case GREEN is published; production activation remains pending.
+
+Cleanup-nine removed eight exact published duplicate receipt files, 308,842
+logical bytes and zero directories. Fresh original physical/byte proof and
+archive working/index/commit equality preceded deletion. Independent postflight
+confirmed all eight originals absent and all eight archives unchanged, with
+publication identities still exact. Nine completed batches total 1,191 files /
+210,367,066 logical bytes; physical disk-free gain was not measured. Seven
+literal/derived cleanup records extend the registry to 1,162 with every earlier
+row unchanged. Original media, models, environments and active work remain
+protected. The fixed real-song decision comparison continues independently;
+runtime metadata collection is complete, while rendering and musical acceptance
+remain pending.
+
+[Cleanup-nine literal packet and independent postflight](../evidence/cloud/2026-10-08/post483593a/cleanup-nine/MANIFEST.json).
+
 ## 8 October 2026 — Accepted word projection prerequisite
 
 The private public-report projection repair earned four intended RED failures

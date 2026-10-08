@@ -1,0 +1,76 @@
+{
+  "schema": "small-eight-receipt-cleanup-execution-v1",
+  "status": "complete",
+  "commit": "483593aebbc51daa6104b607c8b46f914726fff3",
+  "started_utc": "2026-10-08T18:23:27.356365+00:00",
+  "publication_before": {
+    "HEAD": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "origin_main": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "remote_main": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "github_main": "483593aebbc51daa6104b607c8b46f914726fff3"
+  },
+  "planned_files": 8,
+  "planned_logical_bytes": 308842,
+  "removed": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-analysis-production-initial-guard.json",
+      "bytes": 15181,
+      "sha256": "e73e80b465a9e24ecee9e7ede39003a4533c4be7163a5890fe4b67939320fdba",
+      "archive_relative": "evidence/cloud/2026-10-08/postf2f504d/compact-production-initial/compact-analysis-production-initial-guard.json"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-analysis-production-initial-stdout.txt",
+      "bytes": 75536,
+      "sha256": "ffd412c58552d5cea1917a2f1d39b55835835819199f90dfc24e7ffeecad8fda",
+      "archive_relative": "evidence/cloud/2026-10-08/postf2f504d/compact-production-initial/compact-analysis-production-initial-stdout.txt"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-analysis-production-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive_relative": "evidence/cloud/2026-10-08/postf2f504d/compact-production-initial/compact-analysis-production-initial-stderr.txt"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\compact-analysis-production-initial-tests.xml",
+      "bytes": 102244,
+      "sha256": "6ff46f047d813675d27782ace9fc466e60cdc1fc509a80cbf7f23e9b29f03649",
+      "archive_relative": "evidence/cloud/2026-10-08/postf2f504d/compact-production-initial/compact-analysis-production-initial-tests.xml"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-transition-diagnostic-red-guard.json",
+      "bytes": 15109,
+      "sha256": "5c9d9341e06328560116d375c08751ae0ef995a2f0fed0bbc7dc32bb902dddcf",
+      "archive_relative": "evidence/cloud/2026-10-07/post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-guard.json"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-transition-diagnostic-red-stdout.txt",
+      "bytes": 49480,
+      "sha256": "8c4734ee1f758dbe4f54d7ad975310a5f35ca0dd81dc83b9bcce19453d78476d",
+      "archive_relative": "evidence/cloud/2026-10-07/post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-stdout.txt"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-transition-diagnostic-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive_relative": "evidence/cloud/2026-10-07/post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-stderr.txt"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-transition-diagnostic-red-tests.xml",
+      "bytes": 51292,
+      "sha256": "0df25955e155d25d4be1e726db5f5c9e9a0293c98a4a06b08b9cda84f5827b09",
+      "archive_relative": "evidence/cloud/2026-10-07/post63b/jam-diagnostic/jam-alt-transition-diagnostic-red-tests.xml"
+    }
+  ],
+  "errors": [],
+  "directory_count": 0,
+  "scope": "Only exact original single-link receipt duplicates with published byte-identical archives. No physical disk-free measurement.",
+  "publication_after": {
+    "HEAD": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "origin_main": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "remote_main": "483593aebbc51daa6104b607c8b46f914726fff3",
+    "github_main": "483593aebbc51daa6104b607c8b46f914726fff3"
+  },
+  "removed_files": 8,
+  "removed_logical_bytes": 308842,
+  "finished_utc": "2026-10-08T18:23:29.429100+00:00"
+}

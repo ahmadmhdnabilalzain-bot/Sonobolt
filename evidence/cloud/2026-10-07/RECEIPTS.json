@@ -10184,6 +10184,49 @@
       "bytes": 2075,
       "sha256": "770ebdf7219d36b7ceda87c84adceea3440656dcd841f47f367ec3b6cc57e248",
       "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/EXECUTION.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\EXECUTION.json",
+      "bytes": 4149,
+      "sha256": "701234fbf60705ab0fa79037856d99d48798d971b29607d1b4448b6126198d68"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/READ-ONLY-FREEZE.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\READ-ONLY-FREEZE.json",
+      "bytes": 990,
+      "sha256": "9629061a320a3649045137c8dfd13169ddb2c6dd1f3daa8d809065a26f57dee5"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/READ-ONLY-PROPOSAL.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\READ-ONLY-PROPOSAL.json",
+      "bytes": 57528,
+      "sha256": "37c98ddef22b6bc96d76e2ace27e267de2f8c09bd7d625b194da52c2d17d9ae9"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/README.md",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\README.md",
+      "bytes": 2098,
+      "sha256": "dd7c8a27e71add6ff25dee23c95fff712d0fc1e2e6d32450549ee50ec09465e6"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/execute_once.py",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\execute_once.py",
+      "bytes": 5362,
+      "sha256": "8b4d4dfeeeef54336349acc928184078d3ad2f3468601e31db9db2c432d58505"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/prepare_read_only.py",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post483593a-small\\prepare_read_only.py",
+      "bytes": 10321,
+      "sha256": "ba82a91c87629de59a38584a3e81a26392ccfd36f8e54c386cd50fd84c6533d1"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post483593a/cleanup-nine/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\register_cleanup_nine.py",
+      "bytes": 3101,
+      "sha256": "2ec1ceae6dfaf261cc290e01bd4c130d943a27a9653a253380898502d979f47f",
+      "copy_kind": "explicitly_derived_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {

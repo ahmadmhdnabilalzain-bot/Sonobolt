@@ -4,6 +4,35 @@
 
 ## Current cloud continuation
 
+### Confirmed publication and completed cleanup-nine
+
+Commit `483593aebbc51daa6104b607c8b46f914726fff3` publishes the 107-file
+verified word-protection slice. Local HEAD, origin/main, native GitHub remote
+and GitHub API matched. Its static publication check passed with 3,931 tracked
+files, 1,504 Python ASTs, 769 preserved originals, 1,155 receipt records and
+94 selected-document links; zero errors, working/index equality, and both
+documentation diff checks passed. Production activation is still pending.
+
+Cleanup-nine subsequently removed exactly eight already published duplicate
+receipt leaves, 308,842 logical bytes and no directories. Fresh original
+physical identities and full bytes matched their working/index/commit archives
+before removal; independent postflight verified all eight originals absent,
+all eight archives unchanged and the four publication identities still exact.
+The consumed executor must not be replayed. Nine completed batches now total
+1,191 redundant files / 210,367,066 logical bytes. Physical disk-free change was
+not measured. Original music, models, environments and active/unpublished work
+remain protected. Seven preserved cleanup records extend the registry to 1,162
+without changing its prior 1,155 rows.
+
+[Cleanup-nine execution and independent postflight](../evidence/cloud/2026-10-08/post483593a/cleanup-nine/MANIFEST.json).
+The retained real-song comparison remains pending numerical launch. Its fixed
+stdlib metadata helper completed in the existing Codespace and its literal
+receipt was retrieved: 2,645 selected code/runtime files, 186,201,855 logical
+bytes, six replay distributions and 18 cache-version metadata states. This
+checks metadata and bytes; it does not execute music analysis or rendering.
+The final private planner's actual combined 19-case GREEN remains unchanged.
+No numerical job is currently running; the full authorized objective is open.
+
 ### Latest publication, cleanup and current instruction repair
 
 This word-boundary slice started from exact publication
@@ -137,12 +166,11 @@ source and existing-map admission remain pending. No numerical job is currently
 running. This is software protection of observed estimates, not verified lyric
 accuracy or artistic quality.
 
-Cleanup9 is a read-only proposal for eight published literal duplicates totaling
-308,842 bytes, with no executor or deletion. Its original registry snapshot became
-historical when the legitimate ten new word receipts were added. Two full audit
-captures are disproportionate to this small batch; preserve them as history and
-use bounded fresh per-file verification if a later deletion is justified. No
-cleanup counter has increased, and active or unpublished files remain protected.
+The earlier cleanup9 read-only proposal and two disproportionate full audit
+captures remain historical. A separate bounded proposal at publication 483593a
+preserved the original eight physical identities, qualified their archives and
+enabled the completed cleanup-nine described above. No older proposal or
+executor was replayed; active and unpublished files remain protected.
 
 ### Integrated music-planning epoch: production gate earned
 
