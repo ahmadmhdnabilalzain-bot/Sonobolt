@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="5" time="0.143" timestamp="2026-10-08T00:48:50.544919+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-direct-diagnostic-candidate.test_stdout_authority" name="test_genuine_initial_guard_stdout_and_original_boundary_are_valid" time="0.028" /><testcase classname="development.spleeter-direct-diagnostic-candidate.test_stdout_authority" name="test_fresh_regular_fd1_cannot_rebase_original_main_boundary" time="0.016"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">genuine_stream_case = {'BuiltinFunctionType': &lt;class 'builtin_function_or_method'&gt;, 'CORE': {'numpy': '1.24.3', 'scipy': '1.15.3', 'spleeter...VICES': '-1', 'MKL_NUM_THREADS': '2', 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2', ...}, 'FRAMES': 488493, ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-106/test_fresh_regular_fd1_cannot_0')
+
+    def test_fresh_regular_fd1_cannot_rebase_original_main_boundary(genuine_stream_case,tmp_path):
+        case=genuine_stream_case
+        with replaced_stdout(tmp_path/'foreign-boundary.txt'):
+            assert os.fstat(1).st_ino!=case['fd_details'].st_ino
+&gt;           with pytest.raises(ValueError):case['boundary']()
+E           Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py:95: Failed</failure></testcase><testcase classname="development.spleeter-direct-diagnostic-candidate.test_stdout_authority" name="test_fresh_regular_fd1_cannot_be_admitted_at_terminal_capture" time="0.017"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">genuine_stream_case = {'BuiltinFunctionType': &lt;class 'builtin_function_or_method'&gt;, 'CORE': {'numpy': '1.24.3', 'scipy': '1.15.3', 'spleeter...VICES': '-1', 'MKL_NUM_THREADS': '2', 'OMP_NUM_THREADS': '2', 'OPENBLAS_NUM_THREADS': '2', ...}, 'FRAMES': 488493, ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-106/test_fresh_regular_fd1_cannot_1')
+
+    def test_fresh_regular_fd1_cannot_be_admitted_at_terminal_capture(genuine_stream_case,tmp_path):
+        case=genuine_stream_case
+        with replaced_stdout(tmp_path/'foreign-terminal.txt'):
+            assert os.fstat(1).st_ino!=case['fd_details'].st_ino
+&gt;           with pytest.raises(ValueError):exec(case['_capture_code'],case)
+E           Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py:102: Failed</failure></testcase><testcase classname="development.spleeter-direct-diagnostic-candidate.test_stdout_authority" name="test_dup_of_original_open_stream_retains_valid_authority" time="0.016" /><testcase classname="development.spleeter-direct-diagnostic-candidate.test_stdout_authority" name="test_first_repair_source_is_preserved_byte_exact" time="0.000" /></testsuite></testsuites>

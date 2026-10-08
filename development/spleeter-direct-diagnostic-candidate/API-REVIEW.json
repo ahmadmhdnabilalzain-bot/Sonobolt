@@ -1,0 +1,147 @@
+{
+  "schema": "djai.spleeter-direct-api-review.v1",
+  "status": "static_exact_publisher_source_review_not_executed",
+  "wheel": {
+    "bytes": 48673,
+    "sha256": "11b6aad050f89752e3752e08d8f69c69b699929157424e47c00e3e4db21073f9"
+  },
+  "members": {
+    "spleeter/separator.py": {
+      "bytes": 11628,
+      "sha256": "a84e7ba8c84fce31ead80c53c17e48aa05978027c98db1b95b8a49480128bf9b",
+      "reviewed_functions": [
+        "create_estimator",
+        "__init__",
+        "_get_prediction_generator",
+        "_get_session",
+        "_separate_tensorflow",
+        "separate"
+      ]
+    },
+    "spleeter/model/provider/__init__.py": {
+      "bytes": 2746,
+      "sha256": "199d4b988d6dc8c8f242838a869778a2fe2f46dbf0f8bb329e44b8fcb435c89e",
+      "reviewed_functions": [
+        "default"
+      ]
+    },
+    "spleeter/resources/4stems.json": {
+      "bytes": 800,
+      "sha256": "4d8d79ae8eb14524c4b05b348ce07971149286d702c00a83257ed40cfd55a663",
+      "exact_configuration": {
+        "train_csv": "path/to/train.csv",
+        "validation_csv": "path/to/val.csv",
+        "model_dir": "4stems",
+        "mix_name": "mix",
+        "instrument_list": [
+          "vocals",
+          "drums",
+          "bass",
+          "other"
+        ],
+        "sample_rate": 44100,
+        "frame_length": 4096,
+        "frame_step": 1024,
+        "T": 512,
+        "F": 1024,
+        "n_channels": 2,
+        "separation_exponent": 2,
+        "mask_extension": "zeros",
+        "learning_rate": 0.0001,
+        "batch_size": 4,
+        "training_cache": "training_cache",
+        "validation_cache": "validation_cache",
+        "train_max_steps": 1500000,
+        "throttle_secs": 600,
+        "random_seed": 3,
+        "save_checkpoints_steps": 300,
+        "save_summary_steps": 5,
+        "model": {
+          "type": "unet.unet",
+          "params": {
+            "conv_activation": "ELU",
+            "deconv_activation": "ELU"
+          }
+        }
+      }
+    }
+  },
+  "dsp_authorities": {
+    "isolated_worker.py": {
+      "bytes": 22525,
+      "sha256": "a4fedccc3814cd4cd70c823c22a5135daae95383c8b46a1a3eaed524da403596",
+      "symbols": {
+        "inspect_original_wav": {
+          "ast_sha256": "9c6743ea62e4e4869de583067a9e30d4849c82bbf25769be25524df7588e7fa3",
+          "use": "Directly reused"
+        },
+        "_quantize": {
+          "ast_sha256": "84761bb524807da13fae454071066e43c10e962a631ba123d69d001eb0030e58",
+          "use": "FLOAT representation semantics retained; actual file values independently decoded and compared exactly."
+        },
+        "_read_written": {
+          "ast_sha256": "0a8c7de7b85383cd01f9767e94db8d80ed2497f0eb82ea99473a4b5b726aefea",
+          "use": "FLOAT representation semantics retained; actual file values independently decoded and compared exactly."
+        }
+      }
+    },
+    "isolated_backend.py": {
+      "bytes": 13281,
+      "sha256": "43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd",
+      "symbols": {
+        "write_reserved_float": {
+          "ast_sha256": "4df63706618ae1d9ee2b79ff299c18ad28d44c8f3a69849dca704e2272b1ce2e",
+          "use": "Directly reused"
+        }
+      }
+    },
+    "runtime_candidate.py": {
+      "bytes": 21682,
+      "sha256": "d50e5c1a2e591213422767cb348d4e1a6afc0ae4acaf4a3cd6e116a718de23ef",
+      "symbols": {
+        "installed_selection": {
+          "ast_sha256": "faeaa299d26f53b323b87615b074181acf91b6dd43a0f9fd74d71432df5590b1",
+          "use": "Directly reused"
+        },
+        "assert_frozen": {
+          "ast_sha256": "556ec53ee39fc52b47235d2cf9b737a0b957cad633d55c4c3910abf47e67881f",
+          "use": "Directly reused"
+        },
+        "InstalledOnlyProvider": {
+          "ast_sha256": "fbf01f1004b5c4149bcb2274c44946403827a93f9c48e75cf0b8a146ea46e380",
+          "use": "Directly reused"
+        }
+      }
+    }
+  },
+  "api_observations": [
+    "Separator(params_descriptor, MWF=False, multiprocess=False) accepts the pinned configuration file.",
+    "multiprocess=False sets _pool=None; separate dispatches the full waveform to _separate_tensorflow.",
+    "_separate_tensorflow obtains a prediction generator and returns its first prediction, dropping audio_id.",
+    "create_estimator and _get_session share ModelProvider.default() and call provider.get(model_dir).",
+    "Original InstalledOnlyProvider.get accepts only 4stems, performs assert_frozen and returns the sealed model root; download unconditionally raises.",
+    "No upstream analyze, separate_to_file, pool, alternate model/provider graph or source truncation is introduced."
+  ],
+  "dsp_policy": {
+    "source_frames": 531692,
+    "source_rate_hz": 48000,
+    "source_channels": 1,
+    "source_pcm_bits": 24,
+    "pcm_scale_divisor": 8388608,
+    "canonical_frames": 488493,
+    "canonical_rate_hz": 44100,
+    "canonical_channels": 2,
+    "resample_up": 147,
+    "resample_down": 160,
+    "input_dtype": "float64",
+    "axis": 0,
+    "padtype": "line",
+    "window": "Unchanged pinned scipy.signal.resample_poly default, as in original worker.",
+    "mono_policy": "Duplicate original channel without attenuation.",
+    "output_subtype": "FLOAT32",
+    "gain_policy": "No normalization, clipping, excerpt, fade or gain adjustment.",
+    "model_band_hz": 11025,
+    "outside_model_band": "unknown",
+    "residual_policy": "Full emitted canonical/stem FLOAT samples; float64 reduction. Diagnostic, not reference-stem accuracy or full-band conservation."
+  }
+}

@@ -6,7 +6,41 @@
 
 ### Latest preserved snapshot and live verification
 
-Latest verified GitHub publication and Codespace source:
+Pending publication after a9e0ace: the full original PJS recording completed
+four-stem direct CPU execution, with all four aligned stereo FLOAT outputs and
+terminal original-asset closure. Guard f2202ef4 completed exit zero in
+187.260272 seconds with sampled process-tree peak 1127.023438 MiB. The 44.628435
+second separation phase includes the original provider audit; it is not pure
+inference timing. This confirms execution on one reused Japanese solo singing
+recording, without stem accuracy, Arabic, chorus or DJ artistic acceptance.
+The optimized connected candidate subsequently passed all 29 cases in
+29.500 seconds; guard a2c560e1 completed exit zero/source unchanged in
+30.329446 seconds at 59.433594 MiB. Its exact two source edits select the newer
+metadata verifier folder and matching backend pin. Authentic cloned-runtime
+and connected full-recording execution remain next. The new clone adaptation
+reproduced its five intended failures with 30 controls passing (35 collected,
+zero errors/skips, 3.039 seconds); repair and immutable-test GREEN are pending.
+The cloud registry now preserves 443 exact metadata receipts. Third-cleanup
+seven receipts plus manifest/documentation are ready for publication; total
+removed duplicates remains 928 files, 201,283,722 logical bytes, about 192 MiB.
+No extra local deletion or exhaustive open-handle/disk-free claim is implied.
+
+Latest verified local/private GitHub main is
+`a9e0acee9d25063980b5e9ba89d195d6e3c88641`. Codespace source is
+`d6bd40df73700ace9a5b6f9b5a8a6617d9d4d73d`; the following publication adds only
+27 exact historical metadata files missed by nested ignore rules. The fresh
+static check verified 1,918 tracked files, 62,033,208 bytes, 1,109 Python syntax
+files, all 769 original preservation records and all 416 declared cloud
+receipts against index membership and exact bytes. Index matched working files,
+84 selected-document links resolved and no errors were reported. Working and
+cached documentation checks passed. Exact executed probe bytes and publisher
+heading text retain narrow declared Git attribute exceptions. Manual run
+`37708057490` at d6bd40d completed successfully: 1,139 candidate cases passed
+in 193.921 seconds; each base passed 1,423 with six skips out of 1,429 collected
+(Linux 92.436 / Windows 161.277 seconds). Native/public/Torch gates were not
+selected. No model or artistic acceptance follows from these software gates.
+
+Preceding GitHub publication and Codespace source was
 `ced3d4710df796aa1ae8158c36e477fb6b971217`. Its static publication check verified
 1,763 tracked files, 39,005,706 bytes, 1,076 Python syntax files and all 769
 original preservation records; index bytes matched working files, 77 local links
@@ -164,11 +198,44 @@ of an owned complete journal if subsequent failure-journal writing also fails.
 Next: earn these repairs, measure cost, actual immutable setup, then full-source
 PJS integration. No v3 clone or authentic new separation has been completed.
 
+The narrower ordered-metadata repair reproduced two failures and 19 controls
+across 21 cases, then all 21 unchanged cases passed in 1.507 seconds. GREEN
+guard `14f0cc4129c447d3a642039493092d5e` completed exit zero/source unchanged
+in 2.415071 seconds, 49.023438 MiB peak. Authentic measurement
+`91dc314039e14f4c89ba6b878fe93be0` then completed exit zero/source unchanged
+in 88.203259 seconds, 136.101563 MiB sampled peak. Its actual discovery,
+genuine baseline and full-byte repeat took 36.953740, 41.424502 and 8.934746
+seconds. Selection c1b204 remained unchanged. Linux self high-water is
+151.730469 MiB, a separate observation. Static 42 repeats plus two baselines
+and discovery now total about 495 seconds before DSP, subject to system load;
+full connected fit remains unmeasured. New connected helper pin/byte-observer
+adaptation is being earned separately without altering the original 26 cases.
+
+The direct publisher diagnostic's original 11-case packet reproduced six
+failures and five controls, then all 11 unchanged cases passed in 0.336 seconds.
+Guard `d649da3581d54416927ea94cc7caa12b` completed exit zero/source unchanged
+in 1.209758 seconds, 48.601563 MiB peak. Its additional original full asset
+fence follows ordinary final journal/stdout callbacks; the bounded terminal
+timing record uses captured native stream primitives. Review then identified a
+separate original-guard-FD binding gap: a later FD1 capture could accept a
+different regular file instead of the initial guard stdout. A new causal RED
+and repair are required before actual diagnostic inference. Original 7847
+source and 11 tests stay preserved; no actual new model run is claimed.
+
 The second local cleanup is verified complete: 297 individual metadata duplicates,
 12,819,486 logical bytes, no directories. Exact committed counterparts, all target
 absences and 23 retained local authorities passed postflight. The combined two
 cleanups removed 861 files / 179,113,804 logical bytes (170.816 MiB), with no
 measured disk-free delta. See `evidence/cleanup/post494/` for the seven records.
+
+After verified a9e0ace publication, a fresh third allowlist removed 67 additional
+metadata duplicates, 22,169,918 logical bytes and zero directories. Full
+committed counterparts and physical/hash checks passed; postflight verified all
+67 paths absent and all 23 retained local authorities unchanged. The combined
+three cleanups removed 928 files / 201,283,722 logical bytes (191.959116 MiB).
+Disk free-space change and exhaustive open handles were not measured. The
+third exact journal is `.runtime/posta9-cleanup-result.json`, status
+`complete_verified`; all old allowlists are nonreplayable historical records.
 
 The following section records the preceding publication state for recovery.
 

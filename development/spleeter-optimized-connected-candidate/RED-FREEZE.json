@@ -1,0 +1,91 @@
+{
+  "expected_failures": 23,
+  "expected_passes": 6,
+  "files": {
+    "README.md": {
+      "bytes": 5748,
+      "sha256": "ff6bd8eea6b9ef76192809e172a3fe609214796e466f2e536e8942d21c1b6acc"
+    },
+    "frozen-original/external_contract.py": {
+      "bytes": 5715,
+      "sha256": "edbe80bea14fddb8148d6a177f63bf58f6edd6b6d31ff9ae67f5b9901eba03e2"
+    },
+    "frozen-original/isolated_backend.py": {
+      "bytes": 17245,
+      "sha256": "25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be"
+    },
+    "frozen-original/isolated_entry.py": {
+      "bytes": 5950,
+      "sha256": "aef51eb19ab657608836e4191741d51e701a42681f8887fccb4b85fcf8d82c90"
+    },
+    "frozen-original/isolated_main.py": {
+      "bytes": 1307,
+      "sha256": "5829559f455854d6e3686e7a4707979090afee907d957ac4853dc3548443b660"
+    },
+    "frozen-original/isolated_worker.py": {
+      "bytes": 29434,
+      "sha256": "8e12e3dad4c1d171cdf7b2c258d5af233470aed4fca3dc1faa2221e1c860ddf4"
+    },
+    "frozen-original/jobs.py": {
+      "bytes": 29522,
+      "sha256": "021dbc9e818da17233cb88a6ea4dc7b4d0f1e15a97be79fe0df8ded3aa2d9e44"
+    },
+    "frozen-original/runtime_candidate.py": {
+      "bytes": 21682,
+      "sha256": "d50e5c1a2e591213422767cb348d4e1a6afc0ae4acaf4a3cd6e116a718de23ef"
+    },
+    "frozen-original/selection_verifier_candidate.py": {
+      "bytes": 8266,
+      "sha256": "964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff"
+    },
+    "frozen-original/test_connected_verifier.py": {
+      "bytes": 15888,
+      "sha256": "6feeab977ddb39af61fb7758ff15e081a75e5eabf803142aca59500d08a615a5"
+    },
+    "jobs.py": {
+      "bytes": 29522,
+      "sha256": "021dbc9e818da17233cb88a6ea4dc7b4d0f1e15a97be79fe0df8ded3aa2d9e44"
+    },
+    "runtime/external_contract.py": {
+      "bytes": 5715,
+      "sha256": "edbe80bea14fddb8148d6a177f63bf58f6edd6b6d31ff9ae67f5b9901eba03e2"
+    },
+    "runtime/isolated_backend.py": {
+      "bytes": 17245,
+      "sha256": "25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be"
+    },
+    "runtime/isolated_entry.py": {
+      "bytes": 5950,
+      "sha256": "aef51eb19ab657608836e4191741d51e701a42681f8887fccb4b85fcf8d82c90"
+    },
+    "runtime/isolated_main.py": {
+      "bytes": 1307,
+      "sha256": "5829559f455854d6e3686e7a4707979090afee907d957ac4853dc3548443b660"
+    },
+    "runtime/isolated_worker.py": {
+      "bytes": 29434,
+      "sha256": "8e12e3dad4c1d171cdf7b2c258d5af233470aed4fca3dc1faa2221e1c860ddf4"
+    },
+    "runtime/runtime_candidate.py": {
+      "bytes": 21682,
+      "sha256": "d50e5c1a2e591213422767cb348d4e1a6afc0ae4acaf4a3cd6e116a718de23ef"
+    },
+    "runtime/selection_verifier_candidate.py": {
+      "bytes": 15507,
+      "sha256": "0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3"
+    },
+    "test_connected_verifier.py": {
+      "bytes": 16841,
+      "sha256": "131921ae17a5691e7d1fb3cf7f4ffba192124bc7fb1c14f278f14ff9f0dc5408"
+    },
+    "test_observer_controls.py": {
+      "bytes": 2185,
+      "sha256": "8feffbc7a9d5531f18b9ace4263742ef27e88e230f0885a25b3b79da588505eb"
+    }
+  },
+  "future_backend_release": null,
+  "original26_test_functions_ast_unchanged": true,
+  "schema": "djai.spleeter-optimized-connected-red.v1",
+  "static_cases": 29,
+  "status": "unfixed_no_actual_execution"
+}

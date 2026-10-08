@@ -1431,3 +1431,235 @@ original descriptor lifecycle metadata receipts. Preserved sizes/SHA-256 values
 match and paths are unique; no deleted cleanup originals were reread.
 
 Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Post-d6 publication/metadata gates and manual CI
+
+The original direct publisher diagnostic publication gate collected **11 cases:
+six failures /five controls passing**, zero errors/skips, **0.381 seconds**.
+Guard `cd63fc015c0743d99dc558cb197cad03` failed exit1 in **1.205521 seconds**,
+peak **50.199219 MiB**. The failures expose selected-asset mutation during final
+writer/stdout, completed-journal retention after a later failure and failed
+failure-journal writer, and actual non-module typing registry entries. This is a
+literal publication/observer AST gate with real files and controlled costly
+boundaries; no numerical/model execution occurred. The minimal repair is source
+prepared pending unchanged11 GREEN and independent review.
+
+The separate metadata/tree candidate RED collected **21 cases: two failures /
+19 controls passing**, zero errors/skips, **1.602 seconds**. Guard
+`d28dfaf5c3aa49c28df27e6a0aa56dbc` failed exit1 in **2.410411 seconds**, peak
+**49.160156 MiB**. Its unchanged GREEN passed **21 cases**, zero failures/errors/
+skips, **1.507 seconds**; guard `14f0cc4129c447d3a642039493092d5e` completed
+exit0/source unchanged in **2.415071 seconds**, peak **49.023438 MiB**. Failed
+guards do not assert final source identity. These controlled regression cases
+are separate from model inference and full-route acceptance.
+
+The authentic metadata lifecycle then measured **36.953740 seconds** for original
+installed-selection discovery, **41.424502 seconds** for original full baseline
+and **8.934746 seconds** for one original-byte repeat. The original selection
+remains8,358,375 bytes, SHA-256
+`c1b2043e9418daeb7d4cb71c2ec61a9a7eb1b7d248d4701fd49189b4475bbdd3`,
+20,285 asset rows. Guard `91dc314039e14f4c89ba6b878fe93be0` completed exit0/source
+unchanged in **88.203259 seconds**, sampled process-tree peak **136.101563 MiB**.
+Separate Linux process high-water RSS through report preparation was
+**151.730469 MiB**. The exact stdout hash matches its guard. These are genuine
+full-asset audit costs; no numerical import, source decode, provider/graph or
+inference occurred, and no complete route fitting600 seconds is established.
+
+[Manual CI37708057490](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37708057490)
+completed successfully at exact commit
+`d6bd40df73700ace9a5b6f9b5a8a6617d9d4d73d`, independently confirmed by the
+GitHub run/jobs API. Exact JUnit artifacts show:
+
+| Selected job | Collected | Passed | Skipped | Failures/errors | Seconds |
+|---|---:|---:|---:|---:|---:|
+| Windows base |1429|1423|6|0/0|161.277|
+| Linux base |1429|1423|6|0/0|92.436|
+| Manual repair candidates |1139|1139|0|0/0|193.921|
+
+Candidate/effects selection belongs to this manual run. CPU Torch, container
+smoke and unfinished-stage jobs were skipped. The base exclusions remain
+explicit; native/public/Torch or musical acceptance are not inferred. Exactly
+five selected XML/runtime metadata files were retained from three scoped job
+artifacts, without models, audio or archives.
+
+The cloud registry now retains **429 unique exact files**, all prior416 plus
+these13 originals. Sizes and SHA-256 values match the preserved copies. Old
+cleanup-deleted originals were not reread. Exact records are in
+the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Publication coverage correction and third duplicate cleanup
+
+Before another cleanup, the parent found **27 metadata paths** in the original
+416-record registry had been preserved/hash-checked locally but ignored by global
+Git patterns and absent from the d6 snapshot. No deletion of those27 occurred
+under that snapshot. Exact metadata paths were force-added at verified private
+publication `a9e0acee9d25063980b5e9ba89d195d6e3c88641`, and the source publication
+check now requires registry-to-index coverage. The parent verified all416
+original records were published at a9. These new13 post-d6 records remain local
+pending the next publication; their preservation does not assert publication.
+
+After that verification, the parent executed the separate fixed67-file third
+cleanup: **22,169,918 logical bytes**, zero directories, no reported errors.
+Independent preservation checks found all67 originals absent and each retained
+counterpart byte/hash exact. The original postflight reports all23 separately
+protected authorities unchanged. Seven exact allowlist/validator/PowerShell/
+preflight/result/postflight/snapshot metadata files are retained under
+[third-cleanup evidence](../evidence/cleanup/posta9/README.md), outside this cloud
+registry. Preserved cleanup scripts are historical evidence and were not replayed.
+
+The three verified cleanups together removed **928 files /201,283,722 logical
+bytes**, about192MiB. This is summed logical file size, without a measured disk
+free-space change. Unlisted source, models, media, environments and protected
+original authorities remain outside these cleanup allowlists.
+
+## Direct diagnostic publication repair: actual unchanged11 GREEN
+
+The repaired direct diagnostic passed the unchanged **11 cases**, zero failures/
+errors/skips, **0.336 seconds**. Guard `d649da3581d54416927ea94cc7caa12b`
+completed exit0/source unchanged in **1.209758 seconds**, peak **48.601563 MiB**.
+The six original behavioral failures/five controls remain preserved. Source
+7847 retains original a8cd and exact unchanged test06cba. This controlled
+publication/registry gate includes the explicit original full-asset terminal
+fence after writer/stdout and independent journal retraction; it is not actual
+numerical/model execution or engine acceptance. The actual diagnostic still
+requires independent review, a successful authentic outer guard, native terminal
+footer and exact completed journal, before its technical result can be accepted.
+
+The cloud registry now retains **431 unique exact files**, all prior429 plus
+the two original GREEN metadata receipts. Hash/size checks use preserved copies;
+no deleted cleanup originals were reread.
+
+Exact scope is in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Original FD authority and optimized connected RED retained
+
+The new direct stdout authority gate collected **five cases: two failures /three
+controls passing**, zero errors/skips, **0.143 seconds**. Guard
+`8a43e03be9be4739a8d37d3d140edcbc` failed exit1 in **1.004693 seconds**, peak
+**48.148438 MiB**. Both failures expose fresh regular FD1 substitution being
+accepted by original main boundary and terminal capture. The test executes literal
+real main guard/boundary/capture with genuine original guard ancestry and actual
+dup2/finally restoration; only the expensive model audit is controlled. The
+narrow initial-FD authority repair is prepared pending unchanged combined16
+GREEN and independent review. Old11 and new5 tests remain byte-unchanged.
+
+The separate optimized connected verifier gate collected **29 cases:23 failures /
+six controls passing**, zero errors/skips, **5.230 seconds**. Guard
+`22fa79593cfb4002ae929834cf10c67b` failed exit1 in **6.026271 seconds**, peak
+**60.679688 MiB**. This is an original causal candidate RED with controlled
+expensive model/numerical boundaries and actual tiny files. Neither failed guard
+asserts final source identity. No actual model execution, repaired GREEN,
+full-source route fit or engine acceptance is inferred.
+
+The cloud registry now retains **435 unique exact files**, all prior431 plus
+these four original RED metadata receipts. Old cleanup-deleted originals were
+not reread. Both original failures remain explicit beside earlier successful
+software gates.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Direct publication and original stdout: actual combined16 GREEN
+
+The unchanged original11 publication/registry cases and new5 original-stream
+cases passed together: **16 passed**, zero failures/errors/skips, **0.405 seconds**.
+Guard `8d2258e386f942c18eb696f4baf11d96` completed exit0/source unchanged in
+**1.209284 seconds**, peak **48.707031 MiB**. Source d43 retains original a8cd
+and first-repair7847 archives; both test files remain byte-unchanged. The new gate
+uses actual original guard ancestry, real FD replacement/restoration and literal
+main boundaries/capture, with expensive model setup controlled.
+
+Parent and independent review cleared the narrow original-FD repair. A separate
+genuine full-source PJS direct CPU diagnostic is now running under the original
+whole600-second/3072-MiB guard; it has **no completed result yet**. The entire
+nine-file diagnostic source folder remains frozen during that attempt. The16
+software cases do not establish genuine inference, stem accuracy, structure
+accuracy, production integration or competition-level mixing acceptance.
+
+The cloud registry now retains **437 unique exact files**, all prior435 plus
+the two original combined GREEN metadata receipts. Sizes/hashes match preserved
+copies; no old deleted runtime originals were reread.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Genuine full-PJS direct publisher CPU diagnostic completed
+
+The parent completed the genuine direct publisher path on the **whole fixed PJS
+recording**, under the unchanged whole600-second/3072-MiB guard. Guard
+`f2202ef4c2a34a2fa77c51832055d452` completed **exit0/source unchanged** in
+**187.260272 seconds**, sampled process-tree peak **1127.023438 MiB**, minimum
+sampled available memory **13539.726563 MiB**. The final stdout includes the native
+**terminal_complete** full-audit record. Preserved stdout/stderr hashes match the
+guard, and the printed final journal identity matches the exact1,383,305-byte
+journal, SHA-256
+`fad56fa70f2685618b122d5b59187a716bd1df7eb73a60fcddea21a40d2b7940`.
+
+The full source was **531,692 mono PCM24 frames at48,000Hz**. Original decode,
+gain-preserving stereo duplication and147/160 resampling produced **488,493
+stereo FLOAT frames at44,100Hz**. Genuine Spleeter2.4.2 returned four named
+estimates: **drums, bass, other and vocals**. The actual worker's independent
+FLOAT reread/finite/geometry/sample-oracle checks passed for canonical and all
+four aligned files; normalization remainsfalse. The preservation pass checked
+these exact metadata authorities and terminal receipts, without copying,
+locally decoding or rehashing the cloud audio. CPU policy was two threads with
+no visible GPUs; compiled CUDA capability is separately reportedtrue and does
+not establish GPU execution. The owned provider factory was restored.
+
+| Actual phase | Seconds | Scope |
+|---|---:|---|
+| Original full installed-selection discovery |36.539787|All original declared assets|
+| Genuine numerical imports and CPU2 |8.630671|Installed publisher/native path|
+| Genuine Separator.separate |44.628435|Includes the original provider's full audit; not pure DSP timing|
+| Canonical plus four FLOAT publications |10.176535|Five complete file writes/rereads|
+| Original prepublication full audit |36.910239|Original selected-asset closure|
+| Additional terminal full audit |37.139816|After ordinary journal/stdout callbacks|
+
+The original selected buffer remains SHA-256
+`c1b2043e9418daeb7d4cb71c2ec61a9a7eb1b7d248d4701fd49189b4475bbdd3`,
+20,285 asset rows. Original runtime/model/source/code/notice byte authorities and
+output ownership remained bound through the terminal closure. Source d43 and its
+nine-file packet stayed frozen during execution. Earlier running/failure/RED
+receipts remain preserved; this is a separate successful attempt.
+
+The measured reconstruction relative RMS is **0.04411130392502044**. It compares
+the full emitted stem sum with the canonical input; it is **not reference-stem,
+instrument or separation accuracy**. The model band is11,025Hz; content outside
+that band remainsunknown. This is one reused Japanese solo singing recording,
+with training overlap unknown. It establishes **direct full-source CPU technical
+execution** only, without connected-v3 acceptance, section/chorus roles, Arabic
+or broad music accuracy, production promotion or artistic/competition-level DJ
+acceptance.
+
+Attribution: **PJS corpus ver1.1, Junya Koguchi and Shinnosuke Takamichi**,
+[publisher](https://sites.google.com/site/shinnosuketakamichi/research-topics/pjs_corpus),
+**CC BY-SA4.0**. The exact journal retains attribution/license and original model
+provenance. Recording/derivative media and reference text are excluded from this
+metadata publication.
+
+The cloud registry now retains **441 unique exact files**, all prior437 plus
+four actual guard/stdout/stderr/journal originals. Independent checks bind all
+four hashes/sizes, successful outer status, final native footer, journal identity,
+source geometry, CPU/provider state and canonical/stem metadata. No old deleted
+cleanup originals were reread.
+
+Exact receipts are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Optimized connected candidate: actual unchanged29 GREEN
+
+The unchanged optimized connected candidate gate passed **29 cases**, zero
+failures/errors/skips, **29.500 seconds**. Guard
+`a2c560e106f24713a41456b2bff95f35` completed exit0/source unchanged in
+**30.329446 seconds**, sampled process-tree peak **59.433594 MiB**. The original
+29-case RED with23 failures/six controls remains preserved unchanged.
+
+This gate exercises the connected source contract with expensive numerical/model
+boundaries replaced and actual tiny files. It establishes candidate wiring
+behavior, without an authentic cloned runtime or genuine full-source connected
+inference result. The successful direct publisher full-PJS diagnostic is a
+separate four-receipt attempt; its execution does not substitute for connected
+runtime verification or musical/structural accuracy.
+
+The cloud registry now retains **443 unique exact files**, all prior441 plus
+two original connected GREEN metadata receipts. No old deleted runtime originals
+were reread or active source/model/runtime files changed during preservation.
+
+Exact scope is in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).

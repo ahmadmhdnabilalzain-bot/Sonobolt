@@ -1,0 +1,39 @@
+{
+  "actual_red": {
+    "errors": 0,
+    "failures": 23,
+    "passes": 6,
+    "skips": 0,
+    "tests": 29
+  },
+  "actual_red_guard": "22fa79593cfb4002ae929834cf10c67b",
+  "backend_release_acceptance": "pending_actual_green",
+  "files": {
+    "IMPLEMENTATION.md": {
+      "bytes": 2892,
+      "sha256": "8190e81e693feec806c1800f35a33a0f374f422a523de8ff2e62127d3390478d"
+    },
+    "jobs.py": {
+      "bytes": 29518,
+      "sha256": "8df2fc25c157747727fba1f34d357a625cf333cbb8a1c54f2f469e5589b9b695"
+    },
+    "runtime/isolated_backend.py": {
+      "bytes": 17246,
+      "sha256": "754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d"
+    },
+    "runtime/selection_verifier_candidate.py": {
+      "bytes": 15507,
+      "sha256": "0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3"
+    },
+    "test_connected_verifier.py": {
+      "bytes": 16841,
+      "sha256": "131921ae17a5691e7d1fb3cf7f4ffba192124bc7fb1c14f278f14ff9f0dc5408"
+    },
+    "test_observer_controls.py": {
+      "bytes": 2185,
+      "sha256": "8feffbc7a9d5531f18b9ace4263742ef27e88e230f0885a25b3b79da588505eb"
+    }
+  },
+  "schema": "djai.spleeter-optimized-connected-green-freeze.v1",
+  "status": "implemented_after_actual_red_pending_green"
+}

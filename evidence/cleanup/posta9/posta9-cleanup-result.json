@@ -1,0 +1,414 @@
+{
+  "schema": "djai.local-metadata-cleanup.v1",
+  "status": "complete_verified",
+  "publication": "a9e0acee9d25063980b5e9ba89d195d6e3c88641",
+  "allowlist_sha256": "a4748e744800f1bd650189340b734969cf78cb634932329b39e4e4c11847979f",
+  "directories_removed": 0,
+  "logical_deleted_bytes": 22169918,
+  "removed": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-real-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/arabic-pair-real-first-guard.json",
+      "bytes": 14935,
+      "sha256": "8abe3ffee6d2629635b4be884d68c3fbca3a58d221b827993503222139b6e245"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-real-first-prelaunch.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/arabic-pair-real-first-prelaunch.json",
+      "bytes": 43561,
+      "sha256": "2072aa5d3bb9d1226effb10536037046c22d18bfd7f1c5cbe525da0ea265c348"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\arabic-pair-real-first-results.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/arabic-pair-real-first-results.json",
+      "bytes": 33909,
+      "sha256": "c190df2f6122349c58291b94e6b428235fa40e8f08241a6eed6173fcad257633"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-connected-green-guard.json",
+      "bytes": 15103,
+      "sha256": "f09988447b613a8bb8ceb346e82e491934d73de7b51eab79f6356c0cd7c6a95f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-connected-green.xml",
+      "bytes": 3057,
+      "sha256": "82702c92910adb724a3c23f35041b62de41cbbaefcb57e2faf1ad398d9c655de"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-audit-profile-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-audit-profile-first-guard.json",
+      "bytes": 14963,
+      "sha256": "349fd9becf486344f4fa1a133709cfaed210cf1cfae876a371cd94dbe8a6cc64"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-audit-profile-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-audit-profile-first-stdout.json",
+      "bytes": 19541,
+      "sha256": "a26a0fe260b40e8869e80e39fb4af5459484c186c06f268cabe5185f93b8bebd"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-membership-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-membership-red.xml",
+      "bytes": 4494,
+      "sha256": "5d33b6e3952d020dd4de60027a004dda5164a16947a6baa378d829901cac1d66"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-membership-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-membership-red-guard.json",
+      "bytes": 14979,
+      "sha256": "b81a27edd57d0b891fd4710db859ff488562f92dd12c10bc4fa0325a1aeb0174"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-hardening-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-connected-hardening-green.xml",
+      "bytes": 3656,
+      "sha256": "5b5e95bf1db318b274479793358f530c91cf1ae43802c4be13ba7866d9e079a7"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-connected-hardening-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-connected-hardening-green-guard.json",
+      "bytes": 15198,
+      "sha256": "62f9199f0e54a0aa15a4ee8f8b041576cbcfc1539f59d068b01356bb7ce10afe"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-fixed-entry-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-fixed-entry-red.xml",
+      "bytes": 60539,
+      "sha256": "69cfb305cd2035e9fc3b5929675db59a5b07cc4596f1dfee02f364bbe54ec635"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-selection-verifier-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-selection-verifier-red.xml",
+      "bytes": 34043,
+      "sha256": "d04887d04ebe792e848f8c310fa3798c05a36443db32f3ac188157f440e3a026"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-selection-verifier-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-selection-verifier-red-guard.json",
+      "bytes": 14945,
+      "sha256": "5bb18727e80e3b01d1fdbc963bca5dfcf2fb198805705ebefb24095019ca7c93"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4945154-manual\\base-verification-ubuntu-24.04\\verification\\base-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/ci-4945154-manual/base-verification-ubuntu-24.04/verification/base-tests.xml",
+      "bytes": 220468,
+      "sha256": "e540897ffc16ad403d6e9c87c2e3f90126f3f318937945f8d8658ebb719cbda2"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4945154-manual\\base-verification-ubuntu-24.04\\verification\\runtime.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/ci-4945154-manual/base-verification-ubuntu-24.04/verification/runtime.json",
+      "bytes": 1428,
+      "sha256": "edf571eb0901820f0e1132aa73b75afc0c162df8863de317a7dac58fe5d2decc"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4945154-manual\\base-verification-windows-2022\\verification\\base-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/ci-4945154-manual/base-verification-windows-2022/verification/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "33b427b09792e1c85804c3708e10a6ab4007f2c0b3b798886d3d37022490498e"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4945154-manual\\base-verification-windows-2022\\verification\\runtime.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/ci-4945154-manual/base-verification-windows-2022/verification/runtime.json",
+      "bytes": 1745,
+      "sha256": "878016789de6f2a6890ddcd0f03612f54baf9c9f324b32afaa41bb164e9c4856"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-4945154-manual\\repair-candidate-verification\\candidate-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/ci-4945154-manual/repair-candidate-verification/candidate-tests.xml",
+      "bytes": 218858,
+      "sha256": "173d105dc213cf4bea94c759992bf38b83492ae140f9047fd9cbc00352d565ba"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-selection-verifier-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-selection-verifier-green.xml",
+      "bytes": 7896,
+      "sha256": "9e2984868fef0ab0435c08509a49eaab6a599bd21858dd53d74ecc70b5251110"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-selection-verifier-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-selection-verifier-green-guard.json",
+      "bytes": 15073,
+      "sha256": "63c3326f71644701781008a78583cf4c1b1aef7c5d0a9b99e3e882a7390e2b66"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-fixed-entry-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-fixed-entry-red-guard.json",
+      "bytes": 14975,
+      "sha256": "5b6f152643afaeea57770dc28fceb212461e11c47c5b6efe81641f9d99f038f5"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-fixed-entry-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-fixed-entry-green.xml",
+      "bytes": 8973,
+      "sha256": "09ceec09c50e809c3341a6ce25b1a41bf181fd2ff0a6f36998222b6b03ba6546"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-structure-fixed-entry-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-structure-fixed-entry-green-guard.json",
+      "bytes": 15266,
+      "sha256": "016547264921d7efcd0a62998d5b667e25cf0fbcd861b2d5074ad4221fe30569"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-pip-plan.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/structure-pip-plan.json",
+      "bytes": 382311,
+      "sha256": "c04a6b330ba4e0b2d815a52b073aa9119fd1282863d2a3ca6038c549b83db6a8"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-pip-plan-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/structure-pip-plan-first-guard.json",
+      "bytes": 15157,
+      "sha256": "82f40431c58a4c9f30ec00fb0a510c6db5a4e9528786a05c4787d77c0e124598"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-verifier-lifecycle-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-verifier-lifecycle-first-stdout.json",
+      "bytes": 30950,
+      "sha256": "6b3a72624f3135ae1123b890be2817fd1fca480f225931f954960b9dd51aae8c"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-verifier-lifecycle-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/spleeter-verifier-lifecycle-first-guard.json",
+      "bytes": 14970,
+      "sha256": "e9485ce89280aff532bb21dec44220b2a19a967060ea4ae05f2698fda013b0e5"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\antlr-builder-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/antlr-builder-first-stdout.json",
+      "bytes": 4360,
+      "sha256": "5316d7e041b10700b97e0844f8b3d04380c15a47f4b19cce1e87150b44a3a25f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\antlr-builder-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/antlr-builder-first-guard.json",
+      "bytes": 14953,
+      "sha256": "7823fcf56d8a4de4be3b2c846e5a13fa2349caa318282336dfcf666b7b969261"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\antlr-builder-first-providers.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/post494/antlr-builder-first-providers.json",
+      "bytes": 589998,
+      "sha256": "ae8eef38676a737cea37b0292dcb323102faee84690d331fff9907b87a20f377"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ced3d47-manual\\base-verification-ubuntu-24.04\\verification\\base-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/ci-ced3d47-manual/base-verification-ubuntu-24.04/verification/base-tests.xml",
+      "bytes": 220467,
+      "sha256": "ca745c5273f08a2db40a4eb9c54ec9f60ced17a57ab4907ada5f8b8117b90e45"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ced3d47-manual\\base-verification-ubuntu-24.04\\verification\\runtime.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/ci-ced3d47-manual/base-verification-ubuntu-24.04/verification/runtime.json",
+      "bytes": 1428,
+      "sha256": "edf571eb0901820f0e1132aa73b75afc0c162df8863de317a7dac58fe5d2decc"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ced3d47-manual\\base-verification-windows-2022\\verification\\base-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/ci-ced3d47-manual/base-verification-windows-2022/verification/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "51dfcf820285c262e9b94db043217bdaf59f7ec2aef2689a376400dd3c459ddc"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ced3d47-manual\\base-verification-windows-2022\\verification\\runtime.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/ci-ced3d47-manual/base-verification-windows-2022/verification/runtime.json",
+      "bytes": 1745,
+      "sha256": "878016789de6f2a6890ddcd0f03612f54baf9c9f324b32afaa41bb164e9c4856"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-ced3d47-manual\\repair-candidate-verification\\candidate-tests.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/ci-ced3d47-manual/repair-candidate-verification/candidate-tests.xml",
+      "bytes": 235218,
+      "sha256": "f21574e3110c36258a653b86cd8c9474366122b72e70f7b5a54e94fe88518399"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-modern-plan.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-modern-plan.json",
+      "bytes": 382225,
+      "sha256": "093db59af2f64b12646e0e57129f96ed84cbd0651bcaa69bc6062b133a31e4b4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-modern-plan-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-modern-plan-first-guard.json",
+      "bytes": 15391,
+      "sha256": "d8fb62486e35c6dde2757497c78f39f433ea733fd0a33c130271d94b8dac3299"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-connected-verifier-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-connected-verifier-red.xml",
+      "bytes": 20428,
+      "sha256": "96ade3dce81fd7c0da4c7cd3ae667e1ee62111a4508484422838c8fe17ae356d"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-connected-verifier-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-connected-verifier-red-guard.json",
+      "bytes": 14962,
+      "sha256": "6786e267f395b4ea36ce748dc2bf18ff42155e4456d966780df2758d1ff29285"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-offline-install-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-offline-install-first-guard.json",
+      "bytes": 14941,
+      "sha256": "38cffd4f8cc4a8877b529aa85c0b4fd88797fedb392c4c404d9f1d466bcd5ea3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-offline-install-first-stdout.txt",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-offline-install-first-stdout.txt",
+      "bytes": 4562,
+      "sha256": "6e05b56347f1d5557ab5364867b364b99e11a162a29ec3fcf490afbc6414d527"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-runtime-installed.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-runtime-installed.json",
+      "bytes": 9522407,
+      "sha256": "6b5b4fd10a9990534f28def0a61d1928fa7acec8609719a843909a6b038209e1"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-primary-original-files.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-primary-original-files.json",
+      "bytes": 9086174,
+      "sha256": "d484626004c261eaa5aed60d67575f613aa9882ab9112c2ede11a7b302944278"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd\\result.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd/result.json",
+      "bytes": 14819,
+      "sha256": "315442c5a46f7bc8a250485f00c721ccdbcf12e0e9768d3eb97aa7951948998c"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd\\stderr.txt",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd/stderr.txt",
+      "bytes": 566,
+      "sha256": "44877aaa2564226ef54a407d8bf9c694156e7cfa88d6461b4db8e93a3cd6dcb0"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd\\stdout.txt",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/guarded-f9e29ccf5ea54a4dabba9b0b4d5548fd/stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-cpu-startup-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-cpu-startup-first-stdout.json",
+      "bytes": 87826,
+      "sha256": "b9ce30ab3157e9b214c531cd54fb8d27ea2d9e46d7c1b0bb170631f614651562"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\structure-cpu-startup-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/structure-cpu-startup-first-guard.json",
+      "bytes": 14975,
+      "sha256": "b4426ebf13be620d12c2c48a76e88ab1d0e4963e43843356103adf9fdb20dbb4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-connected-verifier-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-connected-verifier-green.xml",
+      "bytes": 5559,
+      "sha256": "ae78ba7e4ce27db26f600643c2940fb89a9b1b7c2c532548ad4f168f7f701a07"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-connected-verifier-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-connected-verifier-green-guard.json",
+      "bytes": 15084,
+      "sha256": "b65ad1c675c509bbbe5270248b9dc2a4612a147122fb9f74ee56f59da86deac6"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-verifier-lifecycle-unprofiled-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-verifier-lifecycle-unprofiled-first-stdout.json",
+      "bytes": 5695,
+      "sha256": "db16e4a6b44b8f670db147d72b756f224dd9eb32b6a6ff3af67b704836773765"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-verifier-lifecycle-unprofiled-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-verifier-lifecycle-unprofiled-first-guard.json",
+      "bytes": 14988,
+      "sha256": "8d573154cf073ac985625f64df210f6fc79e54ab5effeae45a3de02df3134179"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-clone-seal-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-clone-seal-red.xml",
+      "bytes": 40508,
+      "sha256": "b578bb3ea8b568df2e2fcf692685a475a3dd24eb296e4533c68fe88aed9ef304"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-clone-seal-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-clone-seal-red-guard.json",
+      "bytes": 14973,
+      "sha256": "816a7f95b957a186965b9abaa10bfe04d6563f5bc875a80a1ddfe9eac7fea74d"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-clone-seal-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-clone-seal-green.xml",
+      "bytes": 4351,
+      "sha256": "918a72b3831f3cd6813d9b22428cd453867122a802ddf032709fb47d8ff2337a"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-clone-seal-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-clone-seal-green-guard.json",
+      "bytes": 15096,
+      "sha256": "ee0f73872e7b3a5326e510fc5fa90f0ab6d83ce46aaa5d0086e0ae11f45f7afa"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-verifier-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-verifier-red.xml",
+      "bytes": 21904,
+      "sha256": "e5f13fb24453a5bb6fdfbb80484675336a94d17491313b434ec7a3c774d0f31a"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-verifier-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-verifier-red-guard.json",
+      "bytes": 14965,
+      "sha256": "598b925aa74884386f4f56a22133dcd58b2c16ee56ec4586fa6057ada664d3a8"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-publication-scaling-red.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-publication-scaling-red.xml",
+      "bytes": 9806,
+      "sha256": "36cc5dc2095fde3c089757ae4ceb40f29812f43d5e9162accb3ed310a2149d75"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-publication-scaling-red-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-publication-scaling-red-guard.json",
+      "bytes": 14994,
+      "sha256": "74e0720d16a84e53a43a8689f1e7f7445e375618b43b3ab0f292d4fe4a306d85"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-publication-scaling-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-publication-scaling-green.xml",
+      "bytes": 4946,
+      "sha256": "b975db9bfd942549475af96643d87b9a3c69744bf9e2d4f3d72876095787d3fa"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-publication-scaling-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-v3-publication-scaling-green-guard.json",
+      "bytes": 15192,
+      "sha256": "90d74f7c2ecdb7be331710be720b8dc24a6c8ccac696b1253ea06a13dfcf46b3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-verifier-green.xml",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-verifier-green.xml",
+      "bytes": 6810,
+      "sha256": "5f03db810978969de567c1915060b9099c4369e5dcc3db6a7826d99291efce5a"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-verifier-green-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-verifier-green-guard.json",
+      "bytes": 15087,
+      "sha256": "71a16bbee2dec8a40af27062c0a6fb8362fea0cb2b66a58330179259bc6f169e"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-unprofiled-first-stdout.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-unprofiled-first-stdout.json",
+      "bytes": 5735,
+      "sha256": "571a878bac824d1c7292a69dd743210551e95612ff35166a064e32a2894ebcf7"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-descriptor-unprofiled-first-guard.json",
+      "preserved_counterpart": "evidence/cloud/2026-10-07/postced/spleeter-descriptor-unprofiled-first-guard.json",
+      "bytes": 14993,
+      "sha256": "5801f52c9864e65291e6272f74393d8d441c34943a45f2064144a849c9289d49"
+    }
+  ],
+  "error": null,
+  "limitations": "Logical bytes only; no measured disk-free delta or open-handle attestation."
+}
