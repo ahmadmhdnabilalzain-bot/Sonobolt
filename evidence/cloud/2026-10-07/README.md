@@ -2,6 +2,20 @@
 
 These are preserved runtime receipts, with original local copy paths and SHA-256 identities in [RECEIPTS.json](RECEIPTS.json). They do not establish complete music understanding or expert DJ quality. Generated WAV files, installed packages and source archives remain outside Git.
 
+## 8 October — Known-chorus command controls
+
+The receipt registry now contains 1,125 records, preserving all 1,108 rows from
+publication `3f82cb3`. The new private control slice reproduced eight intended
+feature failures with eleven controls, then passed the same fixed nineteen cases.
+A separate three-case actual selector-perturbation gate passed and verified reached
+render rejection, output removal and absence of unsafe completion notifications.
+These are known-composition controls with explicit pulse substitution; they do
+not qualify chorus recognition, public instructions or artistic performance.
+
+See the [initial RED](../2026-10-08/post3f82cb3/second-chorus-initial-red/MANIFEST.json),
+[fixed19 GREEN](../2026-10-08/post3f82cb3/second-chorus-fixed-green/MANIFEST.json), and
+[separate core-three GREEN](../2026-10-08/post3f82cb3/second-chorus-core-three/MANIFEST.json).
+
 ## Historical context-free library generation path
 
 The frozen experiment used source commit `4cc3dc14b989e91db6a88f07980dc8f90539b921` in Codespace `djai-development-6v9g59vpxqjj25jg9`. It called the production `create_mix` implementation, including real baseline analysis, automatic planning, FFmpeg rendering, global overlap/EQ execution and durable job publication. Twenty distinct 14-second synthetic recordings contained regular pulse signals and individually identifiable carrier tones. No model, API, customer rating or prerecorded DJ mix was used.

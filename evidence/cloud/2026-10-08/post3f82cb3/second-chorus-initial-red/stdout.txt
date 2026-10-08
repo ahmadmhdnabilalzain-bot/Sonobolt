@@ -1,0 +1,262 @@
+FFFF..........FFF.F                                                      [100%]
+=================================== FAILURES ===================================
+_ test_known_second_occurrence_reaches_actual_select_and_render[split_first-30] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_known_second_occurrence_r0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_040369c525e6449e86a755e250859b56.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_known_second_occurrence_r0/private-candidate'))
+variant = 'split_first', target = 30
+
+    @pytest.mark.parametrize('variant,target', [('split_first',30),('late_final',36)])
+    def test_known_second_occurrence_reaches_actual_select_and_render(tmp_path,basic_sources,modules,variant,target):
+        value=case(tmp_path,basic_sources,modules,variant=variant,target=target)
+        initial=digest(value.reports)
+        resolved=value.authority.resolve(value.request,value.reports)
+        assert resolved['status']=='eligible_control_fixture'
+        assert [row['second_chorus']['end_seconds'] for row in resolved['tracks']]==value.expected_ends
+        assert len(resolved['tracks'][0]['occurrences'])==2  # contiguous halves are one occurrence
+        planning=modules.set_planner.plan_mix(value.request,value.reports,control_reference=value.authority)
+>       assert planning['status']=='planned', planning.get('reason')
+E       AssertionError: Verified chorus identity and occurrence boundaries are not available.
+E       assert 'unsupported' == 'planned'
+E         
+E         - planned
+E         + unsupported
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:251: AssertionError
+_ test_known_second_occurrence_reaches_actual_select_and_render[late_final-36] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_known_second_occurrence_r1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_8ffc5506390b4a3e8b462ab4ab623c39.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_known_second_occurrence_r1/private-candidate'))
+variant = 'late_final', target = 36
+
+    @pytest.mark.parametrize('variant,target', [('split_first',30),('late_final',36)])
+    def test_known_second_occurrence_reaches_actual_select_and_render(tmp_path,basic_sources,modules,variant,target):
+        value=case(tmp_path,basic_sources,modules,variant=variant,target=target)
+        initial=digest(value.reports)
+        resolved=value.authority.resolve(value.request,value.reports)
+        assert resolved['status']=='eligible_control_fixture'
+        assert [row['second_chorus']['end_seconds'] for row in resolved['tracks']]==value.expected_ends
+        assert len(resolved['tracks'][0]['occurrences'])==2  # contiguous halves are one occurrence
+        planning=modules.set_planner.plan_mix(value.request,value.reports,control_reference=value.authority)
+>       assert planning['status']=='planned', planning.get('reason')
+E       AssertionError: Verified chorus identity and occurrence boundaries are not available.
+E       assert 'unsupported' == 'planned'
+E         
+E         - planned
+E         + unsupported
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:251: AssertionError
+____ test_publication_path_preserves_request_maps_selected_plan_and_output _____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_publication_path_preserve0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_2393469aeb0f4372823979ae98bc1037.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_publication_path_preserve0/private-candidate'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x763644a167d0>
+
+    def test_publication_path_preserves_request_maps_selected_plan_and_output(tmp_path,basic_sources,modules,monkeypatch):
+        from djai.cache import file_hash
+        value=case(tmp_path,basic_sources,modules)
+        seen=job_analysis_boundary(tmp_path,monkeypatch,modules)
+        result=modules.mix_job.create_mix([r['path'] for r in value.source_rows],duration_seconds=30,
+            instructions=CLAUSE,output_root=tmp_path/'job',control_reference=value.authority)
+        assert seen==[r['sha256'] for r in value.source_rows]
+>       assert result['status']=='complete',result.get('error',result.get('planning',{}).get('reason'))
+E       AssertionError: Verified chorus identity and occurrence boundaries are not available.
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:300: AssertionError
+_______ test_late_control_reference_mutation_retracts_actual_job_output ________
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_late_control_reference_mu0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_df56b00610884fef908897e22ccc907a.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_late_control_reference_mu0/private-candidate'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76364382b410>
+
+    def test_late_control_reference_mutation_retracts_actual_job_output(tmp_path,basic_sources,modules,monkeypatch):
+        value=case(tmp_path,basic_sources,modules)
+        seen=job_analysis_boundary(tmp_path,monkeypatch,modules)
+        reached=[]
+        def progress(state):
+            if state['status']=='complete':
+                rendered=state['render']
+                assert Path(rendered['path']).is_file() and rendered['frames']==30*RATE
+                assert pin(Path(rendered['path']))[1]==rendered['output_sha256']
+                reached.append(rendered['path'])
+                with value.reference_path.open('ab') as stream:stream.write(b'\nlate completion observer')
+        result=modules.mix_job.create_mix([r['path'] for r in value.source_rows],duration_seconds=30,
+            instructions=CLAUSE,output_root=tmp_path/'job',progress=progress,control_reference=value.authority)
+        assert seen==[r['sha256'] for r in value.source_rows]
+>       assert len(reached)==1  # Initial section refusal cannot count as mutation protection.
+        ^^^^^^^^^^^^^^^^^^^^^^
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:331: AssertionError
+_______ test_real_rendered_intrusions_cannot_claim_protected_chorus[cut] _______
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_5bf035b1d7754ced83183d3642985b0b.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_0/private-candidate'))
+kind = 'cut'
+
+    @pytest.mark.parametrize('kind',['cut','echo','scratch'])
+    def test_real_rendered_intrusions_cannot_claim_protected_chorus(tmp_path,basic_sources,modules,kind):
+        value=case(tmp_path,basic_sources,modules)
+        plan=terminal_plan(value)
+        edge=plan['transitions'][0];out=plan['tracks'][0]
+        plan['plan_schema_version']='scheduled-performance-plan-v2';plan['effect_automation']=[]
+        if kind in {'cut','echo'}:
+            # A valid original-source overlap across10–12 creates real suppression
+            # or exciter intrusion. The current echo grammar cannot place an exciter
+            # before its overlap, so this is honestly a combined overlap/read case.
+            out['frames']=12*RATE
+            plan['tracks'][1].update(start_frame=10*RATE,frames=20*RATE)
+            edge.update(start_frame=10*RATE,frames=2*RATE)
+            if kind=='cut':
+                edge.update(technique='cut_exchange',cut_start_frame=11*RATE,cut_frames=128)
+            else:
+                plan['effect_automation']=[{'kind':'echo','transition_index':0,'track_id':out['track_id'],
+                    'source_sha256':out['source_sha256'],'prepared_start_frame':10*RATE,
+                    'source_frames':RATE//4,'start_frame':10*RATE,'wet_gain':.25,
+                    'output_end_frame':10*RATE+RATE//2,'delay_frames':RATE//4,'decays':[.5]}]
+        else:
+            # Safe dry overlap, but a backward read reaches10.5s inside chorus2.
+            assert edge['start_frame']/RATE>=12
+            length=1024
+            plan['effect_automation']=[{'kind':'scratch','transition_index':0,'track_id':out['track_id'],
+                'source_sha256':out['source_sha256'],'prepared_start_frame':round(10.5*RATE),
+                'source_frames':length,'start_frame':edge['start_frame'],'wet_gain':.25,
+                'output_end_frame':edge['start_frame']+length,'frames':length,'half_width':32,
+                'position_knots':[{'frame':0,'value':length-1},{'frame':length-1,'value':0}],
+                'gain_knots':[{'frame':0,'value':1},{'frame':length-1,'value':1}],
+                'dry_gain_knots':[{'frame':0,'value':.5},{'frame':length-1,'value':.5}]}]
+        result=render(plan,tmp_path/('actual-'+kind))
+        assert result['status']=='complete'  # Existing media/control proof genuinely reached.
+>       with pytest.raises(ValueError,match='(?i)chorus|protect|control'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:445: Failed
+______ test_real_rendered_intrusions_cannot_claim_protected_chorus[echo] _______
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_64a53e68ef8141db9f58f64580d321ca.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_1/private-candidate'))
+kind = 'echo'
+
+    @pytest.mark.parametrize('kind',['cut','echo','scratch'])
+    def test_real_rendered_intrusions_cannot_claim_protected_chorus(tmp_path,basic_sources,modules,kind):
+        value=case(tmp_path,basic_sources,modules)
+        plan=terminal_plan(value)
+        edge=plan['transitions'][0];out=plan['tracks'][0]
+        plan['plan_schema_version']='scheduled-performance-plan-v2';plan['effect_automation']=[]
+        if kind in {'cut','echo'}:
+            # A valid original-source overlap across10–12 creates real suppression
+            # or exciter intrusion. The current echo grammar cannot place an exciter
+            # before its overlap, so this is honestly a combined overlap/read case.
+            out['frames']=12*RATE
+            plan['tracks'][1].update(start_frame=10*RATE,frames=20*RATE)
+            edge.update(start_frame=10*RATE,frames=2*RATE)
+            if kind=='cut':
+                edge.update(technique='cut_exchange',cut_start_frame=11*RATE,cut_frames=128)
+            else:
+                plan['effect_automation']=[{'kind':'echo','transition_index':0,'track_id':out['track_id'],
+                    'source_sha256':out['source_sha256'],'prepared_start_frame':10*RATE,
+                    'source_frames':RATE//4,'start_frame':10*RATE,'wet_gain':.25,
+                    'output_end_frame':10*RATE+RATE//2,'delay_frames':RATE//4,'decays':[.5]}]
+        else:
+            # Safe dry overlap, but a backward read reaches10.5s inside chorus2.
+            assert edge['start_frame']/RATE>=12
+            length=1024
+            plan['effect_automation']=[{'kind':'scratch','transition_index':0,'track_id':out['track_id'],
+                'source_sha256':out['source_sha256'],'prepared_start_frame':round(10.5*RATE),
+                'source_frames':length,'start_frame':edge['start_frame'],'wet_gain':.25,
+                'output_end_frame':edge['start_frame']+length,'frames':length,'half_width':32,
+                'position_knots':[{'frame':0,'value':length-1},{'frame':length-1,'value':0}],
+                'gain_knots':[{'frame':0,'value':1},{'frame':length-1,'value':1}],
+                'dry_gain_knots':[{'frame':0,'value':.5},{'frame':length-1,'value':.5}]}]
+        result=render(plan,tmp_path/('actual-'+kind))
+        assert result['status']=='complete'  # Existing media/control proof genuinely reached.
+>       with pytest.raises(ValueError,match='(?i)chorus|protect|control'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:445: Failed
+_____ test_real_rendered_intrusions_cannot_claim_protected_chorus[scratch] _____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_2')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_c7de9e26e6d94f3d9ed379b67fc55b93.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_real_rendered_intrusions_2/private-candidate'))
+kind = 'scratch'
+
+    @pytest.mark.parametrize('kind',['cut','echo','scratch'])
+    def test_real_rendered_intrusions_cannot_claim_protected_chorus(tmp_path,basic_sources,modules,kind):
+        value=case(tmp_path,basic_sources,modules)
+        plan=terminal_plan(value)
+        edge=plan['transitions'][0];out=plan['tracks'][0]
+        plan['plan_schema_version']='scheduled-performance-plan-v2';plan['effect_automation']=[]
+        if kind in {'cut','echo'}:
+            # A valid original-source overlap across10–12 creates real suppression
+            # or exciter intrusion. The current echo grammar cannot place an exciter
+            # before its overlap, so this is honestly a combined overlap/read case.
+            out['frames']=12*RATE
+            plan['tracks'][1].update(start_frame=10*RATE,frames=20*RATE)
+            edge.update(start_frame=10*RATE,frames=2*RATE)
+            if kind=='cut':
+                edge.update(technique='cut_exchange',cut_start_frame=11*RATE,cut_frames=128)
+            else:
+                plan['effect_automation']=[{'kind':'echo','transition_index':0,'track_id':out['track_id'],
+                    'source_sha256':out['source_sha256'],'prepared_start_frame':10*RATE,
+                    'source_frames':RATE//4,'start_frame':10*RATE,'wet_gain':.25,
+                    'output_end_frame':10*RATE+RATE//2,'delay_frames':RATE//4,'decays':[.5]}]
+        else:
+            # Safe dry overlap, but a backward read reaches10.5s inside chorus2.
+            assert edge['start_frame']/RATE>=12
+            length=1024
+            plan['effect_automation']=[{'kind':'scratch','transition_index':0,'track_id':out['track_id'],
+                'source_sha256':out['source_sha256'],'prepared_start_frame':round(10.5*RATE),
+                'source_frames':length,'start_frame':edge['start_frame'],'wet_gain':.25,
+                'output_end_frame':edge['start_frame']+length,'frames':length,'half_width':32,
+                'position_knots':[{'frame':0,'value':length-1},{'frame':length-1,'value':0}],
+                'gain_knots':[{'frame':0,'value':1},{'frame':length-1,'value':1}],
+                'dry_gain_knots':[{'frame':0,'value':.5},{'frame':length-1,'value':.5}]}]
+        result=render(plan,tmp_path/('actual-'+kind))
+        assert result['status']=='complete'  # Existing media/control proof genuinely reached.
+>       with pytest.raises(ValueError,match='(?i)chorus|protect|control'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:445: Failed
+_____________ test_final_master_fade_cannot_hide_second_chorus_cut _____________
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_final_master_fade_cannot_0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/second-chorus-owned-control0/owned-0.wa...AI Music Map', 'version': '0.9.0'}, ...}, (65523, 'd8ee25acc58fb254e205e3aa64ac6c0019e92b9ceb527437dd940af01effa14f'))]
+modules = namespace(control_contract=<module 'djai._second_chorus_control_f6ba03f94c18414d81d5757d57f70655.control_contract' fro...'/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-215/test_final_master_fade_cannot_0/private-candidate'))
+
+    def test_final_master_fade_cannot_hide_second_chorus_cut(tmp_path,basic_sources,modules):
+        value=case(tmp_path,basic_sources,modules,variant='late_final',target=36)
+        plan=terminal_plan(value)
+        # Keep a valid36s two-deck schedule, but final dry tail ends exactly at18s;
+        # the original nonzero fade starts inside the independently declared chorus.
+        plan['tracks'][0]['frames']=20*RATE
+        plan['tracks'][1].update(start_frame=18*RATE,frames=18*RATE)
+        plan['transitions'][0].update(start_frame=18*RATE,frames=2*RATE)
+        assert plan['master_fade_out_frames']>0
+        result=render(plan,tmp_path/'actual-late-final')
+>       with pytest.raises(ValueError,match='(?i)chorus|protect|control'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/second-chorus-control-candidate/test_second_chorus_control.py:469: Failed
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/second-chorus-control-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_known_second_occurrence_reaches_actual_select_and_render[split_first-30]
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_known_second_occurrence_reaches_actual_select_and_render[late_final-36]
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_publication_path_preserves_request_maps_selected_plan_and_output
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_late_control_reference_mutation_retracts_actual_job_output
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_real_rendered_intrusions_cannot_claim_protected_chorus[cut]
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_real_rendered_intrusions_cannot_claim_protected_chorus[echo]
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_real_rendered_intrusions_cannot_claim_protected_chorus[scratch]
+FAILED development/second-chorus-control-candidate/test_second_chorus_control.py::test_final_master_fade_cannot_hide_second_chorus_cut
+8 failed, 11 passed in 65.74s (0:01:05)

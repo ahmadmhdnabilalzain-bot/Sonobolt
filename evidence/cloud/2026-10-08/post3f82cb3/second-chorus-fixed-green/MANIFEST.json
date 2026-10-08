@@ -1,0 +1,53 @@
+{
+  "counts": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 19,
+    "skipped": 0
+  },
+  "files": {
+    "result.json": {
+      "bytes": 15065,
+      "sha256": "96249118b4cb8b0a88717d471c90058a610fb8f02ce005084de65b53cb44ecb9"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.txt": {
+      "bytes": 209,
+      "sha256": "14cb32fbb357fba5428e53e9946edafb65353ab53751c9cdfa4dd5b7d3849a4d"
+    },
+    "tests.xml": {
+      "bytes": 3645,
+      "sha256": "7d274023fb338d71494d1cc45cc594cf18a5e90c6aeefd48951f1110bbdd7710"
+    }
+  },
+  "guard": {
+    "elapsed_seconds": 33.97662413099988,
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "peak_process_tree_rss_mib": 306.6171875,
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "guard_id": "4cb8990b4a044b56952679b0f336341a",
+  "kind": "literal_fixed_nineteen_green_receipts",
+  "literal_retrievals_exit_zero": 4,
+  "not_verified": "Production chorus recognition, public CLI instruction execution, Arabic musical accuracy and expert artistic performance.",
+  "preflight_and_separate_postflight": {
+    "errors_each": 0,
+    "identities_each": 170
+  },
+  "reached_scope": "Durable real library publication and late-reference callback output retraction, plus direct actual rendered intrusion audits. Known composition controls and explicit rhythm substitution only.",
+  "source_freeze": {
+    "bytes": 26478,
+    "path": "development/second-chorus-control-candidate/SOURCE-GREEN-FREEZE.json",
+    "sha256": "e7b2e1a55445872a85c3f5b4f291ed28f7884f23be2b95c297c1102947b9c0d7"
+  }
+}

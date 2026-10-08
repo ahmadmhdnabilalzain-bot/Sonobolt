@@ -4,6 +4,69 @@
 
 ## Current cloud continuation
 
+### Latest publication, cleanup and current instruction repair
+
+Exact publication `3f82cb390244bbdb9b46a653d42b1264d72a2103` completed with
+local HEAD, origin/main, native GitHub remote and GitHub API in agreement.
+Its static gate checked 3,763 tracked files, 1,454 Python ASTs, 769 preserved
+originals and 1,108 receipt records with zero errors; index bytes matched the
+working files and both documentation diff checks passed. Eight cleanup batches
+have removed 1,183 redundant individual files / 210,058,224 logical bytes.
+Original music, models, environments, active sources and unpublished work remain
+protected. No physical disk-free change was measured.
+
+The new private second-chorus control slice has now earned its first actual RED:
+guard `f35d3e98653644c9b93213725b272cf9`, 19 cases, eight feature failures and
+eleven passes, zero errors/skips. XML elapsed 65.731 seconds; the outer guard
+failed with exit 1 after 70.924121506 seconds and sampled 308.72265625 MiB peak.
+All 146 frozen identities passed remote preflight and a separate postflight.
+The failed guard itself has no final source-unchanged assertion or terminal
+stdout/stderr digests. Four literal receipts plus two derived review records
+are preserved, extending the registry to 1,114 without changing its prior rows.
+
+Planner positives and the durable private library path reproduced the existing
+section-instruction refusal. The late-reference callback was consequently not
+reached; it does not yet prove terminal mutation handling. Cut/echo/scratch and
+final-fade cases actually rendered before the missing protection check failed
+to reject them. The original source epoch is being preserved separately before
+the earned solver/audit repair. The fixed nineteen test bodies remain unchanged.
+The same fixed nineteen cases subsequently passed under guard
+`4cb8990b4a044b56952679b0f336341a`: 19 passes, zero failures/errors/skips,
+XML 32.757 seconds, outer 33.97662413099988 seconds, sampled peak 306.6171875 MiB,
+exit 0 and unchanged production source inventory. All 170 GREEN packet identities
+passed remote preflight and separate postflight, and four literal transfers ended
+zero. The durable library test now reaches complete publication and verifies its
+saved request, two maps, selected plan and output. The late-reference callback
+now reaches one actual hashed WAV, changes the original authority, and causes a
+failed final manifest plus WAV removal. Four literal GREEN records and two derived
+records initially extended the registry to 1,120; all 1,108 previously published
+rows remain unchanged. The separate three-case real selector-perturbation gate
+then passed under `1bb49fde252d4cf59c1de7d77df8998f`: three passes, zero other
+outcomes, XML 14.667 seconds, guard 15.883351938000033 seconds, sampled peak
+305.66015625 MiB, exit 0 and unchanged source inventory. All 176 packet identities
+matched remotely before/after and four literal copies ended zero. Both unsafe
+cases reached complete real rendering before audit rejection, WAV removal and a
+durable failed manifest, with no complete notification. The same observed safe
+case completed. This is separate from the fixed19 execution, not a combined22 run.
+Four literal core-three receipts plus one derived manifest bring the registry to
+1,125 without changing previously published rows.
+
+This scope uses two known composition controls with explicit pulse substitution,
+not production chorus recognition, a public CLI instruction release, Arabic
+accuracy, or artistic acceptance. No numerical job is currently running.
+
+[Initial literal RED receipts](../evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/MANIFEST.json).
+The authorized full objective remains unfinished. R3 control tests are complete
+within their explicit TEST-profile scope and must not be rerun unchanged.
+The next connected decision gap is planner word-cut avoidance. Independent source
+review found that pulse/fairness planning ignores accepted word timing, while
+optional-effect protection leaves baseline bass exchange unchanged. A prerequisite
+public-report projection regression is being prepared: unaccepted-status words
+must not contribute inside another accepted segment's coverage. The current lyric
+worker keeps rejected diagnostics separate; no current-producer contamination is
+claimed. Preserve unknown coverage and evidence provenance before using accepted
+estimates to constrain actual source exits, ingress and final fades.
+
 ### Integrated music-planning epoch: production gate earned
 
 The two separately earned candidates are integrated: set_planner12497B/d6930c18

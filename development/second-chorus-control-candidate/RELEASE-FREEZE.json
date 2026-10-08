@@ -1,0 +1,186 @@
+{
+  "schema": "second-chorus-control-scoped-release-freeze-v1",
+  "status": "candidate_control_verified_separate19_and3_no_production_activation",
+  "owned_content_count": 1,
+  "external_content_count": 15,
+  "files": {
+    "RELEASE-NOTES.md": {
+      "bytes": 5458,
+      "sha256": "027a8187e2cbfa901dfbf90dcee47e1175df67c6c6441860bcd09717a35af76b"
+    }
+  },
+  "external_files": {
+    "development/second-chorus-control-candidate/SOURCE-GREEN-FREEZE.json": {
+      "bytes": 26478,
+      "sha256": "e7b2e1a55445872a85c3f5b4f291ed28f7884f23be2b95c297c1102947b9c0d7"
+    },
+    "development/second-chorus-control-candidate/CORE-THREE-FREEZE.json": {
+      "bytes": 29636,
+      "sha256": "eb71c019df910ba1e4285a5b554aa4a4379f3a1be43e78468117807e4fea8aa8"
+    },
+    ".runtime/MUSIC-PLANNING-PRODUCTION-PINS.json": {
+      "bytes": 19585,
+      "sha256": "db4ae1ce37ff97b6859df61e0d0709fe8b61358bf05fb30627c57ed9be1b6c5d"
+    },
+    ".runtime/cloud-reports/second-chorus-initial-red-result.json": {
+      "bytes": 14939,
+      "sha256": "a1d0751df37c0a876cf69a6c1552862de43dc9dfa64c08b17a6c4a97dcc11ee3"
+    },
+    ".runtime/cloud-reports/second-chorus-initial-red-stdout.txt": {
+      "bytes": 20518,
+      "sha256": "3e6987b9e8ec0a3ae13598f5ad8fa8249efb377a5f979108f13451f7cde3ebb5"
+    },
+    ".runtime/cloud-reports/second-chorus-initial-red-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/second-chorus-initial-red-tests.xml": {
+      "bytes": 23051,
+      "sha256": "bfb8623879f75d5dda89a8a93cc4caa06facaff508ed9c419a9ee0ed70a78711"
+    },
+    ".runtime/cloud-reports/second-chorus-fixed-green-result.json": {
+      "bytes": 15065,
+      "sha256": "96249118b4cb8b0a88717d471c90058a610fb8f02ce005084de65b53cb44ecb9"
+    },
+    ".runtime/cloud-reports/second-chorus-fixed-green-stdout.txt": {
+      "bytes": 209,
+      "sha256": "14cb32fbb357fba5428e53e9946edafb65353ab53751c9cdfa4dd5b7d3849a4d"
+    },
+    ".runtime/cloud-reports/second-chorus-fixed-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/second-chorus-fixed-green-tests.xml": {
+      "bytes": 3645,
+      "sha256": "7d274023fb338d71494d1cc45cc594cf18a5e90c6aeefd48951f1110bbdd7710"
+    },
+    ".runtime/cloud-reports/second-chorus-core-three-result.json": {
+      "bytes": 15067,
+      "sha256": "c555e550bf82c489d64122e6edb0879772881be812a2fc09e4f514827a0dc28e"
+    },
+    ".runtime/cloud-reports/second-chorus-core-three-stdout.txt": {
+      "bytes": 205,
+      "sha256": "923165782a0319d082ec798642e9e58866aa8493d87d847bcc02838cfc767da2"
+    },
+    ".runtime/cloud-reports/second-chorus-core-three-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/second-chorus-core-three-tests.xml": {
+      "bytes": 821,
+      "sha256": "c670dd8d2075272acd76b541efa671947e75ed772cd6a18cf7f1eb2f4914116e"
+    }
+  },
+  "gates": [
+    {
+      "guard_id": "f35d3e98653644c9b93213725b272cf9",
+      "status": "failed",
+      "returncode": 1,
+      "tests": 19,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": "65.731",
+      "guard_elapsed_seconds": 70.924121506,
+      "peak_process_tree_rss_mib": 308.72265625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "development/second-chorus-control-candidate/test_second_chorus_control.py",
+        "--junitxml=.runtime/cloud-reports/second-chorus-control-red-tests.xml"
+      ],
+      "receipts": {
+        "result.json": ".runtime/cloud-reports/second-chorus-initial-red-result.json",
+        "stdout.txt": ".runtime/cloud-reports/second-chorus-initial-red-stdout.txt",
+        "stderr.txt": ".runtime/cloud-reports/second-chorus-initial-red-stderr.txt",
+        "tests.xml": ".runtime/cloud-reports/second-chorus-initial-red-tests.xml"
+      },
+      "source_inventory_unchanged": null,
+      "source_postflight_note": "Separate root freeze checks; failed RED has no successful final inventory field."
+    },
+    {
+      "guard_id": "4cb8990b4a044b56952679b0f336341a",
+      "status": "complete",
+      "returncode": 0,
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": "32.757",
+      "guard_elapsed_seconds": 33.97662413099988,
+      "peak_process_tree_rss_mib": 306.6171875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "development/second-chorus-control-candidate/test_second_chorus_control.py",
+        "--junitxml=.runtime/cloud-reports/second-chorus-control-green-tests.xml"
+      ],
+      "receipts": {
+        "result.json": ".runtime/cloud-reports/second-chorus-fixed-green-result.json",
+        "stdout.txt": ".runtime/cloud-reports/second-chorus-fixed-green-stdout.txt",
+        "stderr.txt": ".runtime/cloud-reports/second-chorus-fixed-green-stderr.txt",
+        "tests.xml": ".runtime/cloud-reports/second-chorus-fixed-green-tests.xml"
+      },
+      "source_inventory_unchanged": true,
+      "source_postflight_note": "Guard final inventory plus separate root freeze pre/post check."
+    },
+    {
+      "guard_id": "1bb49fde252d4cf59c1de7d77df8998f",
+      "status": "complete",
+      "returncode": 0,
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": "14.667",
+      "guard_elapsed_seconds": 15.883351938000033,
+      "peak_process_tree_rss_mib": 305.66015625,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      },
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "development/second-chorus-control-candidate/test_core_selector_intrusion.py",
+        "--junitxml=.runtime/cloud-reports/second-chorus-core-three-tests.xml"
+      ],
+      "receipts": {
+        "result.json": ".runtime/cloud-reports/second-chorus-core-three-result.json",
+        "stdout.txt": ".runtime/cloud-reports/second-chorus-core-three-stdout.txt",
+        "stderr.txt": ".runtime/cloud-reports/second-chorus-core-three-stderr.txt",
+        "tests.xml": ".runtime/cloud-reports/second-chorus-core-three-tests.xml"
+      },
+      "source_inventory_unchanged": true,
+      "source_postflight_note": "Guard final inventory plus separate root freeze pre/post check."
+    }
+  ],
+  "unchanged_closure_verification": {
+    "source_green_members": 170,
+    "core_three_members": 176,
+    "mismatches": 0,
+    "production_source_test_members_bound_by_source_green": 127
+  },
+  "qualification_scope": "Sealed TEST-ONLY owned composition controls; no learned detector, public CLI, multilingual/Arabic, artistic quality, or broad customer acceptance qualification.",
+  "existing_frozen_files_changed": false
+}

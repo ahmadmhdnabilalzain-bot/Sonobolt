@@ -1,0 +1,70 @@
+{
+  "kind": "literal_red_metadata_association_review",
+  "test_count": 19,
+  "failures": 8,
+  "passes": 11,
+  "errors": 0,
+  "skips": 0,
+  "launch_source_hashes_matched": 113,
+  "post_run_source_epoch": "separately passed original146 remote freeze check",
+  "guard_elapsed_seconds": 70.924121506,
+  "peak_sampled_tree_mib": 308.72265625,
+  "guard_terminal_stdout_hash_present": false,
+  "raw_identities": {
+    "guard": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-result.json",
+      "bytes": 14939,
+      "sha256": "a1d0751df37c0a876cf69a6c1552862de43dc9dfa64c08b17a6c4a97dcc11ee3"
+    },
+    "stdout": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-stdout.txt",
+      "bytes": 20518,
+      "sha256": "3e6987b9e8ec0a3ae13598f5ad8fa8249efb377a5f979108f13451f7cde3ebb5"
+    },
+    "stderr": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "xml": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-tests.xml",
+      "bytes": 23051,
+      "sha256": "bfb8623879f75d5dda89a8a93cc4caa06facaff508ed9c419a9ee0ed70a78711"
+    }
+  },
+  "failures_at_assertions": [
+    {
+      "name": "test_known_second_occurrence_reaches_actual_select_and_render[split_first-30]",
+      "message": "AssertionError: Verified chorus identity and occurrence boundaries are not available.\nassert 'unsupported' == 'planned'\n  \n  - planned\n  + unsupported"
+    },
+    {
+      "name": "test_known_second_occurrence_reaches_actual_select_and_render[late_final-36]",
+      "message": "AssertionError: Verified chorus identity and occurrence boundaries are not available.\nassert 'unsupported' == 'planned'\n  \n  - planned\n  + unsupported"
+    },
+    {
+      "name": "test_publication_path_preserves_request_maps_selected_plan_and_output",
+      "message": "AssertionError: Verified chorus identity and occurrence boundaries are not available.\nassert 'unsupported' == 'complete'\n  \n  - complete\n  + unsupported"
+    },
+    {
+      "name": "test_late_control_reference_mutation_retracts_actual_job_output",
+      "message": "assert 0 == 1\n +  where 0 = len([])"
+    },
+    {
+      "name": "test_real_rendered_intrusions_cannot_claim_protected_chorus[cut]",
+      "message": "Failed: DID NOT RAISE <class 'ValueError'>"
+    },
+    {
+      "name": "test_real_rendered_intrusions_cannot_claim_protected_chorus[echo]",
+      "message": "Failed: DID NOT RAISE <class 'ValueError'>"
+    },
+    {
+      "name": "test_real_rendered_intrusions_cannot_claim_protected_chorus[scratch]",
+      "message": "Failed: DID NOT RAISE <class 'ValueError'>"
+    },
+    {
+      "name": "test_final_master_fade_cannot_hide_second_chorus_cut",
+      "message": "Failed: DID NOT RAISE <class 'ValueError'>"
+    }
+  ],
+  "scope": "owned functional controls only; no musical recognition or quality claim"
+}

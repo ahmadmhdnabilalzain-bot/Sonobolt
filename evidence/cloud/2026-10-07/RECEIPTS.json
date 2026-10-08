@@ -9891,6 +9891,113 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\windows-2022\\verification\\runtime.json",
       "sha256": "36fc9abd0dbe0d185341786c8237236aced7e87f7551631c86e03b275933bdaa",
       "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/windows-2022/verification/runtime.json"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-result.json",
+      "bytes": 14939,
+      "sha256": "a1d0751df37c0a876cf69a6c1552862de43dc9dfa64c08b17a6c4a97dcc11ee3"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-stdout.txt",
+      "bytes": 20518,
+      "sha256": "3e6987b9e8ec0a3ae13598f5ad8fa8249efb377a5f979108f13451f7cde3ebb5"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-initial-red-tests.xml",
+      "bytes": 23051,
+      "sha256": "bfb8623879f75d5dda89a8a93cc4caa06facaff508ed9c419a9ee0ed70a78711"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/ROOT-REVIEW.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\review_second_chorus_red.py",
+      "bytes": 3168,
+      "sha256": "e02b971e03b9256424b13ca31464d2480cbe191ea562bdf16d20f90cb9fc0b28",
+      "copy_kind": "explicitly_derived_review_or_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-initial-red/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_second_chorus_initial_red.py",
+      "bytes": 2261,
+      "sha256": "bd0f0be62e94e54eacfab0a120d8104945efb3e4b78dc60c6445d2a59b1c082f",
+      "copy_kind": "explicitly_derived_review_or_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-fixed-green-result.json",
+      "bytes": 15065,
+      "sha256": "96249118b4cb8b0a88717d471c90058a610fb8f02ce005084de65b53cb44ecb9"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-fixed-green-stdout.txt",
+      "bytes": 209,
+      "sha256": "14cb32fbb357fba5428e53e9946edafb65353ab53751c9cdfa4dd5b7d3849a4d"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-fixed-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-fixed-green-tests.xml",
+      "bytes": 3645,
+      "sha256": "7d274023fb338d71494d1cc45cc594cf18a5e90c6aeefd48951f1110bbdd7710"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_second_chorus_fixed_green.py",
+      "bytes": 1775,
+      "sha256": "9ef5c6a8f1887a74eb507da83f2571d0e5b501c11e6b897a933c788e8939f43e",
+      "copy_kind": "explicitly_derived_review_or_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/ROOT-REVIEW.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_second_chorus_fixed_green.py",
+      "bytes": 1945,
+      "sha256": "c8871b10ceadcbceeebad4da4e5045709b4526d7af8daa90f3441044efcf7882",
+      "copy_kind": "explicitly_derived_review_or_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-core-three/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-core-three-result.json",
+      "bytes": 15067,
+      "sha256": "c555e550bf82c489d64122e6edb0879772881be812a2fc09e4f514827a0dc28e"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-core-three/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-core-three-stdout.txt",
+      "bytes": 205,
+      "sha256": "923165782a0319d082ec798642e9e58866aa8493d87d847bcc02838cfc767da2"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-core-three/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-core-three-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-core-three/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\second-chorus-core-three-tests.xml",
+      "bytes": 821,
+      "sha256": "c670dd8d2075272acd76b541efa671947e75ed772cd6a18cf7f1eb2f4914116e"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post3f82cb3/second-chorus-core-three/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_second_chorus_core_three.py",
+      "bytes": 1786,
+      "sha256": "aec6075f9629546c1c0006025952116c707500425a61ddfc6770e988da300c71",
+      "copy_kind": "explicitly_derived_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -13961,5 +14068,48 @@
     "lightweight_pyyaml_semantic_comparison": "passed: exactly two ordinary test paths appended; all other parsed values and steps identical",
     "scope": "Pending configuration only. Expected counts require actual postpublication CI; raw reference files intentionally excluded from Git. No new dispatch/test/model execution from this parse.",
     "separate_guarded_direct_cases": 16
+  },
+  "second_chorus_initial_red_epoch": {
+    "guard_id": "f35d3e98653644c9b93213725b272cf9",
+    "counts": {
+      "collected": 19,
+      "failed": 8,
+      "passed": 11,
+      "errors": 0,
+      "skipped": 0
+    },
+    "admitted_source_packet": {
+      "path": "development/second-chorus-control-candidate/INITIAL-RED-FREEZE.json",
+      "bytes": 22528,
+      "sha256": "5777b9f753eb90c40dfba87d8906859012d2ae25cf0f9ff875378792d6690633"
+    },
+    "receipt_count": 6,
+    "scope": "Two owned-composition controls and explicitly substituted pulse observations. Missing section planning and actual rendered intrusion checks reproduced. No model/chorus accuracy, Arabic, musical quality, public CLI or expert acceptance."
+  },
+  "second_chorus_fixed_green_epoch": {
+    "guard_id": "4cb8990b4a044b56952679b0f336341a",
+    "counts": {
+      "passed": 19,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "source_freeze": {
+      "path": "development/second-chorus-control-candidate/SOURCE-GREEN-FREEZE.json",
+      "bytes": 26478,
+      "sha256": "e7b2e1a55445872a85c3f5b4f291ed28f7884f23be2b95c297c1102947b9c0d7"
+    },
+    "reached_scope": "Durable real library publication and late-reference callback output retraction, plus direct actual rendered intrusion audits. Known composition controls and explicit rhythm substitution only.",
+    "not_verified": "Production chorus recognition, public CLI instruction execution, Arabic musical accuracy and expert artistic performance."
+  },
+  "second_chorus_core_three_epoch": {
+    "guard_id": "1bb49fde252d4cf59c1de7d77df8998f",
+    "passed": 3,
+    "source_packet": {
+      "path": "development/second-chorus-control-candidate/CORE-THREE-FREEZE.json",
+      "bytes": 29636,
+      "sha256": "eb71c019df910ba1e4285a5b554aa4a4379f3a1be43e78468117807e4fea8aa8"
+    },
+    "scope": "Real private create_mix, original selector first, explicit test perturbation, real rendering and original audit. Two unsafe cases retract reached complete WAVs without complete notification; safe same-boundary case completes. Unsafe return also changes overlap. Separate from earlier19; no combined22 execution inferred. No chorus recognition, public CLI, Arabic or artistic qualification."
   }
 }

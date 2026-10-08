@@ -1,0 +1,67 @@
+{
+  "schema": "second-chorus-control-reference-v1",
+  "purpose": "control_fixture_only",
+  "policy_id": "independent-owned-functional-control-v1",
+  "tracks": [
+    {
+      "role": "track_1",
+      "segments": [
+        {
+          "start_seconds": 0,
+          "end_seconds": 3,
+          "functional_label": "verse"
+        },
+        {
+          "start_seconds": 3,
+          "end_seconds": 5,
+          "functional_label": "chorus"
+        },
+        {
+          "start_seconds": 5,
+          "end_seconds": 10,
+          "functional_label": "verse"
+        },
+        {
+          "start_seconds": 10,
+          "end_seconds": 12,
+          "functional_label": "chorus"
+        },
+        {
+          "start_seconds": 12,
+          "end_seconds": 24,
+          "functional_label": "instrumental"
+        }
+      ]
+    },
+    {
+      "role": "track_2",
+      "segments": [
+        {
+          "start_seconds": 0,
+          "end_seconds": 3,
+          "functional_label": "verse"
+        },
+        {
+          "start_seconds": 3,
+          "end_seconds": 5,
+          "functional_label": "chorus"
+        },
+        {
+          "start_seconds": 5,
+          "end_seconds": 10,
+          "functional_label": "verse"
+        },
+        {
+          "start_seconds": 10,
+          "end_seconds": 12,
+          "functional_label": "chorus"
+        },
+        {
+          "start_seconds": 12,
+          "end_seconds": 24,
+          "functional_label": "instrumental"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "green_late_callback_reached": true,
+  "independent_peer_review_confirmed": true,
+  "kind": "derived_green_association_review",
+  "limitations": "Production chorus recognition, public CLI instruction execution, Arabic musical accuracy and expert artistic performance.",
+  "original_red_late_callback_reached": false,
+  "scope": "Durable real library publication and late-reference callback output retraction, plus direct actual rendered intrusion audits. Known composition controls and explicit rhythm substitution only.",
+  "source_test_bodies_unchanged_from_initial_red": true,
+  "test_names": [
+    "test_known_second_occurrence_reaches_actual_select_and_render[split_first-30]",
+    "test_known_second_occurrence_reaches_actual_select_and_render[late_final-36]",
+    "test_publication_path_preserves_request_maps_selected_plan_and_output",
+    "test_late_control_reference_mutation_retracts_actual_job_output",
+    "test_ordinal_unknown_is_not_repaired_by_repetition[unknown_prefix]",
+    "test_ordinal_unknown_is_not_repaired_by_repetition[gap_before_second]",
+    "test_ordinal_unknown_is_not_repaired_by_repetition[only_one]",
+    "test_target_cannot_silently_cut_final_second_occurrence",
+    "test_default_unqualified_chorus_still_refuses",
+    "test_reference_for_wrong_source_cannot_resolve",
+    "test_changed_full_report_after_original_binding_is_rejected",
+    "test_late_physical_authority_change_after_render_is_rejected[source]",
+    "test_late_physical_authority_change_after_render_is_rejected[reference]",
+    "test_late_physical_authority_change_after_render_is_rejected[policy]",
+    "test_real_rendered_intrusions_cannot_claim_protected_chorus[cut]",
+    "test_real_rendered_intrusions_cannot_claim_protected_chorus[echo]",
+    "test_real_rendered_intrusions_cannot_claim_protected_chorus[scratch]",
+    "test_independent_safe_actual_terminal_control",
+    "test_final_master_fade_cannot_hide_second_chorus_cut"
+  ]
+}

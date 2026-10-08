@@ -1,5 +1,27 @@
 # Implementation and verification record
 
+## 8 October 2026 — Protected chorus control slice
+
+The staged private library now enforces a known second-chorus interval while
+retaining exact total duration, original pulse limits and real selection/rendering.
+Its actual before-change gate reproduced eight feature failures with eleven
+passing controls; the same nineteen cases then passed with no errors or skips.
+The GREEN includes durable publication and a reached late-reference mutation
+which retracts the real WAV and records failure. Its 170 frozen source identities
+passed before and after; production source remains unchanged.
+
+The profile supplies known composition truth solely for control testing. It does
+not establish chorus recognition or a customer instruction release. A separate
+three-case selector-intrusion gate also passed: actual unsafe renders were rejected
+and removed before complete notifications, and a safe same-boundary case completed.
+The nineteen and three cases ran separately. Arabic singing, universal music
+understanding and expert artistic acceptance remain open.
+
+[Fixed nineteen-case GREEN receipts](../evidence/cloud/2026-10-08/post3f82cb3/second-chorus-fixed-green/MANIFEST.json).
+Eight completed cleanup batches removed 1,183 redundant files / 210,058,224 logical
+bytes after exact publication checks; original media, runtimes and active work
+remain protected. Physical disk-free change was not measured.
+
 ## Current cloud checkpoint — 7 October 2026
 
 Source is maintained at `C:\Users\Opera\Projects\DJAI` and the private [djai-engine repository](https://github.com/ahmadmhdnabilalzain-bot/djai-engine). Cloud execution uses the existing included allowance and zero paid spending cap. Runtime 0.9.0 and map schema 0.2.0 remain unchanged. The full B00–B16/R0–R7 target is unfinished.
