@@ -1,0 +1,13 @@
+{
+  "status": "fresh_preflight_clear_no_deletion",
+  "utc": "2026-10-08T15:40:20.931227+00:00",
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "published_commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+  "files": 31,
+  "logical_bytes": 452303,
+  "retained_authorities": 214,
+  "production_rows": 127,
+  "original_physical_and_bytes": "matched without rebasing",
+  "directories_deleted": false,
+  "physical_free_space_claim": false
+}

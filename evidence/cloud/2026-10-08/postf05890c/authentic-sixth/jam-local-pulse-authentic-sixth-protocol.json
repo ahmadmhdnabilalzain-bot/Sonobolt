@@ -1,0 +1,77 @@
+{
+  "allow_pair_substitution": false,
+  "duration_seconds": 60,
+  "limits": {
+    "available_floor_mib": 256,
+    "memory_mib": 3072,
+    "seconds": 600
+  },
+  "maximum_renders": 2,
+  "reference": {
+    "clock_metadata_reference": {
+      "bytes": 32996,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/prepared.json",
+      "sha256": "20c226ed421bf420de40725b6f82868f10bf7def4aca0e08ea11ca10ea1b521d"
+    },
+    "mapping_policy": "jam-alt-full-ordered-line-envelopes-v1",
+    "metadata_reference": {
+      "bytes": 418726,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/metadata/metadata.jsonl",
+      "sha256": "16b6a4922f5d3f3c0951b63297b883f4f525bce1abb964ff957b521bf38d21d6"
+    },
+    "metadata_row_count": 79,
+    "publisher_revision": "28302224954ef050fe752d1628dd9bac4fc8c02b",
+    "schema_version": "jam-alt-publisher-reference-v1",
+    "scope": {
+      "annotation_unit": "lyric_line_envelope",
+      "arabic": false,
+      "development_reuse": true,
+      "population_acceptance": false,
+      "pretraining_overlap": "unknown",
+      "unannotated_time": "unknown"
+    },
+    "sources": [
+      {
+        "artist": "Rxbyn",
+        "duration_seconds": 216.55525,
+        "id": "Rxbyn_-_Bad_Side",
+        "language": "en",
+        "license": {
+          "family": "CC BY",
+          "url": "http://creativecommons.org/licenses/by/3.0/",
+          "version": "3.0"
+        },
+        "publisher_repository_path": "subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "title": "Bad Side"
+      },
+      {
+        "artist": "I'M FRESH! YOU'RE PRETTY!",
+        "duration_seconds": 233.63325,
+        "id": "CHRISTMAS_AVEC_TOI_-_imfreshyourepretty",
+        "language": "fr",
+        "license": {
+          "family": "CC BY",
+          "url": "http://creativecommons.org/licenses/by/3.0/",
+          "version": "3.0"
+        },
+        "publisher_repository_path": "subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+        "title": "CHRISTMAS AVEC TOI"
+      }
+    ]
+  },
+  "schema_version": "jam-alt-transition-protocol-v1",
+  "source_rows": [
+    {
+      "bytes": 5672448,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+    },
+    {
+      "bytes": 6289920,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+    }
+  ]
+}

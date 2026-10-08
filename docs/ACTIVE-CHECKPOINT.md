@@ -51,15 +51,56 @@ three exact missing metadata copies and reran only after successful admission.
 Fresh final family34141B/c6abb5b5 binds197 identities; both local/remote matched.
 An initial b200 metadata freeze was withdrawn when the command documentation
 was corrected to the required absolute parent path; source/gates remained exact.
-Registry1091 preserves allprior1074rows. Authentic trial remains pending.
-No numerical job is running. Arabic/chorus/universal accuracy and expert musical
-acceptance remain open. Full customer objective remains unfinished.
+Registry1091 preserves allprior1074rows. Source and metadata are published at
+f05890cffb55c1850bc6d6029793d196257a92d5:60owned files/commit and push0/four refs
+agreed/clean tracked worktree after push. Static3732files/1452PythonAST/769originals/
+1091receipts/92selected document links passed0errors, index=working; both diffchecks0.
+Fresh f058 CI37801454197 succeeded on both:1523collected/1511passed/12skipped/
+zero failures/errors, XML133.326s/210.436s. Five optional jobs and native/public/
+model gates were unselected; six new literal metadata copies remain unpublished.
+
+Authentic fixed-pair trialaa51f13390a24103a5aa3775ca137948 now completed0 with
+unchanged original source inventory/389.170351161s/1353.59375MiB; rootSSH29669exit0.
+It planned one transition and rendered both baseline/candidate60-second outputs,
+2,646,000frames each/44.1kHz. Predictions were frozen before publisher gold read.
+All197 family identities separately matched remotely afterward. Both analyses
+remain partial:voice/sound/lyrics/pitch/notes complete,stems unavailable,sections
+dependent-unavailable. Same normalized bass-exchange controls/no effect reads;
+artistic improvement explicitly false. Both line-envelope diagnostics retain one
+strict-interior exit and unknown coverage; no true vocal-clash absence claim.
+Raw full reference-derived summary and prediction buffers remain ignored; only
+explicitly scoped derivative summary and small status metadata will be published.
+Independent terminal review passed54checks/0errors:197family/current127/recorded113
+source identities, exact predictions/render statuses and frozen ordering logic.
+It did not reopen cloud audio/model/JSONL or provide an independent syscall-order
+trace; empty guard stdout does not digest-bind the summary and the eleven copies
+contain no dedicated cleanup journal. Source-order checks are scoped accordingly.
+Seventeen fresh CI/authentic literal or explicitly derived records extend the
+registry1091 to1108 while retaining allprior rows. Full gold-derived summary and
+predictions remain ignored. New scoped metadata is ready for publication.
+No numerical job is running.
+
+Next bounded engine slice is staged second-chorus constraint/compliance control,
+with test-only source/report/profile-bound known functional intervals and genuine
+prepare/analyze/planner/selector/render gates. Current semantic/repetition outputs
+remain unqualified and actual chorus instructions remain unsupported. No gold is
+introduced into real inference or technique selection. Architecture owns staged
+contract/planner/audit/originals; Audio owns tests/fixture references. Initial RED
+must execute before any solver GREEN repair, with current127 authority freeze.
+Arabic/chorus/universal accuracy and expert musical acceptance remain open.
+Full customer objective remains unfinished.
 
 Seventh cleanup is complete and independently verified:32redundant staging
 files/425352logicalB,192retained original physical/hash authorities, zero
 directories. Cumulative1152files/209605921logicalB. Exact historical records
 are under evidence/cleanup/postceef54b; no physical disk-free delta measured.
 Only fresh proven duplicates may be removed after verified publication.
+Eighth cleanup now completed once after f058 publication and independently
+verified:31published candidate staging duplicates/452303logicalB/zero directories;
+214retained original physical/hash authorities including every current127 row
+remained exact. Rootnative31626exit0; exact historical12records are archived at
+evidence/cleanup/postf05890c with manifest/note. Cumulative1183files/210058224B;
+no physical disk-free delta measured. Never replay any completed executor.
 
 ### Published compact epoch and its authentic failure (historical)
 

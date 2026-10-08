@@ -1,0 +1,160 @@
+{
+  "status": "complete",
+  "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-aa51f13390a24103a5aa3775ca137948/worker/renders/baseline/scheduled-set-da7e0df093614f8293db8f24e51deb58",
+  "sample_rate_hz": 44100,
+  "tracks": [
+    {
+      "track_id": "track-001",
+      "source_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "source_start_seconds": 0.417959,
+      "tempo_multiplier": 1.0,
+      "start_frame": 0,
+      "frames": 1401856,
+      "preparation": {
+        "source_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "source_start_seconds": 0.417959,
+        "source_duration_seconds": 31.7881179138322,
+        "tempo_multiplier": 1.0,
+        "frames": 1401856,
+        "sample_rate_hz": 44100,
+        "raw_duration_error_samples": 0,
+        "decode_recovery": {
+          "attempt_count": 1,
+          "initial_raw_frames": 1401856,
+          "initial_error_samples": 0,
+          "retry_raw_frames": null,
+          "retry_error_samples": null,
+          "native_zero_padding_samples": 0,
+          "method": "Original decode accepted; no recovery.",
+          "guard_samples": 2205,
+          "limitations": [
+            "Bounded FFmpeg EOF recovery, not a universal flush fix or musical timing guarantee."
+          ]
+        },
+        "tail_padding_samples": 0,
+        "tail_trim_samples": 0,
+        "duration_error_samples": 0,
+        "method": "FFmpeg decoded trim and Rubber Band constant tempo, pitch multiplier 1; float stereo 44100 Hz."
+      },
+      "prepared_sha256": "5f5003b5aff46b0abfae19dcab803d312369e68cc660e964e17dea20b6615845"
+    },
+    {
+      "track_id": "track-002",
+      "source_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "source_start_seconds": 0.441179,
+      "tempo_multiplier": 1.0,
+      "start_frame": 1328128,
+      "frames": 1317872,
+      "preparation": {
+        "source_path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+        "source_start_seconds": 0.441179,
+        "source_duration_seconds": 29.883718820861677,
+        "tempo_multiplier": 1.0,
+        "frames": 1317872,
+        "sample_rate_hz": 44100,
+        "raw_duration_error_samples": 0,
+        "decode_recovery": {
+          "attempt_count": 1,
+          "initial_raw_frames": 1317872,
+          "initial_error_samples": 0,
+          "retry_raw_frames": null,
+          "retry_error_samples": null,
+          "native_zero_padding_samples": 0,
+          "method": "Original decode accepted; no recovery.",
+          "guard_samples": 2205,
+          "limitations": [
+            "Bounded FFmpeg EOF recovery, not a universal flush fix or musical timing guarantee."
+          ]
+        },
+        "tail_padding_samples": 0,
+        "tail_trim_samples": 0,
+        "duration_error_samples": 0,
+        "method": "FFmpeg decoded trim and Rubber Band constant tempo, pitch multiplier 1; float stereo 44100 Hz."
+      },
+      "prepared_sha256": "f3c648ccb3faae64bb35c0724bb5161c06e28167636ed369c1ddf34480c7cc52"
+    }
+  ],
+  "scope": "Explicit global schedule execution; selection belongs to the planner.",
+  "plan_sha256": "3b1874ec5bd59f02acf9956b597550b7d85c761270de322aa60edeeedc38d351",
+  "target_frames": 2646000,
+  "transitions": [
+    {
+      "outgoing_track_id": "track-001",
+      "incoming_track_id": "track-002",
+      "start_frame": 1328128,
+      "frames": 73728,
+      "technique": "bass_exchange"
+    }
+  ],
+  "master_edge_controls": {
+    "fade_in_frames": 441,
+    "fade_out_frames": 4410,
+    "shape": "endpoint-inclusive linear amplitude"
+  },
+  "completed_preparations": 2,
+  "effect_automation": [],
+  "effect_execution_policy": "source-bound-cut-echo-scratch-controls-v1",
+  "true_peak_publication": {
+    "policy": "ffmpeg-ebur128-pre-post-single-gain-v1",
+    "status": "measured",
+    "raw": {
+      "status": "measured",
+      "integrated_lufs": -9.4,
+      "loudness_range_lu": 5.8,
+      "true_peak_dbfs": 0.9,
+      "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+      "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+      "limitations": [
+        "Below-gate and sub-400ms loudness is unavailable.",
+        "Short recordings may not characterize loudness range meaningfully.",
+        "Channel layout follows decoder metadata or its layout inference.",
+        "This measures loudness and headroom, not perceived musical energy."
+      ],
+      "true_peak_status": "measured"
+    },
+    "gain_target_dbfs": -1.15,
+    "post_audit_ceiling_dbfs": -1.1,
+    "limitations": [
+      "FFmpeg ebur128 summary reports oversampled peaks rounded to 0.1 dB.",
+      "The pre-scan margin and post-scan acceptance apply to that measurement; they are not a perfect continuous-time peak proof.",
+      "One constant attenuation is applied; this is not dynamic true-peak limiting or loudness normalization."
+    ],
+    "published": {
+      "status": "measured",
+      "integrated_lufs": -11.4,
+      "loudness_range_lu": 5.8,
+      "true_peak_dbfs": -1.2,
+      "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+      "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+      "limitations": [
+        "Below-gate and sub-400ms loudness is unavailable.",
+        "Short recordings may not characterize loudness range meaningfully.",
+        "Channel layout follows decoder metadata or its layout inference.",
+        "This measures loudness and headroom, not perceived musical energy."
+      ],
+      "true_peak_status": "measured"
+    }
+  },
+  "path": "/workspaces/djai-engine/.runtime/verification/guarded-aa51f13390a24103a5aa3775ca137948/worker/renders/baseline/scheduled-set-da7e0df093614f8293db8f24e51deb58/mix.wav",
+  "frames": 2646000,
+  "duration_seconds": 60.0,
+  "output_sha256": "b86563e96d2b9fcef32138014d12ee48e17a3c5f02b3933d2aec94d359110fd3",
+  "gain": 0.7897688493998857,
+  "gain_application_count": 1,
+  "unscaled_sample_peak": 1.1034317016601562,
+  "sample_peak_upper_estimate": 0.8714559854114995,
+  "method": "global-complementary-residual-two-band-bass-exchange-v1",
+  "crossover_hz": 180.0,
+  "implementation_fingerprint": "f0dcf5b49eda25856533b2314064858f976e33dbc212601a06dca78a44903e1f",
+  "limits": [
+    "Executed constant-tempo source passages and exact adjacent overlaps; musical selection is separate.",
+    "At most two dry song identities plus one nonoverlapping effect return of a participating outgoing source.",
+    "Bounded cut ramps, wet-only echo and finite scratch/duck controls execute caller selections; suitability remains uncalibrated.",
+    "One final attenuation constrained by sample and measured oversampled true peak; no loudness optimization or dynamic true-peak limiting.",
+    "Causal low-pass residual split can color the overlap; no musical-quality certification."
+  ]
+}

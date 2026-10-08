@@ -1,0 +1,74 @@
+{
+  "status": "completed_cleanup_exact_historical_metadata_copies",
+  "publication_commit_at_removal": "f05890cffb55c1850bc6d6029793d196257a92d5",
+  "removed_files": 31,
+  "removed_logical_bytes": 452303,
+  "removed_directories": 0,
+  "cumulative_files": 1183,
+  "cumulative_logical_bytes": 210058224,
+  "independently_verified_retained_authorities": 214,
+  "production_rows": 127,
+  "records": [
+    {
+      "file": "prepare_read_only_audit.py",
+      "bytes": 14729,
+      "sha256": "fd84d03bdafc2af2e8cc2aca0565b7cd49fa8c779faf706ba46792c1120351fc"
+    },
+    {
+      "file": "READ-ONLY-AUDIT.json",
+      "bytes": 603660,
+      "sha256": "1b1445db784162569f5264bd952f0bc15744b987e6917de84f64e291aad813db"
+    },
+    {
+      "file": "DELETE-ALLOWLIST.json",
+      "bytes": 93453,
+      "sha256": "2b0da0df55f88e0e8d84e30a9053a8eb04ce9a78f05182c1f33a494ceda82f18"
+    },
+    {
+      "file": "README.md",
+      "bytes": 2695,
+      "sha256": "ee40fe03aa82a88aab808398b2f5915ce3c20e90c6c4426b202ebb5023a2e9a4"
+    },
+    {
+      "file": "root_validate.py",
+      "bytes": 5369,
+      "sha256": "16221796fc5e351e1fd27e9f255e0f835f25cc11fa0c18738ffa23dd35de3b8c"
+    },
+    {
+      "file": "root_delete_exact.ps1",
+      "bytes": 2649,
+      "sha256": "5161fddd7a103ce71d4ec0a99d4ce79605a4434dfae405e97e8a42f148fed7ac"
+    },
+    {
+      "file": "independent-postflight.json",
+      "bytes": 10641,
+      "sha256": "92bd0a63443e63f77e700f58b0c27826a8be5cf7c8439069fbfef6b9faff4236"
+    },
+    {
+      "file": "READ-ONLY-FREEZE.json",
+      "bytes": 1073,
+      "sha256": "a2b36d818d1c8792db03d2cd9e29679a7ab610e1aa1a9b39fa044d921c9628fc"
+    },
+    {
+      "file": "ROOT-LAUNCH-SOURCE-FREEZE.json",
+      "bytes": 558,
+      "sha256": "53098379ffa00949bcebbdaac66a45db2ac500ca14d2349ea98f3fd424e8ebc5"
+    },
+    {
+      "file": "ROOT-PREFLIGHT.json",
+      "bytes": 489,
+      "sha256": "5f7b031bb40f3a7625075ef058aa402b55757013982ddf1a04a34e0a66afcd94"
+    },
+    {
+      "file": "ROOT-DELETED-FILES.json",
+      "bytes": 7346,
+      "sha256": "d8383f576ae1ec70f97187eb18ee8889d48aaf4f88314a791d63bf73ac4bebef"
+    },
+    {
+      "file": "ROOT-POSTFLIGHT.json",
+      "bytes": 509,
+      "sha256": "014db9dc2cf6b78f232a3a2b9ed4fe53f7db860052242e657e4b0f7a8ffad2c0"
+    }
+  ],
+  "limits": "Logical duplicate bytes only; physical disk-free delta not measured. Original media/models/environments and active source excluded. Never replay this historical executor."
+}

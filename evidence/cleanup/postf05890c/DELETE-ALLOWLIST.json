@@ -1,0 +1,2556 @@
+{
+  "status": "proposed_explicit_file_allowlist_no_deletion_performed",
+  "workspace": "C:\\Users\\Opera\\Projects\\DJAI",
+  "published_commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+  "source_roots": [
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission"
+  ],
+  "count": 31,
+  "logical_bytes": 452303,
+  "files": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\ACTUAL-RED.json",
+      "bytes": 2061,
+      "sha256": "1b8de5ea769a653c24565eed1c1bcca154515c050ff9086511bd3b91fad189b1",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\ACTUAL-RED.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 16607023626861950,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 2061,
+          "mtime_ns": 1791469765207436800,
+          "ctime_ns": 1791469765207436800,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\ACTUAL-RED.json",
+      "archive_relative": "development/local-pulse-planner-candidate/ACTUAL-RED.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "ab750dcefe0ab1108b13b7d8ae558425b79a997a",
+        "commit_blob": "ab750dcefe0ab1108b13b7d8ae558425b79a997a",
+        "index_identity": {
+          "bytes": 2061,
+          "sha256": "1b8de5ea769a653c24565eed1c1bcca154515c050ff9086511bd3b91fad189b1"
+        },
+        "commit_identity": {
+          "bytes": 2061,
+          "sha256": "1b8de5ea769a653c24565eed1c1bcca154515c050ff9086511bd3b91fad189b1"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\DESIGN.md",
+      "bytes": 6419,
+      "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\DESIGN.md",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 49821070877814117,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 6419,
+          "mtime_ns": 1791469424647846300,
+          "ctime_ns": 1791469424647846300,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\DESIGN.md",
+      "archive_relative": "development/local-pulse-planner-candidate/DESIGN.md",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "b463c204732d3aa8dd0d29b51997ad9f94183164",
+        "commit_blob": "b463c204732d3aa8dd0d29b51997ad9f94183164",
+        "index_identity": {
+          "bytes": 6419,
+          "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+        },
+        "commit_identity": {
+          "bytes": 6419,
+          "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\GREEN-FREEZE.json",
+      "bytes": 20556,
+      "sha256": "70258652f46b5171d7128fb906f3af7cd48171a2ed92af18505a9736758d1df6",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\GREEN-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 11540474047601033,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 20556,
+          "mtime_ns": 1791469838862620700,
+          "ctime_ns": 1791469838856168600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\GREEN-FREEZE.json",
+      "archive_relative": "development/local-pulse-planner-candidate/GREEN-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "89eebd8af0f8c2bf0c8c45d2f0c2f19eb982225b",
+        "commit_blob": "89eebd8af0f8c2bf0c8c45d2f0c2f19eb982225b",
+        "index_identity": {
+          "bytes": 20556,
+          "sha256": "70258652f46b5171d7128fb906f3af7cd48171a2ed92af18505a9736758d1df6"
+        },
+        "commit_identity": {
+          "bytes": 20556,
+          "sha256": "70258652f46b5171d7128fb906f3af7cd48171a2ed92af18505a9736758d1df6"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\IMPLEMENTATION.md",
+      "bytes": 3455,
+      "sha256": "ed8535803d23106b46a39c226407f9a2d0296f52f8347e7cac58bc41ae2f39c6",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\IMPLEMENTATION.md",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 10414574140758914,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 3455,
+          "mtime_ns": 1791469835411845300,
+          "ctime_ns": 1791469835411845300,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\IMPLEMENTATION.md",
+      "archive_relative": "development/local-pulse-planner-candidate/IMPLEMENTATION.md",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "fd9176bcec0646e718b655b2a1e946c4db33e76f",
+        "commit_blob": "fd9176bcec0646e718b655b2a1e946c4db33e76f",
+        "index_identity": {
+          "bytes": 3455,
+          "sha256": "ed8535803d23106b46a39c226407f9a2d0296f52f8347e7cac58bc41ae2f39c6"
+        },
+        "commit_identity": {
+          "bytes": 3455,
+          "sha256": "ed8535803d23106b46a39c226407f9a2d0296f52f8347e7cac58bc41ae2f39c6"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\DESIGN.md",
+      "bytes": 6419,
+      "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\DESIGN.md",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 11540474047601463,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 6419,
+          "mtime_ns": 1791469721449657600,
+          "ctime_ns": 1791469721449657600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red",
+            "device": 14155579135656211026,
+            "inode": 136796838682794656,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\initial-red\\DESIGN.md",
+      "archive_relative": "development/local-pulse-planner-candidate/initial-red/DESIGN.md",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "b463c204732d3aa8dd0d29b51997ad9f94183164",
+        "commit_blob": "b463c204732d3aa8dd0d29b51997ad9f94183164",
+        "index_identity": {
+          "bytes": 6419,
+          "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+        },
+        "commit_identity": {
+          "bytes": 6419,
+          "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\RED-FREEZE.json",
+      "bytes": 18729,
+      "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\RED-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 5629499536677688,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 18729,
+          "mtime_ns": 1791469721449657600,
+          "ctime_ns": 1791469721449657600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red",
+            "device": 14155579135656211026,
+            "inode": 136796838682794656,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\initial-red\\RED-FREEZE.json",
+      "archive_relative": "development/local-pulse-planner-candidate/initial-red/RED-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "894b5ed537e4a332cee521106535644556fb6d7a",
+        "commit_blob": "894b5ed537e4a332cee521106535644556fb6d7a",
+        "index_identity": {
+          "bytes": 18729,
+          "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+        },
+        "commit_identity": {
+          "bytes": 18729,
+          "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\set_planner.py",
+      "bytes": 12107,
+      "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\set_planner.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 5066549583256377,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 12107,
+          "mtime_ns": 1791469721449657600,
+          "ctime_ns": 1791469721449657600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red",
+            "device": 14155579135656211026,
+            "inode": 136796838682794656,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\initial-red\\set_planner.py",
+      "archive_relative": "development/local-pulse-planner-candidate/initial-red/set_planner.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "b609a296ef4ad7c920502ac92c3c38e53e6ab2d2",
+        "commit_blob": "b609a296ef4ad7c920502ac92c3c38e53e6ab2d2",
+        "index_identity": {
+          "bytes": 12107,
+          "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde"
+        },
+        "commit_identity": {
+          "bytes": 12107,
+          "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\SOURCE-PINS.json",
+      "bytes": 17155,
+      "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\SOURCE-PINS.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 3659174699703098,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 17155,
+          "mtime_ns": 1791469721449657600,
+          "ctime_ns": 1791469721449657600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red",
+            "device": 14155579135656211026,
+            "inode": 136796838682794656,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\initial-red\\SOURCE-PINS.json",
+      "archive_relative": "development/local-pulse-planner-candidate/initial-red/SOURCE-PINS.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "c76a93856b2f40ba9cd9099fc5f544155aca0765",
+        "commit_blob": "c76a93856b2f40ba9cd9099fc5f544155aca0765",
+        "index_identity": {
+          "bytes": 17155,
+          "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+        },
+        "commit_identity": {
+          "bytes": 17155,
+          "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\test_local_pulse_planner.py",
+      "bytes": 13881,
+      "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\test_local_pulse_planner.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 3096224746281788,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 13881,
+          "mtime_ns": 1791469721449657600,
+          "ctime_ns": 1791469721449657600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red",
+            "device": 14155579135656211026,
+            "inode": 136796838682794656,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\initial-red\\test_local_pulse_planner.py",
+      "archive_relative": "development/local-pulse-planner-candidate/initial-red/test_local_pulse_planner.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "fddcdfc21401752b034df7d5055c934beecf1c31",
+        "commit_blob": "fddcdfc21401752b034df7d5055c934beecf1c31",
+        "index_identity": {
+          "bytes": 13881,
+          "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+        },
+        "commit_identity": {
+          "bytes": 13881,
+          "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\RED-FREEZE.json",
+      "bytes": 18729,
+      "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\RED-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 15199648744131013,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 18729,
+          "mtime_ns": 1791469467077398900,
+          "ctime_ns": 1791469467076396900,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\RED-FREEZE.json",
+      "archive_relative": "development/local-pulse-planner-candidate/RED-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "894b5ed537e4a332cee521106535644556fb6d7a",
+        "commit_blob": "894b5ed537e4a332cee521106535644556fb6d7a",
+        "index_identity": {
+          "bytes": 18729,
+          "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+        },
+        "commit_identity": {
+          "bytes": 18729,
+          "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\set_planner.py",
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\set_planner.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 9007199257808480,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 12497,
+          "mtime_ns": 1791469762915887800,
+          "ctime_ns": 1791469306227966200,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\set_planner.py",
+      "archive_relative": "development/local-pulse-planner-candidate/set_planner.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "7b0de79f2b78a10c949cd53c1a77ef81bf512d71",
+        "commit_blob": "7b0de79f2b78a10c949cd53c1a77ef81bf512d71",
+        "index_identity": {
+          "bytes": 12497,
+          "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+        },
+        "commit_identity": {
+          "bytes": 12497,
+          "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\SOURCE-PINS.json",
+      "bytes": 17155,
+      "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\SOURCE-PINS.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 16607023628996188,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 17155,
+          "mtime_ns": 1791469306309969600,
+          "ctime_ns": 1791469306309969600,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\SOURCE-PINS.json",
+      "archive_relative": "development/local-pulse-planner-candidate/SOURCE-PINS.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "c76a93856b2f40ba9cd9099fc5f544155aca0765",
+        "commit_blob": "c76a93856b2f40ba9cd9099fc5f544155aca0765",
+        "index_identity": {
+          "bytes": 17155,
+          "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+        },
+        "commit_identity": {
+          "bytes": 17155,
+          "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\test_local_pulse_planner.py",
+      "bytes": 13881,
+      "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\test_local_pulse_planner.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 16044073675574878,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 13881,
+          "mtime_ns": 1791469307737614000,
+          "ctime_ns": 1791469307736614400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner",
+            "device": 14155579135656211026,
+            "inode": 13229323908468319,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\local-pulse-planner-candidate\\test_local_pulse_planner.py",
+      "archive_relative": "development/local-pulse-planner-candidate/test_local_pulse_planner.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "fddcdfc21401752b034df7d5055c934beecf1c31",
+        "commit_blob": "fddcdfc21401752b034df7d5055c934beecf1c31",
+        "index_identity": {
+          "bytes": 13881,
+          "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+        },
+        "commit_identity": {
+          "bytes": 13881,
+          "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\guard.json",
+      "bytes": 14932,
+      "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\guard.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 10133099164048474,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 14932,
+          "mtime_ns": 1791470516160603300,
+          "ctime_ns": 1791470516160603300,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red",
+            "device": 14155579135656211026,
+            "inode": 10977524094180441,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\actual-red\\guard.json",
+      "archive_relative": "development/twenty-admission-candidate/actual-red/guard.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "4b1a7ad6775b5188bdfec9db76ffd6e5645fb85a",
+        "commit_blob": "4b1a7ad6775b5188bdfec9db76ffd6e5645fb85a",
+        "index_identity": {
+          "bytes": 14932,
+          "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817"
+        },
+        "commit_identity": {
+          "bytes": 14932,
+          "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stderr.txt",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 4785074606546012,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 0,
+          "mtime_ns": 1791470516193863800,
+          "ctime_ns": 1791470516193863800,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red",
+            "device": 14155579135656211026,
+            "inode": 10977524094180441,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\actual-red\\stderr.txt",
+      "archive_relative": "development/twenty-admission-candidate/actual-red/stderr.txt",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "commit_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "index_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "commit_identity": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stdout.txt",
+      "bytes": 6196,
+      "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stdout.txt",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 7599824373652571,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 6196,
+          "mtime_ns": 1791470516180010800,
+          "ctime_ns": 1791470516177246900,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red",
+            "device": 14155579135656211026,
+            "inode": 10977524094180441,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\actual-red\\stdout.txt",
+      "archive_relative": "development/twenty-admission-candidate/actual-red/stdout.txt",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "0c00909fd372410dfb531a2a356dc6f256ac4d20",
+        "commit_blob": "0c00909fd372410dfb531a2a356dc6f256ac4d20",
+        "index_identity": {
+          "bytes": 6196,
+          "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3"
+        },
+        "commit_identity": {
+          "bytes": 6196,
+          "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\tests.xml",
+      "bytes": 7587,
+      "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\tests.xml",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 5066549583256669,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 7587,
+          "mtime_ns": 1791470516193863800,
+          "ctime_ns": 1791470516193863800,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red",
+            "device": 14155579135656211026,
+            "inode": 10977524094180441,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\actual-red\\tests.xml",
+      "archive_relative": "development/twenty-admission-candidate/actual-red/tests.xml",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "2d75ae51eef99628563c132465b003b8414e1382",
+        "commit_blob": "2d75ae51eef99628563c132465b003b8414e1382",
+        "index_identity": {
+          "bytes": 7587,
+          "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601"
+        },
+        "commit_identity": {
+          "bytes": 7587,
+          "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\ACTUAL-RED.json",
+      "bytes": 1329,
+      "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\ACTUAL-RED.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 6473924466809950,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 1329,
+          "mtime_ns": 1791470516247558800,
+          "ctime_ns": 1791470516247558800,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\ACTUAL-RED.json",
+      "archive_relative": "development/twenty-admission-candidate/ACTUAL-RED.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "634be5dcf5551806e716642bf523e598cc30fedf",
+        "commit_blob": "634be5dcf5551806e716642bf523e598cc30fedf",
+        "index_identity": {
+          "bytes": 1329,
+          "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f"
+        },
+        "commit_identity": {
+          "bytes": 1329,
+          "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\automatic_analysis.py",
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\automatic_analysis.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 6192449490099280,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 43520,
+          "mtime_ns": 1791470490255678400,
+          "ctime_ns": 1791470490255160700,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals",
+            "device": 14155579135656211026,
+            "inode": 8444249303784527,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\originals\\automatic_analysis.py",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/originals/automatic_analysis.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "cd04a16cf6226f94e70f0035fc523918f42f71f2",
+        "commit_blob": "cd04a16cf6226f94e70f0035fc523918f42f71f2",
+        "index_identity": {
+          "bytes": 43520,
+          "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+        },
+        "commit_identity": {
+          "bytes": 43520,
+          "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\jobs.py",
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\jobs.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 4785074606546003,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 28629,
+          "mtime_ns": 1791470490257747500,
+          "ctime_ns": 1791470490257747500,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals",
+            "device": 14155579135656211026,
+            "inode": 8444249303784527,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\originals\\jobs.py",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/originals/jobs.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "1149c1bab6d3446e5bb96436d2922dbc8d748f09",
+        "commit_blob": "1149c1bab6d3446e5bb96436d2922dbc8d748f09",
+        "index_identity": {
+          "bytes": 28629,
+          "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+        },
+        "commit_identity": {
+          "bytes": 28629,
+          "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\README.md",
+      "bytes": 3722,
+      "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\README.md",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 18577348465368141,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 3722,
+          "mtime_ns": 1791470490252571900,
+          "ctime_ns": 1791470490252055800,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\README.md",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/README.md",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "477713463e9341361336f114493118b4f4177b3b",
+        "commit_blob": "477713463e9341361336f114493118b4f4177b3b",
+        "index_identity": {
+          "bytes": 3722,
+          "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405"
+        },
+        "commit_identity": {
+          "bytes": 3722,
+          "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\RED-FREEZE.json",
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\RED-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 5066549583256662,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 25262,
+          "mtime_ns": 1791470490261758500,
+          "ctime_ns": 1791470490261243500,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\RED-FREEZE.json",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/RED-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "37e6135b622db39387572b6bd3e94e19eebd5fdc",
+        "commit_blob": "37e6135b622db39387572b6bd3e94e19eebd5fdc",
+        "index_identity": {
+          "bytes": 25262,
+          "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+        },
+        "commit_identity": {
+          "bytes": 25262,
+          "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\SOURCE-ORIGIN.json",
+      "bytes": 18267,
+      "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\SOURCE-ORIGIN.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 9851624187337806,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 18267,
+          "mtime_ns": 1791470490253608400,
+          "ctime_ns": 1791470490253608400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\SOURCE-ORIGIN.json",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/SOURCE-ORIGIN.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "4950439ac73da7da72d60e8f6681820200addf72",
+        "commit_blob": "4950439ac73da7da72d60e8f6681820200addf72",
+        "index_identity": {
+          "bytes": 18267,
+          "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219"
+        },
+        "commit_identity": {
+          "bytes": 18267,
+          "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\test_twenty_admission.py",
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\test_twenty_admission.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 4503599629835348,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 8434,
+          "mtime_ns": 1791470490260706100,
+          "ctime_ns": 1791470490259588900,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch",
+            "device": 14155579135656211026,
+            "inode": 10414574140758952,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\frozen-red-epoch\\test_twenty_admission.py",
+      "archive_relative": "development/twenty-admission-candidate/frozen-red-epoch/test_twenty_admission.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "5d413f3c97dbef613c16d5ec8112b8ead9977773",
+        "commit_blob": "5d413f3c97dbef613c16d5ec8112b8ead9977773",
+        "index_identity": {
+          "bytes": 8434,
+          "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+        },
+        "commit_identity": {
+          "bytes": 8434,
+          "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\GREEN-FREEZE.json",
+      "bytes": 2920,
+      "sha256": "f58af32caf7a4bedbbb57f164c127878786dc3915160c455decd30c6b0633881",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\GREEN-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 12103424001023050,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 2920,
+          "mtime_ns": 1791470551279401200,
+          "ctime_ns": 1791470551279401200,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\GREEN-FREEZE.json",
+      "archive_relative": "development/twenty-admission-candidate/GREEN-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "14f0b8b99b485fa01071014f8fe01c38e3aa79a1",
+        "commit_blob": "14f0b8b99b485fa01071014f8fe01c38e3aa79a1",
+        "index_identity": {
+          "bytes": 2920,
+          "sha256": "f58af32caf7a4bedbbb57f164c127878786dc3915160c455decd30c6b0633881"
+        },
+        "commit_identity": {
+          "bytes": 2920,
+          "sha256": "f58af32caf7a4bedbbb57f164c127878786dc3915160c455decd30c6b0633881"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\automatic_analysis.py",
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\automatic_analysis.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 4785074606545845,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 43549,
+          "mtime_ns": 1791470516105883900,
+          "ctime_ns": 1791469924974473400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals",
+            "device": 14155579135656211026,
+            "inode": 7881299350363058,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\originals\\automatic_analysis.py",
+      "archive_relative": "development/twenty-admission-candidate/originals/automatic_analysis.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "d53e21138b1637aae13c275ce1b0bd8132a2888f",
+        "commit_blob": "d53e21138b1637aae13c275ce1b0bd8132a2888f",
+        "index_identity": {
+          "bytes": 43549,
+          "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+        },
+        "commit_identity": {
+          "bytes": 43549,
+          "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\jobs.py",
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\jobs.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 8162774327073729,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 28629,
+          "mtime_ns": 1791469924976934100,
+          "ctime_ns": 1791469924975928300,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals",
+            "device": 14155579135656211026,
+            "inode": 7881299350363058,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\originals\\jobs.py",
+      "archive_relative": "development/twenty-admission-candidate/originals/jobs.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "1149c1bab6d3446e5bb96436d2922dbc8d748f09",
+        "commit_blob": "1149c1bab6d3446e5bb96436d2922dbc8d748f09",
+        "index_identity": {
+          "bytes": 28629,
+          "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+        },
+        "commit_identity": {
+          "bytes": 28629,
+          "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\README.md",
+      "bytes": 4277,
+      "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\README.md",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 7881299348288478,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 4277,
+          "mtime_ns": 1791470547884803300,
+          "ctime_ns": 1791469982857667400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\README.md",
+      "archive_relative": "development/twenty-admission-candidate/README.md",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "87e456c29c02dfafa67edf87a6ac00ef7d8a67ff",
+        "commit_blob": "87e456c29c02dfafa67edf87a6ac00ef7d8a67ff",
+        "index_identity": {
+          "bytes": 4277,
+          "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb"
+        },
+        "commit_identity": {
+          "bytes": 4277,
+          "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\RED-FREEZE.json",
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\RED-FREEZE.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 16888498605104057,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 25262,
+          "mtime_ns": 1791469985432268700,
+          "ctime_ns": 1791469985432268700,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\RED-FREEZE.json",
+      "archive_relative": "development/twenty-admission-candidate/RED-FREEZE.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "37e6135b622db39387572b6bd3e94e19eebd5fdc",
+        "commit_blob": "37e6135b622db39387572b6bd3e94e19eebd5fdc",
+        "index_identity": {
+          "bytes": 25262,
+          "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+        },
+        "commit_identity": {
+          "bytes": 25262,
+          "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\SOURCE-ORIGIN.json",
+      "bytes": 18310,
+      "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\SOURCE-ORIGIN.json",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 4222124653124552,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 18310,
+          "mtime_ns": 1791470516160603300,
+          "ctime_ns": 1791469925117767400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\SOURCE-ORIGIN.json",
+      "archive_relative": "development/twenty-admission-candidate/SOURCE-ORIGIN.json",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "a214481233a13e6c31fe6f4743d314b070c8215b",
+        "commit_blob": "a214481233a13e6c31fe6f4743d314b070c8215b",
+        "index_identity": {
+          "bytes": 18310,
+          "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754"
+        },
+        "commit_identity": {
+          "bytes": 18310,
+          "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754"
+        },
+        "regular_mode": "100644"
+      }
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\test_twenty_admission.py",
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f",
+      "physical": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\test_twenty_admission.py",
+        "leaf": {
+          "device": 14155579135656211026,
+          "inode": 10414574140758959,
+          "mode": 33206,
+          "links": 1,
+          "bytes": 8434,
+          "mtime_ns": 1791469922665590400,
+          "ctime_ns": 1791469873407909400,
+          "file_attributes": 32
+        },
+        "ancestors": [
+          {
+            "path": "C:\\",
+            "device": 14155579135656211026,
+            "inode": 1407374883553285,
+            "file_attributes": 22
+          },
+          {
+            "path": "C:\\Users",
+            "device": 14155579135656211026,
+            "inode": 281474977482662,
+            "file_attributes": 17
+          },
+          {
+            "path": "C:\\Users\\Opera",
+            "device": 14155579135656211026,
+            "inode": 12103423998597706,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects",
+            "device": 14155579135656211026,
+            "inode": 12384898976487911,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI",
+            "device": 14155579135656211026,
+            "inode": 10977524092934634,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+            "device": 14155579135656211026,
+            "inode": 9007199256270646,
+            "file_attributes": 16
+          },
+          {
+            "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission",
+            "device": 14155579135656211026,
+            "inode": 11258999070890923,
+            "file_attributes": 16
+          }
+        ]
+      },
+      "archive_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\twenty-admission-candidate\\test_twenty_admission.py",
+      "archive_relative": "development/twenty-admission-candidate/test_twenty_admission.py",
+      "git": {
+        "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+        "index_blob": "5d413f3c97dbef613c16d5ec8112b8ead9977773",
+        "commit_blob": "5d413f3c97dbef613c16d5ec8112b8ead9977773",
+        "index_identity": {
+          "bytes": 8434,
+          "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+        },
+        "commit_identity": {
+          "bytes": 8434,
+          "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+        },
+        "regular_mode": "100644"
+      }
+    }
+  ],
+  "exclude": [
+    "all directories",
+    "runtime helpers",
+    "models",
+    "media",
+    "raw receipts",
+    "current pins",
+    "final development families",
+    "core source",
+    "ZIPs"
+  ]
+}

@@ -497,6 +497,33 @@
     "scope": "Authentic v3 runtime inventory/seal metadata only; no inference, connected stem worker execution, section-label accuracy or artistic acceptance. Inner summary precedes final audits; outer guard is complete operation.",
     "status": "inventoried_not_inference_verified"
   },
+  "authentic_sixth_local_pulse_epoch": {
+    "diagnostic_status": "complete_technical_diagnostic",
+    "evaluated_transitions": 1,
+    "evidence_of_artistic_improvement": false,
+    "frames_each": 2646000,
+    "guard": {
+      "elapsed_seconds": 389.17035116100305,
+      "limits": {
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536,
+        "process_tree_mib": 3072
+      },
+      "peak_process_tree_rss_mib": 1353.59375,
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "status": "complete"
+    },
+    "original_summary_not_published": {
+      "bytes": 155370,
+      "sha256": "68e70c876b30803230385f8ef2a5ab84d992648ccdff1656b4559e3c97d4d770"
+    },
+    "published_summary_is_derivative": true,
+    "render_count": 2,
+    "scope": "One reused English/French pair diagnostic. Two actual sixty-second renders, not public create_mix or full-set acceptance. No independent beat, lyric, voice, instrument, Arabic, chorus or expert-artistic accuracy. Waveform hashes differ; equality of execution controls is not an audio-byte equality claim.",
+    "source_packet_postflight_identities": 197
+  },
   "authentic_stem_only_v3_first": {
     "attribution": "PJS corpus ver1.1; Junya Koguchi and Shinnosuke Takamichi",
     "canonical_frames": 488493,
@@ -9761,6 +9788,109 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-alias7-unadmitted-tests.xml",
       "sha256": "0c922e33a37e3172b374960e50ec03facafe75f1092c9d4208b63da00bf83819",
       "tracked_path": "evidence/cloud/2026-10-08/posta63c4a9/jam-local-pulse-alias7-unadmitted/jam-local-pulse-alias7-unadmitted-tests.xml"
+    },
+    {
+      "bytes": 15466,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-guard.json",
+      "sha256": "9470b9bcfaa9daf8a52c00df1c963496a3d4d5783ad4c7da1822ef3640705329",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-guard.json"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-stderr.txt"
+    },
+    {
+      "bytes": 2739,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-protocol.json",
+      "sha256": "912ac84dfd3583ce655b1f9c93e4370ad1c80a1e69d5d7730966644fcaa63cd9",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-protocol.json"
+    },
+    {
+      "bytes": 19035,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-first-analysis-status.json",
+      "sha256": "4a045047724d425e6389e73cee22edf3110da0c4e7e9dce61f3916390e073a3b",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-first-analysis-status.json"
+    },
+    {
+      "bytes": 19060,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-second-analysis-status.json",
+      "sha256": "a094062add76f72b19a3126abdaf8beddc468f86bbe82f008a189035f504ed09",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-second-analysis-status.json"
+    },
+    {
+      "bytes": 7380,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-baseline-render-status.json",
+      "sha256": "b0b825fbb53497feef5f98a0d60020a6a6ab83b366f47adf3190a461f970f8cb",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-baseline-render-status.json"
+    },
+    {
+      "bytes": 7382,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-candidate-render-status.json",
+      "sha256": "c3213a262f33be768a1449d790442301ccc430ededf78e89cb96f9aa0cfc636b",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/jam-local-pulse-authentic-sixth-candidate-render-status.json"
+    },
+    {
+      "bytes": 16373,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\authentic-sixth-terminal-review\\REVIEW.json",
+      "sha256": "0ee8444413141db77cf54fbc347881966f628dd9abdd46867be071adea48405a",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/REVIEW.json"
+    },
+    {
+      "bytes": 4605,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\authentic-sixth-terminal-review\\REVIEW.md",
+      "sha256": "4ff935596fa0e7bdb5f3a1bb77714e2e8dae724ae33040db8cad6e1f72bc0225",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/REVIEW.md"
+    },
+    {
+      "bytes": 7254,
+      "copy_kind": "explicitly_scoped_derivative_not_literal_original",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-local-pulse-authentic-sixth-summary.json",
+      "sha256": "cb2a001f54fe2dd3496d75bab231461d3e09da2e120be509aa137ab3c920cd16",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/authentic-sixth/SCOPED-SUMMARY.json"
+    },
+    {
+      "bytes": 9610,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\f05890c-ci-run-api.json",
+      "sha256": "2ddee37d49b4b3616276185bd976ca5fe447665bdd4893585ad8ef6196a313c5",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/f05890c-ci-run-api.json"
+    },
+    {
+      "bytes": 235942,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\ubuntu-24.04\\verification\\base-tests.xml",
+      "sha256": "15b54e0fc625fc06b4f01780b78d57658d3c89f26235e1cf4a07f177867c388d",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/ubuntu-24.04/verification/base-tests.xml"
+    },
+    {
+      "bytes": 1428,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\ubuntu-24.04\\verification\\runtime.json",
+      "sha256": "d59f5c46e33154bcd26480a648d137a7d3c85c4dccd167f8cd9534e2793cb0ba",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/ubuntu-24.04/verification/runtime.json"
+    },
+    {
+      "bytes": 235791,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\windows-2022\\verification\\base-tests.xml",
+      "sha256": "cd991964794d479fa7d2b4ed626d0112d1d0b18978b27bd97810aa31ad7f99e5",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/windows-2022/verification/base-tests.xml"
+    },
+    {
+      "bytes": 172,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\windows-2022\\verification\\ffmpeg-acquisition.json",
+      "sha256": "23657a99679b35a680e0740c54c1773010c8fb0903140c8e6e42ec6b9a547e6b",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/windows-2022/verification/ffmpeg-acquisition.json"
+    },
+    {
+      "bytes": 1745,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\postf05890c\\ci\\windows-2022\\verification\\runtime.json",
+      "sha256": "36fc9abd0dbe0d185341786c8237236aced7e87f7551631c86e03b275933bdaa",
+      "tracked_path": "evidence/cloud/2026-10-08/postf05890c/ci/windows-2022/verification/runtime.json"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -12783,6 +12913,24 @@
     "default10_xml_seconds": "0.726",
     "postflight_packet_identities": 180,
     "scope": "Selected base CI and fresh inactive default-loader software gate. Canceled duplicate is separate. No authentic-song or expert musical acceptance."
+  },
+  "postf058_ci": {
+    "commit": "f05890cffb55c1850bc6d6029793d196257a92d5",
+    "linux": {
+      "collected": 1523,
+      "passed": 1511,
+      "skipped": 12,
+      "xml_seconds": 133.326
+    },
+    "native_public_model_gates_selected": false,
+    "optional_jobs_skipped": 5,
+    "run": 37801454197,
+    "windows": {
+      "collected": 1523,
+      "passed": 1511,
+      "skipped": 12,
+      "xml_seconds": 210.436
+    }
   },
   "product_combined_32_green": {
     "acceptance_scope": "Controlled model/process/render boundaries; no genuine full-size runtime fit, real-model timing or musical promotion.",

@@ -3544,3 +3544,19 @@ Fresh default-loader guard b9fddc4493764d5c818c4c17bd7a87d3 completed with retur
 Actual public20 outer guard e920bb234cf34e298040ce1a0e2c2b9b completed with return 0 and unchanged source inventory. The single original 20-source case exported 5,312,110 frames at 44.1 kHz stereo for requested 120.456 seconds, prepared/planned all 20 tracks and passed all 20 carrier checks. Observed PID/birth cleanup recorded 203 identities and zero survivors/errors. Outer guard 239.737750465s /771.64453125 MiB; diagnostic 235.705149578s /734.14453125 MiB. All137 packet identities matched afterward. Independent metadata review passed39checks; it checked the frozen driver and recorded associations, without reopening cloud media or downstream leaves. All20 analyses were partial. This verifies a synthetic technical customer route; it does not establish expert DJ performance or broad music understanding.
 
 Fresh child alias guard4232a7bde98b40fe80df5563b796c8f8 completed0 with unchanged source inventory:7passed/0fail/error/skip, XML.505s, guard1.611833809s, sampled peak61.64453125MiB. All190 identities matched before and after this run. Earlier dbd6f957b657438fb0fc7093691b2bc6 passed its seven tests but root had dispatched it despite failed preflight due to three missing metadata copies. It is retained separately and excluded from release authority. After exact copy restoration, the successful preflight and fresh4232 run earned this gate. Default10 and alias7 are separate executions. Seventeen literal metadata/review copies extend the registry to1091, preserving all1074 earlier rows. The authentic-song trial remains pending; Arabic, chorus and expert quality remain open.
+
+## Eighth local cleanup completed
+
+Fresh native removal and independent postflight passed: 31 published temporary duplicates /452,303 logical bytes, zero directories. All 31 published working/index/f058 commit counterparts and 214 protected original authorities remained exact, including all127 production rows. The executor ran once; no old operation was replayed.
+
+Cumulative eight batches:1,183 files /210,058,224 logical bytes. Original media, models, environments, current source and raw evidence remain protected. Physical disk-free change was not measured.
+
+[Exact cleanup manifest](../evidence/cleanup/postf05890c/MANIFEST.json).
+
+## First completed retained-song technical diagnostic
+
+Original absolute-parent guardaa51f13390a24103a5aa3775ca137948 completed0/source inventory unchanged in389.170351161s at1353.59375MiB. The same English/French source pair produced both genuine60-second baseline/candidate renders, each2,646,000frames at44.1kHz. Predictions were frozen before the publisher reference was read. All197 packet identities matched afterward. Both analyses remain partial: voice/sound/lyrics/pitch/notes completed; stems unavailable and sections dependent-unavailable.
+
+This is a reused one-transition technical diagnostic, not public create_mix or expert quality. Baseline and candidate executed the same bass exchange controls; no artistic improvement is established. Each line-envelope comparison records one strict-interior exit and unknown scheduled coverage. Zero mapped potential line overlap does not establish absence of vocal clashes. Full reference-derived observations/transcripts/maps/audio remain unpublished; SCOPED-SUMMARY is explicitly a derivative bound to the original ignored summary hash.
+
+Exactf058 CI37801454197 succeeded: both1523collected/1511pass/12skip/0failerror; XML133.326s Linux/210.436s Windows. Five optional jobs and native/public/model gates were unselected. Seventeen scoped/literal metadata files extend the registry1091 to1108, retaining every prior row. Chorus, Arabic, comprehensive understanding and expert performance remain unfinished.

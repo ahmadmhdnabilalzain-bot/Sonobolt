@@ -165,3 +165,11 @@ This is logical accounting; physical disk-free change was not measured.
 Original music, models, environments, active code, current evidence and
 unpublished work remain protected. The engine's musical acceptance is separate
 from source transfer and storage cleanup.
+
+## Eighth local cleanup completed
+
+Fresh native removal and independent postflight passed: 31 published temporary duplicates /452,303 logical bytes, zero directories. All 31 published working/index/f058 commit counterparts and 214 protected original authorities remained exact, including all127 production rows. The executor ran once; no old operation was replayed.
+
+Cumulative eight batches:1,183 files /210,058,224 logical bytes. Original media, models, environments, current source and raw evidence remain protected. Physical disk-free change was not measured.
+
+[Exact cleanup manifest](../evidence/cleanup/postf05890c/MANIFEST.json).

@@ -1,0 +1,160 @@
+{
+  "status": "exact_files_deleted_postflight_passed",
+  "files": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\ACTUAL-RED.json",
+      "bytes": 2061,
+      "sha256": "1b8de5ea769a653c24565eed1c1bcca154515c050ff9086511bd3b91fad189b1"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\DESIGN.md",
+      "bytes": 6419,
+      "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\GREEN-FREEZE.json",
+      "bytes": 20556,
+      "sha256": "70258652f46b5171d7128fb906f3af7cd48171a2ed92af18505a9736758d1df6"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\IMPLEMENTATION.md",
+      "bytes": 3455,
+      "sha256": "ed8535803d23106b46a39c226407f9a2d0296f52f8347e7cac58bc41ae2f39c6"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\DESIGN.md",
+      "bytes": 6419,
+      "sha256": "a132b0f8eef87cf98ee70c37df83dbdba7085cbfe37151ade6e773216c38f154"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\RED-FREEZE.json",
+      "bytes": 18729,
+      "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\set_planner.py",
+      "bytes": 12107,
+      "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\SOURCE-PINS.json",
+      "bytes": 17155,
+      "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\initial-red\\test_local_pulse_planner.py",
+      "bytes": 13881,
+      "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\RED-FREEZE.json",
+      "bytes": 18729,
+      "sha256": "fbbdea82515c5218babd17545664c3da2ada9ecbdd9d8d8801d4f582de465ec7"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\set_planner.py",
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\SOURCE-PINS.json",
+      "bytes": 17155,
+      "sha256": "85d56f41aeb50d2bd326157aabdf2eea2c601928455bae5be7a390b5c9e8e6b4"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-local-pulse-planner\\test_local_pulse_planner.py",
+      "bytes": 13881,
+      "sha256": "bdb2fc18b5775962f600aceaeb13dafa700aeb878e072bcbd7d369d81deb500f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\guard.json",
+      "bytes": 14932,
+      "sha256": "214904b94e4ecf1e73f93b9592d59e2cbb698093ae211351c316681e22a67817"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\stdout.txt",
+      "bytes": 6196,
+      "sha256": "28211ca522073223d461c08670c8851b1257fec619fbcff2292f41d33e8433c3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\actual-red\\tests.xml",
+      "bytes": 7587,
+      "sha256": "17417fb7e5ed994b0c7b14ee22374b162e040bb29b2abbaf9bd1ce2f37998601"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\ACTUAL-RED.json",
+      "bytes": 1329,
+      "sha256": "c923ce7811a2b8b88e37524a391f19dff4a7b193487fb1394c481c1fcb1fc99f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\automatic_analysis.py",
+      "bytes": 43520,
+      "sha256": "a1221dbd45b9d8f5d3f8dedd1c29060269e5559a9010c4ea2c1fdd066fbfeb52"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\originals\\jobs.py",
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\README.md",
+      "bytes": 3722,
+      "sha256": "984857f16b5c72f947384b3bd3ef876c241e5150c96ee015efbf9cb1e5f37405"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\RED-FREEZE.json",
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\SOURCE-ORIGIN.json",
+      "bytes": 18267,
+      "sha256": "86c1726b451bec40c6a641a60a8234e62f205e88433fed52f29b4f36d5992219"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\frozen-red-epoch\\test_twenty_admission.py",
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\GREEN-FREEZE.json",
+      "bytes": 2920,
+      "sha256": "f58af32caf7a4bedbbb57f164c127878786dc3915160c455decd30c6b0633881"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\automatic_analysis.py",
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\originals\\jobs.py",
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\README.md",
+      "bytes": 4277,
+      "sha256": "6bdf47c7b42ab2d1babd0016ace11ab211383e0db22462176172ecca73b10bcb"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\RED-FREEZE.json",
+      "bytes": 25262,
+      "sha256": "837611b87aa1c2fd21e0d32bb1aa7dad7c7e67af4623d2c02e1798edd63c21e3"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\SOURCE-ORIGIN.json",
+      "bytes": 18310,
+      "sha256": "5990c7383228a5912ef0d3e0c907a54c99a57c4859df43e481f1e1cf50ea5754"
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\staged-twenty-admission\\test_twenty_admission.py",
+      "bytes": 8434,
+      "sha256": "f852a719dabfbef4e3fdb7697e12703656aee005d41a02b67c5625cdc29a304f"
+    }
+  ]
+}
