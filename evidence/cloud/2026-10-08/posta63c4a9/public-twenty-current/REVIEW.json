@@ -1,0 +1,181 @@
+{
+  "authorities": {
+    "core_source_members": 113,
+    "current_freeze": {
+      "bytes": 21756,
+      "sha256": "d18b955c3dda765e8c67ff018b004ecfa2f10e1d1f117451e14fff96da07f535"
+    },
+    "current_freeze_members": 137,
+    "current_production_members": 127,
+    "diagnostic_source": {
+      "bytes": 30538,
+      "sha256": "f7552f80f1552cb851eeafcfcb04ad413cdbec70f162770bf17c06b9488aaf1a"
+    },
+    "original_protocol": {
+      "bytes": 37015,
+      "sha256": "465f4fc194d1768858db06b9158ef477cde1fae13c223fad212c8e3f2b178721"
+    },
+    "production_pins": {
+      "bytes": 19585,
+      "sha256": "db4ae1ce37ff97b6859df61e0d0709fe8b61358bf05fb30627c57ed9be1b6c5d"
+    }
+  },
+  "checks": {
+    "all_127_current_production_pins_match": true,
+    "all_137_current_freeze_members_match": true,
+    "all_twenty_original_carriers_pass": true,
+    "artifact_identity_shape": true,
+    "complete_terminal_and_public_case": true,
+    "controller_artifact_association": true,
+    "core_manifest_artifact_association": true,
+    "current_freeze_expected_identity": true,
+    "driver_policy_consistent": true,
+    "eight_original_nonmain_functions_unchanged": true,
+    "empty_worker_log": true,
+    "exact_20_source_frame_geometry": true,
+    "exact_original_case_order_duration_and_source_hashes": true,
+    "exact_public_cli_invocation": true,
+    "explicit_seven_branch_statuses": true,
+    "finite_peak_rms_single_gain": true,
+    "guard_113_core_inventory_matches_current": true,
+    "launch_artifact_association": true,
+    "limits_unchanged": true,
+    "observed_cleanup_complete": true,
+    "one_output_identity": true,
+    "one_shared_analysis_deadline": true,
+    "one_twenty_case_only": true,
+    "original_protocol_identity_association": true,
+    "outer_command_selects_exact_diagnostic": true,
+    "outer_guard_complete_unchanged": true,
+    "outer_stream_sha_and_empty_stderr": true,
+    "production_pin_mirror_exact": true,
+    "protocol_114_live_and_archived_code_identities_match": true,
+    "protocol_hash_bound_in_result": true,
+    "public_stderr_artifact_association": true,
+    "public_stdout_artifact_association": true,
+    "raw_metadata_unchanged_during_review": true,
+    "reported_guard_resources_within_existing_limits": true,
+    "request_and_planning_identities_retained": true,
+    "stdout_points_to_this_result": true,
+    "twenty_map_and_automatic_manifest_associations": true,
+    "worker_and_terminal_cases_equal": true,
+    "worker_summary_hash_bound_in_result": true
+  },
+  "errors": [],
+  "input_metadata": {
+    ".runtime/cloud-reports/public-twenty-current-guard.json": {
+      "bytes": 14959,
+      "sha256": "cdaa35cb63511933c797eb2d26cd9f1fdba50fa977192188e39046361328f8cb"
+    },
+    ".runtime/cloud-reports/public-twenty-current-protocol.json": {
+      "bytes": 36572,
+      "sha256": "c6674e9a710e7f6d5eb3d7d325050d83a0f641682500c7a2fb03c2e6ad193fe3"
+    },
+    ".runtime/cloud-reports/public-twenty-current-result.json": {
+      "bytes": 92003,
+      "sha256": "5598e5481e5c2c03aaf7ab7dda2832c7e8c14e1ad0c09a646488540a3f86a065"
+    },
+    ".runtime/cloud-reports/public-twenty-current-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/public-twenty-current-stdout.txt": {
+      "bytes": 107,
+      "sha256": "7e22f9aec25cbd638d0af5e24228e63f68482e0398043ed3aad678fc6be612af"
+    },
+    ".runtime/cloud-reports/public-twenty-current-worker-results.json": {
+      "bytes": 91247,
+      "sha256": "6c29991fc238152eb9949de2c049ed10236eb95ad5dd0a4d5908804e914b2dbe"
+    },
+    ".runtime/cloud-reports/public-twenty-current-worker.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "limitations": [
+    "This is an independent stdlib metadata/source review; no media, model or project module was read or executed locally.",
+    "The frozen cloud driver performed the audio header, full output scan, carrier FFT, source/dependency hashing, real controller/launch and publication checks. Local review checks retained receipts and source predicates; it does not repeat those physical cloud checks.",
+    "The seven copied files do not contain raw public stdout/core manifest/controller/launch/map/audio buffers. Their exact identities and selected fields are retained by the worker summary; equality and full dependency byte proof are cloud-driver assertions, not independently replayed locally.",
+    "The outer guard stdout binds the result path, not a result digest. This review fixes the exact retrieved result/protocol/worker-summary digests and verifies their internal associations; no stronger cryptographic guard-to-result attestation is claimed.",
+    "The 114 archived-code hash declarations match current identities; archived cloud file bytes are not copied in these seven metadata files.",
+    "One reused synthetic twenty-source case only; not the old two/three/twenty aggregate, unseen musical data, expert DJ taste, calibrated model quality or full music understanding.",
+    "Carrier evidence is source contribution in selected dry intervals, not perceptual audibility or musical transition quality. Sample peak is not true peak.",
+    "Resource figures are distinct sampled outer, driver and public-controller scopes; cleanup covers 203 observed matching PID/birth identities and excludes unobserved descendants. No kernel containment or loaded-instruction attestation is inferred."
+  ],
+  "observed_result": {
+    "artifact_identities": 160,
+    "automatic_maps": 20,
+    "branch_status_counts": {
+      "dedicated_voice": {
+        "complete": 7,
+        "deferred_budget": 13
+      },
+      "lyrics": {
+        "complete": 4,
+        "dependency_unavailable": 16
+      },
+      "notes": {
+        "complete": 20
+      },
+      "pitch": {
+        "complete": 16,
+        "deferred_budget": 4
+      },
+      "sections": {
+        "dependency_unavailable": 20
+      },
+      "sound_candidates": {
+        "complete": 4,
+        "deferred_budget": 16
+      },
+      "stems": {
+        "unavailable": 20
+      }
+    },
+    "carrier_checks": 20,
+    "carrier_ratio_threshold": 100,
+    "case_count": 1,
+    "channels": 2,
+    "cleanup": {
+      "alive_before_cleanup": [],
+      "cleanup_complete": true,
+      "errors": [],
+      "observed_process_count": 203,
+      "remaining_observed_pids": [],
+      "scope": "Observed matching PID/birth pairs only; unobserved descendants excluded."
+    },
+    "driver_resources": {
+      "elapsed_seconds": 235.70514957800333,
+      "minimum_available_memory_mib": 14049.41015625,
+      "peak_process_tree_rss_mib": 734.14453125
+    },
+    "frames": 5312110,
+    "gain_applications": 1,
+    "guard_id": "e920bb234cf34e298040ce1a0e2c2b9b",
+    "minimum_carrier_ratio": 1373766.287561757,
+    "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+    "outer_resources": {
+      "elapsed_seconds": 239.7377504649994,
+      "minimum_sampled_available_memory_mib": 14057.88671875,
+      "peak_process_tree_rss_mib": 771.64453125
+    },
+    "output_directory": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-66a93535cbe240d8b29a9136ca2622e1",
+    "output_identity": {
+      "bytes": 42496968,
+      "sha256": "8ec4e207d8b63ca80c5804cd399c31a90b3f0e84b14ff882496064672e75e376"
+    },
+    "output_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-66a93535cbe240d8b29a9136ca2622e1/cli-cases/20-source/ui-job-2529e0cdcd9445f69b29edc8dcd115f9/worker/mix-job-962a82c3690740ed90efd9df16e48bf6/render/scheduled-set-6fac58d9a3c244f79f3fa33222d8cc36/mix.wav",
+    "public_controller_cleanup_complete": true,
+    "public_controller_resources": {
+      "elapsed_seconds": 231.925149874005,
+      "peak_process_tree_rss_mib": 590.77734375
+    },
+    "sample_peak": 0.35892894864082336,
+    "sample_rate_hz": 44100,
+    "shared_deadline_monotonic": 35293.893204821,
+    "source_count": 20,
+    "target_seconds": 120.456
+  },
+  "scope": "one_current_public_CLI_twenty_source_case_technical_execution_only",
+  "status": "PASS_metadata_consistency_and_frozen_driver_technical_public20_evidence"
+}

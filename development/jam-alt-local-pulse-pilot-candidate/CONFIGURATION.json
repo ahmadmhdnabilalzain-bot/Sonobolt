@@ -1,0 +1,111 @@
+{
+  "status": "inactive_configuration_prepared_current_production300_green_default10_pending",
+  "final_folder": "development/jam-alt-local-pulse-pilot-candidate",
+  "source_family_origin": "development/jam-alt-compact-pilot-candidate",
+  "core_rows_refreshed": {
+    "src/djai/set_planner.py": {
+      "bytes": 12497,
+      "sha256": "d6930c18eb3b21454b70c2ad61799ceb298502d59aed4f5c031892a9e6cd4267"
+    },
+    "src/djai/automatic_analysis.py": {
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+    }
+  },
+  "unchanged_jobs": {
+    "bytes": 28629,
+    "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+  },
+  "code_paths": 30,
+  "source_paths": 21,
+  "configuration_changes": "Two launcher assignments; three inactive child assignments; default test PREFIX only. Function/class ASTs unchanged. No old release or actual gate claims copied.",
+  "comparison_inventory": "Same30 new paths/current nonhelper rows; preserved historical ae1 driver row only as test comparison data.",
+  "production_gate": {
+    "guard_id": "acdea7f297ea4ee7a792fc6a6462e460",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "junit": {
+      "tests": 300,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "junit_seconds": 59.986,
+    "receipts": {
+      ".runtime/cloud-reports/music-planning-production-guard.json": {
+        "bytes": 15530,
+        "sha256": "31bb98fc9d7466316f8dbc8b829c23fbcc38417855a2e6fd944a59f4386498e7"
+      },
+      ".runtime/cloud-reports/music-planning-production-stdout.txt": {
+        "bytes": 538,
+        "sha256": "003e4205bc558ce01b63227eb207e07e0a606083a40482127dc6d83a66778fb9"
+      },
+      ".runtime/cloud-reports/music-planning-production-stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      ".runtime/cloud-reports/music-planning-production-tests.xml": {
+        "bytes": 42084,
+        "sha256": "a65a42e15a9ccbca710a131ca8871b39f191fd9db094e6de63f0a8195b46b52d"
+      }
+    },
+    "manifest": {
+      "bytes": 19585,
+      "sha256": "db4ae1ce37ff97b6859df61e0d0709fe8b61358bf05fb30627c57ed9be1b6c5d"
+    }
+  },
+  "activation": "Child admission pins None; no VERIFIED-RELEASE; default10 then alias7 are fresh separate actual gates.",
+  "exact_copies": {
+    "supervisor_candidate.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    "driver_candidate.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/driver_candidate.py",
+      "bytes": 21687,
+      "sha256": "e0627f9c828a752adf8b74bae3d9147b403b2bf721bd5259ea819b62065a2cbc"
+    },
+    "publisher_reference.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "FIXED-PROTOCOL.json": {
+      "source": "development/jam-alt-compact-pilot-candidate/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "PAIR-PINS.json": {
+      "source": "development/jam-alt-compact-pilot-candidate/PAIR-PINS.json",
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    "UPSTREAM20-PINS.json": {
+      "source": "development/jam-alt-compact-pilot-candidate/UPSTREAM20-PINS.json",
+      "bytes": 559,
+      "sha256": "60bfd126acf1fa82887f33bf651583542c8e889a0b165d964733d895ceda9a97"
+    },
+    "frozen-original-child_candidate.py.txt": {
+      "source": "development/jam-alt-compact-pilot-candidate/frozen-original-child_candidate.py.txt",
+      "bytes": 12437,
+      "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+    },
+    "test_child_alias.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/test_child_alias.py",
+      "bytes": 7853,
+      "sha256": "7c3c521d56465e89d077487ee79b425dcff8456eaa09aa64c0a96a37b35a4137"
+    },
+    "source-origin-inventory/fixture.py": {
+      "source": "development/jam-alt-compact-pilot-candidate/source-origin-inventory/fixture.py",
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    }
+  }
+}

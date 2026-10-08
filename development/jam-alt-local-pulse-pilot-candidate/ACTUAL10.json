@@ -1,0 +1,46 @@
+{
+  "status": "actual_default10_complete_current_local_pulse_configuration_only",
+  "guard_id": "b9fddc4493764d5c818c4c17bd7a87d3",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jam-alt-local-pulse-pilot-candidate/test_default_loader.py",
+    "--junitxml=.runtime/cloud-reports/jam-local-pulse-default10-tests.xml"
+  ],
+  "junit": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_seconds": 0.726,
+  "elapsed_seconds": 1.6122937859981903,
+  "peak_process_tree_rss_mib": 124.21484375,
+  "source_inventory_unchanged": true,
+  "receipts": {
+    ".runtime/cloud-reports/jam-local-pulse-default10-guard.json": {
+      "bytes": 15073,
+      "sha256": "fd2de4161e7de50326834eb9705137cb70cd0eead877f7d73e18bb426b750e1f"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-default10-stdout.txt": {
+      "bytes": 206,
+      "sha256": "8582b5e4873eb3e660f33e52228ed487a1e0f97e3be74828c1a213e83d6bbca6"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-default10-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-default10-tests.xml": {
+      "bytes": 2280,
+      "sha256": "2081bf098452484e4a73858f369c91d974e666df572a866642e79b40e9ee5660"
+    }
+  },
+  "frozen_gate10": {
+    "bytes": 30480,
+    "sha256": "680534267c8a76db1e6b14a332f016bd0ba3c77762267ca51ada231abb1375e3"
+  },
+  "scope": "Fresh ten default-loader tests only. No alias7, authentic pair, public create_mix, cold fit or musical quality qualification."
+}

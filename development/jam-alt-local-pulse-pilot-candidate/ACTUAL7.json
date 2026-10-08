@@ -1,0 +1,49 @@
+{
+  "status": "actual_separate_alias7_complete_properly_admitted_configuration",
+  "guard_id": "4232a7bde98b40fe80df5563b796c8f8",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=importlib",
+    "development/jam-alt-local-pulse-pilot-candidate/test_child_alias.py",
+    "--junitxml=.runtime/cloud-reports/jam-local-pulse-alias7-tests.xml"
+  ],
+  "junit": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_seconds": 0.505,
+  "elapsed_seconds": 1.611833809001837,
+  "peak_process_tree_rss_mib": 61.64453125,
+  "source_inventory_unchanged": true,
+  "receipts": {
+    ".runtime/cloud-reports/jam-local-pulse-alias7-guard.json": {
+      "bytes": 15096,
+      "sha256": "bad918caedddda5c0dfc00de16f203277613023bf987ae9acbf0e76b2b18b0a2"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-alias7-stdout.txt": {
+      "bytes": 202,
+      "sha256": "aa18fe4d942bfee66e21da069ca4f4662bd17eb0a9264b5a354cefe0c22a180a"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-alias7-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-local-pulse-alias7-tests.xml": {
+      "bytes": 1623,
+      "sha256": "38b4e7c0aa016bb1c9f0ecdb9d4f2a0f585f9324b7dc6213d863049d56147e1a"
+    }
+  },
+  "original_gate7": {
+    "bytes": 32430,
+    "sha256": "364492e55ddf966149c2a4dd2b209faf202998026574b68de44abcb0f97b4a52"
+  },
+  "admission_evidence": "Root confirmed original190 remote preflight passed after missing literal default10 metadata names were copied; postflight190 matched.",
+  "excluded_attempt": "Earlier dbd6f957 attempt lacked the full remote metadata preflight and is unqualified; none of its receipts authorize this release.",
+  "scope": "Separate seven alias/child software cases only. No combined17 guard, authentic pair completion, public create_mix result, cold-fit or artistic qualification."
+}

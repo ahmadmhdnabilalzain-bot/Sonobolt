@@ -21,16 +21,39 @@ collected300 and passed300/0fail/error/skip, XML59.986s. All127 identities
 separately matched remotely afterward and four literal copies ended0.
 Local pulse staged11GREEN0321 and sound admission staged10GREEN763b were
 separate runs; no combined21-case execution is inferred. Registry1063 literal
-records retains every prior row; source/evidence update is ready for publication.
+records retained every prior row at publication a63c4a9ef0c7097d9e36e31fc131e621c2c1550f.
+Local HEAD, origin/main, native remote and GitHub API agreed after push.
+Fresh CI37797446611 succeeded on both platforms:1523collected/1511pass/12skip/
+zero failures/errors, XML131.912s Linux/193.607s Windows. Five optional jobs and
+native/public/model gates were unselected. Separate canceled duplicate37797445320
+has no inferred cause. Eleven literal CI/default-loader records extend the
+registry to1074, preserving all1063 earlier rows; this new metadata is unpublished.
 
 The prepared public20 diagnostic reuses exactly the original20 owned14sWAVs
 in fixed carrier order, one120.456s/5312110frame case. CURRENT-FREEZE21756B/
-d18b955c binds137 source/fixture identities, independently CLEAR. It remains
-unexecuted until root completes remote copying and source admission. Fresh
-inactive local-pulse pilot default10/alias7 and an authentic diagnostic are
-pending; old pilot releases cannot admit new code. No numerical job is running.
-No public20 success, authentic mix, Arabic/chorus/universal accuracy or expert
-musical acceptance is claimed. Full customer objective remains unfinished.
+d18b955c binds137 source/fixture identities, independently CLEAR. Actual outer
+guarde920bb234cf34e298040ce1a0e2c2b9b completed0/sourceunchanged;
+experiment66a93535cbe240d8b29a9136ca2622e1 recorded COMPLETE,5312110frames,
+20source carriers,20prepared/planned tracks and successful observed-PID cleanup.
+Seven literal metadata copies ended0;137 packet identities matched afterward.
+Independent terminal metadata qualification passed39checks/0errors; it checked
+frozen verification logic and associations without reopening cloud downstream leaves.
+All20 analysis journals were partial; synthetic carriers do not establish musical
+understanding or quality. Nine literal public metadata/review copies are retained.
+Fresh default10 guardb9fddc4493764d5c818c4c17bd7a87d3 completed0/sourceunchanged,
+10passed/0other, XML.726s/guard1.612293786s/124.21484375MiB. Four literal copies
+ended0 and180 packet identities matched afterward. Fresh launcher release earned;
+properly admitted alias7 guard4232a7bde98b40fe80df5563b796c8f8 completed0/unchanged,
+7pass/0other/XML.505s/guard1.611833809s/61.64453125MiB. All190 identities matched
+before and after. Earlier unadmitted dbd6 attempt is retained and excluded from
+release authority: root had dispatched it despite failed preflight, then restored
+three exact missing metadata copies and reran only after successful admission.
+Fresh final family34141B/c6abb5b5 binds197 identities; both local/remote matched.
+An initial b200 metadata freeze was withdrawn when the command documentation
+was corrected to the required absolute parent path; source/gates remained exact.
+Registry1091 preserves allprior1074rows. Authentic trial remains pending.
+No numerical job is running. Arabic/chorus/universal accuracy and expert musical
+acceptance remain open. Full customer objective remains unfinished.
 
 Seventh cleanup is complete and independently verified:32redundant staging
 files/425352logicalB,192retained original physical/hash authorities, zero

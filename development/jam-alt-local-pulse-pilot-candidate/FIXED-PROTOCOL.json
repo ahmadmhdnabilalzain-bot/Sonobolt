@@ -1,0 +1,89 @@
+{
+  "schema_version": "jam-alt-fixed-transition-pair-v1",
+  "status": "contract_only_no_authentic_run",
+  "publisher": "jamendolyrics/jam-alt",
+  "publisher_revision": "28302224954ef050fe752d1628dd9bac4fc8c02b",
+  "selection_rule": "First two originals in the existing replacement freeze; no score/listening search",
+  "duration_seconds": 60,
+  "maximum_renders": 2,
+  "allow_pair_substitution": false,
+  "limits": {
+    "seconds": 600,
+    "memory_mib": 3072,
+    "available_floor_mib": 256
+  },
+  "source_rows": [
+    {
+      "id": "Rxbyn_-_Bad_Side",
+      "artist": "Rxbyn",
+      "title": "Bad Side",
+      "path_relative_to_project": "benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "bytes": 5672448,
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "publisher_repository_path": "subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "publisher_git_pointer_oid": "99b6cba93f42eaa6cf67860f72b51579ffc2d957",
+      "retained_duration_seconds": 216.55525,
+      "license": {
+        "family": "CC BY",
+        "version": "3.0",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+      }
+    },
+    {
+      "id": "CHRISTMAS_AVEC_TOI_-_imfreshyourepretty",
+      "artist": "I'M FRESH! YOU'RE PRETTY!",
+      "title": "CHRISTMAS AVEC TOI",
+      "path_relative_to_project": "benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "bytes": 6289920,
+      "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "publisher_repository_path": "subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "publisher_git_pointer_oid": "8ad4200c31c8292dd7420181563c60f4b615d37c",
+      "retained_duration_seconds": 233.63325,
+      "license": {
+        "family": "CC BY",
+        "version": "3.0",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+      }
+    }
+  ],
+  "retained_metadata": {
+    "benchmarks/jam-alt-pilot/prepared.json": {
+      "bytes": 32996,
+      "sha256": "20c226ed421bf420de40725b6f82868f10bf7def4aca0e08ea11ca10ea1b521d"
+    },
+    "benchmarks/jam-alt-pilot/replacement-selection-frozen.json": {
+      "bytes": 19845,
+      "sha256": "c039f2320ce415d5084500ce149d4fcfd8eb8fac30e03857f69b13069d2bf1cc"
+    },
+    "benchmarks/jam-alt-pilot/metadata/metadata.jsonl": {
+      "bytes": 418726,
+      "sha256": "16b6a4922f5d3f3c0951b63297b883f4f525bce1abb964ff957b521bf38d21d6"
+    },
+    "benchmarks/jam-alt-pilot/metadata/original-song-data-LICENSE.txt": {
+      "bytes": 1337,
+      "sha256": "813dce6d4ec5987ec6aa8ff9548f18a6b6f43b1c7c362cbb4252e757123faa89"
+    }
+  },
+  "references": {
+    "full_song_lines": true,
+    "read_after_both_predictions_frozen": true,
+    "lyric_text_needed_by_scorer": false,
+    "raw_rows_outside_git": true,
+    "annotation_unit": "lyric_line_envelope"
+  },
+  "scope": {
+    "development_reuse": true,
+    "pretraining_overlap": "unknown",
+    "population_acceptance": false,
+    "arabic": false,
+    "expert_dj_acceptance": false,
+    "musical_audibility_established": false
+  },
+  "source_revalidation": "No audio read or hash/inference performed for this packet; authentic cloud admission remains pending."
+}
