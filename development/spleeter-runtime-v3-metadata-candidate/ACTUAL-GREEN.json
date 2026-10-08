@@ -1,0 +1,39 @@
+{
+  "guard": {
+    "elapsed_seconds": 4.02160288199957,
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-5cf6dcacc23c4d3aac7ecf677889c8cd",
+    "peak_process_tree_rss_mib": 48.4375,
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "receipts": {
+    ".runtime\\cloud-reports\\spleeter-metadata-clone-green-guard.json": {
+      "bytes": 15280,
+      "sha256": "f9dd3c24f3ae87d791cca56c37e692920c17f2165bb3389b901a881f572bc565"
+    },
+    ".runtime\\cloud-reports\\spleeter-metadata-clone-green.xml": {
+      "bytes": 6922,
+      "sha256": "a26904768fb77a1eca9e1432ceac43da3aa670ec7d32972d8b12330533faa9f4"
+    }
+  },
+  "schema": "djai.spleeter-v3-metadata-clone-actual-green.v1",
+  "scope": "35tiny-physical-fixture-clone-seal-preflight-cases; no authenticruntimeclone/inference proof",
+  "source": {
+    "bytes": 25219,
+    "sha256": "d1b8b4973d9200de8bcc0b8b3252318991a388bf0e0d81f3d503a3494a382317"
+  },
+  "test_counts": {
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "35",
+    "time": "3.118"
+  }
+}

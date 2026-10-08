@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="35" time="3.039" timestamp="2026-10-08T01:03:00.173055+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_exact_three_replacements_one_addition_full_tree_and_v2_preserved" time="0.112" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_derives_exact_new_map_not_a_v3_manifest_pin" time="0.154" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_preexisting_root_is_never_adopted_or_replaced[DESTINATION]" time="0.010" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_preexisting_root_is_never_adopted_or_replaced[OUTPUT]" time="0.009" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_original_manifest_hash_failure_precedes_all_destination_creation" time="0.010" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_unknown_original_prefix_member_is_rejected_before_copy" time="0.013" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_damaged_original_native_member_is_rejected_before_copy" time="0.016" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_unchanged_helper_cannot_be_substituted_by_another_manifest[runtime_candidate.py]" time="0.011" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_unchanged_helper_cannot_be_substituted_by_another_manifest[external_contract.py]" time="0.011" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_unchanged_helper_cannot_be_substituted_by_another_manifest[isolated_main.py]" time="0.011" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_changed_released_addition_is_not_blessed_from_current_files" time="0.018" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_missing_released_addition_never_leaves_a_destination" time="0.017" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_changed_external_original_authority_is_rejected_before_copy" time="0.015" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_copy_callback_source_mutation_prevents_complete_receipt" time="0.039" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_copy_callback_external_mutation_prevents_complete_receipt" time="0.066" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_receipt_writer_extra_member_retracts_only_complete_owned_receipt" time="0.102" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[add-member]" time="0.131" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[change-helper]" time="0.133" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[change-notice]" time="0.135" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[change-receipt]" time="0.129" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[change-retained-manifest]" time="0.131" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_late_clone_or_authority_corruption[change-external]" time="0.118" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_clone_candidate" name="test_seal_preflight_rejects_sealed_output_instead_of_reusing_old_manifest" time="0.110" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_publication_and_parse_scaling" name="test_created_complete_receipt_retracted_when_writer_raises_before_return[False]" time="0.085" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_publication_and_parse_scaling" name="test_created_complete_receipt_retracted_when_writer_raises_before_return[True]" time="0.084" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_publication_and_parse_scaling" name="test_whole_authority_parse_count_is_constant_as_actual_copy_members_grow" time="0.565" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_clone_copies_exact_metadata_verifier_with_its_matching_backend" time="0.117"><failure message="AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}&#10;  &#10;  Differing items:&#10;  {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}&#10;  {'bytes': 17245} != {'bytes': 17246}&#10;  Use -v to get more diff">case = (&lt;module '_explicit_v3_clone_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_clone_copies_exact_metadata_verifier_with_its_matching_backend(case):
+        subject,_,before = case
+        check_prospective_sources()
+        receipt = subject.clone_runtime()
+&gt;       assert receipt['files']['isolated_backend.py'] == BACKEND
+E       AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}
+E         
+E         Differing items:
+E         {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}
+E         {'bytes': 17245} != {'bytes': 17246}
+E         Use -v to get more diff
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:54: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_seal_preflight_derives_the_actual_new_pair_without_blessing_a_manifest" time="0.154"><failure message="AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}&#10;  &#10;  Differing items:&#10;  {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}&#10;  {'bytes': 17245} != {'bytes': 17246}&#10;  Use -v to get more diff">case = (&lt;module '_explicit_v3_clone_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_seal_preflight_derives_the_actual_new_pair_without_blessing_a_manifest(case):
+        subject,_,before = case
+        check_prospective_sources()
+        subject.clone_runtime()
+        files = subject.validate_clone_for_seal()
+&gt;       assert files['isolated_backend.py'] == BACKEND
+E       AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}
+E         
+E         Differing items:
+E         {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}
+E         {'bytes': 17245} != {'bytes': 17246}
+E         Use -v to get more diff
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:72: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_backend_pin_in_completed_clone_matches_the_complete_copied_verifier" time="0.116"><failure message="AssertionError: assert {'bytes': 826...b0083164eaff'} == {'bytes': 155...ca5b8ab7e3a3'}&#10;  &#10;  Differing items:&#10;  {'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'} != {'sha256': '0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3'}&#10;  {'bytes': 8266} != {'bytes': 15507}&#10;  Use -v to get more diff">case = (&lt;module '_explicit_v3_clone_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+
+    def test_backend_pin_in_completed_clone_matches_the_complete_copied_verifier(case):
+        subject,_,before = case
+        check_prospective_sources()
+        subject.clone_runtime()
+&gt;       assert backend_verifier_pin(subject.DESTINATION/'isolated_backend.py') == VERIFIER
+E       AssertionError: assert {'bytes': 826...b0083164eaff'} == {'bytes': 155...ca5b8ab7e3a3'}
+E         
+E         Differing items:
+E         {'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'} != {'sha256': '0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3'}
+E         {'bytes': 8266} != {'bytes': 15507}
+E         Use -v to get more diff
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:84: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_old_helper_cannot_be_paired_with_the_new_release[isolated_backend.py]" time="0.020" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_old_helper_cannot_be_paired_with_the_new_release[selection_verifier_candidate.py]" time="0.019" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_new_release_damage_is_rejected_before_any_prefix_creation[isolated_backend.py]" time="0.019" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_new_release_damage_is_rejected_before_any_prefix_creation[selection_verifier_candidate.py]" time="0.020" /><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_receipt_callback_cannot_corrupt_the_copied_new_verifier" time="0.086"><failure message="AssertionError: assert {'bytes': 826...b0083164eaff'} == {'bytes': 155...ca5b8ab7e3a3'}&#10;  &#10;  Differing items:&#10;  {'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'} != {'sha256': '0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3'}&#10;  {'bytes': 8266} != {'bytes': 15507}&#10;  Use -v to get more diff">case = (&lt;module '_explicit_v3_clone_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d0c3b65d4d0&gt;
+
+    def test_receipt_callback_cannot_corrupt_the_copied_new_verifier(case,monkeypatch):
+        subject,_,before = case
+        check_prospective_sources()
+        original = subject.save_new;observed = []
+        def changed(path,value):
+            answer = original(path,value)
+            if path.name == 'clone-receipt.json':
+                actual = subject.DESTINATION/'selection_verifier_candidate.py'
+                assert _FIXTURE.file_row(actual) == VERIFIER
+                observed.append(str(actual))
+                raw = actual.read_bytes();actual.write_bytes(raw[:-1]+bytes([raw[-1]^1]))
+            return answer
+        monkeypatch.setattr(subject,'save_new',changed)
+&gt;       with pytest.raises(ValueError):subject.clone_runtime()
+                                       ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-v3-metadata-candidate/clone_candidate.py:399: in clone_runtime
+    complete=save_new(receipt_path,receipt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-110/test_receipt_callback_cannot_c0/project/.runtime/spleeter-setup-v3/clone-receipt.json')
+value = {'destination_prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-110/test_receipt_callback_cannot.../selection_verifier_candidate.py', 'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'}}, ...}
+
+    def changed(path,value):
+        answer = original(path,value)
+        if path.name == 'clone-receipt.json':
+            actual = subject.DESTINATION/'selection_verifier_candidate.py'
+&gt;           assert _FIXTURE.file_row(actual) == VERIFIER
+E           AssertionError: assert {'bytes': 826...b0083164eaff'} == {'bytes': 155...ca5b8ab7e3a3'}
+E             
+E             Differing items:
+E             {'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'} != {'sha256': '0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3'}
+E             {'bytes': 8266} != {'bytes': 15507}
+E             Use -v to get more diff
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:129: AssertionError</failure></testcase><testcase classname="development.spleeter-runtime-v3-metadata-candidate.test_metadata_release" name="test_receipt_callback_cannot_rebase_the_declared_new_backend_release" time="0.087"><failure message="AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}&#10;  &#10;  Differing items:&#10;  {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}&#10;  {'bytes': 17245} != {'bytes': 17246}&#10;  Use -v to get more diff">case = (&lt;module '_explicit_v3_clone_fixture' from '/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate...ated_backend.py': {'bytes': 13281, 'sha256': '43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd'}, ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d0c3b3c7f50&gt;
+
+    def test_receipt_callback_cannot_rebase_the_declared_new_backend_release(case,monkeypatch):
+        subject,_,before = case
+        check_prospective_sources()
+        original = subject.save_new;observed = []
+        def changed(path,value):
+            answer = original(path,value)
+            if path.name == 'clone-receipt.json':
+                assert value['files']['isolated_backend.py'] == BACKEND
+                observed.append(path)
+                subject.REPLACEMENTS['isolated_backend.py']['sha256'] = '0'*64
+            return answer
+        monkeypatch.setattr(subject,'save_new',changed)
+&gt;       with pytest.raises(ValueError):subject.clone_runtime()
+                                       ^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:152: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/spleeter-runtime-v3-metadata-candidate/clone_candidate.py:399: in clone_runtime
+    complete=save_new(receipt_path,receipt)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-110/test_receipt_callback_cannot_r0/project/.runtime/spleeter-setup-v3/clone-receipt.json')
+value = {'destination_prefix': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-110/test_receipt_callback_cannot.../selection_verifier_candidate.py', 'sha256': '964154a842eba4847bc0a08027fd8b0db89db839b9fde40b48d5b0083164eaff'}}, ...}
+
+    def changed(path,value):
+        answer = original(path,value)
+        if path.name == 'clone-receipt.json':
+&gt;           assert value['files']['isolated_backend.py'] == BACKEND
+E           AssertionError: assert {'bytes': 172...2f5b2c81e1be'} == {'bytes': 172...83c988531d5d'}
+E             
+E             Differing items:
+E             {'sha256': '25a1033f34fba1ade3ed14fd80987100467c425d50b965bbdf562f5b2c81e1be'} != {'sha256': '754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d'}
+E             {'bytes': 17245} != {'bytes': 17246}
+E             Use -v to get more diff
+
+development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py:147: AssertionError</failure></testcase></testsuite></testsuites>

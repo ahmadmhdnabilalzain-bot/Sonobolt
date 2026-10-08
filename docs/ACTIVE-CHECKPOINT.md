@@ -6,7 +6,16 @@
 
 ### Latest preserved snapshot and live verification
 
-Pending publication after a9e0ace: the full original PJS recording completed
+Verified publication 8642fc2312ed4182535b6258a4a315c293dfd124:
+local HEAD, origin/main, native remote main and GitHub commit API matched.
+Static index verification covered 1,997 files /65,115,182 bytes /1,138 Python
+syntax files, all 769 original preservation entries and 443 declared cloud
+receipts, with index/working-byte agreement, 84 selected-document links and zero
+errors. Working and cached diff checks exited zero. Push run 37711149613
+subsequently completed with both Windows and Linux base software jobs successful;
+manual candidate/native/public/Torch/container jobs were not selected.
+
+The full original PJS recording completed
 four-stem direct CPU execution, with all four aligned stereo FLOAT outputs and
 terminal original-asset closure. Guard f2202ef4 completed exit zero in
 187.260272 seconds with sampled process-tree peak 1127.023438 MiB. The 44.628435
@@ -19,13 +28,24 @@ The optimized connected candidate subsequently passed all 29 cases in
 metadata verifier folder and matching backend pin. Authentic cloned-runtime
 and connected full-recording execution remain next. The new clone adaptation
 reproduced its five intended failures with 30 controls passing (35 collected,
-zero errors/skips, 3.039 seconds); repair and immutable-test GREEN are pending.
+zero errors/skips, 3.039 seconds); the minimal three-assignment repair subsequently passed all 35 cases in
+3.118 seconds. Guard 5cf6dcac completed exit zero/source unchanged in
+4.021603 seconds at 48.4375 MiB. The authentic clone subsequently completed under outer guard 130545d2,
+exit zero/source unchanged in 279.049637 seconds at 118.566406 MiB. Its
+3,410,685-byte receipt 9dd1e7e8 records 19,147 original files /19,148 final
+files and 63 packages, with original v2 unchanged. Receipt elapsed219.139154
+precedes final byte audits and differs from the outer endpoint. Existing
+480-second internal /600-second outer limits remained. No accepted v3 inventory
+seal exists yet. The pending workflow includes new 21/29/35 ordinary candidates
+and a separately guarded stdout-preserving 16-case direct publication step;
+actual expanded CI is pending publication. The cloud registry now has449
+exact metadata receipts.
 The cloud registry now preserves 443 exact metadata receipts. Third-cleanup
-seven receipts plus manifest/documentation are ready for publication; total
+seven receipts plus manifest/documentation were included in this publication; total
 removed duplicates remains 928 files, 201,283,722 logical bytes, about 192 MiB.
 No extra local deletion or exhaustive open-handle/disk-free claim is implied.
 
-Latest verified local/private GitHub main is
+The preceding verified local/private GitHub main was
 `a9e0acee9d25063980b5e9ba89d195d6e3c88641`. Codespace source is
 `d6bd40df73700ace9a5b6f9b5a8a6617d9d4d73d`; the following publication adds only
 27 exact historical metadata files missed by nested ignore rules. The fresh

@@ -2896,6 +2896,42 @@
       "tracked_path": "evidence/cloud/2026-10-07/postd6/spleeter-optimized-connected-green-guard.json",
       "bytes": 15197,
       "sha256": "7e17bbb8fc57380f2642229cf55dd5305e19383659fffc3331ee484d5ef7d510"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-metadata-clone-red.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-metadata-clone-red.xml",
+      "bytes": 17298,
+      "sha256": "15aab6f9d7f87f3c7d4c468245e447ec439787f247d958ac09a505cbc7876745"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-metadata-clone-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-metadata-clone-red-guard.json",
+      "bytes": 15160,
+      "sha256": "cd2827b3eba4a1e4b77086335b7d35c2ffb9926654e42ff1fbf00cbb1b9f42a5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-metadata-clone-green.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-metadata-clone-green.xml",
+      "bytes": 6922,
+      "sha256": "a26904768fb77a1eca9e1432ceac43da3aa670ec7d32972d8b12330533faa9f4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-metadata-clone-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-metadata-clone-green-guard.json",
+      "bytes": 15280,
+      "sha256": "f9dd3c24f3ae87d791cca56c37e692920c17f2165bb3389b901a881f572bc565"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-metadata-clone-first-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-v3-metadata-clone-first-guard.json",
+      "bytes": 14976,
+      "sha256": "4a05280d7d3b32008786fa13e44f0e379b36ca40aca48cd34410d691881e9528"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\spleeter-v3-metadata-clone-first-receipt.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post8642/spleeter-v3-metadata-clone-first-receipt.json",
+      "bytes": 3410685,
+      "sha256": "9dd1e7e889a8c04b82e81532cf6931582920367f271938b028f555a1f56d4088"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -4173,5 +4209,125 @@
       "peak_process_tree_rss_mib": 59.43359375
     },
     "scope": "Unchanged29 controlled connected candidate tests with expensive numerical/model boundaries replaced and actual tiny files. Source wiring contract only; no authentic cloned runtime or full-source connected inference. Genuine direct publisher diagnostic is a separate four-receipt result."
+  },
+  "metadata_runtime_clone_red": {
+    "junit": {
+      "collected": 35,
+      "passed": 30,
+      "failed": 5,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 3.039
+    },
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-8aa9c3885ade4975b1791908ec03de5f",
+      "status": "failed",
+      "returncode": 1,
+      "elapsed_seconds": 4.018061413000396,
+      "peak_process_tree_rss_mib": 49.0859375
+    },
+    "scope": "Controlled metadata runtime clone/seal contract cases; no authentic runtime cloned/sealed by this test, no model/inference or full connected route acceptance."
+  },
+  "metadata_runtime_clone_green": {
+    "junit": {
+      "collected": 35,
+      "passed": 35,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 3.118
+    },
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-5cf6dcacc23c4d3aac7ecf677889c8cd",
+      "status": "complete",
+      "returncode": 0,
+      "elapsed_seconds": 4.02160288199957,
+      "peak_process_tree_rss_mib": 48.4375,
+      "source_inventory_unchanged": true
+    },
+    "scope": "Controlled metadata runtime clone/seal contract cases; no authentic runtime cloned/sealed by this test, no model/inference or full connected route acceptance."
+  },
+  "authentic_metadata_runtime_clone_first": {
+    "guard": {
+      "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-130545d228054ceba241edb146a0e47d",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "elapsed_seconds": 279.04963689099895,
+      "peak_process_tree_rss_mib": 118.56640625,
+      "minimum_sampled_available_memory_mib": 14451.04296875,
+      "limits": {
+        "process_tree_mib": 3072,
+        "available_floor_mib": 256,
+        "deadline_seconds": 600,
+        "minimum_launch_mib": 1536
+      }
+    },
+    "receipt_bytes": 3410685,
+    "receipt_sha256": "9dd1e7e889a8c04b82e81532cf6931582920367f271938b028f555a1f56d4088",
+    "receipt_status": "copied_not_sealed_not_inference_verified",
+    "receipt_elapsed_before_terminal_audits_seconds": 219.13915370199902,
+    "original_prefix_files": 19147,
+    "final_prefix_files": 19148,
+    "packages": 63,
+    "original_v2_unchanged_reported": true,
+    "helper_additions": {
+      "selection_verifier_candidate.py": {
+        "bytes": 15507,
+        "path": "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/selection_verifier_candidate.py",
+        "sha256": "0b365a3e800d87535e3296f31c01403ac9da4f6459b0f32ba3d9ca5b8ab7e3a3"
+      }
+    },
+    "helper_replacements": {
+      "isolated_backend.py": {
+        "original": {
+          "bytes": 13281,
+          "sha256": "43b7ab1a989bd076b27df6187f47182bd6de4a43263ee932946f15c859ab08fd"
+        },
+        "replacement": {
+          "bytes": 17246,
+          "path": "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_backend.py",
+          "sha256": "754be056dc367ff52932d9382eabe5a7fba3b85c89647dee9fa983c988531d5d"
+        }
+      },
+      "isolated_entry.py": {
+        "original": {
+          "bytes": 5727,
+          "sha256": "aad8284b7bbfe1722f8f9ee54e6773c72122034da0138d96d35b00edee02536c"
+        },
+        "replacement": {
+          "bytes": 5950,
+          "path": "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_entry.py",
+          "sha256": "aef51eb19ab657608836e4191741d51e701a42681f8887fccb4b85fcf8d82c90"
+        }
+      },
+      "isolated_worker.py": {
+        "original": {
+          "bytes": 22525,
+          "sha256": "a4fedccc3814cd4cd70c823c22a5135daae95383c8b46a1a3eaed524da403596"
+        },
+        "replacement": {
+          "bytes": 29434,
+          "path": "/workspaces/djai-engine/development/spleeter-optimized-connected-candidate/runtime/isolated_worker.py",
+          "sha256": "8e12e3dad4c1d171cdf7b2c258d5af233470aed4fca3dc1faa2221e1c860ddf4"
+        }
+      }
+    },
+    "original_manifest": {
+      "bytes": 3626548,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-runtime-v2/runtime-manifest.json",
+      "sha256": "daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975"
+    },
+    "retained_original_manifest": {
+      "bytes": 3626548,
+      "path": "/workspaces/djai-engine/.runtime/spleeter-setup-v3/original-runtime-v2-manifest.json",
+      "sha256": "daebf3f9cfc8579ceeba38e01994f38bc38a6165f022e8a2e5786fd600e8a975"
+    },
+    "script": {
+      "bytes": 25219,
+      "path": "/workspaces/djai-engine/development/spleeter-runtime-v3-metadata-candidate/clone_candidate.py",
+      "sha256": "d1b8b4973d9200de8bcc0b8b3252318991a388bf0e0d81f3d503a3494a382317"
+    },
+    "scope": "Authentic exclusive v3 runtime copy with original/clone terminal byte audits; no seal or inference verified. Outer279.049637s includes later terminal audits; inner219.139154s receipt timestamp precedes them. Preserver checked exact receipts only, without remote fullfile rehash or package/model operation."
   }
 }

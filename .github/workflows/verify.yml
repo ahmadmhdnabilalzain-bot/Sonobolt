@@ -121,12 +121,31 @@ jobs:
           development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py
           development/spleeter-runtime-v3-candidate/test_clone_candidate.py
           development/spleeter-runtime-v3-candidate/test_publication_and_parse_scaling.py
+          development/spleeter-metadata-optimization-candidate/test_metadata_verifier.py
+          development/spleeter-optimized-connected-candidate/test_connected_verifier.py
+          development/spleeter-optimized-connected-candidate/test_observer_controls.py
+          development/spleeter-runtime-v3-metadata-candidate/test_clone_candidate.py
+          development/spleeter-runtime-v3-metadata-candidate/test_publication_and_parse_scaling.py
+          development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py
+      - name: Verify direct publication and original stdout authority
+        # These 16 software cases require authentic guard stdout, without pytest
+        # FD capture. This does not invoke the actual model diagnostic --run.
+        run: >-
+          python scripts/run_guarded_check.py -- python -B -m pytest -q -s
+          --import-mode=importlib --junitxml=verification/direct-publication-tests.xml
+          development/spleeter-direct-diagnostic-candidate/test_publication_contract.py
+          development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: repair-candidate-verification
-          path: verification/
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
   base:

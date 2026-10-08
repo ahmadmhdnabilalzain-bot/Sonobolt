@@ -1950,3 +1950,83 @@ two original connected GREEN metadata receipts. No old deleted runtime originals
 were reread or active source/model/runtime files changed during preservation.
 
 Exact [connected GREEN XML](postd6/spleeter-optimized-connected-green.xml) and [guard](postd6/spleeter-optimized-connected-green-guard.json).
+
+## Metadata runtime clone/seal candidate: original35 RED and GREEN
+
+The original metadata runtime clone/seal gate collected **35 cases: five
+failures /30 controls passing**, zero errors/skips, **3.039 seconds**. Its guarded
+failure is retained exactly. The unchanged repaired gate passed **35 cases**,
+zero failures/errors/skips, **3.118 seconds**. Guard
+`5cf6dcacc23c4d3aac7ecf677889c8cd` completed exit0/source unchanged in
+**4.021603 seconds**, sampled peak
+**48.437500 MiB**. The original RED guard
+`8aa9c3885ade4975b1791908ec03de5f` failed exit1 in **4.018061 seconds**,
+peak **49.085938 MiB**; failed guard does not
+assert final source identity.
+
+These are controlled clone/seal source-contract tests, separate from the
+parent-owned authentic runtime clone operation. No genuine model inference,
+connected full-source acceptance or musical/structural accuracy is established
+by these35 cases. The earlier genuine full-PJS direct publisher diagnostic
+remains a separate execution result.
+
+The cloud registry now retains **447 unique exact files**, all prior443 plus
+four original RED/GREEN metadata receipts. The preceding443 registry and released
+source snapshot were published at verified private commit
+`8642fc2312ed4182535b6258a4a315c293dfd124`; these newfour are local pending the
+next publication. Existing manual CI selection is explicit: it retains the d6
+candidate folders and does not automatically collect direct16, metadata21/clone35
+or optimized-connected29; their guarded receipts retain their separate scopes.
+
+Exact [clone RED XML](post8642/spleeter-metadata-clone-red.xml), [RED guard](post8642/spleeter-metadata-clone-red-guard.json), [GREEN XML](post8642/spleeter-metadata-clone-green.xml) and [GREEN guard](post8642/spleeter-metadata-clone-green-guard.json).
+
+## Authentic metadata runtime clone completed; seal/inference pending
+
+The parent completed the exclusive authentic metadata runtime clone. Guard
+`130545d228054ceba241edb146a0e47d` completed exit0/source unchanged in
+**279.049637 seconds**, sampled process-tree peak **118.566406 MiB**. The exact
+3,410,685-byte receipt has SHA-256
+`9dd1e7e889a8c04b82e81532cf6931582920367f271938b028f555a1f56d4088`.
+It records **19,147 original prefix files /19,148 final files /63 packages**,
+original v2 unchanged, the retained original manifest and reviewed helper
+additions/replacements.
+
+Receipt status remains **copied_not_sealed_not_inference_verified**. Its
+**219.139154-second** elapsed value was recorded before the terminal original/
+clone byte audits; the outer **279.049637 seconds** is the complete observed
+operation. These times have different endpoints. Preservation independently
+checked the exact local receipt bytes/hash, declared counts/status and outer
+complete/source-unchanged result; it did not rehash all cloud package files.
+No v3 seal, genuine connected inference or musical accuracy is established by
+this clone. The original v2 direct diagnostic remains separately verified.
+
+The cloud registry now retains **449 unique exact files**, all prior447 plus
+two authentic clone metadata originals. No model/package bytes, media or WIP
+inventory scripts were copied into this preservation batch.
+
+## Pending explicit manual CI selector extension
+
+The next source publication includes a narrow workflow configuration change,
+without an executed expanded manual CI result yet. All original candidate paths,
+inputs, action pins, permissions, concurrency, timeouts and other jobs remain
+unchanged. The ordinary candidate selector adds exact paths for metadata21,
+optimized-connected29 (two files) and the new metadata clone35 (all three copied/
+new test files). The clone tests are collected from their new folder, so the
+original26 in the older folder do not stand in for the changed clone source.
+
+Direct16 uses a separate step under the original project guard and pytest **-s**,
+keeping the authentic guard stdout instead of pytest FD capture. It names only
+the two software test files and does not invoke the model diagnostic --run.
+Candidate artifacts retain original verification XML/runtime outputs plus exact
+guard result/stdout/stderr metadata, with hidden paths enabled; no audio/model
+artifact path was added. Existing offline environment defaults remain unchanged.
+
+Lightweight PyYAML parsing in the existing cloud primary interpreter passed;
+checks confirmed all exact selected paths exist, original selector prefix/
+other jobs/input/pin values match the published workflow, correct guarded -B/-s
+command and bounded metadata-only artifact paths. No project import, test/model
+execution, installation or workflow dispatch occurred in that static check.
+The expanded scope is95 new software cases, pending actual run after coherent
+source publication. Earlier CI receipts retain their original selection scope.
+
+Exact [authentic clone guard](post8642/spleeter-v3-metadata-clone-first-guard.json) and [clone receipt](post8642/spleeter-v3-metadata-clone-first-receipt.json).
