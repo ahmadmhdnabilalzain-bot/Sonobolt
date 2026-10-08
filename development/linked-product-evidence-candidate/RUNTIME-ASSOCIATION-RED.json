@@ -1,0 +1,59 @@
+{
+  "status": "frozen_supplement_before_actual_red",
+  "expected_new_cases": {
+    "failed": 2,
+    "passed": 1
+  },
+  "existing_cases_unchanged": 23,
+  "local_validation": "stdlib AST/compile-only and hashes; no target imports or tests",
+  "files": {
+    "test_runtime_association.py": {
+      "bytes": 4162,
+      "sha256": "42f5befaf6e530512fb7b039d1c78db8ba7e300119eee22daf92c986e60c45e2"
+    },
+    "RUNTIME-ASSOCIATION-RED.md": {
+      "bytes": 2483,
+      "sha256": "07daff47fb05d48a18e2fcff5e5edf1e13d3b82eefce4a8cebf5db39ddc472bd"
+    },
+    "linked_evidence.py": {
+      "bytes": 14999,
+      "sha256": "eeff1ae7b96540bf2e18a809137ac3c7ce27a29611c9007e4d4f71adc323b93f"
+    },
+    "automatic_analysis.py": {
+      "bytes": 49746,
+      "sha256": "2fdba5f730e7545060f24e7b5f63ae40140d217824cc309b9791aa16176f8a2b"
+    },
+    "mix_execution.py": {
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    "mix_job.py": {
+      "bytes": 16840,
+      "sha256": "29e57e0c67f88a747e4633bab7f8b6171b1761aa398520394127e1d41ef55a42"
+    },
+    "mix_controller.py": {
+      "bytes": 48671,
+      "sha256": "731a001e3962c9d0b8b75b6ab567b704249cd5b0eb4d45c22f2bc58392393b58"
+    },
+    "harness.py": {
+      "bytes": 8278,
+      "sha256": "3db9908c9b38be7e3befdb6ca3000048acb3d9c1c51e85ecac468aefeb1cfea3"
+    },
+    "test_graph_contract.py": {
+      "bytes": 8018,
+      "sha256": "43dd308e07b27637b5c51d150b0818874e67856832ba4764b76d550399ceeed6"
+    },
+    "test_connected_consumers.py": {
+      "bytes": 7239,
+      "sha256": "9073308c4edb2403f2037ed4c4f4bf2f825b9a980dc81b74e0dc9abe6dfc2ff4"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 6451,
+      "sha256": "bd9fa0c5686272fd0caf02179b4a21bfd6ef47d105188f9744eec5246d7f2999"
+    },
+    "SOURCE-MANIFEST.json": {
+      "bytes": 5516,
+      "sha256": "aff09db9eae4bde01a9a1fb558e94feda9e0943fc2a1e2e64ac1ffda837cfebd"
+    }
+  }
+}

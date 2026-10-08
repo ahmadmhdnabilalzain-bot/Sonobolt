@@ -1,0 +1,7 @@
+{
+  "run_id": 37730966917,
+  "selected_log_lines": [
+    "Base software (windows-2022)\tBase dependency test gate\t2026-10-08T05:10:51.7847805Z ##[error]The operation was canceled.",
+    "Base software (ubuntu-24.04)\tLinux audio and Tk runtime\t2026-10-08T05:10:13.1097132Z ##[error]The operation was canceled."
+  ]
+}

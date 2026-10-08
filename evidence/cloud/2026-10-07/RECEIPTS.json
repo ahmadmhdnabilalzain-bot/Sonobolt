@@ -3808,6 +3808,150 @@
       "tracked_path": "evidence/cloud/2026-10-07/postd692/linked-product/linked-product-evidence-package-corrected-red-tests.xml",
       "bytes": 40740,
       "sha256": "8f76a3f7781796c8dda7f54bd5375e3393abefe2c3c90bd06c42ba489abc9f07"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-linux\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/linux/base-tests.xml",
+      "bytes": 220468,
+      "sha256": "76cf7a610061525d46fd3d38e5bea9cb52f8b62190beefab0f028816c9d5fd38"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-linux\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/linux/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-windows\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/windows/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "647fb818a046da0e970ef9b4200c67c71d822d906434535c9825754d854010cc"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-windows\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/windows/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/candidates/candidate-tests.xml",
+      "bytes": 310889,
+      "sha256": "01517433028106c72ebc105a1d6e724872de5b406c332ff6a3bffdd5b17e71f3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\verification\\direct-publication-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/candidates/direct-publication-tests.xml",
+      "bytes": 3142,
+      "sha256": "8551c8a90ba09e006288ff5f9ebcca973dbfb06a614c4b44c3a7bffa1a40fe26"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\verification\\receipt-portability-original.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/candidates/receipt-portability-original.xml",
+      "bytes": 9504,
+      "sha256": "4d21ce2c2fbe08f276b254781bed86846cd17ea6161ae404dfe52c4d78817b16"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-11fae246bb5746ab925fd0f479a83955\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/original-fixture-causal-red/result.json",
+      "bytes": 17051,
+      "sha256": "35a13c626b7731644298444e7378691324a945eb7363aa8ecfff8ed72dda2d87"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-11fae246bb5746ab925fd0f479a83955\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/original-fixture-causal-red/stdout.txt",
+      "bytes": 9405,
+      "sha256": "b6b24962b1a500b49e4a1e84435fe72ac6a6346ae659529e3de7727f6c876681"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-11fae246bb5746ab925fd0f479a83955\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/original-fixture-causal-red/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-594a0ae0f95a42b984906730be2ee16a\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/direct-publication-green/result.json",
+      "bytes": 17226,
+      "sha256": "f2d4cff5f8a9a9026d82c022b3550e47c784343c203abac925f002be5956bc23"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-594a0ae0f95a42b984906730be2ee16a\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/direct-publication-green/stdout.txt",
+      "bytes": 975,
+      "sha256": "048f78ac79a12e2fcb3d7937014479807290d71c6e3cdb6e4c52912a7e4c32f8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-candidates\\.runtime\\verification\\guarded-594a0ae0f95a42b984906730be2ee16a\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/direct-publication-green/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-run-metadata\\manual-terminal-run.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/run/manual-terminal-run.json",
+      "bytes": 11549,
+      "sha256": "0c6d7f37f8dac056257ddf8967166b0fccb91aa5436635f522673114c3ba309c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-run-metadata\\push-cancelled-run.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/run/push-cancelled-run.json",
+      "bytes": 9275,
+      "sha256": "97717febb79f6975ef031f84f965995ffedece6af0483ec8683808faff7aa914"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\ci-585-run-metadata\\push-cancellation-lines.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/ci/run/push-cancellation-lines.json",
+      "bytes": 319,
+      "sha256": "d8c20c1f51b85a2c6ac8e3499d8f6dfd8c601cb48b1a989e97b2ffdbf14a755c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-red-guard.json",
+      "bytes": 15222,
+      "sha256": "2aee57eae9297e4e109bd4655c7d9553682cd912dc7a86a01df67389c5efc0e5"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-red-stdout.txt",
+      "bytes": 2342,
+      "sha256": "c4b8cf2d53b9776949b71b08358f6edfe4a8ec131147c3bd1cd42a728b277524"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-red-tests.xml",
+      "bytes": 6754,
+      "sha256": "dcdf63b247ff488f8cd8b011d1c0dce44c4e5786743bb5d39b5336d450471c74"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-green-guard.json",
+      "bytes": 15344,
+      "sha256": "c86fea2d1f9d8c1f1635b1f79f4a44e94466d41e91ee64f6b266bc183ab3f04b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-green-stdout.txt",
+      "bytes": 215,
+      "sha256": "748878199332f64d84410f1b6b92a980f743ae72bde0ea3b8ddc006286575486"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\linked-product-runtime-association-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post585/linked-product/linked-product-runtime-association-green-tests.xml",
+      "bytes": 5051,
+      "sha256": "302b99fc09a3090c5b1586963dec8a5947e77c45b8bfe7b6d693061f06f00f5f"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -7060,5 +7204,133 @@
     "correction": "Version-only private harness correction; no product repair claimed. Corrected gate20 intended failures/3controls with all four connected consumers reached.",
     "implementation_status_at_receipt": "Architecture authorized private candidate implementation; no GREEN or production promotion yet.",
     "scope": "Linked metadata graph and connected-consumer software tests; no raw gold/model/audio or numerical inference evidence."
+  },
+  "ci_37731004979_585_manual_success": {
+    "source_commit": "585cb06ad9d6cdb1161d9ce615d7df04764abe30",
+    "run_id": 37731004979,
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "workflow_sha256": "0ad278ec716664b90eec371a6d4d8cf7eb3c36a156e72b5099105778c99ff0ed",
+    "inputs": {
+      "check_candidates": true,
+      "check_effects": true,
+      "check_native": false,
+      "check_public_path": false,
+      "check_torch": false,
+      "check_container": false,
+      "check_staged": false
+    },
+    "ordinary": {
+      "collected": 1438,
+      "passed": 1433,
+      "skipped": 5,
+      "errors": 0,
+      "failed": 0,
+      "junit_seconds": 384.531,
+      "new_forward45_passed": 45,
+      "historical30_passed": 30,
+      "product32_passed": 32
+    },
+    "archived_causal_fixture": {
+      "tests": 4,
+      "passed": 1,
+      "failed": 3,
+      "errors": 0,
+      "skipped": 0,
+      "junit_seconds": 0.299,
+      "guard_status": "failed",
+      "returncode": 1,
+      "guard_id": "11fae246bb5746ab925fd0f479a83955",
+      "guard_seconds": 0.6125565240000128,
+      "peak_process_tree_rss_mib": 89.50390625,
+      "final_source_identity_asserted": false,
+      "interpretation": "Required archived-original RED; workflow wrapper verified exact3fail1control0error/skip and succeeded. Original-only environment is scoped to subprocess, not ordinary gate."
+    },
+    "direct16": {
+      "passed": 16,
+      "errors": 0,
+      "failed": 0,
+      "skipped": 0,
+      "junit_seconds": 0.385,
+      "guard_id": "594a0ae0f95a42b984906730be2ee16a",
+      "status": "complete",
+      "returncode": 0,
+      "source_inventory_unchanged": true,
+      "guard_seconds": 0.6107709469999918,
+      "peak_process_tree_rss_mib": 37.05078125,
+      "stdout_stderr_sha256_verified": true
+    },
+    "bases": {
+      "linux": {
+        "passed": 1423,
+        "skipped": 6,
+        "deselected": 2,
+        "errors": 0,
+        "failed": 0,
+        "junit_seconds": 98.453
+      },
+      "windows": {
+        "passed": 1423,
+        "skipped": 6,
+        "deselected": 2,
+        "errors": 0,
+        "failed": 0,
+        "junit_seconds": 153.077
+      }
+    },
+    "effects": "All three realFFmpeg effects pass on both bases.",
+    "optional_scope": "Native/public/CPU/container/staged not requested; five owned-gold ordinary skips retained.",
+    "cancelled_push": {
+      "run_id": 37730966917,
+      "conclusion": "cancelled",
+      "bases": "both cancelled",
+      "literal_log": "The operation was canceled.",
+      "same_ref_concurrency": "workflow/ref group with cancel-in-progress:true; not a test verdict."
+    },
+    "acceptance_scope": "Hosted software gates and archived-fixture reproduction; no Codespace model launch, raw gold/media or musical acceptance."
+  },
+  "linked_product_runtime_association_26_red": {
+    "tests": 26,
+    "passed": 24,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 9.621,
+    "failures": [
+      [
+        "test_projection_rejects_bound_same_model_foreign_runtime",
+        "Failed: DID NOT RAISE <class 'ValueError'>"
+      ],
+      [
+        "test_verification_rejects_bound_same_model_foreign_runtime",
+        "Failed: DID NOT RAISE <class 'ValueError'>"
+      ]
+    ],
+    "guard_id": "43d0e07e22c24bb69949d1cdaedb2b73",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 12.251675867000017,
+    "peak_process_tree_rss_mib": 157.36328125,
+    "final_source_identity_asserted": false,
+    "separate_byte_checks": "Root reported local/remote postflight checks of34+12 frozen identities with exit0; separate from failed guard.",
+    "scope": "Original23 all pass including authentic20,286 metadata rows and small physical connected/core cases, plus unchanged-runtime control. Two same-model foreign-runtime acceptance defects remain. Candidate helper repair only authorized; no production/runtime/model/music promotion."
+  },
+  "linked_product_runtime_association_26_green": {
+    "tests": 26,
+    "passed": 26,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 6.536,
+    "guard_id": "0ce6348e40de4c3c936892f65693c5d1",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 7.436368361999939,
+    "peak_process_tree_rss_mib": 174.6640625,
+    "stdout_sha256_verified": true,
+    "stderr_sha256_verified": true,
+    "separate_candidate_byte_check": "Root reported local+remote44 frozen identities all matched; separate from guard source inventory.",
+    "scope": "Earned candidate linked graph/runtime binding with authentic20,286-row original metadata and small physical consumers. No sample quality/default producer/cold runtime fit/model membership or production promotion."
   }
 }

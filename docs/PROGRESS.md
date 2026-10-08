@@ -2549,3 +2549,89 @@ source/test edit, staging, push, cleanup or heavy execution occurred in preserva
 The registry now retains **595 unique exact files**.
 
 Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Published 585 manual CI: repaired ordinary gate and separate causal RED
+
+Manual **37731004979** succeeded at exact published commit
+585cb06ad9d6cdb1161d9ce615d7df04764abe30. Ordinary candidate JUnit records
+**1438 cases: 1433 passed, five declared owned-gold skips, zero failures/errors**,
+in **384.531 s**. The repaired forward45, historical30 and product32 scopes all
+passed. This is a new successful hosted run; prior d692 setup failures remain
+preserved under their original epoch.
+
+A separate guarded archived-original receipt-fixture run reproduced exactly
+**three reached failures and one control**, zero errors/skips, **0.299 s**.
+Guard11fae246bb5746ab925fd0f479a83955 is deliberately **failed/exit1**, at
+**0.612556524 s**, **89.50390625 MiB** peak tree RSS, with no final unchanged-source
+assertion. The workflow wrapper validated that exact RED and succeeded. Its
+original-only environment flag is confined to that subprocess; ordinary tests
+use the repaired fixture. The expected RED is not relabelled as four passes.
+
+The separately guarded direct16 run passed all16, zero failures/errors/skips,
+in **0.385 s**. Guard594a0ae0f95a42b984906730be2ee16a completed0 with unchanged
+source in **0.610770947 s**, **37.05078125 MiB** peak tree RSS; raw stdout and
+empty stderr match recorded guard SHA256. The original-stdout FD cases retain
+explicit -s; this does not invoke the model diagnostic --run.
+
+Both bases passed **1423 cases, six skips and two deselections**, zero
+failures/errors: JUnit **98.453 s Linux**, **153.077 s Windows**. Base logs confirm
+the deselections, and all three real FFmpeg cut/echo/scratch cases passed on both.
+Candidates/effects were selected; native/public/CPU/container/staged gates were
+not requested. Push37730966917 at the same commit was canceled on both bases;
+selected logs record 'The operation was canceled.' Shared workflow/ref concurrency
+with cancel-in-progress:true supplies the supersession context, not a test verdict.
+
+Sixteen exact records preserve three candidate XMLs, both distinct guarded
+result/stdout/stderr sets, two base XML/runtime pairs and terminal/cancellation
+metadata. No raw gold, audio/model or heavy Codespace execution occurred.
+This verifies hosted software scopes only, with no musical promotion. The
+registry now retains **611 unique exact files**.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Linked helper runtime association: two intended RED failures
+
+The separate 26-case runtime-association run records **24 passes and two intended
+failures**, zero errors/skips, in **9.621 s**. Both failures are DID NOT RAISE
+ValueError: projection and verification each accepted a bound same-model foreign
+runtime. Original23 cases all passed, including authentic 20,286-row metadata
+and small physical connected-consumer/core cases; the new unchanged-runtime
+control also passed. This is metadata/authority software coverage, not a new
+model run or proof of runtime membership.
+
+Guard43d0e07e22c24bb69949d1cdaedb2b73 failed with exit1 after
+**12.251675867 s**, observing **157.36328125 MiB** peak tree RSS. It records
+launch identities but no final unchanged-source assertion. Root's separate
+local/remote postflight34+12 frozen-identity checks passed, distinct from the
+failed guard. Original XML, guard, stdout and empty stderr are preserved exactly.
+
+Only a minimal private helper runtime-binding repair is authorized; no subsequent
+GREEN, runtime/model capability, music or production promotion is claimed.
+The successful published585 CI receipts and all previous failures remain intact.
+The registry now retains **615 unique exact files**. No source edit, Git mutation,
+cleanup or heavy execution occurred in preservation.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Linked helper runtime association: 26-case GREEN
+
+The repaired linked/runtime-association gate passed **all 26 cases**, zero
+failures/errors/skips, in **6.536 s** according to JUnit (stdout rounds to 6.54 s).
+Guard 0ce6348e40de4c3c936892f65693c5d1 completed with exit 0 and unchanged primary
+source inventory in **7.436368362 s**, observing **174.6640625 MiB** peak tree
+RSS. Raw stdout SHA256 748878199332f64d84410f1b6b92a980f743ae72bde0ea3b8ddc006286575486
+and empty stderr SHA256 match the guard. Root's separate local/remote 44 frozen
+candidate identity checks matched; those are distinct from the guard assertion.
+
+This verifies the candidate helper runtime binding and connected software scope,
+including authentic 20,286-row original metadata and small physical-consumer
+cases. All earlier graph/setup/runtime-association RED records remain exact.
+It establishes no sample quality, default producer activation, cold-runtime fit,
+model membership or production acceptance. The earned candidate folder is being
+frozen separately for publication; any producer/compact-result/budget-deferral
+work begins in a new candidate and is not covered by this gate.
+
+Four exact XML/guard/stdout/stderr records bring the registry to **619 unique
+files**. No source/Git/cleanup mutation or heavy execution occurred in preservation.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).

@@ -6,6 +6,52 @@
 
 ### Latest preserved snapshot and live verification
 
+Publication585cb06ad9d6cdb1161d9ce615d7df04764abe30 is verified against local
+HEAD/origin/main, native remote main and GitHub commit API. Its28 files preserve
+the narrow forward fixture fallback, original archive/new4 causal cases,
+595 exact receipts and independent-reference readiness. Streamed verification
+passed2,342 files/109,803,138 bytes/1,201 Python ASTs/769 originals/595 receipts/
+88 selected links, zero errors and exact working/index bytes; both diff checks,
+commit and push exited0. Manual37731004979 is active at exactly585cb06, with
+candidates/effects selected and completed successfully. Its archived-fixture
+causal4 reproduced three reached failures/one control, zero errors/skips,.299s;
+that original guard remains failed1 (.612556524s/89.50390625MiB), while its wrapper
+checked the expected outcome. Ordinary1,438 collected:1,433 passed/five declared
+gold skips/zero failures or errors,384.531s. Forward45/historical30/product32 all
+passed. Separate direct16 passed,.385s; guard594a0ae0 complete0/source unchanged,
+.610770947s/37.05078125MiB. Windows/Linux base each1,423 passed/six skips/two
+deselected,153.077/98.453s; real cut/echo/scratch passed on both. Native/public/
+torch/container/staged were unselected. Raw CI preservation reached611 receipts,
+pending next publication. Push37730966917 was canceled by
+the same-ref concurrency policy; cancellation is not a failed test verdict.
+
+The existing Codespace recovered after shutdown/start; its d6bd40d checkout and
+Python3.11.13 remain intact. Root's metadata copy exited0. Candidate34 identities
+match locally and remotely underGREEN-FREEZE bd9fa0c5. Independent review found
+and repaired a missing-reference exception mismatch and an imported-module name
+collision, preserving their original epochs. Further independent review exposed
+a missing same-model runtime association. Supplemental three-case packet4ad9c288
+adds two reached mismatch rejections and one unchanged control, without changing
+the existing23 tests. Actualcombined26 guard43d0e07e failed1,12.251675867s/
+157.36328125MiB;24 passed/two intended DIDNOTRAISE failures/zero errors or skips,
+9.621s. All original23 passed, including genuine20,286-row metadata replay and
+small physical-leaf capture/context/controller/core checks. Local and remote
+postflight34+12 source identities still match. The four-line original
+artifact.runtime/selection.runtime association was independently reviewed,
+preserving all tests and earlier epochs. Fresh26 GREEN completed under0ce6348e:
+26 passed/zero other outcomes,6.536s JUnit; complete0/source inventory unchanged,
+7.436368362s/174.6640625MiB. Local and remote44 identities remain exact.
+The48-file old linked candidate is frozen underVERIFIED-RELEASE984645d6,
+47 other file identities checked with zero errors, pending publication.
+Production is unchanged. The next manual CI adds its three test selectors and
+copies only exact preserved request/separation JSON receipts for the genuine
+20,286-row metadata replay; no model/runtime/audio leaf is acquired or qualified.
+New producer-to-private-worker/parent transport and bounded lyric-interruption
+diagnostic candidates are independent protected WIP. Neither has executed or
+been published. No heavy Codespace job is running.
+The cleanup total remains982 files/
+208,275,318 logical bytes; no additional deletion or model/backend promotion.
+
 Publication d6928a214488a9fb36656c7eb1b34d73c61bb531 supersedes the e44 source
 snapshot below. All four authorities agree: local HEAD/origin/main, native
 remote main and GitHub commit API. Its109 files preserve the repaired historical

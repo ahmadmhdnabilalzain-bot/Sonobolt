@@ -92,9 +92,21 @@ jobs:
           assert result.returncode == 1 and len(cases) == 4
           assert outcomes == {'failure': 3, 'error': 0, 'skipped': 0}, outcomes
           print('Original receipt fixture: three reached failures and one control.')
+      - name: Prepare preserved linked metadata replay
+        shell: python
+        run: |
+          import pathlib, shutil
+          source = pathlib.Path('evidence/cloud/2026-10-07/post4fede')
+          target = pathlib.Path('.runtime/cloud-reports'); target.mkdir(parents=True, exist_ok=True)
+          for role in ('request', 'separation'):
+              name = 'spleeter-stem-v3-first-' + role + '.json'
+              shutil.copyfile(source/name, target/name)
+          # The test retains its exact original byte/hash assertions. These are
+          # JSON receipts; no original model, runtime leaf or recording is copied.
       - name: Verify repair candidates
         env:
           DJAI_TECHNIQUES_REAL: ${{ inputs.check_effects && '1' || '0' }}
+          DJAI_LINKED_GENUINE_METADATA: '1'
         run: >-
           python -m pytest -q --import-mode=importlib --junitxml=verification/candidate-tests.xml
           development/job-integrity-candidate
@@ -159,6 +171,9 @@ jobs:
           development/spleeter-product-integration-candidate/test_product_handoff.py
           development/spleeter-product-integration-candidate/test_final_authority_order.py
           development/spleeter-product-integration-candidate/test_trace_equivalence.py
+          development/linked-product-evidence-candidate/test_graph_contract.py
+          development/linked-product-evidence-candidate/test_connected_consumers.py
+          development/linked-product-evidence-candidate/test_runtime_association.py
       - name: Verify direct publication and original stdout authority
         # These 16 software cases require authentic guard stdout, without pytest
         # FD capture. This does not invoke the actual model diagnostic --run.
