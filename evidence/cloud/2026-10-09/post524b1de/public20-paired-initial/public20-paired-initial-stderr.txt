@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/public-twenty-paired-production-candidate/verify_public_twenty.py", line 514, in <module>
+    main()
+  File "/workspaces/djai-engine/development/public-twenty-paired-production-candidate/verify_public_twenty.py", line 455, in main
+    raise ValueError('Public-path worker failed; see retained worker.log and partial cases.')
+ValueError: Public-path worker failed; see retained worker.log and partial cases.

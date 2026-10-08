@@ -1,5 +1,6 @@
 """Bounded automatic planning from source-bound maps and customer duration."""
 from copy import deepcopy
+from fractions import Fraction
 import hashlib
 import json
 import math
@@ -8,11 +9,12 @@ from statistics import median
 from .contracts import validate_report
 from .mix_instructions import parse_mix_instructions
 from .cut_boundaries import prepare_cut_evidence
-from .word_execution import _cut_conflict, _fade_conflict
+from .word_execution import (_cut_conflict, _fade_conflict, _paired_transition,
+                             _paired_cost, _fraction_record)
 
 RATE = 44100
 PULSES = 4
-POLICY = 'observed-word-boundary-set-planner-v1'
+POLICY = 'observed-paired-word-boundary-set-planner-v1'
 
 
 def _digest(value):
@@ -65,7 +67,30 @@ def _candidate_indices(beats, tempo, cursor, target, remaining, suffix_capacity,
     return sorted(indices)
 
 
-def _solve(ordered, target):
+def _placement_pair(item, incoming, cursor, length, overlap):
+    outgoing = {**item['track'], 'source_start_seconds': item['beats'][0],
+                'tempo_multiplier': item['tempo'], 'start_frame': cursor}
+    following = {**incoming['track'], 'source_start_seconds': incoming['beats'][0],
+                 'tempo_multiplier': incoming['tempo'], 'start_frame': cursor+length-overlap}
+    edge = {'technique': 'bass_exchange', 'start_frame': following['start_frame'], 'frames': overlap}
+    contexts = {item['track']['track_id']: item['word_context'],
+                incoming['track']['track_id']: incoming['word_context']}
+    return _paired_transition(0, edge, outgoing, following, contexts)
+
+
+def _solution_pairs(ordered, solved):
+    cursor = 0
+    cost = Fraction()
+    fully_covered = True
+    for index, (length, overlap, unused_exit, unused_residual) in enumerate(solved[2]):
+        row = _placement_pair(ordered[index], ordered[index+1], cursor, length, overlap)
+        fully_covered = fully_covered and row['coverage_status'] == 'estimated'
+        cost += _paired_cost(row)
+        cursor += length-overlap
+    return fully_covered, cost
+
+
+def _solve(ordered, target, *, paired=False):
     # Cues remain the original first pulses; no later-entry search is introduced.
     if any(_cut_conflict(item['word_context'], item['beats'][0]) for item in ordered):
         return None
@@ -75,8 +100,10 @@ def _solve(ordered, target):
     if _fade_conflict(first['word_context'], first['beats'][0],
                       first['beats'][0]+fade_in/RATE*first['tempo']):
         return None
-    # cursor, previous overlap, fairness cost, chosen (length,overlap,exit-index)
-    beam = [(0, 0, 0., [])]
+    # Original fairness remains the default pass. The optional second pass uses
+    # the same candidate/beam limits and only fully estimated-covered overlaps.
+    # cursor, previous overlap, fairness, choices, exact paired union frames
+    beam = [(0, 0, 0., [], Fraction())]
     ideal = target/len(ordered)
     for index, item in enumerate(ordered[:-1]):
         beats, tempo = item['beats'], item['tempo']
@@ -89,7 +116,7 @@ def _solve(ordered, target):
         suffix_capacity = sum(math.floor((x['duration']-x['beats'][0])/x['tempo']*RATE) for x in ordered[index+1:])
         suffix_minimum = sum(round(2*x['period']/x['tempo']*RATE) for x in ordered[index+1:])
         options = []
-        for cursor, previous, cost, choices in beam:
+        for cursor, previous, cost, choices, pair_cost in beam:
             for k in _candidate_indices(beats, tempo, cursor, target, len(ordered)-index, suffix_capacity, suffix_minimum):
                 if any(abs((beats[j+1]-beats[j]-item['period'])/tempo) > .08
                        for j in range(k-PULSES, k)):
@@ -122,8 +149,16 @@ def _solve(ordered, target):
                     continue
                 contribution = length-overlap
                 new_cost = cost+((contribution-ideal)/ideal)**2
-                options.append((next_cursor, overlap, new_cost, choices+[(length, overlap, k, max(residuals))]))
-        options.sort(key=lambda row: (row[2], abs(target-row[0]), row[0]))
+                new_pair_cost = pair_cost
+                if paired:
+                    observation = _placement_pair(item, incoming, cursor, length, overlap)
+                    if observation['coverage_status'] != 'estimated':
+                        continue
+                    new_pair_cost += _paired_cost(observation)
+                options.append((next_cursor, overlap, new_cost,
+                                choices+[(length, overlap, k, max(residuals))], new_pair_cost))
+        options.sort(key=lambda row: ((row[4], row[2], abs(target-row[0]), row[0]) if paired
+                                      else (row[2], abs(target-row[0]), row[0])))
         # Preserve distinct placements; prevents duplicate paths consuming the beam.
         beam = []
         seen = set()
@@ -138,7 +173,7 @@ def _solve(ordered, target):
             return None
     last = ordered[-1]
     feasible = []
-    for cursor, previous, cost, choices in beam:
+    for cursor, previous, cost, choices, pair_cost in beam:
         length = target-cursor
         minimum = previous+round(2*last['period']/last['tempo']*RATE)
         available = math.floor((last['duration']-last['beats'][0])/last['tempo']*RATE)
@@ -148,10 +183,10 @@ def _solve(ordered, target):
             if (_cut_conflict(last['word_context'], native_exit)
                     or _fade_conflict(last['word_context'], fade_start, native_exit)):
                 continue
-            feasible.append((cost+((length-ideal)/ideal)**2, cursor, choices, length))
+            feasible.append((cost+((length-ideal)/ideal)**2, cursor, choices, length, pair_cost))
     if not feasible:
         return None
-    return min(feasible, key=lambda x: (x[0], x[1]))
+    return min(feasible, key=lambda x: ((x[4], x[0], x[1]) if paired else (x[0], x[1])))[:4]
 
 
 def plan_mix(request, reports):
@@ -178,7 +213,7 @@ def plan_mix(request, reports):
             return {**base, 'status': 'unsupported', 'reason': 'Every source requires a usable estimated pulse grid.'}
         period = median(b-a for a, b in zip(beats, beats[1:]))
         if not .15 <= period <= 2 or len(beats) > 12000:
-            return {**base, 'status': 'unsupported', 'reason': 'Pulse clock is outside the bounded 30â€“400 BPM technical policy.'}
+            return {**base, 'status': 'unsupported', 'reason': 'Pulse clock is outside the bounded 30-400 BPM technical policy.'}
         items.append({'track': track, 'beats': beats, 'period': period,
                       'bpm': 60/period, 'duration': duration,
                       'report_sha256': _digest(report),
@@ -203,6 +238,27 @@ def plan_mix(request, reports):
         return {**base, 'status': 'infeasible' if proven else 'unsupported',
                 'reason': ('Duration violates available content bounds.' if proven else
                            'Bounded local-transition pulse search exhausted; this does not prove general infeasibility.')}
+    incumbent = solved
+    fully_covered, original_pair_cost = _solution_pairs(ordered, incumbent)
+    selected_pair_cost = original_pair_cost
+    if fully_covered:
+        alternative = _solve(ordered, target, paired=True)
+        if alternative is not None:
+            covered, cost = _solution_pairs(ordered, alternative)
+            # Always retain the original eligible incumbent as a fallback; a
+            # different beam cannot turn its valid plan into an unsupported one.
+            if covered and (cost, alternative[0], alternative[1]) < (
+                    original_pair_cost, incumbent[0], incumbent[1]):
+                solved, selected_pair_cost = alternative, cost
+    paired_selection = {
+        'policy': 'fully-covered-paired-word-union-before-fairness-v1',
+        'status': ('optimized_comparable_estimates' if fully_covered else
+                   'unoptimized_due_unknown_incumbent'),
+        'original_paired_duration_frames': _fraction_record(original_pair_cost),
+        'selected_paired_duration_frames': _fraction_record(selected_pair_cost),
+        'original_fairness_cost': incumbent[0], 'selected_fairness_cost': solved[0],
+        'geometry_changed': solved[2:] != incumbent[2:],
+        'voice_absence_established': False, 'artistic_quality_status': 'not_evaluated'}
     _, _, choices, final_length = solved
     scheduled, transitions, evidence = [], [], []
     cursor = 0
@@ -226,6 +282,7 @@ def plan_mix(request, reports):
                    'Ordering, four-pulse overlaps and bass exchange are uncalibrated technical policies.',
                    'Pulse stability is checked only in used overlaps; irregular timing elsewhere is not corrected.',
                    'Observed accepted-word ingress/dry-exit crossings and master-fade intersections are avoided; unknown coverage remains unknown.',
+                   'Paired bass-overlap decisions compare only fully covered accepted estimates; unknown zero is not absence.',
                    'The exact final tail may still cut unobserved or incorrectly estimated musical or lyrical content.',
                    'Instrument, lyric, harmonic, stylistic and artistic compatibility are not established.']
     plan = {'plan_schema_version': 'scheduled-performance-plan-v1', 'sample_rate_hz': RATE,
@@ -234,6 +291,7 @@ def plan_mix(request, reports):
             'master_fade_in_frames': min(RATE//100, target//4),
             'master_fade_out_frames': min(RATE//10, target//4),
             'planning_evidence': {'policy': POLICY, 'common_output_bpm': common,
+                                  'paired_word_selection': paired_selection,
                                   'tracks': evidence, 'limits': {'beam_width': 32, 'maximum_exit_candidates': 51}},
             'limitations': limitations}
     from .word_execution import observe_word_plan

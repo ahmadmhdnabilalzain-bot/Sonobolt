@@ -1,0 +1,45 @@
+{
+  "schema": "closed-integrated-connected-gates-v1",
+  "guard_id": "997f894e42dc4609aa9c64583748f8b4",
+  "scope": "Four genuine canonical customer-core controls pass with declared neural/pulse discovery seam. Automatic learned bars and installed detector accuracy remain unsupported.",
+  "counts": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "guard_seconds": 41.409645915999135,
+  "sampled_peak_tree_mib": 520.1328125,
+  "successful_terminal_source_assertion": true,
+  "packet_preflight_postflight": {
+    "members": 134,
+    "errors": 0
+  },
+  "files": {
+    "intro-customer-core-initial-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/intro-customer-core-initial/intro-customer-core-initial-result.json",
+      "bytes": 15219,
+      "sha256": "e20e62291175c1a32be33666c0b96478ef43befa738cf678adc796db4ae17810",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-customer-core-initial-result.json"
+    },
+    "intro-customer-core-initial-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/intro-customer-core-initial/intro-customer-core-initial-stdout.txt",
+      "bytes": 208,
+      "sha256": "487bfc7e4adae2be924451035dcba14558ae094a212f76a7bc80173d0a76e550",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-customer-core-initial-stdout.txt"
+    },
+    "intro-customer-core-initial-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/intro-customer-core-initial/intro-customer-core-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-customer-core-initial-stderr.txt"
+    },
+    "intro-customer-core-initial-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/intro-customer-core-initial/intro-customer-core-initial-tests.xml",
+      "bytes": 1053,
+      "sha256": "836f97b9afcf7e547d5dd731913b115cb54291449681eb0e4745187a3211e138",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-customer-core-initial-tests.xml"
+    }
+  }
+}

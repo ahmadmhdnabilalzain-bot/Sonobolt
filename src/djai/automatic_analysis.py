@@ -70,7 +70,7 @@ BRANCHES = (
     # Full-recording transcription receives three allocation units. This is a
     # fixed scheduling policy, not a recording-specific execution-time bound.
     Branch('lyrics', 'lyrics', 'sound_candidates', 1536, allocation_weight=3.),
-    Branch('stems', 'separation', minimum_available_mib=2048),
+    Branch('stems', 'separation', minimum_available_mib=2048, minimum_startup_seconds=10.),
     Branch('sections', 'semantic_structure', 'stems', 1536),
     # The observed 20-track cold pyin worker exceeded a 5.888 s grant.
     # Defer before launch when a conservative startup allowance is unavailable.

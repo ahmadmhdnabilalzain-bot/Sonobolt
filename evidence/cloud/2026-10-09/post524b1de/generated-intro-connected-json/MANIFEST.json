@@ -1,0 +1,44 @@
+{
+  "schema": "closed-connected-intro-json-green-v1",
+  "guard_id": "0c60756837dc4c56ba119b93ed023107",
+  "scope": "Ten unchanged actual controlled cases pass:4/4 and3/4 eight-bar intro/full40s output, shared6component PCM excluding provided vocal stem, independent entire EQ/bass/fullfade PCM, pitch/pulse placement, distant-pair/no-provider/insufficient-target refusal, late excluded-vocal/output mutation retraction. Qualified test-only discovery/stems. No real learned bars, leakage acceptance, public automatic selector integration or artistic acceptance.",
+  "guard_seconds": 137.92518801500046,
+  "sampled_peak_tree_mib": 520.39453125,
+  "successful_terminal_source_assertion": true,
+  "packet_preflight_postflight": {
+    "members": 156,
+    "errors": 0
+  },
+  "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "files": {
+    "generated-intro-connected-json-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-json/generated-intro-connected-json-result.json",
+      "bytes": 15203,
+      "sha256": "107bffbca2e6995dd2f0228257e56f643b2da3a5dd88a2cfe5e5a06a2447ce29",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-json-result.json"
+    },
+    "generated-intro-connected-json-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-json/generated-intro-connected-json-stdout.txt",
+      "bytes": 223,
+      "sha256": "14ae3c857f061e6ca209ed02c5d58e12a743e47ed8514de796863c734d28294d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-json-stdout.txt"
+    },
+    "generated-intro-connected-json-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-json/generated-intro-connected-json-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-json-stderr.txt"
+    },
+    "generated-intro-connected-json-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-json/generated-intro-connected-json-tests.xml",
+      "bytes": 2183,
+      "sha256": "f86acb0df59557985b86dfddcf7ac14121d568d2b6e1138d6ee354b9dc018769",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-json-tests.xml"
+    }
+  }
+}

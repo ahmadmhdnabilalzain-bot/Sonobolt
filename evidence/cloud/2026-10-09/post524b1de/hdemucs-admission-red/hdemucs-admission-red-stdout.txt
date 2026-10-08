@@ -1,0 +1,103 @@
+FFFFF.....                                                               [100%]
+=================================== FAILURES ===================================
+_________ test_stem_declares_conservative_ten_second_admission_policy __________
+
+case = namespace(subject=<module 'djai._twenty_admission_1069b7f1aea44bee893c7348f4028c3c' from '/workspaces/djai-engine/deve...sixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-244/test_stem_declares_conservativ0/automatic'))
+
+    def test_stem_declares_conservative_ten_second_admission_policy(case):
+        sound = next(branch for branch in case.subject.BRANCHES if branch.name == 'stems')
+>       assert sound.minimum_startup_seconds == STEM_MINIMUM_POLICY_SECONDS
+E       AssertionError: assert 1.0 == 10.0
+E        +  where 1.0 = Branch(name='stems', argument='separation', dependency=None, minimum_available_mib=2048, minimum_startup_seconds=1.0, allocation_weight=1.0).minimum_startup_seconds
+
+development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py:76: AssertionError
+_______ test_twenty_track_short_stem_grant_defers_before_worker[0.0-4.0] _______
+
+case = namespace(subject=<module 'djai._twenty_admission_c6de092206a545e6960eb3207bd65e9f' from '/workspaces/djai-engine/deve...sixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-244/test_twenty_track_short_stem_g0/automatic'))
+start = 0.0, expected_grant = 4.0
+
+    @pytest.mark.parametrize('start,expected_grant', [(0., 4.), (40., 3.5), (100., 2.75)])
+    def test_twenty_track_short_stem_grant_defers_before_worker(case, start, expected_grant):
+        case.clock.now = start
+        report = analyze(case, 19)
+        sound = rows(report)['stems']
+>       assert sound['status'] == 'deferred_budget'
+E       AssertionError: assert 'complete' == 'deferred_budget'
+E         
+E         - deferred_budget
+E         + complete
+
+development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py:86: AssertionError
+______ test_twenty_track_short_stem_grant_defers_before_worker[40.0-3.5] _______
+
+case = namespace(subject=<module 'djai._twenty_admission_e0f5a4690491470eb10cd75af2e25c01' from '/workspaces/djai-engine/deve...sixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-244/test_twenty_track_short_stem_g1/automatic'))
+start = 40.0, expected_grant = 3.5
+
+    @pytest.mark.parametrize('start,expected_grant', [(0., 4.), (40., 3.5), (100., 2.75)])
+    def test_twenty_track_short_stem_grant_defers_before_worker(case, start, expected_grant):
+        case.clock.now = start
+        report = analyze(case, 19)
+        sound = rows(report)['stems']
+>       assert sound['status'] == 'deferred_budget'
+E       AssertionError: assert 'complete' == 'deferred_budget'
+E         
+E         - deferred_budget
+E         + complete
+
+development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py:86: AssertionError
+_____ test_twenty_track_short_stem_grant_defers_before_worker[100.0-2.75] ______
+
+case = namespace(subject=<module 'djai._twenty_admission_c23f12ee5fa0428b8e8f1321463f626f' from '/workspaces/djai-engine/deve...sixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-244/test_twenty_track_short_stem_g2/automatic'))
+start = 100.0, expected_grant = 2.75
+
+    @pytest.mark.parametrize('start,expected_grant', [(0., 4.), (40., 3.5), (100., 2.75)])
+    def test_twenty_track_short_stem_grant_defers_before_worker(case, start, expected_grant):
+        case.clock.now = start
+        report = analyze(case, 19)
+        sound = rows(report)['stems']
+>       assert sound['status'] == 'deferred_budget'
+E       AssertionError: assert 'complete' == 'deferred_budget'
+E         
+E         - deferred_budget
+E         + complete
+
+development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py:86: AssertionError
+___ test_last_resource_observation_cost_cannot_reauthorize_short_stem_grant ____
+
+case = namespace(subject=<module 'djai._twenty_admission_b7c9ddecc80543cba87c3805f36b3da0' from '/workspaces/djai-engine/deve...sixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-244/test_last_resource_observation0/automatic'))
+
+    def test_last_resource_observation_cost_cannot_reauthorize_short_stem_grant(case):
+        resources, discover = case.adapters.resources, case.adapters.discover
+        pending = [0]
+        observed = []
+        def selected(branch):
+            value = discover(branch)
+            if branch.name == 'stems' and case.adapters.lookups[branch.name] == 1:
+                pending[0] = 2
+            return value
+        def costly_resources():
+            if pending[0]:
+                pending[0] -= 1
+                if not pending[0]:
+                    case.clock.now += 1.
+                    observed.append('last-resource')
+            return resources()
+        case.adapters.discover, case.adapters.resources = selected, costly_resources
+        report = analyze(case, 19)
+        sound = rows(report)['stems']
+        assert observed == ['last-resource']
+>       assert sound['status'] == 'deferred_budget'
+E       AssertionError: assert 'complete' == 'deferred_budget'
+E         
+E         - deferred_budget
+E         + complete
+
+development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py:117: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/hdemucs-admission-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py::test_stem_declares_conservative_ten_second_admission_policy
+FAILED development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py::test_twenty_track_short_stem_grant_defers_before_worker[0.0-4.0]
+FAILED development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py::test_twenty_track_short_stem_grant_defers_before_worker[40.0-3.5]
+FAILED development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py::test_twenty_track_short_stem_grant_defers_before_worker[100.0-2.75]
+FAILED development/staged-hdemucs-admission-candidate/test_hdemucs_admission.py::test_last_resource_observation_cost_cannot_reauthorize_short_stem_grant
+5 failed, 5 passed in 0.51s

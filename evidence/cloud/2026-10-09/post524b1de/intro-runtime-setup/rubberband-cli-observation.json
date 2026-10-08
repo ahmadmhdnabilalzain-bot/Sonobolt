@@ -1,0 +1,41 @@
+{
+  "schema": "rubberband-cli-native-observation-v1",
+  "status": "metadata_verified_audio_unexecuted",
+  "path": "/usr/bin/rubberband",
+  "sha256": "b3e2bc683416a46bee11133816ee656c1e8aa18397bfc3611bc64776c4f973bf",
+  "physical": {
+    "device": 45,
+    "inode": 1721871,
+    "bytes": 335368,
+    "links": 1,
+    "mtime_ns": 1670092926000000000,
+    "ctime_ns": 1791489256803943927
+  },
+  "version": "3.1.2",
+  "debian_package": "3.1.2+dfsg0-1",
+  "version_returncode": 0,
+  "version_streams": {
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "literal_utf8": ""
+    },
+    "stderr": {
+      "bytes": 6,
+      "sha256": "905360921e63f419d6a111dd3216bf28402f367ab9aa69444d80e97419600d80",
+      "literal_utf8": "3.1.2\n"
+    }
+  },
+  "help_returncode": 2,
+  "help_streams": {
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "bytes": 3576,
+      "sha256": "af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c"
+    }
+  },
+  "scope": "One freshly installed official Debian CLI, literal version/help and unchanged physical/byte identity. No recording decode, stretch, time-map alignment, pitch, gain, musical or artistic qualification; no exhaustive native-library or OS closure claim."
+}

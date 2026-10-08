@@ -1,0 +1,38 @@
+{
+  "schema": "actual-variable-model-setup-receipts-v1",
+  "guard_id": "150187e59a1c43b190126bff3eeefdc0",
+  "scope": "Seven actual standalone variable audio controls pass: unchanged pitch, independent beat placement, exact frames, high-amplitude common gain and generated-source association. Not six-channel/customer, automatic musical qualification, or resolution of historical FFmpeg constant-deck pitch failures.",
+  "guard_seconds": 34.18214186000114,
+  "sampled_peak_tree_mib": 541.08984375,
+  "successful_terminal_source_assertion": true,
+  "packet_preflight_postflight": {
+    "members": 352,
+    "errors": 0
+  },
+  "files": {
+    "generated-intro-variable-r3-origin-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-r3-origin/generated-intro-variable-r3-origin-result.json",
+      "bytes": 15205,
+      "sha256": "e9a285718e3fa0388b9da86633cde8eebc933953a6b54272de27e4332937940b",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-r3-origin-result.json"
+    },
+    "generated-intro-variable-r3-origin-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-r3-origin/generated-intro-variable-r3-origin-stdout.txt",
+      "bytes": 215,
+      "sha256": "2e6c581c5423bcb891cf69be6d55faec77c70abe907d177b4a136efb05dee15c",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-r3-origin-stdout.txt"
+    },
+    "generated-intro-variable-r3-origin-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-r3-origin/generated-intro-variable-r3-origin-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-r3-origin-stderr.txt"
+    },
+    "generated-intro-variable-r3-origin-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-r3-origin/generated-intro-variable-r3-origin-tests.xml",
+      "bytes": 1551,
+      "sha256": "2a686eee7d0d3985355b63353cd29d04fe4997f931a2514b1e8443f0088f764f",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-r3-origin-tests.xml"
+    }
+  }
+}

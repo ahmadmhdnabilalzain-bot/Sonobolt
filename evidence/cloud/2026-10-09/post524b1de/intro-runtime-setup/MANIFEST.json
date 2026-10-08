@@ -1,0 +1,36 @@
+{
+  "schema": "literal-cloud-continuation-receipts-v1",
+  "scope": "Fresh full installed distribution RECORD membership and active marker closure; all optional extension unresolved linkage rows retained. Actual guarded imports/native mapped files complete, no inference. RubberBand physical/version/help metadata and literal dry-run installation plan retained. Neither meter/phrase qualification nor audio backend behavior established.",
+  "files": {
+    "intro-runtime-distribution-observation.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-runtime-distribution-observation.json",
+      "bytes": 12563501,
+      "sha256": "fa6798bdf0de9e02de15cb15429487799391f242c265576fe758dea1afe33f39"
+    },
+    "intro-runtime-import-observation.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-runtime-import-observation.json",
+      "bytes": 53294,
+      "sha256": "9c0c306cac171a5f0cbf9d765a1f8055d21920e492ef19d72356fe76f0b5c68b"
+    },
+    "intro-runtime-import-guard-result.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\intro-runtime-import-guard-result.json",
+      "bytes": 15048,
+      "sha256": "c8cd639775b063d32df6997d2fdd4be375fe2d81054efb212112a4520b8ff386"
+    },
+    "beat-this-1.1.0-install-plan.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\beat-this-1.1.0-install-plan.json",
+      "bytes": 28743,
+      "sha256": "753e436dcf7d08ea74c2797933e4f9dd2e131dad627e66131012998239206a19"
+    },
+    "rubberband-cli-observation.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\rubberband-cli-observation.json",
+      "bytes": 1372,
+      "sha256": "2e85bfc7522c47131bfd3a9eb98b1aac1f2fc8138770ff6b01ffd3d202a85751"
+    },
+    "rubberband-cli-observation-help.stderr.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\rubberband-cli-observation-help.stderr.txt",
+      "bytes": 3576,
+      "sha256": "af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c"
+    }
+  }
+}

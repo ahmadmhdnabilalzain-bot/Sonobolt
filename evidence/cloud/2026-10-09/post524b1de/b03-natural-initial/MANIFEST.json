@@ -1,0 +1,72 @@
+{
+  "schema": "closed-b03-development-measurement-v1",
+  "guard_id": "54b7a14786e7485e8ceb8089d08ba8d0",
+  "scope": "Two genuine BeatThis small0 GuitarSet performances, original predictions saved before reference parsing by frozen driver. Same-composition model-training-overlap quarter-template references. Process completion is not musical success:0/8 full eight-bar windows qualified, zero confident profiles. No learned musical bars, phrase/no-intro truth, vocal absence, held-out generalization or provider promotion. Old114 source epoch retained, not rebased to later admission integration.",
+  "guard_seconds": 389.9360086759989,
+  "sampled_peak_tree_mib": 919.5078125,
+  "successful_terminal_source_assertion": true,
+  "packet_preflight_postflight": {
+    "members": 143,
+    "errors": 0
+  },
+  "scores": [
+    {
+      "id": "00_BN1-129-Eb_solo",
+      "beat_f1": 0.6301369863013698,
+      "downbeat_f1": 0.23529411764705882,
+      "template_windows_passing": 0,
+      "window_denominator": 4
+    },
+    {
+      "id": "01_BN1-129-Eb_solo",
+      "beat_f1": 0.6153846153846154,
+      "downbeat_f1": 0.2857142857142857,
+      "template_windows_passing": 0,
+      "window_denominator": 4
+    }
+  ],
+  "files": {
+    "b03-natural-initial-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-result.json",
+      "bytes": 15576,
+      "sha256": "fc0d4d64ef3324469ea1f051d5bace7bcba028f1000a8428f871c58571d83a9e",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-result.json"
+    },
+    "b03-natural-initial-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-stdout.txt",
+      "bytes": 404,
+      "sha256": "3bf9fd660765281dd606a684c62c63a46c1cf7c990a21f1fc376465c682bb878",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-stdout.txt"
+    },
+    "b03-natural-initial-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-stderr.txt"
+    },
+    "b03-natural-initial-measurement.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-measurement.json",
+      "bytes": 20616,
+      "sha256": "c79814dbece62f9cd55a09351198acc981b9c453a77aedd12bc23a4e856d8e6c",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-measurement.json"
+    },
+    "b03-natural-initial-prediction0.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-prediction0.json",
+      "bytes": 83034,
+      "sha256": "93e702e1a5dfa54cf6459908bc9d033c6a2eb0c9e8ba38c4b69ff92050f63edb",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-prediction0.json"
+    },
+    "b03-natural-initial-prediction1.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-prediction1.json",
+      "bytes": 81818,
+      "sha256": "2c4ffa9fa0edbf74f52ee21da78994e244e36a5c76081b2f06c4ae8aabe9cb75",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-prediction1.json"
+    },
+    "b03-natural-initial-launch.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/b03-natural-initial-launch.json",
+      "bytes": 33538,
+      "sha256": "e8dbe1a88bb23d03062f7ce6445e4de04a9a4e645909df9f02621c9014f5a483",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\b03-natural-initial-launch.json"
+    }
+  }
+}

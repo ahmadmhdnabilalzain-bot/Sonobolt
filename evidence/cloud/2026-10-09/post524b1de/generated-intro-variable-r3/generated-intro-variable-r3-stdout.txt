@@ -1,0 +1,272 @@
+FFFF...                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats[outgoing_original] _
+
+modules = {'generated_intro': <module '_owned_intro_subject.generated_intro' from '/workspaces/djai-engine/development/generated...ro_subject.variable_deck' from '/workspaces/djai-engine/development/generated-intro-tempo-candidate/variable_deck.py'>}
+tones = {'folder': PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0'), 'item... 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-2.wav', ...}}]}
+backend = {'bytes': 335368, 'capability': 'rubberband_offline_timemap', 'execution_budget_seconds': 60.0, 'help_output_sha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/test_real_continuous_variable_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f26ae3cebd0>
+role = 'outgoing_original'
+
+    @pytest.mark.parametrize('role', ['outgoing_original', 'incoming_original_return'])
+    def test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats(
+            modules, tones, backend, tmp_path, monkeypatch, role):
+        import numpy as np
+        from scipy.signal import butter, sosfiltfilt
+        clock = prepared(modules, tones, tmp_path)
+        event = next(row for row in clock['prepared_events'] if row['role'] == role)
+        source = tones['items'][0 if role == 'outgoing_original' else 1]['source']
+        before = base.canonical([clock, source, backend])
+        result = execute(modules, source, tmp_path/'executed.wav', event, backend, monkeypatch)
+>       audio = read_result(result, source, event)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'backend_input_reference': {'bytes': 8467288, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-...ha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}, 'bytes': 8379392, 'channels': 2, ...}
+source = {'bytes': 11289688, 'channels': 2, 'frames': 1411200, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-0.wav', ...}
+event = {'asset_kind': 'original', 'asset_reference': {'bytes': 11289688, 'channels': 2, 'frames': 1411200, 'path': '/workspac...dio-tests/clock-policy.json', 'sha256': '736d6c3762308fc2445158473aba22063e2126de1f8192c02a8a37583b6462cf'}, ...}, ...}
+
+    def read_result(result, source, event):
+        import numpy as np
+        import soundfile as sf
+        assert result['schema'] == 'variable-deck-execution-v1' and result['status'] == 'complete'
+        assert result['source_reference'] == source and result['event'] == event
+        assert base.reference(result['path']) == {k:result[k] for k in ('path','bytes','sha256')}
+        expected = event['output_end_frame']-event['output_start_frame']
+        with sf.SoundFile(result['path']) as stream:
+            assert (stream.frames, stream.samplerate, stream.channels, stream.subtype) == (expected,RATE,2,'FLOAT')
+            audio = stream.read(dtype='float64', always_2d=True)
+        assert np.isfinite(audio).all() and result['frames'] == result['raw_output_frames'] == expected
+        assert result['tail_correction_frames'] == 0
+        mapping = Path(result['timemap_reference']['path'])
+        assert base.reference(mapping) == result['timemap_reference']
+        expected_map = ''.join(f"{k['source_frame']-event['source_to_output_keyframes'][0]['source_frame']} {k['output_frame']-event['output_start_frame']}\n"
+            for k in event['source_to_output_keyframes']).encode('ascii')
+        assert mapping.read_bytes() == expected_map
+        assert result['executed_anchor_evidence']['status'] == 'unknown'
+        assert result['transform_uncertainty']['status'] == 'unknown'
+        with Path(result['stderr_reference']['path']).open('rb') as stream:
+            diagnostics = stream.read(1024*1024+1)
+        assert len(diagnostics) <= 1024*1024 and result['returncode'] == 0
+        # Independent oracle for the documented successful CLI frame summary.
+        # Its literal "error: 0" is a measured frame residual, not an error notice.
+        numeric = rb'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
+        pattern = re.compile(rb'\s*in: (\d+), out: (\d+), ratio: ('+numeric+
+                             rb'), ideal output: (\d+), error: ([+-]?\d+)\s*')
+        summaries = []
+        for line in diagnostics.splitlines():
+            lower = line.lower()
+>           assert not any(word in lower for word in (b'clipping',b'reduced gain',b'restarting',
+                                                       b'clamp',b'warning',b'notice'))
+E           assert not True
+E            +  where True = any(<generator object read_result.<locals>.<genexpr> at 0x7f26ae95d000>)
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:199: AssertionError
+_ test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats[incoming_original_return] _
+
+modules = {'generated_intro': <module '_owned_intro_subject.generated_intro' from '/workspaces/djai-engine/development/generated...ro_subject.variable_deck' from '/workspaces/djai-engine/development/generated-intro-tempo-candidate/variable_deck.py'>}
+tones = {'folder': PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0'), 'item... 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-2.wav', ...}}]}
+backend = {'bytes': 335368, 'capability': 'rubberband_offline_timemap', 'execution_budget_seconds': 60.0, 'help_output_sha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/test_real_continuous_variable_1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f26ae35f910>
+role = 'incoming_original_return'
+
+    @pytest.mark.parametrize('role', ['outgoing_original', 'incoming_original_return'])
+    def test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats(
+            modules, tones, backend, tmp_path, monkeypatch, role):
+        import numpy as np
+        from scipy.signal import butter, sosfiltfilt
+        clock = prepared(modules, tones, tmp_path)
+        event = next(row for row in clock['prepared_events'] if row['role'] == role)
+        source = tones['items'][0 if role == 'outgoing_original' else 1]['source']
+        before = base.canonical([clock, source, backend])
+        result = execute(modules, source, tmp_path/'executed.wav', event, backend, monkeypatch)
+>       audio = read_result(result, source, event)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'backend_input_reference': {'bytes': 1840784, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-...ha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}, 'bytes': 1850864, 'channels': 2, ...}
+source = {'bytes': 11044264, 'channels': 2, 'frames': 1380522, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-1.wav', ...}
+event = {'asset_kind': 'original', 'asset_reference': {'bytes': 11044264, 'channels': 2, 'frames': 1380522, 'path': '/workspac...dio-tests/clock-policy.json', 'sha256': '736d6c3762308fc2445158473aba22063e2126de1f8192c02a8a37583b6462cf'}, ...}, ...}
+
+    def read_result(result, source, event):
+        import numpy as np
+        import soundfile as sf
+        assert result['schema'] == 'variable-deck-execution-v1' and result['status'] == 'complete'
+        assert result['source_reference'] == source and result['event'] == event
+        assert base.reference(result['path']) == {k:result[k] for k in ('path','bytes','sha256')}
+        expected = event['output_end_frame']-event['output_start_frame']
+        with sf.SoundFile(result['path']) as stream:
+            assert (stream.frames, stream.samplerate, stream.channels, stream.subtype) == (expected,RATE,2,'FLOAT')
+            audio = stream.read(dtype='float64', always_2d=True)
+        assert np.isfinite(audio).all() and result['frames'] == result['raw_output_frames'] == expected
+        assert result['tail_correction_frames'] == 0
+        mapping = Path(result['timemap_reference']['path'])
+        assert base.reference(mapping) == result['timemap_reference']
+        expected_map = ''.join(f"{k['source_frame']-event['source_to_output_keyframes'][0]['source_frame']} {k['output_frame']-event['output_start_frame']}\n"
+            for k in event['source_to_output_keyframes']).encode('ascii')
+        assert mapping.read_bytes() == expected_map
+        assert result['executed_anchor_evidence']['status'] == 'unknown'
+        assert result['transform_uncertainty']['status'] == 'unknown'
+        with Path(result['stderr_reference']['path']).open('rb') as stream:
+            diagnostics = stream.read(1024*1024+1)
+        assert len(diagnostics) <= 1024*1024 and result['returncode'] == 0
+        # Independent oracle for the documented successful CLI frame summary.
+        # Its literal "error: 0" is a measured frame residual, not an error notice.
+        numeric = rb'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
+        pattern = re.compile(rb'\s*in: (\d+), out: (\d+), ratio: ('+numeric+
+                             rb'), ideal output: (\d+), error: ([+-]?\d+)\s*')
+        summaries = []
+        for line in diagnostics.splitlines():
+            lower = line.lower()
+>           assert not any(word in lower for word in (b'clipping',b'reduced gain',b'restarting',
+                                                       b'clamp',b'warning',b'notice'))
+E           assert not True
+E            +  where True = any(<generator object read_result.<locals>.<genexpr> at 0x7f26ae95e0a0>)
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:199: AssertionError
+__ test_high_amplitude_whole_event_gain_is_reversible_without_hidden_clipping __
+
+modules = {'generated_intro': <module '_owned_intro_subject.generated_intro' from '/workspaces/djai-engine/development/generated...ro_subject.variable_deck' from '/workspaces/djai-engine/development/generated-intro-tempo-candidate/variable_deck.py'>}
+tones = {'folder': PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0'), 'item... 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-2.wav', ...}}]}
+backend = {'bytes': 335368, 'capability': 'rubberband_offline_timemap', 'execution_budget_seconds': 60.0, 'help_output_sha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/test_high_amplitude_whole_even0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f26ae429ad0>
+
+    def test_high_amplitude_whole_event_gain_is_reversible_without_hidden_clipping(
+            modules, tones, backend, tmp_path, monkeypatch):
+        import numpy as np
+        lowdir = tmp_path/'low'; highdir = tmp_path/'high'; lowdir.mkdir(); highdir.mkdir()
+        clocks = [prepared(modules, tones, lowdir, 0),prepared(modules, tones, highdir, 2)]
+        outputs = []
+        for index, folder, clock in ((0,lowdir,clocks[0]),(2,highdir,clocks[1])):
+            event = next(row for row in clock['prepared_events'] if row['role']=='outgoing_original')
+            result = execute(modules,tones['items'][index]['source'],folder/'output.wav',event,backend,monkeypatch)
+>           audio = read_result(result,tones['items'][index]['source'],event)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:258: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'backend_input_reference': {'bytes': 8467288, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-...ha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}, 'bytes': 8379392, 'channels': 2, ...}
+source = {'bytes': 11289688, 'channels': 2, 'frames': 1411200, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/variable-owned-tones0/owned-0.wav', ...}
+event = {'asset_kind': 'original', 'asset_reference': {'bytes': 11289688, 'channels': 2, 'frames': 1411200, 'path': '/workspac...dio-tests/clock-policy.json', 'sha256': '736d6c3762308fc2445158473aba22063e2126de1f8192c02a8a37583b6462cf'}, ...}, ...}
+
+    def read_result(result, source, event):
+        import numpy as np
+        import soundfile as sf
+        assert result['schema'] == 'variable-deck-execution-v1' and result['status'] == 'complete'
+        assert result['source_reference'] == source and result['event'] == event
+        assert base.reference(result['path']) == {k:result[k] for k in ('path','bytes','sha256')}
+        expected = event['output_end_frame']-event['output_start_frame']
+        with sf.SoundFile(result['path']) as stream:
+            assert (stream.frames, stream.samplerate, stream.channels, stream.subtype) == (expected,RATE,2,'FLOAT')
+            audio = stream.read(dtype='float64', always_2d=True)
+        assert np.isfinite(audio).all() and result['frames'] == result['raw_output_frames'] == expected
+        assert result['tail_correction_frames'] == 0
+        mapping = Path(result['timemap_reference']['path'])
+        assert base.reference(mapping) == result['timemap_reference']
+        expected_map = ''.join(f"{k['source_frame']-event['source_to_output_keyframes'][0]['source_frame']} {k['output_frame']-event['output_start_frame']}\n"
+            for k in event['source_to_output_keyframes']).encode('ascii')
+        assert mapping.read_bytes() == expected_map
+        assert result['executed_anchor_evidence']['status'] == 'unknown'
+        assert result['transform_uncertainty']['status'] == 'unknown'
+        with Path(result['stderr_reference']['path']).open('rb') as stream:
+            diagnostics = stream.read(1024*1024+1)
+        assert len(diagnostics) <= 1024*1024 and result['returncode'] == 0
+        # Independent oracle for the documented successful CLI frame summary.
+        # Its literal "error: 0" is a measured frame residual, not an error notice.
+        numeric = rb'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
+        pattern = re.compile(rb'\s*in: (\d+), out: (\d+), ratio: ('+numeric+
+                             rb'), ideal output: (\d+), error: ([+-]?\d+)\s*')
+        summaries = []
+        for line in diagnostics.splitlines():
+            lower = line.lower()
+>           assert not any(word in lower for word in (b'clipping',b'reduced gain',b'restarting',
+                                                       b'clamp',b'warning',b'notice'))
+E           assert not True
+E            +  where True = any(<generator object read_result.<locals>.<genexpr> at 0x7f26ae95f4c0>)
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:199: AssertionError
+__ test_actual_generated_intro_asset_binds_same_window_and_exact_shared_clock __
+
+modules = {'generated_intro': <module '_owned_intro_subject.generated_intro' from '/workspaces/djai-engine/development/generated...ro_subject.variable_deck' from '/workspaces/djai-engine/development/generated-intro-tempo-candidate/variable_deck.py'>}
+composed = {'items': [{'beat_frames': [0, 29400, 58800, 88200, 117600, 147000, ...], 'bpm': 90, 'report': {'analysis': {'attacks'...um_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 40.0, ...}}
+backend = {'bytes': 335368, 'capability': 'rubberband_offline_timemap', 'execution_budget_seconds': 60.0, 'help_output_sha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-237/test_actual_generated_intro_as0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f26ae6310d0>
+
+    def test_actual_generated_intro_asset_binds_same_window_and_exact_shared_clock(
+            modules, composed, backend, tmp_path, monkeypatch):
+        window, _, _ = base.admit(modules,composed,tmp_path)
+        profiles = base.clock_profiles(composed,tmp_path,4)
+        item = composed['items'][1]
+        returning = {'source_start_frame':0,'source_end_frame':item['beat_frames'][12],
+            'source_beat_frames':item['beat_frames'][:13],'bar_beat_indices':[0,4,8,12]}
+        clock = modules['tempo_clock'].build_pair_clock(*profiles,
+            transition_start_frame=composed['items'][0]['beat_frames'][8],intro_bar_window=window,
+            return_bar_window=returning,policy_reference=base.reference(HERE/'clock-policy.json'))
+        event = next(row for row in clock['prepared_events'] if row['role']=='incoming_generated_intro')
+        assembled = modules['generated_intro'].prepare_generated_intro(window,
+            separation_reference=item['separation_reference'],destination=(tmp_path/'intro.wav').resolve())
+        manifest = base.save(tmp_path/'intro-manifest.json',assembled)
+        source = {k:assembled[k] for k in ('path','bytes','sha256','frames','sample_rate_hz','channels')}
+        source.update(generated_intro_manifest_reference=manifest,window_sha256=window['window_sha256'])
+        result = execute(modules,source,tmp_path/'intro-executed.wav',event,backend,monkeypatch)
+>       read_result(result,source,event)
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:286: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = {'backend_input_reference': {'bytes': 7362872, 'path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-...ha256': 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c', ...}, 'bytes': 7443784, 'channels': 2, ...}
+source = {'bytes': 7362872, 'channels': 2, 'frames': 920348, 'generated_intro_manifest_reference': {'bytes': 11136, 'path': '/w...ted_intro_as0/intro-manifest.json', 'sha256': 'a78037f33ffe62bde689d53099932cf06576fb1b5a335d786b3c94efe3fd8f9e'}, ...}
+event = {'asset_kind': 'generated_intro', 'asset_reference': None, 'beat_phase': 'independently_composed_beat_boundaries', 'cl...dio-tests/clock-policy.json', 'sha256': '736d6c3762308fc2445158473aba22063e2126de1f8192c02a8a37583b6462cf'}, ...}, ...}
+
+    def read_result(result, source, event):
+        import numpy as np
+        import soundfile as sf
+        assert result['schema'] == 'variable-deck-execution-v1' and result['status'] == 'complete'
+        assert result['source_reference'] == source and result['event'] == event
+        assert base.reference(result['path']) == {k:result[k] for k in ('path','bytes','sha256')}
+        expected = event['output_end_frame']-event['output_start_frame']
+        with sf.SoundFile(result['path']) as stream:
+            assert (stream.frames, stream.samplerate, stream.channels, stream.subtype) == (expected,RATE,2,'FLOAT')
+            audio = stream.read(dtype='float64', always_2d=True)
+        assert np.isfinite(audio).all() and result['frames'] == result['raw_output_frames'] == expected
+        assert result['tail_correction_frames'] == 0
+        mapping = Path(result['timemap_reference']['path'])
+        assert base.reference(mapping) == result['timemap_reference']
+        expected_map = ''.join(f"{k['source_frame']-event['source_to_output_keyframes'][0]['source_frame']} {k['output_frame']-event['output_start_frame']}\n"
+            for k in event['source_to_output_keyframes']).encode('ascii')
+        assert mapping.read_bytes() == expected_map
+        assert result['executed_anchor_evidence']['status'] == 'unknown'
+        assert result['transform_uncertainty']['status'] == 'unknown'
+        with Path(result['stderr_reference']['path']).open('rb') as stream:
+            diagnostics = stream.read(1024*1024+1)
+        assert len(diagnostics) <= 1024*1024 and result['returncode'] == 0
+        # Independent oracle for the documented successful CLI frame summary.
+        # Its literal "error: 0" is a measured frame residual, not an error notice.
+        numeric = rb'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
+        pattern = re.compile(rb'\s*in: (\d+), out: (\d+), ratio: ('+numeric+
+                             rb'), ideal output: (\d+), error: ([+-]?\d+)\s*')
+        summaries = []
+        for line in diagnostics.splitlines():
+            lower = line.lower()
+>           assert not any(word in lower for word in (b'clipping',b'reduced gain',b'restarting',
+                                                       b'clamp',b'warning',b'notice'))
+E           assert not True
+E            +  where True = any(<generator object read_result.<locals>.<genexpr> at 0x7f26aeac1e00>)
+
+development/generated-intro-audio-tests/test_variable_deck_audio.py:199: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/generated-intro-variable-r3-tests.xml -
+=========================== short test summary info ============================
+FAILED development/generated-intro-audio-tests/test_variable_deck_audio.py::test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats[outgoing_original]
+FAILED development/generated-intro-audio-tests/test_variable_deck_audio.py::test_real_continuous_variable_event_exact_frames_pitch_and_independent_beats[incoming_original_return]
+FAILED development/generated-intro-audio-tests/test_variable_deck_audio.py::test_high_amplitude_whole_event_gain_is_reversible_without_hidden_clipping
+FAILED development/generated-intro-audio-tests/test_variable_deck_audio.py::test_actual_generated_intro_asset_binds_same_window_and_exact_shared_clock
+4 failed, 3 passed in 27.81s

@@ -1,0 +1,32 @@
+{
+  "schema": "actual-public20-stem-timeout-diagnosis-v1",
+  "scope": "Literal journals bind actual newly installed HDEMUCS admission under old1s floor with3.5302317876s fair grant; owned worker timed out after3.76026225s and cleanup verified. Generic earlier failure is now causally attributed. No source fix/model quality/public mix success.",
+  "original_guard_id": "91b4cf3a3ba64cb093d4836fb357db41",
+  "remote_full_hashes_independently_verified": true,
+  "files": {
+    "public20-paired-stem-diagnosis-automatic-journal.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-stem-diagnosis/public20-paired-stem-diagnosis-automatic-journal.json",
+      "bytes": 12627,
+      "sha256": "0f2e5e8fc3ae242943bd10d9ea7676c22622b4008bd63e2ecf5ea4c4046ac4e0",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-automatic-journal.json"
+    },
+    "public20-paired-stem-diagnosis-leaf-request.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-stem-diagnosis/public20-paired-stem-diagnosis-leaf-request.json",
+      "bytes": 581,
+      "sha256": "930cae1209b6ad38a1d1f1bd9f0bd2915d937e97a19e1c02751267029aef8a86",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-leaf-request.json"
+    },
+    "public20-paired-stem-diagnosis-leaf-status.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-stem-diagnosis/public20-paired-stem-diagnosis-leaf-status.json",
+      "bytes": 15509,
+      "sha256": "f9332d63129601c6abc32b5d5912845ee4efc67a89e17d4ac3ccb5d9ee4f2dc7",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-leaf-status.json"
+    },
+    "public20-paired-stem-diagnosis-leaf-worker.log": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-stem-diagnosis/public20-paired-stem-diagnosis-leaf-worker.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-leaf-worker.log"
+    }
+  }
+}

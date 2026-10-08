@@ -29,13 +29,19 @@ omitted and no eight-bar intro is silently shortened to repair a duration
 conflict. The compatible-distance and ramp policies must be explicit and
 frozen before evaluation; the user has not supplied a numerical distance cap.
 
-This addition is required and currently unimplemented. Existing constant-tempo
-decks, broad-stem provenance and bass controls are reuse foundations. The
-parallel build first closes paired-word overlap protection, then adds derived
-instrumental segments and a versioned variable-clock performance contract,
-genuine rendering, planner/selector routing and terminal publication checks.
-Controlled stems/meter references test execution; automatic extraction,
-phrase detection and real-song quality retain separate acceptance gates.
+This addition is required and partially implemented. Paired-word overlap
+protection is integrated and verified by dedicated controls and the full
+installed regression suite. Standalone controlled variable-clock rendering
+passes seven actual audio cases. Private connected source implements an
+eight-bar same-track instrumental component intro, a shared six-channel event,
+outgoing low EQ separately from whole-deck fade, incoming bass-stem exchange
+and gradual native-tempo return. Its initial connected gate failed at outward
+JSON persistence before waveform/retraction oracles; the unchanged-oracle
+successor now passes all10 actual controlled cases. Qualified bars/opening discovery,
+residual-vocal quality, public selector routing and real-song artistic
+acceptance remain unfinished. Controlled reference execution alone does not
+close those gates. Fresh public20 also exposed an individual analysis worker
+timeout requiring diagnosis within the existing whole-job budget.
 
 **Current implementation:** B00 is implemented; all B01–B16 gates remain partial. The CLI connects files-plus-duration requests to source-bound analysis, bounded regular-pulse planning, a global two-deck schedule and durable jobs through `create-mix`. Optional local lyrics, broad stems, instrument candidates, note/pitch candidates and dedicated streaming voice scores have separate implementations and local installation histories; cloud checkpoint availability is verified independently. Functional chorus recognition, general natural-language constraints, comprehensive autonomous technique/sequence choice, robust turntablism and an independently validated artistic judge remain unfinished. Actual cloud 2-/3-/20-source synthetic generation completed exact frames and all source-inclusion checks. At source `dd17461`, Linux base passed 1,216 with eight skips and Windows passed 1,218 with six skips; hidden native generation/export/cancellation/recovery passed on both. CPU PyTorch software passed 33 with one skip. Later richer automatic-analysis and effect execution gates passed 107 combined cases in the Codespace; shared whole-job analysis routing remains under development. These are technical gates, not real-music quality or comprehensive understanding. [PROGRESS.md](docs/PROGRESS.md) and [the connected build](docs/AUTONOMOUS-MIX-BUILD.md) remain the changing execution/evidence records.
 

@@ -1,0 +1,50 @@
+...........FF                                                            [100%]
+=================================== FAILURES ===================================
+___________ test_nonfinite_final_caller_clock_cannot_publish_success ___________
+
+case = namespace(producer=<module '_intro_rhythm_producer_test' from '/workspaces/djai-engine/development/intro-eligibility-i...cl0/launch/launch.json', 'bytes': 35281, 'sha256': '2ad64ded334183eafe805411405b2fd3612ecb6678405ee003ea1e8a6fca0e06'})
+
+    def test_nonfinite_final_caller_clock_cannot_publish_success(case):
+        reached = []
+        def clock():
+            if terminal_reached(case) is not None:
+                reached.append(True)
+                return float('nan')
+            return case.now[0]
+        case.context.clock = clock
+>       with pytest.raises(ValueError, match='clock|finite|deadline|allowance'):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/intro-eligibility-integration-candidate/terminal-clock-corner/test_terminal_clock.py:56: Failed
+_____ test_final_caller_clock_cannot_replace_original_native_cost_observer _____
+
+case = namespace(producer=<module '_intro_rhythm_producer_test' from '/workspaces/djai-engine/development/intro-eligibility-i...ot0/launch/launch.json', 'bytes': 35281, 'sha256': '67291816116e7a6bc9533fa4617440a2cdba60add804c67d51cc0327d8281ed9'})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79da994421d0>
+
+    def test_final_caller_clock_cannot_replace_original_native_cost_observer(case, monkeypatch):
+        from djai.jobs import WorkerResourceError
+        reached = []
+        # A deterministic native-clock boundary represents two elapsed seconds
+        # across the final observer/proof, while only .25 seconds remains. It does
+        # not patch global time used by genuine engine/resources/ExecutionContext.
+        def original_native_clock():
+            return 2. if reached else 0.
+        native = SimpleNamespace(monotonic=original_native_clock)
+        monkeypatch.setattr(case.producer, 'time', native)
+        def clock():
+            if terminal_reached(case) is not None:
+                assert native.monotonic is original_native_clock
+                reached.append(True)
+                native.monotonic = lambda: 0.
+                return case.context.deadline-case.context.analysis_budget().reserve_render-.25
+            return case.now[0]
+        case.context.clock = clock
+>       with pytest.raises(WorkerResourceError, match='allowance|deadline'):
+E       Failed: DID NOT RAISE <class 'djai.jobs.WorkerResourceError'>
+
+development/intro-eligibility-integration-candidate/terminal-clock-corner/test_terminal_clock.py:79: Failed
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/intro-rhythm-directory-clock-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/intro-eligibility-integration-candidate/terminal-clock-corner/test_terminal_clock.py::test_nonfinite_final_caller_clock_cannot_publish_success
+FAILED development/intro-eligibility-integration-candidate/terminal-clock-corner/test_terminal_clock.py::test_final_caller_clock_cannot_replace_original_native_cost_observer
+2 failed, 11 passed in 25.95s

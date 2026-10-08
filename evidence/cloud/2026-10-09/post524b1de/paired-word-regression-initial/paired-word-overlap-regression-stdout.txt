@@ -1,0 +1,389 @@
+.......................FFF.FF                                            [100%]
+=================================== FAILURES ===================================
+__ test_real_customer_job_selects_alternative_exit_and_publishes_bound_render __
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_customer_job_selects0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c23391410>
+
+    def test_real_customer_job_selects_alternative_exit_and_publishes_bound_render(tmp_path, basic_sources, reference, modules, monkeypatch):
+>       value, result, selection, notifications, audits = core_run(
+            tmp_path, basic_sources, reference, modules, monkeypatch, variant='alternate_exit')
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:509: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_customer_job_selects0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c23391410>
+
+    def core_run(tmp_path, basic_sources, reference, modules, monkeypatch, *, variant, enlarge_fade=False):
+        from djai.technique_selection import select_techniques
+        from djai.scheduled_render import _validate_plan, render_scheduled_plan
+        value = case(tmp_path, basic_sources, reference, variant=variant)
+        produced = job_analysis_boundary(tmp_path, monkeypatch, modules, reference, variant)
+        selected, rendered, notifications, audits = [], [], [], []
+        assert modules.mix_job.select_techniques is select_techniques
+        assert modules.mix_job.render_scheduled_plan is render_scheduled_plan
+        original_audit = modules.word_execution.verify_observed_word_execution
+        def selecting(planning, reports):
+            assert len(produced) == 2 and not selected
+            actual = select_techniques(planning, reports)
+            assert actual['status'] == 'planned'
+            assert actual['plan_sha256'] == digest(actual['plan'])
+            before = deepcopy(actual)
+            chosen = deepcopy(actual)
+            if variant == 'terminal_fade':
+                # Coherent test-only return from the genuine selector, not a stale
+                # evidence failure: preserve original result and reissue real
+                # observations/SHA for the deliberately changed fade geometry.
+                assert chosen['plan']['master_fade_out_frames'] == RATE//10
+                chosen['plan']['master_fade_out_frames'] = RATE//2 if enlarge_fade else RATE//10
+                chosen['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                    value.request, produced, chosen['plan'])
+                chosen['plan_sha256'] = digest(chosen['plan'])
+                _validate_plan(chosen['plan'])
+                fade = chosen['plan']['planning_evidence']['observed_word_boundaries']['tracks'][-1]['fade_regions'][-1]
+                assert fade['intersection_count'] == (1 if enlarge_fade else 0)
+            assert actual == before
+            selected.append({'original': before, 'chosen': deepcopy(chosen)})
+            return chosen
+        def rendering(plan, output):
+            assert len(selected) == 1 and not rendered
+            result = checked_render(plan, output)
+            rendered.append(deepcopy(result))
+            return result
+        def auditing(plan, result, *, request, reports):
+            assert len(rendered) == 1 and Path(result['path']).is_file()
+            assert digest(request) == digest(value.request)
+            assert [digest(report) for report in reports] == [digest(report) for report in produced]
+            audits.append(digest(plan))
+            return original_audit(plan, result, request=request, reports=reports)
+        monkeypatch.setattr(modules.mix_job, 'select_techniques', selecting)
+        monkeypatch.setattr(modules.mix_job, 'render_scheduled_plan', rendering)
+        monkeypatch.setattr(modules.word_execution, 'verify_observed_word_execution', auditing)
+        result = modules.mix_job.create_mix(value.paths, duration_seconds=30, output_root=tmp_path/'job',
+            progress=lambda state: notifications.append((state['status'], state['stage'])))
+        # Reach predicates precede the expected semantic success/failure result.
+>       assert len(produced) == 2 and len(selected) == len(rendered) == 1 and audits
+E       AssertionError: assert (2 == 2 and 1 == 1 and [])
+E        +  where 2 = len([{'analysis': {'attacks': {'events': [{'prominence': 0.19159848413772806, 'spectral_flux': 0.1915990263223648, 'time_s......], 'created_at': '2026-10-08T20:21:01.514631+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}])
+E        +  and   1 = len([{'completed_preparations': 2, 'crossover_hz': 180.0, 'duration_seconds': 30.0, 'effect_automation': [], ...}])
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:498: AssertionError
+_ test_real_selector_fade_perturbation_is_audited_before_terminal_publication[True] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_selector_fade_pertur0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c2336d410>
+unsafe = True
+
+    @pytest.mark.parametrize('unsafe', [True, False])
+    def test_real_selector_fade_perturbation_is_audited_before_terminal_publication(tmp_path, basic_sources, reference, modules, monkeypatch, unsafe):
+>       value, result, selection, notifications, audits = core_run(
+            tmp_path, basic_sources, reference, modules, monkeypatch, variant='terminal_fade', enlarge_fade=unsafe)
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:522: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_selector_fade_pertur0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c2336d410>
+
+    def core_run(tmp_path, basic_sources, reference, modules, monkeypatch, *, variant, enlarge_fade=False):
+        from djai.technique_selection import select_techniques
+        from djai.scheduled_render import _validate_plan, render_scheduled_plan
+        value = case(tmp_path, basic_sources, reference, variant=variant)
+        produced = job_analysis_boundary(tmp_path, monkeypatch, modules, reference, variant)
+        selected, rendered, notifications, audits = [], [], [], []
+        assert modules.mix_job.select_techniques is select_techniques
+        assert modules.mix_job.render_scheduled_plan is render_scheduled_plan
+        original_audit = modules.word_execution.verify_observed_word_execution
+        def selecting(planning, reports):
+            assert len(produced) == 2 and not selected
+            actual = select_techniques(planning, reports)
+            assert actual['status'] == 'planned'
+            assert actual['plan_sha256'] == digest(actual['plan'])
+            before = deepcopy(actual)
+            chosen = deepcopy(actual)
+            if variant == 'terminal_fade':
+                # Coherent test-only return from the genuine selector, not a stale
+                # evidence failure: preserve original result and reissue real
+                # observations/SHA for the deliberately changed fade geometry.
+                assert chosen['plan']['master_fade_out_frames'] == RATE//10
+                chosen['plan']['master_fade_out_frames'] = RATE//2 if enlarge_fade else RATE//10
+                chosen['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                    value.request, produced, chosen['plan'])
+                chosen['plan_sha256'] = digest(chosen['plan'])
+                _validate_plan(chosen['plan'])
+                fade = chosen['plan']['planning_evidence']['observed_word_boundaries']['tracks'][-1]['fade_regions'][-1]
+                assert fade['intersection_count'] == (1 if enlarge_fade else 0)
+            assert actual == before
+            selected.append({'original': before, 'chosen': deepcopy(chosen)})
+            return chosen
+        def rendering(plan, output):
+            assert len(selected) == 1 and not rendered
+            result = checked_render(plan, output)
+            rendered.append(deepcopy(result))
+            return result
+        def auditing(plan, result, *, request, reports):
+            assert len(rendered) == 1 and Path(result['path']).is_file()
+            assert digest(request) == digest(value.request)
+            assert [digest(report) for report in reports] == [digest(report) for report in produced]
+            audits.append(digest(plan))
+            return original_audit(plan, result, request=request, reports=reports)
+        monkeypatch.setattr(modules.mix_job, 'select_techniques', selecting)
+        monkeypatch.setattr(modules.mix_job, 'render_scheduled_plan', rendering)
+        monkeypatch.setattr(modules.word_execution, 'verify_observed_word_execution', auditing)
+        result = modules.mix_job.create_mix(value.paths, duration_seconds=30, output_root=tmp_path/'job',
+            progress=lambda state: notifications.append((state['status'], state['stage'])))
+        # Reach predicates precede the expected semantic success/failure result.
+>       assert len(produced) == 2 and len(selected) == len(rendered) == 1 and audits
+E       AssertionError: assert (2 == 2 and 1 == 1 and [])
+E        +  where 2 = len([{'analysis': {'attacks': {'events': [{'prominence': 0.19159848413772806, 'spectral_flux': 0.1915990263223648, 'time_s......], 'created_at': '2026-10-08T20:21:05.000300+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}])
+E        +  and   1 = len([{'completed_preparations': 2, 'crossover_hz': 180.0, 'duration_seconds': 30.0, 'effect_automation': [], ...}])
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:498: AssertionError
+_ test_real_selector_fade_perturbation_is_audited_before_terminal_publication[False] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_selector_fade_pertur1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c23392b90>
+unsafe = False
+
+    @pytest.mark.parametrize('unsafe', [True, False])
+    def test_real_selector_fade_perturbation_is_audited_before_terminal_publication(tmp_path, basic_sources, reference, modules, monkeypatch, unsafe):
+>       value, result, selection, notifications, audits = core_run(
+            tmp_path, basic_sources, reference, modules, monkeypatch, variant='terminal_fade', enlarge_fade=unsafe)
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:522: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_real_selector_fade_pertur1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'a40495da02d8d606b34a35b7920993ab116c353bd3e8f2a16db18620e6077608'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c23392b90>
+
+    def core_run(tmp_path, basic_sources, reference, modules, monkeypatch, *, variant, enlarge_fade=False):
+        from djai.technique_selection import select_techniques
+        from djai.scheduled_render import _validate_plan, render_scheduled_plan
+        value = case(tmp_path, basic_sources, reference, variant=variant)
+        produced = job_analysis_boundary(tmp_path, monkeypatch, modules, reference, variant)
+        selected, rendered, notifications, audits = [], [], [], []
+        assert modules.mix_job.select_techniques is select_techniques
+        assert modules.mix_job.render_scheduled_plan is render_scheduled_plan
+        original_audit = modules.word_execution.verify_observed_word_execution
+        def selecting(planning, reports):
+            assert len(produced) == 2 and not selected
+            actual = select_techniques(planning, reports)
+            assert actual['status'] == 'planned'
+            assert actual['plan_sha256'] == digest(actual['plan'])
+            before = deepcopy(actual)
+            chosen = deepcopy(actual)
+            if variant == 'terminal_fade':
+                # Coherent test-only return from the genuine selector, not a stale
+                # evidence failure: preserve original result and reissue real
+                # observations/SHA for the deliberately changed fade geometry.
+                assert chosen['plan']['master_fade_out_frames'] == RATE//10
+                chosen['plan']['master_fade_out_frames'] = RATE//2 if enlarge_fade else RATE//10
+                chosen['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                    value.request, produced, chosen['plan'])
+                chosen['plan_sha256'] = digest(chosen['plan'])
+                _validate_plan(chosen['plan'])
+                fade = chosen['plan']['planning_evidence']['observed_word_boundaries']['tracks'][-1]['fade_regions'][-1]
+                assert fade['intersection_count'] == (1 if enlarge_fade else 0)
+            assert actual == before
+            selected.append({'original': before, 'chosen': deepcopy(chosen)})
+            return chosen
+        def rendering(plan, output):
+            assert len(selected) == 1 and not rendered
+            result = checked_render(plan, output)
+            rendered.append(deepcopy(result))
+            return result
+        def auditing(plan, result, *, request, reports):
+            assert len(rendered) == 1 and Path(result['path']).is_file()
+            assert digest(request) == digest(value.request)
+            assert [digest(report) for report in reports] == [digest(report) for report in produced]
+            audits.append(digest(plan))
+            return original_audit(plan, result, request=request, reports=reports)
+        monkeypatch.setattr(modules.mix_job, 'select_techniques', selecting)
+        monkeypatch.setattr(modules.mix_job, 'render_scheduled_plan', rendering)
+        monkeypatch.setattr(modules.word_execution, 'verify_observed_word_execution', auditing)
+        result = modules.mix_job.create_mix(value.paths, duration_seconds=30, output_root=tmp_path/'job',
+            progress=lambda state: notifications.append((state['status'], state['stage'])))
+        # Reach predicates precede the expected semantic success/failure result.
+>       assert len(produced) == 2 and len(selected) == len(rendered) == 1 and audits
+E       AssertionError: assert (2 == 2 and 1 == 1 and [])
+E        +  where 2 = len([{'analysis': {'attacks': {'events': [{'prominence': 0.19159848413772806, 'spectral_flux': 0.1915990263223648, 'time_s......], 'created_at': '2026-10-08T20:21:08.525498+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}])
+E        +  and   1 = len([{'completed_preparations': 2, 'crossover_hz': 180.0, 'duration_seconds': 30.0, 'effect_automation': [], ...}])
+
+development/paired-word-overlap-regression-tests/test_observed_word_planner.py:498: AssertionError
+_ test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence[True] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_customer_terminal_checks_0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls1/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'fd30d22a579943b28e6ef9a7a045484125bab397ec01949a8f3b1cb22b33956d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c258409d0>
+unsafe = True
+
+    @pytest.mark.parametrize('unsafe', [True, False])
+    def test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence(
+            tmp_path, basic_sources, reference, modules, monkeypatch, unsafe):
+        from djai._test_original_pulse_planner import plan_mix as original_planner
+        from djai.technique_selection import select_techniques
+        from djai.scheduled_render import _validate_plan, render_scheduled_plan
+        install_unknown_coverage(monkeypatch, unsafe=unsafe)
+        value = fixture.case(tmp_path, basic_sources, reference, variant='alternate_exit')
+        produced = fixture.job_analysis_boundary(tmp_path, monkeypatch, modules, reference, 'alternate_exit')
+        selected, renders, audits, notifications = [], [], [], []
+        assert modules.mix_job.select_techniques is select_techniques
+        assert modules.mix_job.render_scheduled_plan is render_scheduled_plan
+        original_audit = modules.word_execution.verify_observed_word_execution
+        def selecting(planning, reports):
+            assert len(produced) == 2 and not selected
+            assert planning['status'] == 'planned'
+            # Explicit terminal-control boundary: preserve the actual candidate
+            # proposal, then feed the genuine selector the original pulse planner's
+            # valid geometry. This isolates terminal rejection after solver repair.
+            ordered_reports = [reports[row['track_id']] for row in value.request['tracks']]
+            baseline = original_planner(value.request, ordered_reports)
+            assert baseline['status'] == 'planned'
+            assert fixture.dry_exit(baseline['plan']['tracks'][0]) == 17.
+            baseline['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                value.request, produced, baseline['plan'])
+            baseline['plan_sha256'] = fixture.digest(baseline['plan'])
+            before = deepcopy(baseline)
+            chosen = select_techniques(baseline, reports)
+            assert baseline == before and chosen['status'] == 'planned'
+            chosen['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                value.request, produced, chosen['plan'])
+            chosen['plan_sha256'] = fixture.digest(chosen['plan'])
+            _validate_plan(chosen['plan'])
+            assert fixture.dry_exit(chosen['plan']['tracks'][0]) == 17.
+            accepted_unknown_at(modules, produced[0], 17., crossing=unsafe)
+            fixture.save(tmp_path/'terminal-selector-boundary.json', {
+                'purpose': 'software_control_only', 'candidate_proposal': planning,
+                'original_pulse_planner': before, 'genuine_selector_result': chosen,
+                'request_sha256': value.request['request_sha256'],
+                'report_sha256_by_track_id': {
+                    row['track_id']: fixture.digest(report) for row, report in zip(value.request['tracks'], produced)}})
+            selected.append(deepcopy(chosen))
+            return chosen
+        def rendering(plan, destination):
+            assert len(selected) == 1 and not renders
+            result = fixture.checked_render(plan, destination)
+            renders.append(deepcopy(result))
+            return result
+        def auditing(plan, rendered, *, request, reports):
+            assert len(renders) == 1 and Path(rendered['path']).is_file()
+            assert fixture.digest(request) == fixture.digest(value.request)
+            assert [fixture.digest(report) for report in reports] == [fixture.digest(report) for report in produced]
+            accepted_unknown_at(modules, reports[0], 17., crossing=unsafe)
+            audits.append(fixture.digest(plan))
+            return original_audit(plan, rendered, request=request, reports=reports)
+        monkeypatch.setattr(modules.mix_job, 'select_techniques', selecting)
+        monkeypatch.setattr(modules.mix_job, 'render_scheduled_plan', rendering)
+        monkeypatch.setattr(modules.word_execution, 'verify_observed_word_execution', auditing)
+        result = modules.mix_job.create_mix(value.paths, duration_seconds=30, output_root=tmp_path/'job',
+            progress=lambda state: notifications.append((state['status'], state['stage'])))
+>       assert len(produced) == 2 and len(selected) == len(renders) == 1 and audits
+E       AssertionError: assert (2 == 2 and 1 == 1 and [])
+E        +  where 2 = len([{'analysis': {'attacks': {'events': [{'prominence': 0.19159848413772806, 'spectral_flux': 0.1915990263223648, 'time_s......], 'created_at': '2026-10-08T20:21:13.689697+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}])
+E        +  and   1 = len([{'completed_preparations': 2, 'crossover_hz': 180.0, 'duration_seconds': 30.0, 'effect_automation': [], ...}])
+
+development/paired-word-overlap-regression-tests/test_observed_word_unknown_coverage.py:151: AssertionError
+_ test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence[False] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/test_customer_terminal_checks_1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-229/observed-word-owned-controls1/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, 'fd30d22a579943b28e6ef9a7a045484125bab397ec01949a8f3b1cb22b33956d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai.cut_boundaries' from '/workspaces/djai-engine/src/djai/cut_boundaries.py'>, wor...ner=<module 'djai._paired_regression_subject.set_planner'>, mix_job=<module 'djai._paired_regression_subject.mix_job'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x752c22a2c3d0>
+unsafe = False
+
+    @pytest.mark.parametrize('unsafe', [True, False])
+    def test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence(
+            tmp_path, basic_sources, reference, modules, monkeypatch, unsafe):
+        from djai._test_original_pulse_planner import plan_mix as original_planner
+        from djai.technique_selection import select_techniques
+        from djai.scheduled_render import _validate_plan, render_scheduled_plan
+        install_unknown_coverage(monkeypatch, unsafe=unsafe)
+        value = fixture.case(tmp_path, basic_sources, reference, variant='alternate_exit')
+        produced = fixture.job_analysis_boundary(tmp_path, monkeypatch, modules, reference, 'alternate_exit')
+        selected, renders, audits, notifications = [], [], [], []
+        assert modules.mix_job.select_techniques is select_techniques
+        assert modules.mix_job.render_scheduled_plan is render_scheduled_plan
+        original_audit = modules.word_execution.verify_observed_word_execution
+        def selecting(planning, reports):
+            assert len(produced) == 2 and not selected
+            assert planning['status'] == 'planned'
+            # Explicit terminal-control boundary: preserve the actual candidate
+            # proposal, then feed the genuine selector the original pulse planner's
+            # valid geometry. This isolates terminal rejection after solver repair.
+            ordered_reports = [reports[row['track_id']] for row in value.request['tracks']]
+            baseline = original_planner(value.request, ordered_reports)
+            assert baseline['status'] == 'planned'
+            assert fixture.dry_exit(baseline['plan']['tracks'][0]) == 17.
+            baseline['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                value.request, produced, baseline['plan'])
+            baseline['plan_sha256'] = fixture.digest(baseline['plan'])
+            before = deepcopy(baseline)
+            chosen = select_techniques(baseline, reports)
+            assert baseline == before and chosen['status'] == 'planned'
+            chosen['plan']['planning_evidence']['observed_word_boundaries'] = modules.word_execution.observe_word_plan(
+                value.request, produced, chosen['plan'])
+            chosen['plan_sha256'] = fixture.digest(chosen['plan'])
+            _validate_plan(chosen['plan'])
+            assert fixture.dry_exit(chosen['plan']['tracks'][0]) == 17.
+            accepted_unknown_at(modules, produced[0], 17., crossing=unsafe)
+            fixture.save(tmp_path/'terminal-selector-boundary.json', {
+                'purpose': 'software_control_only', 'candidate_proposal': planning,
+                'original_pulse_planner': before, 'genuine_selector_result': chosen,
+                'request_sha256': value.request['request_sha256'],
+                'report_sha256_by_track_id': {
+                    row['track_id']: fixture.digest(report) for row, report in zip(value.request['tracks'], produced)}})
+            selected.append(deepcopy(chosen))
+            return chosen
+        def rendering(plan, destination):
+            assert len(selected) == 1 and not renders
+            result = fixture.checked_render(plan, destination)
+            renders.append(deepcopy(result))
+            return result
+        def auditing(plan, rendered, *, request, reports):
+            assert len(renders) == 1 and Path(rendered['path']).is_file()
+            assert fixture.digest(request) == fixture.digest(value.request)
+            assert [fixture.digest(report) for report in reports] == [fixture.digest(report) for report in produced]
+            accepted_unknown_at(modules, reports[0], 17., crossing=unsafe)
+            audits.append(fixture.digest(plan))
+            return original_audit(plan, rendered, request=request, reports=reports)
+        monkeypatch.setattr(modules.mix_job, 'select_techniques', selecting)
+        monkeypatch.setattr(modules.mix_job, 'render_scheduled_plan', rendering)
+        monkeypatch.setattr(modules.word_execution, 'verify_observed_word_execution', auditing)
+        result = modules.mix_job.create_mix(value.paths, duration_seconds=30, output_root=tmp_path/'job',
+            progress=lambda state: notifications.append((state['status'], state['stage'])))
+>       assert len(produced) == 2 and len(selected) == len(renders) == 1 and audits
+E       AssertionError: assert (2 == 2 and 1 == 1 and [])
+E        +  where 2 = len([{'analysis': {'attacks': {'events': [{'prominence': 0.19159848413772806, 'spectral_flux': 0.1915990263223648, 'time_s......], 'created_at': '2026-10-08T20:21:19.675920+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}])
+E        +  and   1 = len([{'completed_preparations': 2, 'crossover_hz': 180.0, 'duration_seconds': 30.0, 'effect_automation': [], ...}])
+
+development/paired-word-overlap-regression-tests/test_observed_word_unknown_coverage.py:151: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/paired-word-overlap-regression-tests.xml -
+=========================== short test summary info ============================
+FAILED development/paired-word-overlap-regression-tests/test_observed_word_planner.py::test_real_customer_job_selects_alternative_exit_and_publishes_bound_render
+FAILED development/paired-word-overlap-regression-tests/test_observed_word_planner.py::test_real_selector_fade_perturbation_is_audited_before_terminal_publication[True]
+FAILED development/paired-word-overlap-regression-tests/test_observed_word_planner.py::test_real_selector_fade_perturbation_is_audited_before_terminal_publication[False]
+FAILED development/paired-word-overlap-regression-tests/test_observed_word_unknown_coverage.py::test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence[True]
+FAILED development/paired-word-overlap-regression-tests/test_observed_word_unknown_coverage.py::test_customer_terminal_checks_positive_interval_without_claiming_unknown_absence[False]
+5 failed, 24 passed in 29.79s

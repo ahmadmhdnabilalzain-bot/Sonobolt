@@ -1,0 +1,45 @@
+{
+  "schema": "closed-integrated-connected-gates-v1",
+  "guard_id": "bf0ad6bb224a4547aa7feb22f6fb05ed",
+  "scope": "Five passes/five failures. Three positive cases fail journal equality before waveform oracles; two late mutation cases fail equality before corruption hooks. No connected audio or terminal retraction success claimed.",
+  "counts": {
+    "total": 10,
+    "passed": 5,
+    "failed": 5,
+    "skipped": 0,
+    "errors": 0
+  },
+  "guard_seconds": 134.485925813,
+  "sampled_peak_tree_mib": 539.08984375,
+  "successful_terminal_source_assertion": false,
+  "packet_preflight_postflight": {
+    "members": 142,
+    "errors": 0
+  },
+  "files": {
+    "generated-intro-connected-initial-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-initial/generated-intro-connected-initial-result.json",
+      "bytes": 15079,
+      "sha256": "fd19c2f2c82b94d635bc6d1c99d3cc49cab1ed47873284d25148b6b7ca183ac0",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-initial-result.json"
+    },
+    "generated-intro-connected-initial-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-initial/generated-intro-connected-initial-stdout.txt",
+      "bytes": 16072,
+      "sha256": "8c9c39a0351a9a480416251b803f35ae7f11197c310ffe5d576d35d5ffbfd537",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-initial-stdout.txt"
+    },
+    "generated-intro-connected-initial-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-initial/generated-intro-connected-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-initial-stderr.txt"
+    },
+    "generated-intro-connected-initial-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-connected-initial/generated-intro-connected-initial-tests.xml",
+      "bytes": 19594,
+      "sha256": "56fe96567c83cebe0fed8e147fe6df2a12590fe84a445df0d5c0ce1d8395854f",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-connected-initial-tests.xml"
+    }
+  }
+}

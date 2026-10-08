@@ -1,0 +1,1279 @@
+{
+  "status": "complete",
+  "driver_policy": "actual-public-cli-supervised-automatic-analysis-v2",
+  "protocol_sha256": "8d7e7d0d7b996d7e7d15f0cc61fedf11d3f65c7c15893f7cd3319d6062c83edf",
+  "output_directory": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b",
+  "cases": [
+    {
+      "case": "20-source",
+      "requested_frames": 5312110,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/result.json",
+      "status": "complete",
+      "validation_status": "complete",
+      "manifest_sha256": "c96ec8784f504a48fe960301ae0f7de1e40ee37d4da1eed80b49595f3aeac521",
+      "elapsed_seconds": 433.4183382589981,
+      "command": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-m",
+        "djai",
+        "create-mix",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-02.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-03.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-04.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-05.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-06.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-07.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-08.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-09.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-10.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-11.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-12.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-13.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-14.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-15.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-16.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-17.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-18.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-19.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-20.wav",
+        "--duration",
+        "120.456",
+        "--output",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source"
+      ],
+      "returncode": 0,
+      "stdout_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/public-stdout.json",
+      "stdout_sha256": "5ac372c50817ca35a8565b6af25b9028dfe881a91006c36515f0fcf89c5feb68",
+      "stderr_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/public-stderr.log",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "artifact_identities": {
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/public-stdout.json": {
+          "sha256": "5ac372c50817ca35a8565b6af25b9028dfe881a91006c36515f0fcf89c5feb68",
+          "bytes": 435519
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/result.json": {
+          "sha256": "c96ec8784f504a48fe960301ae0f7de1e40ee37d4da1eed80b49595f3aeac521",
+          "bytes": 435518
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/public-stderr.log": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/controller-result.json": {
+          "sha256": "ef1516f39b9ff9956186d29bc7d602ac7b1fef6c87b889cece4049a368be5f75",
+          "bytes": 56808
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker-launch.json": {
+          "sha256": "dfdd7f66e4252c7d55e4e96c787b266532aac932e056068b79c5e6e111e6aec6",
+          "bytes": 58982
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/request.json": {
+          "sha256": "442f11b22486123e8c22ee3ab69323c0020b0c3afb204a5df07d7697ed938ae3",
+          "bytes": 13212
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/planning.json": {
+          "sha256": "7a43aba5b651119c384dfbdc98ce6d4f1c93eca7af97ce083d73a5ca75568713",
+          "bytes": 204384
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-001.json": {
+          "sha256": "1be393793bb75950eee9d2b526dca90d1e47b53ef3f2e4dc5aa53efd50197b58",
+          "bytes": 165201
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-acce753eb9954ab692222f15056e72f1/result.json": {
+          "sha256": "e70c0fd7f9e0b1e600e09cdddd8e50bba3e09861f34e6e8777e55feeef24100a",
+          "bytes": 16318
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-acce753eb9954ab692222f15056e72f1/analysis.json": {
+          "sha256": "1be393793bb75950eee9d2b526dca90d1e47b53ef3f2e4dc5aa53efd50197b58",
+          "bytes": 165201
+        },
+        "/workspaces/djai-engine/src/djai/lyric_recurrence.py": {
+          "sha256": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250",
+          "bytes": 20566
+        },
+        "/workspaces/djai-engine/src/djai/fusion.py": {
+          "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34",
+          "bytes": 13477
+        },
+        "/workspaces/djai-engine/src/djai/voice_activity_query.py": {
+          "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5",
+          "bytes": 7402
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-acce753eb9954ab692222f15056e72f1/job-4dd8f1b2ee85462db1a5e389793eab7a/polyphonic-notes.json": {
+          "sha256": "0808954a36799f996711bb31045df1cda7f9052a223a92f5b6226a2b99b9bf0e",
+          "bytes": 147237
+        },
+        "/workspaces/djai-engine/models/basic-pitch/nmp.onnx": {
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+          "bytes": 230444
+        },
+        "/workspaces/djai-engine/models/basic-pitch/manifest.json": {
+          "sha256": "54e1731942ac67ecdb14cd274d61bee0c28ab666e3afdd20f03e11fb87857e69",
+          "bytes": 635
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-002.json": {
+          "sha256": "612d82d9bf13968c34a287f0c61bd04ed919368c830676c6c0e6312cf76314b3",
+          "bytes": 162555
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7e8ed1f6ad6a453c9c5fffee53058a9f/result.json": {
+          "sha256": "2ebef7eea9f9b1ba1802161809c2b62963339a853f5631abb9c9e2d738ad6147",
+          "bytes": 16317
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7e8ed1f6ad6a453c9c5fffee53058a9f/analysis.json": {
+          "sha256": "612d82d9bf13968c34a287f0c61bd04ed919368c830676c6c0e6312cf76314b3",
+          "bytes": 162555
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7e8ed1f6ad6a453c9c5fffee53058a9f/job-76c442ae7af849d194dd335a381836bf/polyphonic-notes.json": {
+          "sha256": "7dcb1583e2132695da904879361e93ac3232bebca016bb44bd79ecd5fed077aa",
+          "bytes": 138000
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-003.json": {
+          "sha256": "c2bb76a6fdc7e1ba51f23e427648926b4353d3739a99f2c6db37f500b264d3ef",
+          "bytes": 126267
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5c585fc1b27743f086af451a71032863/result.json": {
+          "sha256": "1004c97fecb014cf6d4d9a1eb6f946846f2698e0e981fa819d1430a2886e4f9a",
+          "bytes": 16320
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5c585fc1b27743f086af451a71032863/analysis.json": {
+          "sha256": "c2bb76a6fdc7e1ba51f23e427648926b4353d3739a99f2c6db37f500b264d3ef",
+          "bytes": 126267
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5c585fc1b27743f086af451a71032863/job-f0d2e23eb7604bdca4b382365ad9a411/polyphonic-notes.json": {
+          "sha256": "f17dd8f41852580ab757f4a8e1c3352e48b7c7e8841dc212ab8c73f1333e83fa",
+          "bytes": 84963
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-004.json": {
+          "sha256": "26e9792091afc693f3541598478595efc497657f00369d0bc3a22056f368cf55",
+          "bytes": 165316
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-d370d6b0217a4311bdad1707528fe780/result.json": {
+          "sha256": "a2cbd3cf02c2643c5dc65f03b520663132a7c4f53cec4afa9a9858fb26b21d71",
+          "bytes": 16317
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-d370d6b0217a4311bdad1707528fe780/analysis.json": {
+          "sha256": "26e9792091afc693f3541598478595efc497657f00369d0bc3a22056f368cf55",
+          "bytes": 165316
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-d370d6b0217a4311bdad1707528fe780/job-51b2bb2c3ab747cfa795d5305b61bc1e/polyphonic-notes.json": {
+          "sha256": "2ce9d2681228f95bd62832a150f2413373265d11265a836952aa60b90da58689",
+          "bytes": 140667
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-005.json": {
+          "sha256": "08bb6ad6e327cfa43362d827ffb6b10c2e3b408a1d5dfb112943855f444a7f52",
+          "bytes": 394150
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-356543e079224553b0c61ac10589f605/result.json": {
+          "sha256": "2b95933c7329bda56c7c73db0250ba569b1638f96967890725e1bd5f211ebfd6",
+          "bytes": 16819
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-356543e079224553b0c61ac10589f605/analysis.json": {
+          "sha256": "08bb6ad6e327cfa43362d827ffb6b10c2e3b408a1d5dfb112943855f444a7f52",
+          "bytes": 394150
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-356543e079224553b0c61ac10589f605/job-da52b13565d84a429562a0c16624b968/pitch.json": {
+          "sha256": "4ecf556380a647332af5c3f6ba166f2851fd013fd367470a41c45c452a20f18a",
+          "bytes": 258413
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-356543e079224553b0c61ac10589f605/job-d32729b09a5c44b5a7515c142545d692/polyphonic-notes.json": {
+          "sha256": "d026f5a5bcbbd17e6e3871bc4083bb4acb019a6f1e997038df7c07f07fbf19fd",
+          "bytes": 190060
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-006.json": {
+          "sha256": "4714b51cddd752eabcb8debec80f117d22493f028b946fcf227c788cac50c640",
+          "bytes": 347923
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5406525dcd33454d90da7a7a43f626dd/result.json": {
+          "sha256": "1107083c21a0ecfb7a33c4d24a367096fd10c4e302e715a36fa49288d0762768",
+          "bytes": 16819
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5406525dcd33454d90da7a7a43f626dd/analysis.json": {
+          "sha256": "4714b51cddd752eabcb8debec80f117d22493f028b946fcf227c788cac50c640",
+          "bytes": 347923
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5406525dcd33454d90da7a7a43f626dd/job-0b2a677e5e6b44dfa99d5693f5dccafb/pitch.json": {
+          "sha256": "692e9d59bf8e968ab47d0cd62c1e14f3c5b4e155a6a1d573071967ea31396aa4",
+          "bytes": 258498
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5406525dcd33454d90da7a7a43f626dd/job-17688c5a058a42f39828108f1c4083af/polyphonic-notes.json": {
+          "sha256": "7d70628651bba5d3b27b88ac6c4cbe538b4f4a2e0c8f8621f884bb060b3a0bac",
+          "bytes": 133389
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-007.json": {
+          "sha256": "389828010a718f31f5e44f159e9ddbe3b2d3c331b291f8ff81fe39b603eed451",
+          "bytes": 372769
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7759ec77582f411fbecae3af6e6ae379/result.json": {
+          "sha256": "fe08a6add8c88f4982a1e96b8b6674c814130110dece0df52a552e0059b69507",
+          "bytes": 16814
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7759ec77582f411fbecae3af6e6ae379/analysis.json": {
+          "sha256": "389828010a718f31f5e44f159e9ddbe3b2d3c331b291f8ff81fe39b603eed451",
+          "bytes": 372769
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7759ec77582f411fbecae3af6e6ae379/job-a76b4114f0734d7da414e7cbf41bdd04/pitch.json": {
+          "sha256": "61040d9ebab8c74ad3d486c982a0e228a6831d300e4227fd6add02232e7f2a8b",
+          "bytes": 258355
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7759ec77582f411fbecae3af6e6ae379/job-77c6b414a72f4156b7ed88c5c6b7a2a1/polyphonic-notes.json": {
+          "sha256": "194c2fcb7053d7e008d7203efff540d5e8ddbde07c2d08264fe24d93c2194bee",
+          "bytes": 161023
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-008.json": {
+          "sha256": "5cd861a03a78d6d69bca9846715ac5dc4f39068d674ac5513f01cab469991abc",
+          "bytes": 363089
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-dbaf7b47ce8849d8833b7faf5f51e46f/result.json": {
+          "sha256": "3c2fae4af27d025f1b78f11ebc40857b274614ab672c9b2b67a568edd9481add",
+          "bytes": 16816
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-dbaf7b47ce8849d8833b7faf5f51e46f/analysis.json": {
+          "sha256": "5cd861a03a78d6d69bca9846715ac5dc4f39068d674ac5513f01cab469991abc",
+          "bytes": 363089
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-dbaf7b47ce8849d8833b7faf5f51e46f/job-bc14ea7d2afa4a1abd794aaf56027c0b/pitch.json": {
+          "sha256": "0a0eca468b3a3c6874f5a5097c674271673b3f6246a42d2416f2f50e72e2f071",
+          "bytes": 258496
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-dbaf7b47ce8849d8833b7faf5f51e46f/job-cd4433fbb05945f4955af18bde9493ec/polyphonic-notes.json": {
+          "sha256": "ae2c778af644e27f15699a8257641e957e6d985e482281b6ca357b81322c17a3",
+          "bytes": 144489
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-009.json": {
+          "sha256": "93d7e0977cc97d0ca3ef3464d71575e5e086ebf6ba9d8ec84c934ede651acaac",
+          "bytes": 391118
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-b6c197cde66147638d350fbd31334cb7/result.json": {
+          "sha256": "6db1709eac51a8d30801033e2cb73182f73b0f486495d7d6ba6dabf7c803e68e",
+          "bytes": 16817
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-b6c197cde66147638d350fbd31334cb7/analysis.json": {
+          "sha256": "93d7e0977cc97d0ca3ef3464d71575e5e086ebf6ba9d8ec84c934ede651acaac",
+          "bytes": 391118
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-b6c197cde66147638d350fbd31334cb7/job-358c300b9b37461e91e396a0039e0e05/pitch.json": {
+          "sha256": "f695ef09d4f0a632c36ede02ce07813bfb2d4be5b17be60d550af3779fb32f65",
+          "bytes": 256136
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-b6c197cde66147638d350fbd31334cb7/job-635a1e486d584898ba6c356a2ef093a8/polyphonic-notes.json": {
+          "sha256": "bf20b3bda17de85c256667ed715dad2037fbea3ad3270d128d8b69184ef53106",
+          "bytes": 192286
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-010.json": {
+          "sha256": "55dc89972c262edbb379412598cadafbf5d33c34048861d1ce42c3b07c2bf063",
+          "bytes": 338302
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-3ad7dd76b3194dc6b7e32beb5ee53556/result.json": {
+          "sha256": "417222865f8567c1cbdcac1eb1cf2d8ba1fed5b578293a1298d1eb9386d7c7ae",
+          "bytes": 16812
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-3ad7dd76b3194dc6b7e32beb5ee53556/analysis.json": {
+          "sha256": "55dc89972c262edbb379412598cadafbf5d33c34048861d1ce42c3b07c2bf063",
+          "bytes": 338302
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-3ad7dd76b3194dc6b7e32beb5ee53556/job-ec98e4054b27435ba31bfc6748600687/pitch.json": {
+          "sha256": "0cc16c22d7c00933533d062aa71ed4a81934ab69eb2c462c59da27a20827e5b7",
+          "bytes": 257427
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-3ad7dd76b3194dc6b7e32beb5ee53556/job-a4c3e729645046bf98acaf08fe7bcd30/polyphonic-notes.json": {
+          "sha256": "460e4075310834b332f08db48c2cde061f6709c7eb40620f3f62b38074ab4473",
+          "bytes": 118115
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-011.json": {
+          "sha256": "da742db768c38642f2d55e8d871eb6c0f855aa8bb08d29cdf7374dc78d5ba2ce",
+          "bytes": 344575
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-99a886dc75c64feebe053c7dd68e0b68/result.json": {
+          "sha256": "489ee2b0711f62ead43207455748a3a3b3a27bbf7a975c3beeb030b89b34159e",
+          "bytes": 16815
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-99a886dc75c64feebe053c7dd68e0b68/analysis.json": {
+          "sha256": "da742db768c38642f2d55e8d871eb6c0f855aa8bb08d29cdf7374dc78d5ba2ce",
+          "bytes": 344575
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-99a886dc75c64feebe053c7dd68e0b68/job-0caf551702cc47158d4cb4f604e7f015/pitch.json": {
+          "sha256": "08415e14494bad4afc41e2bca00f0afd5e676562a689dab8afca4ad9b22f8344",
+          "bytes": 257627
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-99a886dc75c64feebe053c7dd68e0b68/job-dff81a6d4d524bb983fd7a38310212a8/polyphonic-notes.json": {
+          "sha256": "5b312bbcc1d7156988bcac594174dc735b98f84d367099b43f1f8e1281180b55",
+          "bytes": 125658
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-012.json": {
+          "sha256": "4279bb2b750c334d0c6749d6362ea040975a7fc7e5d3e22a29f4c916427c02ba",
+          "bytes": 348195
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-e260712556674e49818ed0f81146fc7d/result.json": {
+          "sha256": "0cbd4a814c94a0aec95c779662a30ccf8efc2dcb6bc8560936b7bb2cbc0ab970",
+          "bytes": 16812
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-e260712556674e49818ed0f81146fc7d/analysis.json": {
+          "sha256": "4279bb2b750c334d0c6749d6362ea040975a7fc7e5d3e22a29f4c916427c02ba",
+          "bytes": 348195
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-e260712556674e49818ed0f81146fc7d/job-c14379df5ebd48c289c0eac5aefb2221/pitch.json": {
+          "sha256": "a46a74ebc7beab9a6e3a33d81515b9cdd16edd6c1c9141d1428f9b4c8861bf22",
+          "bytes": 257760
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-e260712556674e49818ed0f81146fc7d/job-346b94ef18504e50907eafb901f48c84/polyphonic-notes.json": {
+          "sha256": "e8af27cb1cc7bbf3377f3f1e1abdffbce90581fd27806a3c49d5d9c5737a62c3",
+          "bytes": 132407
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-013.json": {
+          "sha256": "8762fa223461f2f2420c088fd4a3c07a30bc5d8d7f2df73de5b90ebe4a835ff7",
+          "bytes": 351298
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/result.json": {
+          "sha256": "da9ea67f631bf3a7a95d18d2dcaf4d2bcc86c28db5b3ea0af6dce77747370d4a",
+          "bytes": 19012
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/analysis.json": {
+          "sha256": "8762fa223461f2f2420c088fd4a3c07a30bc5d8d7f2df73de5b90ebe4a835ff7",
+          "bytes": 351298
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/job-bfc0adbe97824270a245769a58188ae2/separation.json": {
+          "sha256": "9b3781a020f52fa82d92d29156ba58a9969009a8e3331596ad9b43f028b545b2",
+          "bytes": 22671
+        },
+        "/workspaces/djai-engine/models/hdemucs-musdb/checkpoint.pt": {
+          "sha256": "85ce4420e0852344b816487b4c4bb821bd406376b93bf684b2b76aa56404c46a",
+          "bytes": 334697255
+        },
+        "/workspaces/djai-engine/models/hdemucs-musdb/manifest.json": {
+          "sha256": "49d1c0db5c1de3674d72ac7a6f62e8e731ea4bbba2268746d116beb77da0b67b",
+          "bytes": 761
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/job-d641fbdc239b4e3a84741db511a7e899/structure.json": {
+          "sha256": "77e1f96e938db2c0b183cdd687dd331ab7fd7007dcd5a43f8a32f3f5a7bd5ff0",
+          "bytes": 21489
+        },
+        "/workspaces/djai-engine/models/allinone-fold0/harmonix-fold0-0vra4ys2.pth": {
+          "sha256": "0db596dfb0995f41d62f6267d76a9d54c046f1649bd35e1dbeca0c5f9a7b8acd",
+          "bytes": 1400571
+        },
+        "/workspaces/djai-engine/models/allinone-fold0/manifest.json": {
+          "sha256": "d6dbaea42eb0ffd209b541954fafa0ed00fc2cfb0a70591f40f2f12402b745a2",
+          "bytes": 553
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/job-3fca6fe8396140e7926bd12fcbd9154c/pitch.json": {
+          "sha256": "19588eb0dfda1018b6bb680e8701e6bf2d605a13f26b4ab0745314303d5279a9",
+          "bytes": 257608
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/job-92b1b399a81d4a8aaca60dec70efd90f/polyphonic-notes.json": {
+          "sha256": "0782550411c377c3de1a14d7c3b977ef344c79e1a01440244d615e52e4c675ed",
+          "bytes": 68871
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-014.json": {
+          "sha256": "b44e308a3e023cf48777e5b22163b8019df9d1f83794e732d0441e5a65a92010",
+          "bytes": 493807
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/result.json": {
+          "sha256": "d9826db5797eaac0de076bfb17a37759f4a31e18480beb375668036b1fb947a3",
+          "bytes": 19529
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/analysis.json": {
+          "sha256": "b44e308a3e023cf48777e5b22163b8019df9d1f83794e732d0441e5a65a92010",
+          "bytes": 493807
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/job-ff54720ff2ba40a78ce3f7de14010f1b/voice-activity.json": {
+          "sha256": "41317158029024b36158aa5eba3592cf419266325011faeeb19f3e4090b122e3",
+          "bytes": 118320
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/LICENSE": {
+          "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56",
+          "bytes": 1094
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/README.md": {
+          "sha256": "0a1bcaac0976e16d3011caabd541d6a930a60e059b69b63c8353862336d9eedd",
+          "bytes": 13037
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/environment.yml": {
+          "sha256": "e768ce377614d20ed8e2c81a4e3fb1d9f6c013f61586df3c2f88f878c0af07b5",
+          "bytes": 5512
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/dataset/jamendo/models/model_log_0mean/model.vars": {
+          "sha256": "3e27dd2bf027ac10998add291b33fac77bb9f53822b1dab3601f902a89086f77",
+          "bytes": 541
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/__init__.py": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/model.py": {
+          "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c",
+          "bytes": 9823
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/core/audio.py": {
+          "sha256": "f6ab7eb67a6a0a2237709c43651d41b8d0063a7b4a458b9841dd1c6a75f763e9",
+          "bytes": 10601
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/__init__.py": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/config.py": {
+          "sha256": "3695cc4f26bd41076e4296573b1c0f4e1e1aa5cbd0354955bc4d05b9ea8dd246",
+          "bytes": 1165
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/io.py": {
+          "sha256": "c7d1e2ef383fbb2d529dab11f1882b212e739769aaca5db15ddabba4afa5264d",
+          "bytes": 1228
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/labels.py": {
+          "sha256": "786b7414726f0dfd437c87b27de4f17bdbf6d803e60f7a569036590b3b140f8b",
+          "bytes": 586
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/utils/progress.py": {
+          "sha256": "94dd08eb07532593970290108c8a73e5694cda536982594da7bc05afe78fd147",
+          "bytes": 1685
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/default.vars": {
+          "sha256": "2172330a97efd19b8cd696ac133cadff2b2938a19ecabbcd1a9818afdb526df2",
+          "bytes": 1281
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/path_config.py": {
+          "sha256": "17f7e748e8879d873eefc4fa81f9c9be42f60d5c6b568854853455e02735cfb5",
+          "bytes": 3362
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/predict.py": {
+          "sha256": "1c51990b96852851efe5c58aff97567dc4bb71e936f1414daa04048536b0d75f",
+          "bytes": 7077
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/eval.py": {
+          "sha256": "ddd0fccf74fc3af37edd55b3c489ff071feee1bfad62800167f96f41a86475e4",
+          "bytes": 9778
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/svd/train.py": {
+          "sha256": "b430f86b50ce2b4faee42e0876d21f1f5aa23569f90f4924e29e39101eae3c0e",
+          "bytes": 11309
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/dataset/jamendo/models/model_log_0mean/model.pt": {
+          "sha256": "f09cd6a55c83c13640622ce67480443ce282e3124dd22fccee8a898bb2ba9dee",
+          "bytes": 7433173
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/metadata/git-commit.json": {
+          "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54",
+          "bytes": 1821
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/metadata/acquisition-attempt-1.json": {
+          "sha256": "12921662da9dffba0e2d647ebb51ab55879c391c1addec3a690a0f0f8fcf2e69",
+          "bytes": 769
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/metadata/git-tree.json": {
+          "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223",
+          "bytes": 13581
+        },
+        "/workspaces/djai-engine/models/veracity-svd-audit/acquisition-manifest.json": {
+          "sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f",
+          "bytes": 13325
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/job-226e3b08bd624d308ccbfe96e4aa2cb1/separation.json": {
+          "sha256": "fc9e224d843e058fa290a257c94dd3c012fcba2511fa030516896e1fcf72f55d",
+          "bytes": 22655
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/job-7ffcda8184404f768de4096afc61ca78/structure.json": {
+          "sha256": "c96851b8ece7eed2c3a09fe60621be8141ec6195e1aba4749f5d2716e3f5984d",
+          "bytes": 21486
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/job-1e872437902042a4af45fdcc535d5cf7/pitch.json": {
+          "sha256": "05c8c204751e12e086b71b32ba75aebe96a5f423b5d955c9f228228b91ab5f37",
+          "bytes": 257708
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/job-ca6227bcce074004a0f8c1aa872d1267/polyphonic-notes.json": {
+          "sha256": "a9a93e94dde9ad5ec6e9d6c68b6d738d8b76e27450cbe6bdbe83d00cde02aeb8",
+          "bytes": 126047
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-015.json": {
+          "sha256": "4ce855a2e4dd7c0adb1810aef51148c09b91093d859e45fc4743247394e11fd6",
+          "bytes": 498894
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/result.json": {
+          "sha256": "8bbcc57efdf8f29331176d99e8188c95396e4b928fafcf931ec314ecc46542a3",
+          "bytes": 19528
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/analysis.json": {
+          "sha256": "4ce855a2e4dd7c0adb1810aef51148c09b91093d859e45fc4743247394e11fd6",
+          "bytes": 498894
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/job-e518a40b253f4b3c9f28f7ac47da4c1b/voice-activity.json": {
+          "sha256": "9a3595d4c92b44c4a799443dd95ddd41b0d36c7f5ab6cb42f97518fe938caed7",
+          "bytes": 118237
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/job-19a32c6cca0444f4bba04fc0163ca989/separation.json": {
+          "sha256": "29889f6e4baad6304706c6bf1a338389048c4f497fac5efed40dcfc3a6ed419f",
+          "bytes": 22659
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/job-ae352ae81cb44547aecf576c5e7ecb24/structure.json": {
+          "sha256": "d91d73c87c89aa4f0fc5c3dbc5d32db23585a2d6165c66bd1ec5a378199e97dd",
+          "bytes": 21486
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/job-39ce57099e494a1393c027a6a61f130b/pitch.json": {
+          "sha256": "74b3129ba7463d8a95ea4c7cf056b90455754da539b65bb2cce8e1da3819ab6c",
+          "bytes": 257684
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/job-7838f0be25b54df092473423be276e9b/polyphonic-notes.json": {
+          "sha256": "620f0ee5ebbc32c3e8d7cc36b00899ccd1692c671967431ab66d7502d3733796",
+          "bytes": 133388
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-016.json": {
+          "sha256": "558e5ffc8a3f3bf6ffca0e0b2fa0e3ca492239ad544e6e568b965b39a51aff7e",
+          "bytes": 511795
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/result.json": {
+          "sha256": "689ba6de26f87d199fa14ef31dd4fc34273f66958bde9c528f2d6f5280dbe6f2",
+          "bytes": 19527
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/analysis.json": {
+          "sha256": "558e5ffc8a3f3bf6ffca0e0b2fa0e3ca492239ad544e6e568b965b39a51aff7e",
+          "bytes": 511795
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/job-d8299ca8278444fdb7af6901cd0aaf1c/voice-activity.json": {
+          "sha256": "1abce102e45a6a468ec261abdafe137f9dcb2ec6b08749602bff3def9240d5c3",
+          "bytes": 117477
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/job-39fec8bbe5934c8181dcae7e494cad92/separation.json": {
+          "sha256": "fec47b592bfd73813bcc4f5740aedc5313724593078e3bc2edda7be36230598b",
+          "bytes": 22672
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/job-e9c29afd218d43f5a8e4e4c2ce857ed9/structure.json": {
+          "sha256": "837d79f7d3c64da1d25ca504cb0985a7493220e88f575bc01381382829346f37",
+          "bytes": 21486
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/job-174c418a7b2e460bb3b47424e5705633/pitch.json": {
+          "sha256": "3b4f2c52206347a5b8481a53c16a850e7c1c797026b1b5634d6b45743029ccaa",
+          "bytes": 258040
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/job-754092f997ac4ffc996b32f2a628aeb1/polyphonic-notes.json": {
+          "sha256": "458ccc27c2536a37d5d839f80d6ca94aa7ab74cc55ccf556f116b6b9a2f989c9",
+          "bytes": 151373
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-017.json": {
+          "sha256": "7813232c2610fe271c818cad2bf23f9cb708605f4b2b954932f634eb425006ef",
+          "bytes": 478760
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/result.json": {
+          "sha256": "49269aaeac4089ead28601390a1d095f021ab25a5e0947bb429439b1303c6d25",
+          "bytes": 19527
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/analysis.json": {
+          "sha256": "7813232c2610fe271c818cad2bf23f9cb708605f4b2b954932f634eb425006ef",
+          "bytes": 478760
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/job-a079ad5c2e9e474083ded87fec4eb7ac/voice-activity.json": {
+          "sha256": "d7f9c5f9d985105449104102fc55917b29bafdd5b659e21e106afcc20568e9f9",
+          "bytes": 118547
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/job-934d5f78126040178057f202da811a7a/separation.json": {
+          "sha256": "f7a6146877a26bd9897210d0a1f5ada3eb22517a1e39aacb172d24c14658f5f5",
+          "bytes": 22667
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/job-e4d8fef14c6840bca344465cf6d012f8/structure.json": {
+          "sha256": "e5969a706d2fe67ed25e45c667e80aa19d65727eb66ce92e206b016115319f28",
+          "bytes": 21484
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/job-94445415c20d41ee98d66888dd620204/pitch.json": {
+          "sha256": "542bf8b5b2eb27007e0727740628da656324c6ab0b0485d41cb0f8938641528c",
+          "bytes": 258121
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/job-6251b504158b4bbfb231438bbff9c409/polyphonic-notes.json": {
+          "sha256": "e50d877ac8a06808c7af602c64f054ee76c0e5dc545b9abfc9b8644171f5d2ad",
+          "bytes": 107499
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-018.json": {
+          "sha256": "e6da90a2991818245cccdb79fcdc518304059a80ec0719a3d6b118e9c4ee0b19",
+          "bytes": 454123
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/result.json": {
+          "sha256": "3b203166d72434eb08400d53b3bc98ee0b76462ff06d08e9f675e69cd5a5a04b",
+          "bytes": 19525
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/analysis.json": {
+          "sha256": "e6da90a2991818245cccdb79fcdc518304059a80ec0719a3d6b118e9c4ee0b19",
+          "bytes": 454123
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/job-160d6dc85d0c4c7e9648753fe8bcee37/voice-activity.json": {
+          "sha256": "2e32d1d24cd9676808b92ad5cb8d48826d2f7395284e60fa65b4b4c2005eb902",
+          "bytes": 118023
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/job-625ec148dd34416ab93e25e35171a5cf/separation.json": {
+          "sha256": "6815528567cdad8decfeafda3892563091019a7ee7d17ee958516a3dc33ad472",
+          "bytes": 22658
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/job-fadea8aa4716454ab46a7fd495e80eb6/structure.json": {
+          "sha256": "8c0401a33afb9bcd4ab6ef58db05ef7e34cd540e8872b192e392e805b81d9eec",
+          "bytes": 21487
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/job-e269e9f87ad74a4da87fb1a1e8e6d620/pitch.json": {
+          "sha256": "b92452c0109b9ceebe852bf472d6dee4806dccbd07e6eaa7ce4f951d2135396b",
+          "bytes": 258848
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/job-11a4a03a155f47659cd89e427b12bd6c/polyphonic-notes.json": {
+          "sha256": "f9569b9bad284acbc7254b04e5ef1e9fde34ef2e1f117d52242d5c0b8595f2ab",
+          "bytes": 64447
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-019.json": {
+          "sha256": "59314dc03a88468a10aab2266c40611ada358d529d496f0b6debf44f013f2b1f",
+          "bytes": 646477
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/result.json": {
+          "sha256": "6646293d95e9f35999daaf42890fe1f9c908ad727549fdeae2d1ca0a3829e9fe",
+          "bytes": 23299
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/analysis.json": {
+          "sha256": "59314dc03a88468a10aab2266c40611ada358d529d496f0b6debf44f013f2b1f",
+          "bytes": 646477
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-b4fff097f2424076a1dbeb17d32fd6fc/voice-activity.json": {
+          "sha256": "5907e465fd24870e9f7b95895d68c7e9ae3bebfba7a7245e0bda9247cb4b5c23",
+          "bytes": 118241
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-cd65f72f44404e19bda3db6b8dc228fc/sound-evidence.json": {
+          "sha256": "a8b4f3e6f088bd58b93f6a64a18baa088c5f0eaf4c62f64141b9887232409c5f",
+          "bytes": 191127
+        },
+        "/workspaces/djai-engine/models/panns-cnn6/checkpoint.pth": {
+          "sha256": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+          "bytes": 23698321
+        },
+        "/workspaces/djai-engine/models/panns-cnn6/labels.csv": {
+          "sha256": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+          "bytes": 14675
+        },
+        "/workspaces/djai-engine/models/panns-cnn6/ontology.json": {
+          "sha256": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d",
+          "bytes": 342780
+        },
+        "/workspaces/djai-engine/models/panns-cnn6/manifest.json": {
+          "sha256": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67",
+          "bytes": 1190
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-09736ac6d9304ad9a8173baa1e9e382b/pipeline-6ac11059e5c74ea69c4e3778b740856d.json": {
+          "sha256": "50297b3022ba04b28199bf7de55a573ba46ee55920d9876105caf49e65bfc29a",
+          "bytes": 23128
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-09736ac6d9304ad9a8173baa1e9e382b/lyrics.json": {
+          "sha256": "ba577cc81dca921ecff0690672928f67e69148797d8d660ae8f560a58d37dbe9",
+          "bytes": 22076
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-09736ac6d9304ad9a8173baa1e9e382b/job-status.json": {
+          "sha256": "53ea22eee91a1a010040091fb57ad87d74008d3a48d8f2d722ed170bc46db1eb",
+          "bytes": 15586
+        },
+        "/workspaces/djai-engine/models/whisper-base/base.pt": {
+          "sha256": "ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e",
+          "bytes": 145262807
+        },
+        "/workspaces/djai-engine/models/whisper-base/manifest.json": {
+          "sha256": "f04cf3594e466d309d13fa52b744b4e9152d62db6005e330955504186d53555f",
+          "bytes": 2833
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-e7b5d0e0e3094d3cb3e85bcc50acfd25/separation.json": {
+          "sha256": "175b1ee0e29fc57509920da32c7ae7137bc6167c17acaa3cdb3de78e0ee7b2af",
+          "bytes": 22658
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-e9d1cebd37564e10a7c6202f555c0de6/structure.json": {
+          "sha256": "ac95ce5540c57019e84f7f2d5f97af09eb3c4caddcc2eb60c0d08b13bf05cf8b",
+          "bytes": 21481
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-795c0d05b76747f9978d4a93e0fcc0d5/pitch.json": {
+          "sha256": "5a42c7ee87272be42107ee171910f7804898bc7c89f39f12e1217dc83de97261",
+          "bytes": 259206
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/job-5fb8787c1f84420f939ff106e0d53580/polyphonic-notes.json": {
+          "sha256": "8b47d1d2561507f896dde16f88b0558279f14191156917116c49debddbb843b9",
+          "bytes": 144781
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/maps/track-020.json": {
+          "sha256": "d5a191dcd178231d734747c9765bf29926ad584f303a1264ac2941f68a9e82e8",
+          "bytes": 661044
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/result.json": {
+          "sha256": "4ea4e25cf81d26d80a7ffa465d89dc1bf19211456bf69d19e8bc1a751946c8b0",
+          "bytes": 23291
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/analysis.json": {
+          "sha256": "d5a191dcd178231d734747c9765bf29926ad584f303a1264ac2941f68a9e82e8",
+          "bytes": 661044
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-db944f0cacdc43f98fa685fdeba7091e/voice-activity.json": {
+          "sha256": "13a9c77ba6d57d5bf9475850579533ae120d3fe9f49f463f43f6362b8fa6ed23",
+          "bytes": 117708
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-aa6ed34e88184ac49cecdca1856838e2/sound-evidence.json": {
+          "sha256": "cd3cdeacc66d975df1cce5fb3bfb17a865435d3ebb80d98387f7319f17053e96",
+          "bytes": 190910
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-5aff6aaa505c4d05a838f77240b0caaa/pipeline-ca072f11a9ab42f8914164cc23bd8219.json": {
+          "sha256": "197124b674345dce1492d85a51f38f70187dc1fc81bbd7313d34dd6289add2ad",
+          "bytes": 23128
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-5aff6aaa505c4d05a838f77240b0caaa/lyrics.json": {
+          "sha256": "561eeba0548d3854cfe6cf4bb623b92eb97cd0def509d374da51a2b2045b60a2",
+          "bytes": 22076
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-5aff6aaa505c4d05a838f77240b0caaa/job-status.json": {
+          "sha256": "a47bc3f1c818e4f24994edacb81bdae65c2afb601fbcf84d73d399d1aa90bdb8",
+          "bytes": 15586
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-ae2a0a01c7ae43eb950a20a3597a6f0d/separation.json": {
+          "sha256": "3d124beb5cbdcaf885caa489c00efbdc8b0c7d5ce4689e69f846f140719c3a6c",
+          "bytes": 22671
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-3829a3b57f9f4623ab58a26e34cdcb98/structure.json": {
+          "sha256": "c56888485b20089491c5a40dda27dd7ebadfe708de307e8341b295f5298b256a",
+          "bytes": 21484
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-4afa28baeef848c18b1ff18c1311a078/pitch.json": {
+          "sha256": "367b7fe809340b1ff389523efaa49f227b29f904ffe8ffdebfde5d63f5a1f8ab",
+          "bytes": 259135
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/job-d1829abfac084d209dec2712f6b3163a/polyphonic-notes.json": {
+          "sha256": "e1eede14080d75f1917fad5cae127b2399ca3ffcdf24f55d279e1ff791491c26",
+          "bytes": 165995
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/render/scheduled-set-4f653c31235f43ba90d726844ecd8290/mix.wav": {
+          "sha256": "9900e1fe0b70572fe901c1fa822615054cf47bc8e7b95a8c276174cfa38149fd",
+          "bytes": 42496968
+        }
+      },
+      "public_execution": {
+        "controller_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/controller-result.json",
+        "controller_manifest_sha256": "ef1516f39b9ff9956186d29bc7d602ac7b1fef6c87b889cece4049a368be5f75",
+        "worker_launch_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker-launch.json",
+        "worker_launch_sha256": "dfdd7f66e4252c7d55e4e96c787b266532aac932e056068b79c5e6e111e6aec6",
+        "cleanup_complete": true,
+        "controller_resources": {
+          "elapsed_seconds": 431.7346495999991,
+          "peak_process_tree_rss_mib": 1255.87109375
+        },
+        "automatic_analysis": [
+          {
+            "track_id": "track-001",
+            "map_sha256": "1be393793bb75950eee9d2b526dca90d1e47b53ef3f2e4dc5aa53efd50197b58",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-acce753eb9954ab692222f15056e72f1/result.json",
+            "automatic_manifest_sha256": "e70c0fd7f9e0b1e600e09cdddd8e50bba3e09861f34e6e8777e55feeef24100a",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 8,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "deferred_budget",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-002",
+            "map_sha256": "612d82d9bf13968c34a287f0c61bd04ed919368c830676c6c0e6312cf76314b3",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7e8ed1f6ad6a453c9c5fffee53058a9f/result.json",
+            "automatic_manifest_sha256": "2ebef7eea9f9b1ba1802161809c2b62963339a853f5631abb9c9e2d738ad6147",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 8,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "deferred_budget",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-003",
+            "map_sha256": "c2bb76a6fdc7e1ba51f23e427648926b4353d3739a99f2c6db37f500b264d3ef",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5c585fc1b27743f086af451a71032863/result.json",
+            "automatic_manifest_sha256": "1004c97fecb014cf6d4d9a1eb6f946846f2698e0e981fa819d1430a2886e4f9a",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 8,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "deferred_budget",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-004",
+            "map_sha256": "26e9792091afc693f3541598478595efc497657f00369d0bc3a22056f368cf55",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-d370d6b0217a4311bdad1707528fe780/result.json",
+            "automatic_manifest_sha256": "a2cbd3cf02c2643c5dc65f03b520663132a7c4f53cec4afa9a9858fb26b21d71",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 8,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "deferred_budget",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-005",
+            "map_sha256": "08bb6ad6e327cfa43362d827ffb6b10c2e3b408a1d5dfb112943855f444a7f52",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-356543e079224553b0c61ac10589f605/result.json",
+            "automatic_manifest_sha256": "2b95933c7329bda56c7c73db0250ba569b1638f96967890725e1bd5f211ebfd6",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-006",
+            "map_sha256": "4714b51cddd752eabcb8debec80f117d22493f028b946fcf227c788cac50c640",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-5406525dcd33454d90da7a7a43f626dd/result.json",
+            "automatic_manifest_sha256": "1107083c21a0ecfb7a33c4d24a367096fd10c4e302e715a36fa49288d0762768",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-007",
+            "map_sha256": "389828010a718f31f5e44f159e9ddbe3b2d3c331b291f8ff81fe39b603eed451",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7759ec77582f411fbecae3af6e6ae379/result.json",
+            "automatic_manifest_sha256": "fe08a6add8c88f4982a1e96b8b6674c814130110dece0df52a552e0059b69507",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-008",
+            "map_sha256": "5cd861a03a78d6d69bca9846715ac5dc4f39068d674ac5513f01cab469991abc",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-dbaf7b47ce8849d8833b7faf5f51e46f/result.json",
+            "automatic_manifest_sha256": "3c2fae4af27d025f1b78f11ebc40857b274614ab672c9b2b67a568edd9481add",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-009",
+            "map_sha256": "93d7e0977cc97d0ca3ef3464d71575e5e086ebf6ba9d8ec84c934ede651acaac",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-b6c197cde66147638d350fbd31334cb7/result.json",
+            "automatic_manifest_sha256": "6db1709eac51a8d30801033e2cb73182f73b0f486495d7d6ba6dabf7c803e68e",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-010",
+            "map_sha256": "55dc89972c262edbb379412598cadafbf5d33c34048861d1ce42c3b07c2bf063",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-3ad7dd76b3194dc6b7e32beb5ee53556/result.json",
+            "automatic_manifest_sha256": "417222865f8567c1cbdcac1eb1cf2d8ba1fed5b578293a1298d1eb9386d7c7ae",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-011",
+            "map_sha256": "da742db768c38642f2d55e8d871eb6c0f855aa8bb08d29cdf7374dc78d5ba2ce",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-99a886dc75c64feebe053c7dd68e0b68/result.json",
+            "automatic_manifest_sha256": "489ee2b0711f62ead43207455748a3a3b3a27bbf7a975c3beeb030b89b34159e",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-012",
+            "map_sha256": "4279bb2b750c334d0c6749d6362ea040975a7fc7e5d3e22a29f4c916427c02ba",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-e260712556674e49818ed0f81146fc7d/result.json",
+            "automatic_manifest_sha256": "0cbd4a814c94a0aec95c779662a30ccf8efc2dcb6bc8560936b7bb2cbc0ab970",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 9,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "deferred_budget",
+              "sections": "dependency_unavailable",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-013",
+            "map_sha256": "8762fa223461f2f2420c088fd4a3c07a30bc5d8d7f2df73de5b90ebe4a835ff7",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6f9681ddacbd4ac3a47b3d6b68cfe8af/result.json",
+            "automatic_manifest_sha256": "da9ea67f631bf3a7a95d18d2dcaf4d2bcc86c28db5b3ea0af6dce77747370d4a",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 15,
+            "branch_statuses": {
+              "dedicated_voice": "deferred_budget",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-014",
+            "map_sha256": "b44e308a3e023cf48777e5b22163b8019df9d1f83794e732d0441e5a65a92010",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-ae608837443b4e1b92ab03f10f468be9/result.json",
+            "automatic_manifest_sha256": "d9826db5797eaac0de076bfb17a37759f4a31e18480beb375668036b1fb947a3",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 38,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-015",
+            "map_sha256": "4ce855a2e4dd7c0adb1810aef51148c09b91093d859e45fc4743247394e11fd6",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-2838f67206774ce9b3175f6f9e9fb741/result.json",
+            "automatic_manifest_sha256": "8bbcc57efdf8f29331176d99e8188c95396e4b928fafcf931ec314ecc46542a3",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 38,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-016",
+            "map_sha256": "558e5ffc8a3f3bf6ffca0e0b2fa0e3ca492239ad544e6e568b965b39a51aff7e",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-0d7312a85c9342788b9a4c9fe8ed96c4/result.json",
+            "automatic_manifest_sha256": "689ba6de26f87d199fa14ef31dd4fc34273f66958bde9c528f2d6f5280dbe6f2",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 38,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-017",
+            "map_sha256": "7813232c2610fe271c818cad2bf23f9cb708605f4b2b954932f634eb425006ef",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-89202203c3284c319624afdc5a4fdf23/result.json",
+            "automatic_manifest_sha256": "49269aaeac4089ead28601390a1d095f021ab25a5e0947bb429439b1303c6d25",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 38,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-018",
+            "map_sha256": "e6da90a2991818245cccdb79fcdc518304059a80ec0719a3d6b118e9c4ee0b19",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-6db434b5de2744f78a83cfe38ce01c3d/result.json",
+            "automatic_manifest_sha256": "3b203166d72434eb08400d53b3bc98ee0b76462ff06d08e9f675e69cd5a5a04b",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 38,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "deferred_budget",
+              "lyrics": "dependency_unavailable",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-019",
+            "map_sha256": "59314dc03a88468a10aab2266c40611ada358d529d496f0b6debf44f013f2b1f",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-28828f73af5049c5a9099b1d6fa2a4bf/result.json",
+            "automatic_manifest_sha256": "6646293d95e9f35999daaf42890fe1f9c908ad727549fdeae2d1ca0a3829e9fe",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 48,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "complete",
+              "lyrics": "complete",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          },
+          {
+            "track_id": "track-020",
+            "map_sha256": "d5a191dcd178231d734747c9765bf29926ad584f303a1264ac2941f68a9e82e8",
+            "automatic_manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-a304dff541164e0bb2ae3b3f1a918b8b/cli-cases/20-source/ui-job-b77cfe915af448b491a8424ae160f6aa/worker/mix-job-fba96f9001fe4dcd9f68cd59cd638903/analysis/automatic-map-7c1dad20a5f94c3f87e3e18b57b7224e/result.json",
+            "automatic_manifest_sha256": "4ea4e25cf81d26d80a7ffa465d89dc1bf19211456bf69d19e8bc1a751946c8b0",
+            "policy": "automatic-evidence-bridge-v1",
+            "shared_deadline_monotonic": 19457.820117127,
+            "dependency_count": 48,
+            "branch_statuses": {
+              "dedicated_voice": "complete",
+              "sound_candidates": "complete",
+              "lyrics": "complete",
+              "stems": "complete",
+              "sections": "complete",
+              "pitch": "complete",
+              "notes": "complete"
+            }
+          }
+        ]
+      },
+      "actual_frames": 5312110,
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "actual_sample_peak": 0.35892894864082336,
+      "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+      "planned_source_count": 20,
+      "prepared_source_count": 20,
+      "gain_application_count": 1,
+      "output_sha256": "9900e1fe0b70572fe901c1fa822615054cf47bc8e7b95a8c276174cfa38149fd",
+      "actual_source_carrier_checks": [
+        {
+          "track_id": "track-001",
+          "expected_carrier_hz": 220,
+          "output_start_frame": 66048,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 3521779120.9000983
+        },
+        {
+          "track_id": "track-002",
+          "expected_carrier_hz": 252,
+          "output_start_frame": 396288,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966957775.4760616
+        },
+        {
+          "track_id": "track-003",
+          "expected_carrier_hz": 284,
+          "output_start_frame": 660480,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967470515.3669748
+        },
+        {
+          "track_id": "track-004",
+          "expected_carrier_hz": 316,
+          "output_start_frame": 924672,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966799281.131522
+        },
+        {
+          "track_id": "track-005",
+          "expected_carrier_hz": 348,
+          "output_start_frame": 1188864,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967701939.2662625
+        },
+        {
+          "track_id": "track-006",
+          "expected_carrier_hz": 380,
+          "output_start_frame": 1453056,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966562422.3377516
+        },
+        {
+          "track_id": "track-007",
+          "expected_carrier_hz": 412,
+          "output_start_frame": 1717248,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1967963844.412918
+        },
+        {
+          "track_id": "track-008",
+          "expected_carrier_hz": 444,
+          "output_start_frame": 1981440,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966406077.4085402
+        },
+        {
+          "track_id": "track-009",
+          "expected_carrier_hz": 476,
+          "output_start_frame": 2245632,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1968046991.2733653
+        },
+        {
+          "track_id": "track-010",
+          "expected_carrier_hz": 508,
+          "output_start_frame": 2509824,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1966733827.482892
+        },
+        {
+          "track_id": "track-011",
+          "expected_carrier_hz": 540,
+          "output_start_frame": 2774016,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1965689729.1472244
+        },
+        {
+          "track_id": "track-012",
+          "expected_carrier_hz": 572,
+          "output_start_frame": 3038208,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 2021181458.2042842
+        },
+        {
+          "track_id": "track-013",
+          "expected_carrier_hz": 604,
+          "output_start_frame": 3302400,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1711776340.0386732
+        },
+        {
+          "track_id": "track-014",
+          "expected_carrier_hz": 636,
+          "output_start_frame": 3566592,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1793210255.9128008
+        },
+        {
+          "track_id": "track-015",
+          "expected_carrier_hz": 668,
+          "output_start_frame": 3830784,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1785844186.7950847
+        },
+        {
+          "track_id": "track-016",
+          "expected_carrier_hz": 700,
+          "output_start_frame": 4094976,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1787400317.0033565
+        },
+        {
+          "track_id": "track-017",
+          "expected_carrier_hz": 732,
+          "output_start_frame": 4359168,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1787387167.204103
+        },
+        {
+          "track_id": "track-018",
+          "expected_carrier_hz": 764,
+          "output_start_frame": 4623360,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1786837627.097521
+        },
+        {
+          "track_id": "track-019",
+          "expected_carrier_hz": 796,
+          "output_start_frame": 4893184,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 1373766.287561757
+        },
+        {
+          "track_id": "track-020",
+          "expected_carrier_hz": 828,
+          "output_start_frame": 5175707,
+          "measured_frames": 22050,
+          "peak_power_over_background_median": 2579572980.3921485
+        }
+      ]
+    }
+  ],
+  "frozen_inputs_unchanged": true,
+  "worker_results_sha256": "fe7cbaecbd883c72bc3b380fe4f646bde963e3e3ec82a0ef937b120f8b750225",
+  "cleanup": {
+    "observed_process_count": 247,
+    "alive_before_cleanup": [],
+    "remaining_observed_pids": [],
+    "errors": [],
+    "cleanup_complete": true,
+    "scope": "Observed matching PID/birth pairs only; unobserved descendants excluded."
+  },
+  "elapsed_seconds": 440.15303198699985,
+  "peak_process_tree_rss_mib": 1383.35546875,
+  "minimum_available_memory_mib": 13551.5
+}

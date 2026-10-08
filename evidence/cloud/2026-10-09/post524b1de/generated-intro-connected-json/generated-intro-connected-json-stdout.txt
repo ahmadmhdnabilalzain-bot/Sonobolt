@@ -1,0 +1,3 @@
+..........                                                               [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/generated-intro-connected-json-tests.xml -
+10 passed in 135.80s (0:02:15)
