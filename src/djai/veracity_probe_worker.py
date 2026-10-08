@@ -7,7 +7,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from .audio import decode_file, probe
+from .audio import decode_file, native_decoded_timeline
 from .cache import atomic_json, file_hash, fingerprint
 from .veracity_model import installed_veracity_model, load_veracity_state
 
@@ -25,8 +25,8 @@ def work(job):
     source, destination = Path(job['source']), Path(job['destination'])
     if file_hash(source) != job['source_sha256']:
         raise ValueError('Voice-probe source changed.')
-    header = probe(source)
-    if not .025 <= header['duration_seconds'] <= 30:
+    source_clock = native_decoded_timeline(source, expected_sha256=job['source_sha256'])
+    if not .025 <= source_clock['source_timeline']['duration_seconds'] <= 30:
         raise ValueError('Voice probe requires 0.025–30 seconds.')
     timings = {}
     started = time.monotonic()
@@ -36,7 +36,7 @@ def work(job):
     info = sf.info(canonical)
     if info.samplerate != 22050 or info.channels != 1 or info.subtype != 'FLOAT' or not 513 <= info.frames <= 661500:
         raise ValueError('Invalid voice-probe canonical format/length.')
-    if abs(info.frames / 22050 - header['duration_seconds']) > .02:
+    if abs(info.frames / 22050 - source_clock['source_timeline']['duration_seconds']) > .02:
         raise ValueError('Voice-probe decoded duration mismatch.')
     canonical_hash = file_hash(canonical)
     waveform, _ = sf.read(canonical, dtype='float32', always_2d=False)
@@ -61,7 +61,8 @@ def work(job):
         raise ValueError('Voice probe input/model changed during inference.')
     result = {
         'status': 'complete', 'source_sha256': job['source_sha256'],
-        'source_duration_seconds': header['duration_seconds'],
+        'source_duration_seconds': source_clock['source_duration_seconds'],
+        'source_timeline': source_clock['source_timeline'],
         'canonical': {'path': str(canonical), 'sha256': canonical_hash, 'frames': info.frames,
                       'sample_rate_hz': 22050, 'channels': 1, 'duration_seconds': info.frames / 22050},
         'model': manifest, 'timings': timings,

@@ -1,0 +1,64 @@
+{
+  "status": "actual3_RED_reached_nonpositive_word_failures",
+  "guard_id": "e7a2751db5084c7487ae325377b2d2ba",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "2",
+    "skipped": "0",
+    "tests": "3",
+    "time": "0.158",
+    "timestamp": "2026-10-08T10:42:33.872143+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "failure_messages": {
+    "test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.000385]": "ValueError: Derived evidence interval exceeds its producer timeline.",
+    "test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.001385]": "ValueError: Derived evidence interval exceeds its producer timeline."
+  },
+  "guard": {
+    "status": "failed",
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      ".runtime/staged-native-clock-word-boundary/test_word_boundary.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-word-boundary-red-tests.xml"
+    ],
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-e7a2751db5084c7487ae325377b2d2ba",
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "returncode": 1,
+    "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+    "elapsed_seconds": 1.0046846270015521,
+    "peak_process_tree_rss_mib": 58.73828125,
+    "minimum_sampled_available_memory_mib": 14548.96875
+  },
+  "receipts": {
+    "guard.json": {
+      "bytes": 15045,
+      "sha256": "83ca03326e7619f4ca31ad6cfccde07131462be10ae671b448033db94fb0595a"
+    },
+    "stdout.txt": {
+      "bytes": 3982,
+      "sha256": "f67b577cc1c1b47a58060daaef701c49e52369f49f69450a072bdddf95d86163"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 4164,
+      "sha256": "036fe82490819d0d3908b06e98834092c724646ff4e0b7d571c182561c74d292"
+    }
+  }
+}

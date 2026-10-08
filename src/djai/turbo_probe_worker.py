@@ -15,7 +15,7 @@ import time
 import numpy as np
 import soundfile as sf
 
-from .audio import decode_file, probe
+from .audio import decode_file, native_decoded_timeline
 from .cache import atomic_json, file_hash, fingerprint
 from .lyrics_worker import capture_internal_skips, inspect_decoded_segments
 from .turbo_lyric_model import installed_turbo_model, load_turbo_model
@@ -64,8 +64,8 @@ def work(job):
     before = source.stat()
     if file_hash(source) != identity:
         raise ValueError('Turbo probe source identity mismatch before decoding')
-    header = probe(source)
-    duration = header['duration_seconds']
+    source_clock = native_decoded_timeline(source, expected_sha256=identity)
+    duration = source_clock['source_duration_seconds']
     if isinstance(duration, bool) or not isinstance(duration, (float, int)) or not math.isfinite(duration) or not 0 < duration <= MAX_SECONDS:
         raise ValueError('Turbo resource probe accepts positive sources of at most 30 seconds')
     canonical = destination / 'canonical.wav'
@@ -81,8 +81,8 @@ def work(job):
     if audio.ndim != 1 or not np.isfinite(audio).all() or np.any(np.abs(audio) > 1e6):
         raise ValueError('Invalid/nonfinite Turbo canonical audio')
     decoded_duration = len(audio) / RATE
-    if abs(decoded_duration - duration) > .02:
-        raise ValueError('Turbo canonical/source header duration discrepancy exceeds 20 ms')
+    if abs(decoded_duration - source_clock['source_timeline']['duration_seconds']) > .02:
+        raise ValueError('Turbo canonical/native decoded duration discrepancy exceeds 20 ms')
     canonical_hash = file_hash(canonical)
     if file_hash(source) != identity:
         raise ValueError('Turbo probe source changed during audio preparation')
@@ -114,7 +114,7 @@ def work(job):
         segments, info = model.transcribe(audio, **TRANSCRIBE_PARAMETERS)
         decoded, consumed = _collect_segments(segments, progress)
     decode_seconds = time.perf_counter() - decoding
-    accepted, diagnostics = inspect_decoded_segments(decoded, 0., decoded_duration)
+    accepted, diagnostics = inspect_decoded_segments(decoded, 0., min(decoded_duration, duration))
     detected, hypotheses, language_diagnostics = _language_metadata(info)
     for segment in accepted:
         segment['language'] = detected['code']
@@ -140,9 +140,10 @@ def work(job):
         'maximum_total_text_characters': MAX_TEXT_CHARACTERS,
         'maximum_segment_text_characters': MAX_SEGMENT_TEXT_CHARACTERS}
     result = {'status': 'complete', 'source': str(source), 'source_sha256': identity,
-        'source_header_duration_seconds': duration, 'duration_seconds': decoded_duration,
+        'source_header_duration_seconds': source_clock['source_timeline']['container_duration_seconds'], 'duration_seconds': duration,
+        'source_timeline': source_clock['source_timeline'],
         'canonical': {'path': str(canonical), 'sha256': canonical_hash, 'sample_rate_hz': RATE,
-            'channels': 1, 'frames': len(audio), 'duration_difference_seconds': decoded_duration - duration},
+            'channels': 1, 'frames': len(audio), 'duration_difference_seconds': decoded_duration - source_clock['source_timeline']['container_duration_seconds']},
         'model': manifest, 'score_kind': 'uncalibrated_model', 'configuration': configuration,
         'transcription_status': 'transcribed_candidate' if accepted else 'unintelligible_or_uncertain',
         'accepted_segments': accepted, 'decoder_diagnostics': diagnostics,

@@ -1,0 +1,58 @@
+{
+  "status": "unchanged_worker_sources_pending_actual16RED",
+  "expected_cases": 16,
+  "static_expected_failures": 7,
+  "static_expected_controls": 9,
+  "files": {
+    "AUDIT.json": {
+      "bytes": 7607,
+      "sha256": "8de008fdcc9bdda39971a996bfa0d96d864a42ff167a817c6cc3d2c46c7e186c"
+    },
+    "DESIGN.md": {
+      "bytes": 3001,
+      "sha256": "589360dad2ca9d9b27d77ebabcbc25dcaa871bc1c5e302d1e73ba588a9d3836b"
+    },
+    "frozen-original-lyrics_worker.py.txt": {
+      "bytes": 16227,
+      "sha256": "7e4c17bce44cc4a55725f45d2c058712074dff3b2daf7ebed096d3e615f2fae1"
+    },
+    "frozen-original-turbo_probe_worker.py.txt": {
+      "bytes": 10488,
+      "sha256": "2550f19c1a480851da4e00cf062468f20dad9cb936be6305b049edf5441889bd"
+    },
+    "frozen-original-veracity_probe_worker.py.txt": {
+      "bytes": 5422,
+      "sha256": "d0da031e0e63872b8f5a053fc3eddecea1ccbb1adb1bfeeca875b13aec42c417"
+    },
+    "frozen-original-vocal_worker.py.txt": {
+      "bytes": 1437,
+      "sha256": "e8abd1580d6161e0338502ad235f41a09ae76259093c40e48c8a31ed152b1c39"
+    },
+    "lyrics_worker.py": {
+      "bytes": 16227,
+      "sha256": "7e4c17bce44cc4a55725f45d2c058712074dff3b2daf7ebed096d3e615f2fae1"
+    },
+    "test_native_clock_workers.py": {
+      "bytes": 13485,
+      "sha256": "6dd2ae7f1cf019720fb0235c366560abc6c263572fe3775032e44d9b77dd3efb"
+    },
+    "turbo_probe_worker.py": {
+      "bytes": 10488,
+      "sha256": "2550f19c1a480851da4e00cf062468f20dad9cb936be6305b049edf5441889bd"
+    },
+    "veracity_probe_worker.py": {
+      "bytes": 5422,
+      "sha256": "d0da031e0e63872b8f5a053fc3eddecea1ccbb1adb1bfeeca875b13aec42c417"
+    },
+    "vocal_worker.py": {
+      "bytes": 1437,
+      "sha256": "e8abd1580d6161e0338502ad235f41a09ae76259093c40e48c8a31ed152b1c39"
+    }
+  },
+  "shared_helper_initial_source": {
+    ".runtime/staged-native-clock-contract/audio_candidate.py": {
+      "bytes": 11830,
+      "sha256": "6d9bb31a4ddd00db4ba23ddd53f9f6cf97c1774c0d278b8848b1db3a5d08cc05"
+    }
+  }
+}

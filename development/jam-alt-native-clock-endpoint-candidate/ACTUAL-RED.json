@@ -1,0 +1,65 @@
+{
+  "status": "final_corrected4_RED_reached_three_endpoint_failures",
+  "guard_id": "71bad40616c64e7bab7f22bc0c03d08c",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "3",
+    "skipped": "0",
+    "tests": "4",
+    "time": "3.099",
+    "timestamp": "2026-10-08T10:48:05.373309+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "failure_messages": {
+    "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]": "ValueError: Derived evidence interval exceeds its producer timeline.",
+    "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]": "ValueError: Derived evidence interval exceeds its producer timeline.",
+    "test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source": "assert 1.0004375 <= 1.000408"
+  },
+  "guard": {
+    "status": "failed",
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      ".runtime/staged-native-clock-endpoint-corrected/test_lyric_endpoint.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-endpoint-final-red-tests.xml"
+    ],
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-71bad40616c64e7bab7f22bc0c03d08c",
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "returncode": 1,
+    "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+    "elapsed_seconds": 4.019634424999822,
+    "peak_process_tree_rss_mib": 112.77734375,
+    "minimum_sampled_available_memory_mib": 14508.46875
+  },
+  "receipts": {
+    "guard.json": {
+      "bytes": 15052,
+      "sha256": "5d560f1c8eed23b175ed074254160eb3405041f6a7a400e3ff2eee4b3b14bffa"
+    },
+    "stdout.txt": {
+      "bytes": 6870,
+      "sha256": "6fc33caa2af3e1793368aee6cce8106ab4845fe22d155010b8cfa83836bc7d74"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 7124,
+      "sha256": "cf2e51c979b6ee483bac0fc536c8d108d7f4ddd435c7ee125e3315e41d6e5bca"
+    }
+  }
+}

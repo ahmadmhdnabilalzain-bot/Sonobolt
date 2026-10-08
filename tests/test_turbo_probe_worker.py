@@ -58,7 +58,6 @@ def setup_probe(tmp_path, monkeypatch):
     def load():
         calls['load'] += 1
         return model, manifest
-    monkeypatch.setattr(worker, 'probe', lambda path: {'duration_seconds': sf.info(path).duration})
     monkeypatch.setattr(worker, 'decode_file', decode)
     monkeypatch.setattr(worker, 'load_turbo_model', load)
     monkeypatch.setattr(worker, 'installed_turbo_model', lambda: copy.deepcopy(manifest))
@@ -157,7 +156,13 @@ def test_language_hypotheses_preserve_bounded_upstream_order(setup_probe):
 @pytest.mark.parametrize('duration', [0, -1, 30.000001, float('nan'), float('inf'), True])
 def test_source_duration_bound_precedes_decode_or_load(setup_probe, monkeypatch, duration):
     s = setup_probe
-    monkeypatch.setattr(worker, 'probe', lambda path: {'duration_seconds': duration})
+    # This unit boundary tests the worker's native-clock envelope validation;
+    # genuine decoding and header separation are covered by clock regressions.
+    monkeypatch.setattr(worker, 'native_decoded_timeline', lambda path, **kw: {
+        'source_sha256': s.job['source_sha256'], 'source_duration_seconds': duration,
+        'source_timeline': {'method': 'native_decoded_frame_count', 'frames': 4000,
+            'sample_rate_hz': 16000, 'channels': 1, 'duration_seconds': duration,
+            'container_duration_seconds': .25}})
     with pytest.raises(ValueError, match='at most 30 seconds'):
         worker.work(s.job)
     assert s.calls == {'decode': 0, 'load': 0}

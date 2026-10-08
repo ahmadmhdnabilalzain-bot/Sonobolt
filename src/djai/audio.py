@@ -232,3 +232,53 @@ def load_audio(path: Path) -> tuple[dict, dict, np.ndarray, list[str]]:
     if duration < 3:
         warnings.append('Very short audio: musical estimates have limited evidence.')
     return source, technical, mono, warnings
+
+
+def native_decoded_timeline(path: Path, *, expected_sha256: str) -> dict:
+    """Count original native frames; keep container time descriptive and separate.
+
+    This bounded pass shares the baseline's native decoder and six-decimal
+    source clock without computing its waveform/features or using resampled time.
+    """
+    path = Path(path)
+    if (not isinstance(expected_sha256, str) or len(expected_sha256) != 64
+            or any(character not in '0123456789abcdef' for character in expected_sha256)):
+        raise AudioError('Source SHA-256 must be a lowercase 64-character digest.')
+
+    def source_hash():
+        digest = hashlib.sha256()
+        with path.open('rb') as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(block)
+        return digest.hexdigest()
+
+    if source_hash() != expected_sha256:
+        raise AudioError('Source identity differs before native decoding.')
+    header = probe(path)
+    rate, channels = header['sample_rate_hz'], header['channels']
+    frame_bytes = 4 * channels
+    block_bytes = max(1, rate // 10) * frame_bytes
+    frames = 0
+    with decoded_stream(path) as stream:
+        while True:
+            raw = stream.read(block_bytes)
+            if not raw:
+                break
+            if len(raw) > block_bytes or len(raw) % frame_bytes:
+                raise AudioError('Native decoder returned an invalid sample frame block.')
+            samples = np.frombuffer(raw, dtype='<f4')
+            if not np.isfinite(samples).all() or np.any(np.abs(samples) > 1e6):
+                raise AudioError('Native decoded samples contain nonfinite or excessive amplitudes.')
+            frames += len(raw) // frame_bytes
+            if frames > rate * MAX_SECONDS:
+                raise AudioError('Native decoded audio exceeds the 1200-second limit.')
+    duration = frames / rate
+    if not .025 <= duration <= MAX_SECONDS:
+        raise AudioError('Native decoded duration must be 0.025–1200 seconds.')
+    if source_hash() != expected_sha256:
+        raise AudioError('Source changed during native decoding.')
+    return {'source_sha256': expected_sha256,
+            'source_duration_seconds': round(duration, 6),
+            'source_timeline': {'method': 'native_decoded_frame_count', 'frames': frames,
+                'sample_rate_hz': rate, 'channels': channels, 'duration_seconds': duration,
+                'container_duration_seconds': header['duration_seconds']}}

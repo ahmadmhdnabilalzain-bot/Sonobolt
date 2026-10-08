@@ -1,0 +1,67 @@
+{
+  "status": "actual17GREEN_frozen_shared_native_clock_candidate",
+  "tests": 17,
+  "actual_record": "ACTUAL-GREEN.json",
+  "files": {
+    "ACTUAL-GREEN.json": {
+      "bytes": 2231,
+      "sha256": "8fa0da70903a0a409ac858fd654007865c6fa8d95a47c5fad195b92eae5dfabe"
+    },
+    "ACTUAL-GREEN.md": {
+      "bytes": 1367,
+      "sha256": "eea5279b45e3cefaa03757cbc27bdb615a5f1ffd7cae355743962f03578a9f25"
+    },
+    "ACTUAL-RED.json": {
+      "bytes": 1164,
+      "sha256": "fd60f2f9561313e3455c35c37599aeb4cb9f26f89d26124ff5ed9e026d159a01"
+    },
+    "audio_candidate.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "CONTRACT.md": {
+      "bytes": 4412,
+      "sha256": "b3fc78517067cf27d7ec76c62814bc61db881e0cf543fde4a5d625b20352df7b"
+    },
+    "frozen-original-audio_candidate.py.txt": {
+      "bytes": 11591,
+      "sha256": "1c7f30440a877b14e6a4d9fce230327bb795a8023e075a702e050cd59c8c820d"
+    },
+    "frozen-original-worker_candidate.py.txt": {
+      "bytes": 6744,
+      "sha256": "f9c3885d525a46b894eea3d8458af7c1a329c2f567bcfa6dc7bd881050c5f1b5"
+    },
+    "frozen-red-audio_candidate.py.txt": {
+      "bytes": 11830,
+      "sha256": "6d9bb31a4ddd00db4ba23ddd53f9f6cf97c1774c0d278b8848b1db3a5d08cc05"
+    },
+    "frozen-red-worker_candidate.py.txt": {
+      "bytes": 6744,
+      "sha256": "f9c3885d525a46b894eea3d8458af7c1a329c2f567bcfa6dc7bd881050c5f1b5"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 2107,
+      "sha256": "16b7816dc78c1d9d5dd494a3556004fdd1a2a845314961a753207b5ba889dafe"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 2398,
+      "sha256": "bd0c2202aef1b01edea33d96a76943bc2d40f06cb23b61ea99a662b999ea4ff3"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1470,
+      "sha256": "4c0f1207982b77771f85a71736d758cbaac1c1b0dbfe70e82c7662c98446b729"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 1234,
+      "sha256": "b498145c8247508b35cdb6c6b313df1cdc9bc5b790f2aad20c364ff7cfeba89a"
+    },
+    "test_native_clock.py": {
+      "bytes": 10200,
+      "sha256": "654ac3fa56ded24494709cedbaad409a95bf0457880a7268cbecfb26a8e9c1e5"
+    },
+    "worker_candidate.py": {
+      "bytes": 5302,
+      "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+    }
+  }
+}

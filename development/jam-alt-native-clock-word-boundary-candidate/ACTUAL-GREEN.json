@@ -1,0 +1,67 @@
+{
+  "status": "actual3_GREEN_positive_clipped_word_intervals",
+  "guard_id": "09e54ceda5cf4cbc803d4798a54c6d2a",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "3",
+    "time": "0.100",
+    "timestamp": "2026-10-08T10:49:40.039830+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "guard": {
+    "status": "complete",
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      ".runtime/staged-native-clock-word-boundary/test_word_boundary.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-word-boundary-green-tests.xml"
+    ],
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-09e54ceda5cf4cbc803d4798a54c6d2a",
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "stdout_sha256": "84db16eb2dc04611da1edec56615c4873b679294ed215a315446c7cbeee98852",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elapsed_seconds": 1.009189360000164,
+    "peak_process_tree_rss_mib": 57.97265625,
+    "minimum_sampled_available_memory_mib": 14553.56640625
+  },
+  "receipts": {
+    "guard.json": {
+      "bytes": 15171,
+      "sha256": "201867d64581d2a8b7815d95b32baa7fe124d891c8cafc35a3df26c6bd79f949"
+    },
+    "stdout.txt": {
+      "bytes": 212,
+      "sha256": "84db16eb2dc04611da1edec56615c4873b679294ed215a315446c7cbeee98852"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 822,
+      "sha256": "cf679ca300ca3e4274d0eb1a41bd07bc5794f06f1a6db8ac5952ffe1adcb92dc"
+    }
+  },
+  "tested_freeze": {
+    "bytes": 3076,
+    "sha256": "a1ce15674b936d16df2ae56068ea26fc11b68e261043dbfa9977711a5257e2fa"
+  },
+  "scope": "Three actual direct inspector/real fusion cases, no decoder/model or endpoint work() qualification; caller qualification is separately gated."
+}

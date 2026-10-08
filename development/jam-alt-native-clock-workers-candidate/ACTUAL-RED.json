@@ -1,0 +1,40 @@
+{
+  "status": "actual16_RED_earned_before_implementation",
+  "guard_id": "cd5066222fbc4517b4d27b07bc4d7f55",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "7",
+    "skipped": "0",
+    "tests": "16",
+    "time": "11.467",
+    "timestamp": "2026-10-08T10:16:29.237918+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "outer": {
+    "status": "failed",
+    "returncode": 1,
+    "elapsed_seconds": 12.865770037999027,
+    "peak_tree_mib": null,
+    "minimum_available_mib": null
+  },
+  "receipt_identities": {
+    "native-clock-workers-red-guard.json": {
+      "bytes": 15043,
+      "sha256": "64ccd5b5d85f163711961688d15334309593b4c18ba1b8d5e9bac6c70c0d45a5"
+    },
+    "native-clock-workers-red-stdout.txt": {
+      "bytes": 20523,
+      "sha256": "1b53e5a1a8ad8b549a9edb17a1f040c370c8a13c536c3523254ecdf446091021"
+    },
+    "native-clock-workers-red-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-clock-workers-red-tests.xml": {
+      "bytes": 22474,
+      "sha256": "1d80b294da821b315bc1c2e66be15539ec2451a5c72ab4bdc3a4020aa9203da7"
+    }
+  },
+  "scope": "Real gapless decode/native baseline; learned model boundaries substituted; no acquired source/model inference or language accuracy evidence."
+}

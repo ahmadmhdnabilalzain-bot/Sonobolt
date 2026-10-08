@@ -1,0 +1,59 @@
+{
+  "status": "actual17GREEN_shared_native_clock_and_voice_consumer",
+  "guard_id": "80a9379bb351472d92cbc02aa83788a4",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "17",
+    "time": "3.840",
+    "timestamp": "2026-10-08T10:23:37.979713+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "guard": {
+    "status": "complete",
+    "returncode": 0,
+    "elapsed_seconds": 5.028924907997862,
+    "peak_process_tree_rss_mib": 269.671875,
+    "minimum_sampled_available_memory_mib": 14403.59375,
+    "source_inventory_unchanged": true
+  },
+  "receipts": {
+    ".runtime/cloud-reports/native-clock-contract-green-guard.json": {
+      "bytes": 15156,
+      "sha256": "71345a4a706deac0a3285b7ad14dcc2313489c4fade5b9aa6b6d446d7c6ca4f7"
+    },
+    ".runtime/cloud-reports/native-clock-contract-green-stdout.txt": {
+      "bytes": 208,
+      "sha256": "e659468f17e46cb114fdee2326bece3bff5cc9d89c8e928d0cbeea28c9090eb0"
+    },
+    ".runtime/cloud-reports/native-clock-contract-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/native-clock-contract-green-tests.xml": {
+      "bytes": 3104,
+      "sha256": "0a44e9ae218ff78d97c7e93bdd1830815cecff10a3cb69ac8f7cb8e0924b6586"
+    }
+  },
+  "source": {
+    "audio_candidate.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "worker_candidate.py": {
+      "bytes": 5302,
+      "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+    },
+    "test_native_clock.py": {
+      "bytes": 10200,
+      "sha256": "654ac3fa56ded24494709cedbaad409a95bf0457880a7268cbecfb26a8e9c1e5"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 2107,
+      "sha256": "16b7816dc78c1d9d5dd494a3556004fdd1a2a845314961a753207b5ba889dafe"
+    }
+  },
+  "scope": "Genuine tiny native decoders and explicit corrupt streams; learned voice execution replaced. Shared-helper and voice-consumer contract only, not authentic fixed-pair completion or model quality. Production integration remains root-owned."
+}

@@ -3156,3 +3156,103 @@ The observed-voice receipt is explicitly filtered diagnostic metadata generated 
 Both outer stdout and stderr are empty; the failed typed summary retains the primary lyric error, so the previous secondary failed-summary serialization mask did not recur on this attempt. Eight literal files bring867→875. Shared native-clock handling for the remaining lyric/sound/diagnostic worker boundaries is the next scoped repair under separate causal gates; no repaired-result claim is made yet. No transition was evaluated and no mix/artistic outcome was accepted. All current pilot/repair originals remain protected; cleanup remains994files and no sixth cleanup occurred.
 
 [Exact second-pilot metadata](../evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-summary.json).
+
+## Shared native-clock causal RED gates after5e38d (883 receipts; GREEN pending)
+
+The staged helper contract ran17cases:16 intended feature failures/1 passing control, zero errors/skips, JUnit2.746s. Guard9de66e3815b3485eb0bd90203bd81799 failed1 in4.22125952100032s, sampled tree peak269.33984375MiB. The missing helper/voice-consumer behavior is recorded before implementation; no GREEN result is claimed.
+
+The staged worker contract ran16cases:7 reached native-clock feature failures/9 passing controls, zero errors/skips, JUnit11.467s. Guardcd5066222fbc4517b4d27b07bc4d7f55 failed1 in12.865770037999027s, sampled tree peak246.6796875MiB. Reached failures cover base/small-int8/turbo-int8 lyrics, retained shortfall/tail, sound classifier clock, forced turbo diagnostic and voice diagnostic clock. Tests use tiny real decoding with controlled learned-model boundaries; no authentic music/model success follows.
+
+Eight literal raw files are preserved under2026-10-08/post5e38d, bringing875→883; every old875 record remains unchanged. Both failed guards lack final unchanged-source assertions. These causal records are distinct from the two original authentic pilot failures and the published5e38d software gates. Shared-clock implementation/GREEN and a successful authentic fixed-pair rerun remain pending. Current raw authorities remain protected; no sixth cleanup.
+
+[Exact new worker RED receipt](../evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-red-guard.json).
+
+## Shared native-clock helper17GREEN (887 receipts; broader gates pending)
+
+All17 helper cases passed, zero failures/errors/skips, JUnit3.840s. Guard80a9379bb351472d92cbc02aa83788a4 completed0 with its actual source_inventory_unchanged=true assertion, elapsed5.028924907997862s, sampled tree peak269.671875MiB/minimum available14403.59375MiB. This is the software shared-clock helper/voice-consumer scope following the16-feature-failure RED; its controlled stream/tiny decode cases are separate from an authentic two-song run.
+
+Four literal files bring883→887; all875 previously published rows remain unchanged. Worker16GREEN, endpoint causal coverage and integrated production verification remain pending. No authentic paired predictions/evaluation, native cold fit or music-quality acceptance follows. Current raw files remain protected; no sixth cleanup.
+
+[Exact helper GREEN result](../evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-green-guard.json).
+
+## Shared native-clock worker16GREEN (891 receipts; endpoint/production pending)
+
+All16 staged worker cases passed, zero failures/errors/skips, JUnit12.776s. Guard6e155ae7ddc44e309633599e903f9bb9 completed0/source_inventory_unchanged=true in14.074559495998983s, sampled tree peak250.25MiB/minimum available14392.0MiB. The earned scope follows the7-feature-failure/9-control RED and covers native-clock lyric, sound and diagnostic worker contracts with tiny actual decoding and controlled learned-model boundaries.
+
+Four literal raw files bring887→891; all875 original published rows remain unchanged. Helper17GREEN and worker16GREEN are retained separately. Endpoint causal verification, integrated production and a successful authentic fixed-pair rerun remain pending; these staged results do not imply model/music accuracy, paired scores or native cold fit. No sixth cleanup or source/Git activation occurs here.
+
+[Exact staged worker GREEN](../evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-green-guard.json).
+
+## Endpoint evidence correction: two fixture-failure attempts, no endpoint GREEN (899 receipts)
+
+Literal endpoint stdout/JUnit inspection corrects the initial interpretation: the three failures in guarda23fa9f22b3f49ebbe8162d6a15282d6 occurred at the fixture assertion canonical>native, with1.000375s canonical versus1.000385s declared native. These are three fixture geometry failures, not reached causal endpoint defects; the short-tail control passed. JUnit4cases/3failures/1pass/0errors/skips,3.118s; failed guardexit1 elapsed4.019883667999238s, sampled peak115.34765625MiB/minimum available14488.75MiB.
+
+The file named green-attempt records another failed run, not an earned GREEN: guard6250d1d8acf44ba49ab60315a6b8024d hit the same three fixture assertions/one passing control, JUnit3.215s; failedexit1 elapsed4.222000230998674s, sampled peak102.96484375MiB/minimum available14506.8125MiB. Both literal epochs remain intact and contain no final unchanged-source assertion. Tiny actual decoding and controlled transcription do not establish authentic model/endpoint accuracy.
+
+Eight raw files bring891→899;875old published records remain unchanged. A corrected44118-frame native geometry packet must reach the endpoint failure before repair/acceptance claims. Helper17 and worker16 GREEN results remain scoped software evidence; endpoint/integrated production/authentic paired success remain pending. Current metadata remains protected, with no sixth cleanup.
+
+[Literal failed endpoint attempt](../evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-green-attempt-guard.json).
+
+## Corrected endpoint and word-boundary RED: reached defects distinguished from fixture issue (907 receipts)
+
+With corrected native geometry, endpoint guard861271b73d844b6892ee4c45ff5bd289 ran4cases:3 failures/1 short-tail pass, zero errors/skips, JUnit3.153s; failedexit1 elapsed4.024247450000985s, sampled peak107.30859375MiB/minimum available14484.49609375MiB. Two failures reached actual base/turbo lyric fusion and raised Derived evidence interval exceeds its producer timeline. The third forced-turbo case failed a fixture call-count assertion (0==1): a fresh empty model instance did not retain the patched transcribe binding. It is not a third earned endpoint feature failure. The model binding must be corrected before that case's acceptance is meaningful.
+
+Word-boundary guarde7a2751db5084c7487ae325377b2d2ba ran3cases:2 reached feature failures/1 positive control, zero errors/skips, JUnit0.158s; failedexit1 elapsed1.0046846270015521s, sampled peak58.73828125MiB/minimum available14548.96875MiB. Word starts at and beyond the native end reached genuine fusion, which rejected derived evidence exceeding its producer timeline; boundary handling must avoid publishing zero/reversed clipped intervals. Learned-model behavior remains controlled and no authentic speech/music accuracy is claimed.
+
+Eight literal files bring899→907;875old rows remain unchanged. Failed guards contain no final unchanged-source assertions. Earlier endpoint geometry-fixture failures remain separately preserved. Corrected final endpoint/word GREEN and integrated production remain pending; all current receipts protected, no sixth cleanup.
+
+[Exact boundary RED receipt](../evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-red-guard.json).
+
+## Final reached endpoint RED and word3GREEN (915 receipts)
+
+After both endpoint fixture corrections, guard71bad40616c64e7bab7f22bc0c03d08c reached all3 intended feature failures and1 short-tail control passed, zero errors/skips, JUnit3.099s. Base/turbo lyric cases reached genuine fusion and raised Derived evidence interval exceeds its producer timeline; the forced-turbo case now made the declared call and failed its actual endpoint bound (1.0004375<=1.000408 is false). Failedexit1 elapsed4.019634424999822s, sampled peak112.77734375MiB/minimum available14508.46875MiB. This is the earned causal endpoint RED, distinct from earlier geometry/model-binding fixture failures, whose raw files and interpretations remain intact. No final failedguard source assertion is claimed.
+
+The word-boundary repair passed all3 cases, zero failures/errors/skips, JUnit0.100s. Guard09e54ceda5cf4cbc803d4798a54c6d2a completed0/source_inventory_unchanged=true in1.009189360000164s, sampled peak57.97265625MiB/minimum available14553.56640625MiB. The earned software gate covers zero/reversed terminal word boundaries and the positive control through real fusion with controlled transcription.
+
+Eight literal raw files bring907→915; all875 original published rows remain unchanged. Final endpoint4GREEN and integrated production are still pending. Tinydecode/software evidence does not establish authentic paired predictions/scores, speech/music accuracy or cold fit. Current raw records remain protected; no sixth cleanup.
+
+[Exact word-boundary GREEN guard](../evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-green-guard.json).
+
+## Final endpoint4GREEN (919 receipts; core/production pending)
+
+All4 corrected endpoint cases passed, zero failures/errors/skips, JUnit3.089s. Guard8a5ab9c4ac544c2aaa0a4d42ba1bc39f completed0/source_inventory_unchanged=true in3.822388481999951s, sampled process-tree peak107.59765625MiB/minimum available14495.65234375MiB. The earned software scope follows the proper three reached feature failures/one tail control RED: terminal base/turbo fusion and forced-turbo endpoint fit the native source while the short-tail control remains unknown beyond observed coverage. Tiny actual decoding and controlled transcription do not establish accuracy.
+
+Four literal raw files bring915→919; all875 original published rows and all earlier failed fixture epochs remain unchanged with their corrected labels. Helper17, worker16, word3 and endpoint4 GREEN gates remain individually scoped. Core integration, affected production and the next authentic pair run are pending; no musical/prediction/score/cold-fit acceptance follows. Current originals remain protected; no sixth cleanup.
+
+[Exact endpoint GREEN receipt](../evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-green-guard.json).
+
+## Integrated native-clock production40GREEN (923 receipts; broader run pending)
+
+The shared-clock production gate passed all40 cases, zero failures/errors/skips, JUnit17.882s. Guard2acead21fdda486fa59e66210f249c1c completed0/source_inventory_unchanged=true in19.098685512002703s, sampled tree peak283.96484375MiB/minimum available14324.2265625MiB. This is the actual production-source gate after the six core files were integrated; learned-model boundaries remain controlled. The exact executed selection is retained in the guard receipt.
+
+Four literal raw files bring919→923; all875 original published rows remain unchanged. Staged helper/worker/endpoint/word histories remain separate from this integrated scope. The broad affected-module run and updated family/authentic-pair outcomes remain pending;40software passes do not establish speech/music accuracy, cold-runtime fit, paired scores or artistic acceptance. Current raw authorities remain protected, no sixth cleanup.
+
+[Exact production40 receipt](../evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-production-40-guard.json).
+
+## Shared native-clock integrated production:40 +271 scoped cases (927 receipts)
+
+The affected-production selection of22 modules passed all271 cases, zero failures/errors/skips, JUnit25.361s. Guardc5a9e470f4d2421b9c192500c43e8eb5 completed0/source_inventory_unchanged=true in27.141944953000348s, sampled tree peak470.625MiB/minimum available14309.6328125MiB. All six current local integrated source hashes independently match this actual guard's launch inventory: src/djai/audio.py, lyrics_worker.py, vocal_worker.py, turbo_probe_worker.py, veracity_activity_worker.py and veracity_probe_worker.py. The helper resides in audio.py; vocal_worker.py owns the sound worker boundary.
+
+The prior production40 and this affected271 are separate passing selections over the same six-file integration, with their exact commands retained. Counts are not added into a unique-case total because selections may overlap. Learned/numerical boundaries remain controlled; these software results do not establish an authentic two-song success, speech/music accuracy, paired scores, native cold fit or artistic acceptance.
+
+Four literal raw files bring923→927; all875 old published rows remain unchanged. Next bounded steps are the updated default10/alias7 route checks and authentic fixed-pair command. Current pilot/repair data stays protected; cleanup remains994files and no sixth cleanup occurred.
+
+[Exact22-module production result](../evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-affected-production-guard.json).
+
+## Updated native-clock default10GREEN (931 receipts; alias/authentic pending)
+
+All10 updated default-loader software cases passed, zero failures/errors/skips, JUnit0.709s. Guard97394e990a83438790bad54e1a879466 completed0/source_inventory_unchanged=true in1.6125483699979668s, sampled tree peak124.28125MiB/minimum available14517.0MiB. This gate binds the current six-file native-clock source epoch through the default-loader policy. It is distinct from the earlier default10 release and leaves the original resource caps/default adapter selection intact.
+
+Four literal raw files bring927→931; all875 old published rows remain unchanged. The new alias software gate and authentic fixed-pair outer command remain pending. No authentic complete predictions/evaluation, cold fit, accuracy or artistic acceptance follows from these ten controlled software cases. Current originals remain protected; no sixth cleanup.
+
+[Exact current default-loader result](../evidence/cloud/2026-10-08/post5e38d/native-clock-default10/jam-native-clock-default10-guard.json).
+
+## Updated alias7GREEN and publication freeze (935 receipts)
+
+All7 updated alias configuration/grant cases passed, zero failures/errors/skips, JUnit0.478s. Guard9ab7c232fe69450f97c7702679dac07f completed0/source_inventory_unchanged=true in1.4104992600005062s, sampled process-tree peak59.0703125MiB/minimum available14526.6875MiB. The new default10 and alias7 are separate passing configuration/software gates for the current source family; the exact guard commands and individual outcomes remain retained. They are not an authentic two-song result.
+
+Four literal raw files bring931→935, with all931 prior rows unchanged, including875 previously published historical rows. The latest authentic pair still failed at its lyric canonical timeline with0evaluations/empty predictions and scores; no repaired full-pair outcome or music-quality/cold-fit acceptance is claimed. Shared-clock core40 and affected271 checks remain scoped software evidence. Current pilot/repair authorities stay protected; cumulative cleanup remains994files/208,348,628logical bytes, no sixth cleanup.
+
+This receipt registry and its README/PROGRESS documentation are frozen for the next coherent source publication. Implementation/asset/model acquisition and actual next-pilot execution remain separately owned and require their actual receipts before status changes.
+
+[Exact current alias result](../evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-guard.json).

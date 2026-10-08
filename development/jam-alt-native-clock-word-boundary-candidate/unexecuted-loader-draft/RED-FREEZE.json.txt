@@ -1,0 +1,31 @@
+{
+  "status": "unchanged_earned_endpoint_worker_pending_actual3_word_RED",
+  "expected_cases": 3,
+  "static_expected_failures": 2,
+  "static_expected_controls": 1,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 960,
+      "sha256": "9f8f7f34a6aa460c5440f2f441cfeed7e49ba5a09e32f7fb47acdad5784e913b"
+    },
+    "frozen-original-lyrics_worker.py.txt": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "lyrics_worker.py": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "test_word_boundary.py": {
+      "bytes": 2138,
+      "sha256": "b59db95782bca4533aeaa4b36dd77edce3480492839d4cedf3165c8375a400bb"
+    }
+  },
+  "external_dependencies": {
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    }
+  },
+  "command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m pytest --import-mode=importlib -q .runtime/staged-native-clock-word-boundary/test_word_boundary.py"
+}

@@ -1,12 +1,15 @@
 import pytest
+import wave
 from djai import vocal_worker
 from djai.cache import file_hash
 
 
 def setup(tmp_path,monkeypatch):
-    source=tmp_path/'source';source.write_bytes(b'original')
+    source=tmp_path/'source.wav'
+    with wave.open(str(source), 'wb') as writer:
+        writer.setnchannels(1);writer.setsampwidth(2);writer.setframerate(16000)
+        writer.writeframes(b'\0\0' * 32000)
     job={'source':str(source),'source_sha256':file_hash(source),'destination':str(tmp_path)}
-    monkeypatch.setattr(vocal_worker,'probe',lambda p:{'duration_seconds':2})
     return source,job
 
 

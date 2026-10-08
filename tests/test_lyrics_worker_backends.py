@@ -77,7 +77,6 @@ def test_sparse_vocal_evidence_stays_unattempted(fixture):
  assert all(x['status']=='not_attempted_low_vocal_evidence' for x in result['windows'])
 
 def test_canonical_zero_frames_rejected(fixture,monkeypatch):
- monkeypatch.setattr(w,'probe',lambda p:{'duration_seconds':.001})
  monkeypatch.setattr(w,'decode_file',lambda src,dst,**kw:sf.write(dst,[],16000))
  with pytest.raises(ValueError,match='canonical'):w.work(fixture.job)
 

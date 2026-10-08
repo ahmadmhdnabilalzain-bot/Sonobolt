@@ -1,0 +1,40 @@
+{
+  "status": "actual10GREEN_immutable_new_default_loader_candidate",
+  "tests": 10,
+  "guard_id": "97394e990a83438790bad54e1a879466",
+  "junit_seconds": 0.709,
+  "source_inventory_unchanged": true,
+  "scope": "Exact current native-clock launcher configuration earned by this actual10 gate. No authentic pair or child alias7 result claimed.",
+  "receipts": {
+    ".runtime/cloud-reports/jam-native-clock-default10-guard.json": {
+      "bytes": 15164,
+      "sha256": "5e1e78cca49aba2a6d5b91776acdbfb8002bca42ae6d1f3ea8b1e9cc3e382f8a"
+    },
+    ".runtime/cloud-reports/jam-native-clock-default10-stdout.txt": {
+      "bytes": 207,
+      "sha256": "35d67555495b62fa8653c30e1cf91a04dc02d0413afc7d4b2d1860eb8da6bc90"
+    },
+    ".runtime/cloud-reports/jam-native-clock-default10-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-native-clock-default10-tests.xml": {
+      "bytes": 2290,
+      "sha256": "47f84f8c0aa74f4c383cbf52576a2cecfdf2c32ecb4d035f4ae22699e0dca5ce"
+    }
+  },
+  "files": {
+    "launcher_candidate.py": {
+      "bytes": 28995,
+      "sha256": "2a31f479ed20d900079f658170fba9372ae4513657e8cb748cb7fc18c868be37"
+    },
+    "CODE-PINS.json": {
+      "bytes": 4625,
+      "sha256": "16a2d4282b29425178a5f6bc3d93f6ff4811ca44e84bd64ec818ec5607d3f2b9"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    }
+  }
+}

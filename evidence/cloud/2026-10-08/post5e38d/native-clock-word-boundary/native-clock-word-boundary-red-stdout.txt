@@ -1,0 +1,69 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.000385] _
+
+word_start = 1.000385
+
+    @pytest.mark.parametrize('word_start',[DURATION,DURATION+.001])
+    def test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval(word_start):
+        rows,diagnostics,evidence=inspect(word_start)
+        # Segment acceptance and original decoder endpoint are reached before the
+        # actual producer interval contract encounters a zero/reversed word.
+>       _check_producer_intervals(evidence,DURATION,'lyrics')
+
+.runtime/staged-native-clock-word-boundary/test_word_boundary.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/fusion.py:39: in _check_producer_intervals
+    check(word, 0., upper)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'end_seconds': 1.000385, 'score': 0.9, 'score_kind': 'uncalibrated_model', 'start_seconds': 1.000385, ...}
+lower = 0.0, limit = 1.000385
+
+    def check(row, lower, limit):
+        if not isinstance(row, dict):
+            raise ValueError('Derived evidence interval must be an object.')
+        start, end = row.get('start_seconds'), row.get('end_seconds')
+        if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) for value in (start, end))
+                or not lower <= start < end <= limit):
+>           raise ValueError('Derived evidence interval exceeds its producer timeline.')
+E           ValueError: Derived evidence interval exceeds its producer timeline.
+
+src/djai/fusion.py:28: ValueError
+_ test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.001385] _
+
+word_start = 1.001385
+
+    @pytest.mark.parametrize('word_start',[DURATION,DURATION+.001])
+    def test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval(word_start):
+        rows,diagnostics,evidence=inspect(word_start)
+        # Segment acceptance and original decoder endpoint are reached before the
+        # actual producer interval contract encounters a zero/reversed word.
+>       _check_producer_intervals(evidence,DURATION,'lyrics')
+
+.runtime/staged-native-clock-word-boundary/test_word_boundary.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/djai/fusion.py:39: in _check_producer_intervals
+    check(word, 0., upper)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+row = {'end_seconds': 1.000385, 'score': 0.9, 'score_kind': 'uncalibrated_model', 'start_seconds': 1.001385, ...}
+lower = 0.0, limit = 1.000385
+
+    def check(row, lower, limit):
+        if not isinstance(row, dict):
+            raise ValueError('Derived evidence interval must be an object.')
+        start, end = row.get('start_seconds'), row.get('end_seconds')
+        if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) for value in (start, end))
+                or not lower <= start < end <= limit):
+>           raise ValueError('Derived evidence interval exceeds its producer timeline.')
+E           ValueError: Derived evidence interval exceeds its producer timeline.
+
+src/djai/fusion.py:28: ValueError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/native-clock-word-boundary-red-tests.xml -
+=========================== short test summary info ============================
+FAILED .runtime/staged-native-clock-word-boundary/test_word_boundary.py::test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.000385]
+FAILED .runtime/staged-native-clock-word-boundary/test_word_boundary.py::test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.001385]
+2 failed, 1 passed in 0.16s

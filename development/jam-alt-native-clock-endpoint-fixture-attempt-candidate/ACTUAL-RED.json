@@ -1,0 +1,60 @@
+{
+  "status": "actual4_RED_earned_before_two_caller_fix",
+  "guard_id": "a23fa9f22b3f49ebbe8162d6a15282d6",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "3",
+    "skipped": "0",
+    "tests": "4",
+    "time": "3.118",
+    "timestamp": "2026-10-08T10:29:12.328707+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "guard": {
+    "status": "failed",
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      ".runtime/staged-native-clock-lyric-endpoint/test_lyric_endpoint.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-endpoint-red-tests.xml"
+    ],
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-a23fa9f22b3f49ebbe8162d6a15282d6",
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "returncode": 1,
+    "error": "ValueError: Check command failed; retained stdout/stderr contain diagnostics.",
+    "elapsed_seconds": 4.019883667999238,
+    "peak_process_tree_rss_mib": 115.34765625,
+    "minimum_sampled_available_memory_mib": 14488.75
+  },
+  "receipts": {
+    "guard.json": {
+      "bytes": 15039,
+      "sha256": "932d48525f1a02b2860764b6f11661e1e8610c1a43c305f071d79ac0c9640254"
+    },
+    "stdout.txt": {
+      "bytes": 3859,
+      "sha256": "bfe5abced6135237898ee3065b26848bfba4a772aebc65d9073552785f3f81dc"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 4008,
+      "sha256": "ff59da321ff6d423cdff73acc6c6bf5821bfc45256d471e053f75d90150a9609"
+    }
+  }
+}

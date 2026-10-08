@@ -6,7 +6,7 @@ import time
 from dataclasses import asdict
 import numpy as np
 import soundfile as sf
-from .audio import decode_file, probe
+from .audio import decode_file, native_decoded_timeline
 from .cache import atomic_json, fingerprint, file_hash
 from .ct2_lyric_output import collect_segments, language_metadata
 from .lyric_model import load_lyric_model, installed_lyric_model
@@ -17,7 +17,7 @@ def bounded_words(words, offset, duration):
     for word in words:
         start, end = float(word['start']), float(word['end'])
         score = float(word.get('probability', 0))
-        if not all(np.isfinite(v) for v in (start,end,score)) or not 0 <= start < end <= duration+.02:
+        if not all(np.isfinite(v) for v in (start,end,score)) or not (0 <= start < min(duration,end) and end <= duration+.02):
             continue
         output.append({'start_seconds': offset+start, 'end_seconds': offset+min(duration,end),
                        'text': word['word'], 'score': score, 'score_kind': 'uncalibrated_model'})
@@ -120,12 +120,13 @@ def work(job):
     if requested_language is not None and requested_language not in languages:raise ValueError('Requested language code is outside the model vocabulary.')
     path,destination=Path(job['source']),Path(job['destination'])
     if file_hash(path)!=job['source_sha256']:raise ValueError('Lyric source identity mismatch before decoding.')
-    duration=probe(path)['duration_seconds']
+    source_clock=native_decoded_timeline(path,expected_sha256=job['source_sha256'])
+    duration=source_clock['source_duration_seconds']
     if isinstance(duration,bool) or not isinstance(duration,(int,float)) or not np.isfinite(duration) or not 0<duration<=1200:raise ValueError('Invalid lyric source duration.')
     canonical=destination/'canonical.wav'
     decode_file(path,canonical,sample_rate=16000,channels=1)
     with sf.SoundFile(canonical) as check:
-        if check.samplerate!=16000 or check.channels!=1 or not 0<len(check)<=1200*16000 or abs(len(check)/16000-duration)>.02:raise ValueError('Invalid lyric canonical timeline.')
+        if check.samplerate!=16000 or check.channels!=1 or not 0<len(check)<=1200*16000 or abs(len(check)/16000-source_clock['source_timeline']['duration_seconds'])>.02:raise ValueError('Invalid lyric canonical timeline.')
     if file_hash(path)!=job['source_sha256']:raise ValueError('Lyric source changed during decoding.')
     canonical_hash=file_hash(canonical)
     started=time.perf_counter()
@@ -195,7 +196,7 @@ def work(job):
                                    word_timestamps=True, temperature=0, beam_size=3,
                                    condition_on_previous_text=False, verbose=None)
                     row['language_hypotheses'] = hypotheses if backend in ('small-int8','turbo-int8') else [{'code': code, 'score': float(score)} for code,score in ranked]
-                    accepted, diagnostics=inspect_decoded_segments(result['segments'],offset/16000,length)
+                    accepted, diagnostics=inspect_decoded_segments(result['segments'],offset/16000,min(length,max(0,duration-offset/16000)))
                     for segment in accepted:segment['language']=language
                     row['segments']=accepted
                     row.update(diagnostics)
@@ -205,7 +206,7 @@ def work(job):
             atomic_json(destination/'worker-progress.json', {'processed_seconds': offset/16000, 'duration_seconds': duration,
                         'elapsed_seconds': time.perf_counter()-started})
     result = {'version': '1.0.0', 'status': 'complete', 'source_sha256': job['source_sha256'], 'source': str(path),
-              'duration_seconds': offset/16000, 'model': manifest, 'vocal_model': sounds['model'],
+              'duration_seconds': duration, 'source_timeline': source_clock['source_timeline'], 'model': manifest, 'vocal_model': sounds['model'],
               'score_kind': 'uncalibrated_model', 'windows': rows,
               'implementation_fingerprint': fingerprint({'model': checkpoint_hash, 'model_manifest':manifest, 'backend':backend, 'tagger': sounds['model']['assets'], 'language': requested_language}),
               'configuration': {'window_seconds': 30, 'task': 'transcribe', 'language': requested_language,'backend':backend,

@@ -1,0 +1,155 @@
+{
+  "status": "final_causal4_RED_earned_two_caller_fix_pending_actual4_GREEN",
+  "expected_cases": 4,
+  "static_expected_failures": 3,
+  "static_expected_controls": 1,
+  "files": {
+    "ACTUAL-RED.json": {
+      "bytes": 2346,
+      "sha256": "f199c52e3f95284d7bcce718119f7ac762ffd7b071035e62b4f5069419988512"
+    },
+    "CORRECTED-RED-FREEZE.json": {
+      "bytes": 3995,
+      "sha256": "4ac87877375132bb691988d811dfda5a3d1ff1726f01fab080a79ff88198464b"
+    },
+    "DESIGN.md": {
+      "bytes": 1565,
+      "sha256": "15430e6368e224e63e075ddc4e60bfe229c4959f139f899f23a9150d81476916"
+    },
+    "final-causal-red-epoch/CORRECTED-RED-FREEZE.json.txt": {
+      "bytes": 3995,
+      "sha256": "4ac87877375132bb691988d811dfda5a3d1ff1726f01fab080a79ff88198464b"
+    },
+    "final-causal-red-epoch/DESIGN.md.txt": {
+      "bytes": 1565,
+      "sha256": "15430e6368e224e63e075ddc4e60bfe229c4959f139f899f23a9150d81476916"
+    },
+    "final-causal-red-epoch/FIRST-CORRECTED-ACTUAL.json.txt": {
+      "bytes": 1552,
+      "sha256": "134cb3cabe78206574efeeba08c4a439c3dd3a66598863372ab7a23a2586f2f1"
+    },
+    "final-causal-red-epoch/frozen-original-lyrics_worker.py.txt.txt": {
+      "bytes": 16429,
+      "sha256": "4e54c4a8fab096b7a38204d88a185dc82c421df05f3d906886e61cdc1e22b431"
+    },
+    "final-causal-red-epoch/frozen-original-turbo_probe_worker.py.txt.txt": {
+      "bytes": 10772,
+      "sha256": "13f322a659a5b560e99cbf86e92b0125bb0ea991cef3f8d5efbb9619cb616dd8"
+    },
+    "final-causal-red-epoch/lyrics_worker.py.txt": {
+      "bytes": 16429,
+      "sha256": "4e54c4a8fab096b7a38204d88a185dc82c421df05f3d906886e61cdc1e22b431"
+    },
+    "final-causal-red-epoch/RED-FREEZE.json.txt": {
+      "bytes": 2100,
+      "sha256": "09babc728b41282eeb38cc0508f37d8b38661b19748e171b1a5a3740c7fa358c"
+    },
+    "final-causal-red-epoch/test_lyric_endpoint.py.txt": {
+      "bytes": 5395,
+      "sha256": "9a14bbc709ed72e4cf8abbdd71e12108952582613061bc235a89cb600c69cc44"
+    },
+    "final-causal-red-epoch/turbo_probe_worker.py.txt": {
+      "bytes": 10772,
+      "sha256": "13f322a659a5b560e99cbf86e92b0125bb0ea991cef3f8d5efbb9619cb616dd8"
+    },
+    "final-causal-red-epoch/unexecuted-original-test_lyric_endpoint.py.txt.txt": {
+      "bytes": 5214,
+      "sha256": "abda4e126171cadeff8de907a7535ece6a54d46a8e154cfa1d69aef5a2749ea8"
+    },
+    "final-causal-red-epoch/worker_fixture.py.txt": {
+      "bytes": 13485,
+      "sha256": "6dd2ae7f1cf019720fb0235c366560abc6c263572fe3775032e44d9b77dd3efb"
+    },
+    "FIRST-CORRECTED-ACTUAL.json": {
+      "bytes": 1552,
+      "sha256": "134cb3cabe78206574efeeba08c4a439c3dd3a66598863372ab7a23a2586f2f1"
+    },
+    "first-corrected-epoch/DESIGN.md.txt": {
+      "bytes": 1047,
+      "sha256": "38d55bdfc834673ba491fbc6e6fcccd28a35b6aefa985fd1af6f42626716baad"
+    },
+    "first-corrected-epoch/frozen-original-lyrics_worker.py.txt.txt": {
+      "bytes": 16429,
+      "sha256": "4e54c4a8fab096b7a38204d88a185dc82c421df05f3d906886e61cdc1e22b431"
+    },
+    "first-corrected-epoch/frozen-original-turbo_probe_worker.py.txt.txt": {
+      "bytes": 10772,
+      "sha256": "13f322a659a5b560e99cbf86e92b0125bb0ea991cef3f8d5efbb9619cb616dd8"
+    },
+    "first-corrected-epoch/lyrics_worker.py.txt": {
+      "bytes": 16429,
+      "sha256": "4e54c4a8fab096b7a38204d88a185dc82c421df05f3d906886e61cdc1e22b431"
+    },
+    "first-corrected-epoch/RED-FREEZE.json.txt": {
+      "bytes": 2100,
+      "sha256": "09babc728b41282eeb38cc0508f37d8b38661b19748e171b1a5a3740c7fa358c"
+    },
+    "first-corrected-epoch/test_lyric_endpoint.py.txt": {
+      "bytes": 5313,
+      "sha256": "83ccf006db09dbfa59423a39d01b29f0bb336a1395b536be405b68d88b954456"
+    },
+    "first-corrected-epoch/turbo_probe_worker.py.txt": {
+      "bytes": 10772,
+      "sha256": "13f322a659a5b560e99cbf86e92b0125bb0ea991cef3f8d5efbb9619cb616dd8"
+    },
+    "first-corrected-epoch/unexecuted-original-test_lyric_endpoint.py.txt.txt": {
+      "bytes": 5214,
+      "sha256": "abda4e126171cadeff8de907a7535ece6a54d46a8e154cfa1d69aef5a2749ea8"
+    },
+    "first-corrected-epoch/worker_fixture.py.txt": {
+      "bytes": 13485,
+      "sha256": "6dd2ae7f1cf019720fb0235c366560abc6c263572fe3775032e44d9b77dd3efb"
+    },
+    "frozen-original-lyrics_worker.py.txt": {
+      "bytes": 16429,
+      "sha256": "4e54c4a8fab096b7a38204d88a185dc82c421df05f3d906886e61cdc1e22b431"
+    },
+    "frozen-original-turbo_probe_worker.py.txt": {
+      "bytes": 10772,
+      "sha256": "13f322a659a5b560e99cbf86e92b0125bb0ea991cef3f8d5efbb9619cb616dd8"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 1356,
+      "sha256": "208852e67e80b4b03ae691895524aab5b0908f79a89e6767cf17c2c13ee16660"
+    },
+    "lyrics_worker.py": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 2100,
+      "sha256": "09babc728b41282eeb38cc0508f37d8b38661b19748e171b1a5a3740c7fa358c"
+    },
+    "test_lyric_endpoint.py": {
+      "bytes": 5395,
+      "sha256": "9a14bbc709ed72e4cf8abbdd71e12108952582613061bc235a89cb600c69cc44"
+    },
+    "turbo_probe_worker.py": {
+      "bytes": 10787,
+      "sha256": "68e6971206cfa564bbb55dee8e756148aadd5399b45deb8823e2b38c5a5006c4"
+    },
+    "unexecuted-original-test_lyric_endpoint.py.txt": {
+      "bytes": 5214,
+      "sha256": "abda4e126171cadeff8de907a7535ece6a54d46a8e154cfa1d69aef5a2749ea8"
+    },
+    "worker_fixture.py": {
+      "bytes": 13485,
+      "sha256": "6dd2ae7f1cf019720fb0235c366560abc6c263572fe3775032e44d9b77dd3efb"
+    }
+  },
+  "external_dependencies": {
+    ".runtime/staged-native-clock-contract/audio_candidate.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    "src/djai/ct2_lyric_output.py": {
+      "bytes": 4898,
+      "sha256": "caab1a38e93b911326a605631e82a5aacd7054147eb29df5b4698254e9d856f9"
+    }
+  },
+  "command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m pytest --import-mode=importlib -q .runtime/staged-native-clock-endpoint-corrected/test_lyric_endpoint.py"
+}

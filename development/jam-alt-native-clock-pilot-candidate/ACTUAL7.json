@@ -1,0 +1,53 @@
+{
+  "scope": "actual_alias_grant7_current_native_clock_configuration_only",
+  "guard_id": "9ab7c232fe69450f97c7702679dac07f",
+  "tests": 7,
+  "passed": 7,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 0.478,
+  "elapsed_seconds": 1.4104992600005062,
+  "peak_process_tree_rss_mib": 59.0703125,
+  "minimum_sampled_available_memory_mib": 14526.6875,
+  "source_inventory_unchanged": true,
+  "command": [
+    "env",
+    "PYTHONPATH=src",
+    "PYTHONDONTWRITEBYTECODE=1",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "--import-mode=importlib",
+    "-q",
+    "development/jam-alt-native-clock-pilot-candidate/test_child_alias.py",
+    "--junitxml=.runtime/cloud-reports/jam-native-clock-alias7-tests.xml"
+  ],
+  "receipts": {
+    ".runtime/cloud-reports/jam-native-clock-alias7-guard.json": {
+      "bytes": 15162,
+      "sha256": "0a7e8e7cf804e38becb6ced56ded4122a563113b032c1cfb77751ba2c5d858cd"
+    },
+    ".runtime/cloud-reports/jam-native-clock-alias7-stdout.txt": {
+      "bytes": 203,
+      "sha256": "37a98d22d9e6200905220117e025806b928d2d014f0eb99b1083e4b3a3e92b5f"
+    },
+    ".runtime/cloud-reports/jam-native-clock-alias7-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-native-clock-alias7-tests.xml": {
+      "bytes": 1630,
+      "sha256": "b7ae5f91bbfbdb40ce815bc00cd84e9785c69913a7ac519c20c40cfd97d9af39"
+    }
+  },
+  "tested_gate_freeze": {
+    "bytes": 10511,
+    "sha256": "8a0dee6b3cc97447d09d616ceeb98471455724830002ca7e1722455587141802"
+  },
+  "limitations": [
+    "Separate7-case execution after actual default10; not a combined17 run.",
+    "Genuine grant/context with explicit process/resource fixtures and inert operation; no default launcher, authentic media, model or musical evaluation execution."
+  ]
+}

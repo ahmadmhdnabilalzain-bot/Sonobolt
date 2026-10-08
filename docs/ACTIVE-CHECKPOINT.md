@@ -4,6 +4,127 @@
 
 ## Current cloud continuation
 
+### Current integrated source and next actual trial
+
+The six reviewed files are now integrated byte-exact in local and cloud core:
+`audio.py`9f7651b6, `lyrics_worker.py`7907b1b7, `vocal_worker.py`e11417f2,
+`turbo_probe_worker.py`68e69712, `veracity_activity_worker.py`f268cd18 and
+`veracity_probe_worker.py`67efce67. Originals were compared before every write
+and remain archived. Integration performed no local numerical imports/tests.
+Current13 source/test pins2080B/565055150b8bd3388c476187d8fb66f3c82b1061ffdf96bdc623b69288e4191b
+matched remotely before and after checks.
+
+Corrected endpoint final RED71bad406 reproduced all3 intended failures/1 tail
+control pass (3.099s), after fixing only synthetic native-frame geometry and
+the forced-model fixture instance. Its GREEN8a5ab9c4 passed all4/zero other
+outcomes3.089s; guard completed0/source unchanged3.822388482s/107.59765625MiB.
+Word RED e7a2751d reached2 invalid-word fusion failures/1 positive control;
+GREEN09e54ced passed all3/.100s, completed0/source unchanged1.009189360s/
+57.97265625MiB. Every raw copy ended0 and post-run frozen identities matched.
+Earlier geometry/model fixture failures retain separate exact records; their
+counts do not qualify the endpoint repair.
+
+Permanent production40 passed all40/zero failures/errors/skips17.882s;
+guard2acead21 completed0/source unchanged19.098685512s/283.96484375MiB.
+The separate22-module affected selection passed all271/zero other outcomes
+25.361s; guardc5a9e470 completed0/source unchanged27.141944953s/470.625MiB.
+All eight raw copies ended0 and current13 pins matched afterward. These are
+software checks with controlled learned-model boundaries, not accuracy claims.
+
+The minimal current pilot source family is staged separately and copied to the
+cloud finaldevelopment path. Its default10 passed all10/zero other outcomes
+.709s; guard97394e99 completed0/source unchanged1.612548370s/124.28125MiB.
+All four raw copies ended0 and55 frozen own/dependency identities matched after
+the run. The launcher release and child pins were then derived only from that
+actual gate and independently reviewed. Alias7 passed all7/zero other outcomes
+.478s; guard9ab7c232 completed0/source unchanged1.410499260s/59.0703125MiB.
+All four raw copies ended0, stream hashes matched and64 frozen identities
+matched remotely before and after the run. The registry now preserves935
+literal receipts, including all875 previously published rows unchanged.
+No numerical job is currently running. Next: preserve/publish the coherent
+current source/evidence, then run the changed fixed pair once under
+the same600s/3072MiB cap. Do not retry the same failing source unchanged.
+
+Five source epochs are archived as126 exact copies plus five archive notes in
+development/jam-alt-native-clock-*; historical pins remain provenance rather
+than current-checkout admission. Current source/evidence changes are not yet
+published; latest verified main remains5e38d019. Cleanup remains994 files /
+208348628 logical bytes, with no sixth deletion packet prepared. All originals,
+models, environments, active/unpublished work and current authorities remain
+protected. Both authentic attempts still failed without predictions or a mix;
+expert/universal/Arabic and independent artistic acceptance remain open.
+
+### 8 October: shared native clock repair in progress
+
+The latest verified publication is `5e38d019dcb6e55116bebd08c2076d8847c14410`.
+Local HEAD, origin/main, native remote main and GitHub API main agreed; the
+publication check recorded3150 indexed files/119338926B,1360 Python ASTs,
+769 original-preservation rows,875 exact cloud receipts and89 selected links,
+with zero errors. GitHub push run37761528271 subsequently completed SUCCESS
+at that exact SHA. This updates publication state without changing the failed
+authentic two-song result or any musical acceptance boundary.
+
+The shared-clock causal17 RED executed under guard9de66e3815b3485eb0bd90203bd81799:
+16 intended feature failures,1 unchanged control pass, zero errors/skips,
+JUnit2.75s; guard FAILED1,4.221259521s,269.33984375MiB peak. The related
+four-worker causal16 RED executed under guardcd5066222fbc4517b4d27b07bc4d7f55:
+7 intended feature failures,9 passing controls, zero errors/skips; guard FAILED1,
+12.865770038s,246.6796875MiB peak. All eight literal raw copies ended0;
+the two source manifests matched remotely afterward (7 and11 members).
+Neither failed guard asserts final unchanged source inventory.
+
+Audio owns `.runtime/staged-native-clock-contract` shared helper and voice
+consumer; architecture owns `.runtime/staged-native-clock-workers` lyrics,
+sound and two diagnostic probe consumers. Their fixtures use genuine tiny
+native/canonical decoding with learned output boundaries substituted. Root
+owns serial cloud execution and core integration only after independent review
+and fresh earned GREEN. Helper17 GREEN guard80a9379bb351472d92cbc02aa83788a4
+completed0 with unchanged source inventory:17 passes/zero other outcomes,
+JUnit3.840s,5.028924908s overall,269.671875MiB peak. Worker16 GREEN guard
+6e155ae7ddc44e309633599e903f9bb9 completed0 with unchanged source inventory:
+16 passes/zero other outcomes,JUnit12.776s,14.074559496s overall,250.25MiB.
+All eight GREEN raw copies ended0;12 helper members and27 worker/dependency
+members matched remotely after execution. These are tiny decoder and controlled
+learned-boundary checks, not authentic quality evidence.
+
+Independent review identified a possible nonempty final-segment/word defect:
+canonical resampling can extend one sample past the native source clock. New
+endpoint4 initial RED guarda23fa9f22b3f49ebbe8162d6a15282d6 failed1, exactly3
+fixture-precondition failures/1 short-canonical-tail control pass,zero errors/skips,JUnit3.118s,
+4.019883668s overall,115.34765625MiB. Its13 frozen members/dependencies matched
+remotely afterward. Three raw copies initially ended0; stderr transfer failed
+with an SSH RPC connection error and its exact retry ended0. No numerical
+command was repeated. The failed guard makes no final source assertion.
+
+The first endpoint GREEN attempt6250d1d8acf44ba49ab60315a6b8024d also failed1
+with the same3 fixture-precondition failures/1 control,zero errors/skips,
+JUnit3.215s,4.222000231s,102.96484375MiB; all4 raw copies ended0 and24
+frozen members/dependencies matched afterward. Both runs found canonical
+16006/16000=1.000375s below native rounded1.000385s, failing the required
+canonical-overrun setup assertion before the intended fusion/endpoint check.
+The previous intended-failure interpretation was wrong. No endpoint repair is
+earned; preserve both runs as failed fixture attempts. Architecture prepares a
+NEW corrected fixture using44118 native frames, with original4e54/13f322 worker
+sources and unchanged endpoint assertions, before a fresh causal RED. A separate
+three-case direct word-boundary packet awaits source-bound import preparation;
+it has not executed. No source/model tolerance or resource budget changes.
+
+Architecture owns provisional endpoint caller-argument repairs, preserving raw
+model diagnostics and all acceptance policies. Root prepared two permanent
+production regression modules with all frozen test assertions/decorators
+unchanged, direct production imports and three explicit optional-Torch cases.
+Three older unit fixtures are adapted to genuine media or the new declared
+clock boundary; their original assertions remain. No shared API is in core yet.
+No numerical cloud job is currently running. Next: earn endpoint4 GREEN,
+integrate all six reviewed core sources and fresh permanent tests, then refresh
+the smallest selected actual-source family and run the changed fixed pair.
+Preserve historical source families; no tolerance/budget increase.
+
+Cleanup remains994 files/208348628 logical bytes across five verified epochs.
+No sixth cleanup or replay of historical deletion packets is authorized by a
+verified fresh allowlist. Protect originals, models, environments and all active
+or unpublished work. The full expert/universal/Arabic product remains unfinished.
+
 ### Latest authentic-pair execution — supersedes older live-state entries
 
 Verified publication is `7f942ae63d5d4e4452d8876424781b4ffd1d9610` on

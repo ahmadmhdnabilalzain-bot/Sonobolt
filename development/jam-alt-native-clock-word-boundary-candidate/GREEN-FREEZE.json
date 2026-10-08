@@ -1,0 +1,79 @@
+{
+  "status": "actual3_RED_earned_single_word_admission_condition_pending_GREEN",
+  "expected_cases": 3,
+  "static_expected_failures": 2,
+  "static_expected_controls": 1,
+  "files": {
+    "ACTUAL-RED.json": {
+      "bytes": 2238,
+      "sha256": "f6a171d1610db8cbc24aa0633d972d8b63003994c4fde6f845343e7b39737876"
+    },
+    "DESIGN.md": {
+      "bytes": 1471,
+      "sha256": "cade065b8ea071b8aedb3e6f97109ccc560ef17746d3eb691b12c4fd4643b640"
+    },
+    "frozen-original-lyrics_worker.py.txt": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "frozen-red-epoch/DESIGN.md.txt": {
+      "bytes": 1471,
+      "sha256": "cade065b8ea071b8aedb3e6f97109ccc560ef17746d3eb691b12c4fd4643b640"
+    },
+    "frozen-red-epoch/frozen-original-lyrics_worker.py.txt.txt": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "frozen-red-epoch/lyrics_worker.py.txt": {
+      "bytes": 16463,
+      "sha256": "9f08581859162528bc9d76160a08544f39f2dfa1357a6c15add93dd59a7e6f92"
+    },
+    "frozen-red-epoch/RED-FREEZE.json.txt": {
+      "bytes": 1819,
+      "sha256": "3cb99e14afd203bf61152402159e06c8344e7dce9449020d0b3fecb560324ceb"
+    },
+    "frozen-red-epoch/test_word_boundary.py.txt": {
+      "bytes": 3072,
+      "sha256": "ed2bfb8962ac62fa969516f54cff85af55fa3ea50ccaf401f468e48f1089e735"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 1036,
+      "sha256": "f5972e5eba737671fbb4daef96e30ea0d5cabd275585a98268add37b8056c97e"
+    },
+    "lyrics_worker.py": {
+      "bytes": 16487,
+      "sha256": "7907b1b7a1772c72973217aae61081f790dd66241b8dc8364e143bd020566281"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1819,
+      "sha256": "3cb99e14afd203bf61152402159e06c8344e7dce9449020d0b3fecb560324ceb"
+    },
+    "test_word_boundary.py": {
+      "bytes": 3072,
+      "sha256": "ed2bfb8962ac62fa969516f54cff85af55fa3ea50ccaf401f468e48f1089e735"
+    },
+    "unexecuted-loader-draft/DESIGN.md.txt": {
+      "bytes": 960,
+      "sha256": "9f8f7f34a6aa460c5440f2f441cfeed7e49ba5a09e32f7fb47acdad5784e913b"
+    },
+    "unexecuted-loader-draft/RED-FREEZE.json.txt": {
+      "bytes": 1132,
+      "sha256": "e3dd05ab255abf0c30c1d3ccc6a190bdf3241c4bde6d575e1f6ee9eac9eafdbc"
+    },
+    "unexecuted-loader-draft/test_word_boundary.py.txt": {
+      "bytes": 2138,
+      "sha256": "b59db95782bca4533aeaa4b36dd77edce3480492839d4cedf3165c8375a400bb"
+    }
+  },
+  "external_dependencies": {
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    ".runtime/staged-native-clock-contract/audio_candidate.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    }
+  },
+  "command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m pytest --import-mode=importlib -q .runtime/staged-native-clock-word-boundary/test_word_boundary.py"
+}

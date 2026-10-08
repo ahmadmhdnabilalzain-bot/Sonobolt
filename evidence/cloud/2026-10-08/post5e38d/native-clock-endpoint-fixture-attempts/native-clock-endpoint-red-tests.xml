@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="4" time="3.118" timestamp="2026-10-08T10:29:12.328707+00:00" hostname="codespaces-9bbbbb"><testcase classname=".runtime.staged-native-clock-lyric-endpoint.test_lyric_endpoint" name="test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]" time="0.746"><failure message="assert 1.000375 &gt; 1.000385">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-186/test_nonempty_final_segment_an0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7b145cddd9d0&gt;
+backend = 'base'
+
+    @pytest.mark.parametrize('backend',['base','turbo-int8'])
+    def test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion(tmp_path,monkeypatch,backend):
+        result,baseline,out=case(tmp_path,monkeypatch,backend)
+        canonical=sf.info(out/'canonical.wav').frames/16000
+&gt;       assert canonical&gt;result['duration_seconds']
+E       assert 1.000375 &gt; 1.000385
+
+.runtime/staged-native-clock-lyric-endpoint/test_lyric_endpoint.py:51: AssertionError</failure></testcase><testcase classname=".runtime.staged-native-clock-lyric-endpoint.test_lyric_endpoint" name="test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]" time="0.744"><failure message="assert 1.000375 &gt; 1.000385">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-186/test_nonempty_final_segment_an1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7b1454fe3890&gt;
+backend = 'turbo-int8'
+
+    @pytest.mark.parametrize('backend',['base','turbo-int8'])
+    def test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion(tmp_path,monkeypatch,backend):
+        result,baseline,out=case(tmp_path,monkeypatch,backend)
+        canonical=sf.info(out/'canonical.wav').frames/16000
+&gt;       assert canonical&gt;result['duration_seconds']
+E       assert 1.000375 &gt; 1.000385
+
+.runtime/staged-native-clock-lyric-endpoint/test_lyric_endpoint.py:51: AssertionError</failure></testcase><testcase classname=".runtime.staged-native-clock-lyric-endpoint.test_lyric_endpoint" name="test_short_canonical_nonempty_candidate_preserves_uncovered_native_tail" time="0.741" /><testcase classname=".runtime.staged-native-clock-lyric-endpoint.test_lyric_endpoint" name="test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source" time="0.744"><failure message="assert 1.000375 &gt; 1.000385">tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-186/test_forced_turbo_diagnostic_n0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7b1454eace10&gt;
+
+    def test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source(tmp_path,monkeypatch):
+        worker,source,out,baseline,header,job,calls=f.turbo_case(tmp_path,monkeypatch)
+        model,_=worker.load_turbo_model()
+        def transcribe(y,**kwargs):
+            end=len(y)/16000
+            calls.append(len(y))
+            row={'start':.1,'end':end,'text':'synthetic forced diagnostic',
+                 'avg_logprob':-.2,'no_speech_prob':.1,
+                 'words':[{'start':.1,'end':end,'word':'synthetic','probability':.9}]}
+            return iter([row]),SimpleNamespace(language='en',language_probability=1.,all_language_probs=[('en',1.)])
+        monkeypatch.setattr(model,'transcribe',transcribe)
+        original_hash=file_hash(source)
+        result=worker.work(job)
+        assert calls and result['status']=='complete' and file_hash(source)==original_hash
+        assert json.loads((out/'turbo-probe.json').read_bytes())==result
+        canonical=result['canonical']['frames']/16000
+&gt;       assert canonical&gt;result['duration_seconds']==baseline['duration_seconds']
+E       assert 1.000375 &gt; 1.000385
+
+.runtime/staged-native-clock-lyric-endpoint/test_lyric_endpoint.py:89: AssertionError</failure></testcase></testsuite></testsuites>

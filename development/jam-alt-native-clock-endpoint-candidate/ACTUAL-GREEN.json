@@ -1,0 +1,67 @@
+{
+  "status": "actual4_GREEN_corrected_native_endpoint_callers",
+  "guard_id": "8a5ab9c4ac544c2aaa0a4d42ba1bc39f",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "4",
+    "time": "3.089",
+    "timestamp": "2026-10-08T10:53:10.246933+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "guard": {
+    "status": "complete",
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      ".runtime/staged-native-clock-endpoint-corrected/test_lyric_endpoint.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-endpoint-final-green-tests.xml"
+    ],
+    "output_directory": "/workspaces/djai-engine/.runtime/verification/guarded-8a5ab9c4ac544c2aaa0a4d42ba1bc39f",
+    "limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536
+    },
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "stdout_sha256": "21eff90abde989b5b356ffcf2f19a75c2d2367e1876e3d7770456481e3363c0e",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "elapsed_seconds": 3.822388481999951,
+    "peak_process_tree_rss_mib": 107.59765625,
+    "minimum_sampled_available_memory_mib": 14495.65234375
+  },
+  "receipts": {
+    "guard.json": {
+      "bytes": 15179,
+      "sha256": "f2cb0884e6b42a5535041625f1d0128f89a3621e67346237df4f1a21adea0259"
+    },
+    "stdout.txt": {
+      "bytes": 213,
+      "sha256": "21eff90abde989b5b356ffcf2f19a75c2d2367e1876e3d7770456481e3363c0e"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 999,
+      "sha256": "f37b70c3a8d5f7f8e021eaf537a05fe40e730ffb4b8509d75106c3f65d652743"
+    }
+  },
+  "tested_freeze": {
+    "bytes": 6370,
+    "sha256": "3632991f3e98a0cdd2b04647ce2895de19b86262e686bf7e299348374e92db02"
+  },
+  "scope": "Real gapless native/canonical decode and saved worker publication with learned text boundaries substituted; genuine fusion and forced diagnostic endpoint bounds; no model accuracy or authentic pilot completion claim."
+}

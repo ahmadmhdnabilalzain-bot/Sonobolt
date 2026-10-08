@@ -7472,6 +7472,366 @@
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-second-observed-voice.json",
       "sha256": "df65fcdbf08c0fb26bd76f4a3ab94cec9fa913c030948c237b52759f03525451",
       "tracked_path": "evidence/cloud/2026-10-07/post7f942/authentic-fixed-pair-second/jam-alt-authentic-second-observed-voice.json"
+    },
+    {
+      "bytes": 15034,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-red-guard.json",
+      "sha256": "fd9367ce358b60f1d2c3edd01a32f737f20d68bc20b136ae8cafd1eb11589f46",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-red-guard.json"
+    },
+    {
+      "bytes": 31507,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-red-stdout.txt",
+      "sha256": "a1f39e3c9d9228588dc3963364f4e6e1cfc6ada67ca024f567c281b8a52c550e",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-red-stderr.txt"
+    },
+    {
+      "bytes": 32970,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-red-tests.xml",
+      "sha256": "8165aafb4c021749209fd4c958da2b2fa62e00afdea6e292159fd0fd29df4ef9",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-red-tests.xml"
+    },
+    {
+      "bytes": 15043,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-red-guard.json",
+      "sha256": "64ccd5b5d85f163711961688d15334309593b4c18ba1b8d5e9bac6c70c0d45a5",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-red-guard.json"
+    },
+    {
+      "bytes": 20523,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-red-stdout.txt",
+      "sha256": "1b53e5a1a8ad8b549a9edb17a1f040c370c8a13c536c3523254ecdf446091021",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-red-stderr.txt"
+    },
+    {
+      "bytes": 22474,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-red-tests.xml",
+      "sha256": "1d80b294da821b315bc1c2e66be15539ec2451a5c72ab4bdc3a4020aa9203da7",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-red-tests.xml"
+    },
+    {
+      "bytes": 15156,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-green-guard.json",
+      "sha256": "71345a4a706deac0a3285b7ad14dcc2313489c4fade5b9aa6b6d446d7c6ca4f7",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-green-guard.json"
+    },
+    {
+      "bytes": 208,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-green-stdout.txt",
+      "sha256": "e659468f17e46cb114fdee2326bece3bff5cc9d89c8e928d0cbeea28c9090eb0",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-green-stderr.txt"
+    },
+    {
+      "bytes": 3104,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-contract-green-tests.xml",
+      "sha256": "0a44e9ae218ff78d97c7e93bdd1830815cecff10a3cb69ac8f7cb8e0924b6586",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-contract/native-clock-contract-green-tests.xml"
+    },
+    {
+      "bytes": 15155,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-green-guard.json",
+      "sha256": "9c59cf46b18a001f6a57504f6ce2767c2b1e155750d07d1a3dcc4a9bb6a16813",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-green-guard.json"
+    },
+    {
+      "bytes": 208,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-green-stdout.txt",
+      "sha256": "52e5c65cef202fe11778aa5589e4a94a44e0685d5a2f28c630bd7b836aabcd57",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-green-stderr.txt"
+    },
+    {
+      "bytes": 3195,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-workers-green-tests.xml",
+      "sha256": "fff3c8e2e59d5200480ebee4e557dcca2b562850a0d7ac19f1e79482e855ae04",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-workers/native-clock-workers-green-tests.xml"
+    },
+    {
+      "bytes": 15039,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-red-guard.json",
+      "sha256": "932d48525f1a02b2860764b6f11661e1e8610c1a43c305f071d79ac0c9640254",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-red-guard.json"
+    },
+    {
+      "bytes": 3859,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-red-stdout.txt",
+      "sha256": "bfe5abced6135237898ee3065b26848bfba4a772aebc65d9073552785f3f81dc",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-red-stderr.txt"
+    },
+    {
+      "bytes": 4008,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-red-tests.xml",
+      "sha256": "ff59da321ff6d423cdff73acc6c6bf5821bfc45256d471e053f75d90150a9609",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-red-tests.xml"
+    },
+    {
+      "bytes": 15043,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-green-attempt-guard.json",
+      "sha256": "dd615baca03ed64333475f439a1d9e0ce1c29ef5edc73947bf3118c1a726e180",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-green-attempt-guard.json"
+    },
+    {
+      "bytes": 3861,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-green-attempt-stdout.txt",
+      "sha256": "9dafc1dcb3dbc434b07e87d3d3757498cac28dc006f03724bcb101f1ab548530",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-green-attempt-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-green-attempt-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-green-attempt-stderr.txt"
+    },
+    {
+      "bytes": 4008,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-green-attempt-tests.xml",
+      "sha256": "da688a29ab361877020d8e19f5ad1752e0213092ff0abdb769888191aeeed22e",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-fixture-attempts/native-clock-endpoint-green-attempt-tests.xml"
+    },
+    {
+      "bytes": 15059,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-corrected-red-guard.json",
+      "sha256": "58a64d1455ed4deeac284a122279778c2bb163561839297f63275ce594e1a93e",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-corrected/native-clock-endpoint-corrected-red-guard.json"
+    },
+    {
+      "bytes": 6549,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-corrected-red-stdout.txt",
+      "sha256": "081af7b8854e119758b956f01c59c5d59d688b1444fcf0466dfbff3edd8f54b1",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-corrected/native-clock-endpoint-corrected-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-corrected-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-corrected/native-clock-endpoint-corrected-red-stderr.txt"
+    },
+    {
+      "bytes": 6803,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-corrected-red-tests.xml",
+      "sha256": "6d6aa41c3c237f498c1e1e68ea1d49f8dc3b5d46cb72b527d716344c2d074f4f",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-corrected/native-clock-endpoint-corrected-red-tests.xml"
+    },
+    {
+      "bytes": 15045,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-red-guard.json",
+      "sha256": "83ca03326e7619f4ca31ad6cfccde07131462be10ae671b448033db94fb0595a",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-red-guard.json"
+    },
+    {
+      "bytes": 3982,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-red-stdout.txt",
+      "sha256": "f67b577cc1c1b47a58060daaef701c49e52369f49f69450a072bdddf95d86163",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-red-stderr.txt"
+    },
+    {
+      "bytes": 4164,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-red-tests.xml",
+      "sha256": "036fe82490819d0d3908b06e98834092c724646ff4e0b7d571c182561c74d292",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-red-tests.xml"
+    },
+    {
+      "bytes": 15052,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-red-guard.json",
+      "sha256": "5d560f1c8eed23b175ed074254160eb3405041f6a7a400e3ff2eee4b3b14bffa",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-red-guard.json"
+    },
+    {
+      "bytes": 6870,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-red-stdout.txt",
+      "sha256": "6fc33caa2af3e1793368aee6cce8106ab4845fe22d155010b8cfa83836bc7d74",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-red-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-red-stderr.txt"
+    },
+    {
+      "bytes": 7124,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-red-tests.xml",
+      "sha256": "cf2e51c979b6ee483bac0fc536c8d108d7f4ddd435c7ee125e3315e41d6e5bca",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-red-tests.xml"
+    },
+    {
+      "bytes": 15171,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-green-guard.json",
+      "sha256": "201867d64581d2a8b7815d95b32baa7fe124d891c8cafc35a3df26c6bd79f949",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-green-guard.json"
+    },
+    {
+      "bytes": 212,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-green-stdout.txt",
+      "sha256": "84db16eb2dc04611da1edec56615c4873b679294ed215a315446c7cbeee98852",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-green-stderr.txt"
+    },
+    {
+      "bytes": 822,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-word-boundary-green-tests.xml",
+      "sha256": "cf679ca300ca3e4274d0eb1a41bd07bc5794f06f1a6db8ac5952ffe1adcb92dc",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-word-boundary/native-clock-word-boundary-green-tests.xml"
+    },
+    {
+      "bytes": 15179,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-green-guard.json",
+      "sha256": "f2cb0884e6b42a5535041625f1d0128f89a3621e67346237df4f1a21adea0259",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-green-guard.json"
+    },
+    {
+      "bytes": 213,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-green-stdout.txt",
+      "sha256": "21eff90abde989b5b356ffcf2f19a75c2d2367e1876e3d7770456481e3363c0e",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-green-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-green-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-green-stderr.txt"
+    },
+    {
+      "bytes": 999,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-endpoint-final-green-tests.xml",
+      "sha256": "f37b70c3a8d5f7f8e021eaf537a05fe40e730ffb4b8509d75106c3f65d652743",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-endpoint-final/native-clock-endpoint-final-green-tests.xml"
+    },
+    {
+      "bytes": 15237,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-production-40-guard.json",
+      "sha256": "bf94b1e69cec795e8c6458d0281870b584dc479f2f2769b250e41aacb768be03",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-production-40-guard.json"
+    },
+    {
+      "bytes": 208,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-production-40-stdout.txt",
+      "sha256": "daf0fd4689d18dfa916ac7952a73786ae2ab5aecbe2668029010c308a82698c4",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-production-40-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-production-40-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-production-40-stderr.txt"
+    },
+    {
+      "bytes": 6284,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-production-40-tests.xml",
+      "sha256": "92661a9eaadc57505f70e342fc5f6b861532564ecf1fed9fc8c6aac6c6e92cbc",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-production-40-tests.xml"
+    },
+    {
+      "bytes": 15901,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-affected-production-guard.json",
+      "sha256": "417e1cd88514a6d361808a45dfed1185bccaf37f2f59edb94edee87efbb6bcd7",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-affected-production-guard.json"
+    },
+    {
+      "bytes": 455,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-affected-production-stdout.txt",
+      "sha256": "dd569e5ae56b35274cdf4d2d5a903aae154498d8f90f2012e79df9d2732d1a03",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-affected-production-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-affected-production-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-affected-production-stderr.txt"
+    },
+    {
+      "bytes": 35044,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\native-clock-affected-production-tests.xml",
+      "sha256": "096e8b95c737e8bccfc01908ff7f70ee73cbd8a61a334f4579cbf6a1da9b359f",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-production/native-clock-affected-production-tests.xml"
+    },
+    {
+      "bytes": 15164,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-default10-guard.json",
+      "sha256": "5e1e78cca49aba2a6d5b91776acdbfb8002bca42ae6d1f3ea8b1e9cc3e382f8a",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-default10/jam-native-clock-default10-guard.json"
+    },
+    {
+      "bytes": 207,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-default10-stdout.txt",
+      "sha256": "35d67555495b62fa8653c30e1cf91a04dc02d0413afc7d4b2d1860eb8da6bc90",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-default10/jam-native-clock-default10-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-default10-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-default10/jam-native-clock-default10-stderr.txt"
+    },
+    {
+      "bytes": 2290,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-default10-tests.xml",
+      "sha256": "47f84f8c0aa74f4c383cbf52576a2cecfdf2c32ecb4d035f4ae22699e0dca5ce",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-default10/jam-native-clock-default10-tests.xml"
+    },
+    {
+      "bytes": 15162,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-alias7-guard.json",
+      "sha256": "0a7e8e7cf804e38becb6ced56ded4122a563113b032c1cfb77751ba2c5d858cd",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-guard.json"
+    },
+    {
+      "bytes": 203,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-alias7-stdout.txt",
+      "sha256": "37a98d22d9e6200905220117e025806b928d2d014f0eb99b1083e4b3a3e92b5f",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-stdout.txt"
+    },
+    {
+      "bytes": 0,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-alias7-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-stderr.txt"
+    },
+    {
+      "bytes": 1630,
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-native-clock-alias7-tests.xml",
+      "sha256": "b7ae5f91bbfbdb40ce815bc00cd84e9785c69913a7ac519c20c40cfd97d9af39",
+      "tracked_path": "evidence/cloud/2026-10-08/post5e38d/native-clock-alias7/jam-native-clock-alias7-tests.xml"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -8960,6 +9320,423 @@
       }
     },
     "scope": "Original21 controlled metadata/tree cases; no inference or full-route fit acceptance."
+  },
+  "native_clock_affected_production_271_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_audio.py",
+      "tests/test_lyrics.py",
+      "tests/test_lyrics_worker_backends.py",
+      "tests/test_lyrics_rejections.py",
+      "tests/test_lyrics_entrypoint.py",
+      "tests/test_vocal_worker_identity.py",
+      "tests/test_turbo_probe_worker.py",
+      "tests/test_veracity_activity_worker.py",
+      "tests/test_veracity_probe.py",
+      "tests/test_fusion.py",
+      "tests/test_automatic_analysis.py",
+      "tests/test_engine.py",
+      "tests/test_engine_voice_activity.py",
+      "tests/test_report.py",
+      "tests/test_report_source_identity.py",
+      "tests/test_dedicated_voice_activity.py",
+      "tests/test_voice_activity_query.py",
+      "tests/test_voice_activity_report.py",
+      "tests/test_voice_activity_cli.py",
+      "tests/test_mix_automatic_job.py",
+      "tests/test_create_mix_cli.py",
+      "tests/test_ct2_lyric_output.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-affected-production-tests.xml"
+    ],
+    "current_local_six_integrated_sources_match_actual_launch": {
+      "src/djai/audio.py": {
+        "bytes": 14078,
+        "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+      },
+      "src/djai/lyrics_worker.py": {
+        "bytes": 16487,
+        "sha256": "7907b1b7a1772c72973217aae61081f790dd66241b8dc8364e143bd020566281"
+      },
+      "src/djai/turbo_probe_worker.py": {
+        "bytes": 10787,
+        "sha256": "68e6971206cfa564bbb55dee8e756148aadd5399b45deb8823e2b38c5a5006c4"
+      },
+      "src/djai/veracity_activity_worker.py": {
+        "bytes": 5302,
+        "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+      },
+      "src/djai/veracity_probe_worker.py": {
+        "bytes": 5625,
+        "sha256": "67efce675e638ac962c067ae0a3378d6d3b135d1d1867906b6b808e0635ac759"
+      },
+      "src/djai/vocal_worker.py": {
+        "bytes": 1598,
+        "sha256": "e11417f24b2e66a6e8ac713f199b08ee9509444953898d967d53d91588b7ae39"
+      }
+    },
+    "elapsed_seconds": 27.141944953000348,
+    "guard_id": "c5a9e470f4d2421b9c192500c43e8eb5",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "271",
+      "time": "25.361"
+    },
+    "minimum_sampled_available_memory_mib": 14309.6328125,
+    "peak_process_tree_rss_mib": 470.625,
+    "scope": "22affected production testmodules271PASS, same6coreintegration as40software gate. Controlledlearned/numeric boundaries; authenticupdatedpilot/defaultaliasgates pending, noaccuracy/coldfit/customeracceptance.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_contract_17_green": {
+    "elapsed_seconds": 5.028924907997862,
+    "guard_id": "80a9379bb351472d92cbc02aa83788a4",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "17",
+      "time": "3.840"
+    },
+    "minimum_sampled_available_memory_mib": 14403.59375,
+    "peak_process_tree_rss_mib": 269.671875,
+    "scope": "Shared native-clock helper17 softwareGREEN after16featureRED; realtinydecode/controlledstreams, originalvoiceconsumer; worker16/endpoint4/integratedproduction gates pending; noauthenticpaired acceptance.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_contract_and_workers_original_red": {
+    "runs": [
+      {
+        "command": [
+          "env",
+          "PYTHONPATH=src",
+          "PYTHONDONTWRITEBYTECODE=1",
+          ".venv/bin/python",
+          "-B",
+          "-m",
+          "pytest",
+          "--import-mode=importlib",
+          "-q",
+          ".runtime/staged-native-clock-contract/test_native_clock.py",
+          "--junitxml=.runtime/cloud-reports/native-clock-contract-red-tests.xml"
+        ],
+        "elapsed_seconds": 4.22125952100032,
+        "guard_id": "9de66e3815b3485eb0bd90203bd81799",
+        "junit": {
+          "errors": "0",
+          "failures": "16",
+          "skipped": "0",
+          "tests": "17",
+          "time": "2.746"
+        },
+        "peak_process_tree_rss_mib": 269.33984375,
+        "phase": "native-clock-contract-red",
+        "returncode": 1,
+        "status": "failed"
+      },
+      {
+        "command": [
+          "env",
+          "PYTHONPATH=src",
+          "PYTHONDONTWRITEBYTECODE=1",
+          ".venv/bin/python",
+          "-B",
+          "-m",
+          "pytest",
+          "--import-mode=importlib",
+          "-q",
+          ".runtime/staged-native-clock-workers/test_native_clock_workers.py",
+          "--junitxml=.runtime/cloud-reports/native-clock-workers-red-tests.xml"
+        ],
+        "elapsed_seconds": 12.865770037999027,
+        "guard_id": "cd5066222fbc4517b4d27b07bc4d7f55",
+        "junit": {
+          "errors": "0",
+          "failures": "7",
+          "skipped": "0",
+          "tests": "16",
+          "time": "11.467"
+        },
+        "peak_process_tree_rss_mib": 246.6796875,
+        "phase": "native-clock-workers-red",
+        "returncode": 1,
+        "status": "failed"
+      }
+    ],
+    "scope": "Staged causal RED: helper17=16missingfeatures1control; workers16=7native-clockfeatures9controls; tiny real decoding/learned boundaries controlled. No final failedguard source assertion or authentic success. GREEN pending.",
+    "source_publication_before_runs": "5e38d019dcb6e55116bebd08c2076d8847c14410"
+  },
+  "native_clock_endpoint_and_word_corrected_reds": {
+    "interpretation": "Correctedendpoint4:2real base/turbo lyric-fusion timeline failures,1forcedturbo freshmodelbinding fixture failure,1short-tail pass; word3:2real boundary fusionfailures/1positivecontrol. No all3endpoint featureclaim or GREEN.",
+    "runs": [
+      {
+        "elapsed_seconds": 4.024247450000985,
+        "failure_predicates": [
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]"
+          },
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]"
+          },
+          {
+            "message": "assert (0 == 1)\n +  where 0 = len([])",
+            "test": "test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source"
+          }
+        ],
+        "guard_id": "861271b73d844b6892ee4c45ff5bd289",
+        "junit": {
+          "errors": "0",
+          "failures": "3",
+          "skipped": "0",
+          "tests": "4",
+          "time": "3.153"
+        },
+        "minimum_sampled_available_memory_mib": 14484.49609375,
+        "peak_process_tree_rss_mib": 107.30859375,
+        "phase": "native-clock-endpoint-corrected-red"
+      },
+      {
+        "elapsed_seconds": 1.0046846270015521,
+        "failure_predicates": [
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.000385]"
+          },
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_word_start_at_or_beyond_native_end_cannot_publish_nonpositive_interval[1.001385]"
+          }
+        ],
+        "guard_id": "e7a2751db5084c7487ae325377b2d2ba",
+        "junit": {
+          "errors": "0",
+          "failures": "2",
+          "skipped": "0",
+          "tests": "3",
+          "time": "0.158"
+        },
+        "minimum_sampled_available_memory_mib": 14548.96875,
+        "peak_process_tree_rss_mib": 58.73828125,
+        "phase": "native-clock-word-boundary-red"
+      }
+    ],
+    "scope": "Realfusion/tinydecode controlledlearnedmodel; failedguards nofinalsourceassertion; fixedfixture/terminalrepair/integratedproduction pending."
+  },
+  "native_clock_endpoint_original_fixture_failures": {
+    "correction": "Earlier root interpretation of originala23 as endpoint feature failure is superseded by literal assertion inspection: canonical1.000375s was less than declarednative1.000385s; all3fail at fixturegeometryassertion. No causal endpoint defect reached or GREEN earned from either run.",
+    "runs": [
+      {
+        "elapsed_seconds": 4.019883667999238,
+        "guard_id": "a23fa9f22b3f49ebbe8162d6a15282d6",
+        "interpretation": "3 fixture geometry assertion failures/1 passing short-tail control; not reached endpoint feature RED; green-attempt filename is not GREEN acceptance.",
+        "junit": {
+          "errors": "0",
+          "failures": "3",
+          "skipped": "0",
+          "tests": "4",
+          "time": "3.118"
+        },
+        "minimum_sampled_available_memory_mib": 14488.75,
+        "peak_process_tree_rss_mib": 115.34765625,
+        "phase": "native-clock-endpoint-red",
+        "returncode": 1,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 4.222000230998674,
+        "guard_id": "6250d1d8acf44ba49ab60315a6b8024d",
+        "interpretation": "3 fixture geometry assertion failures/1 passing short-tail control; not reached endpoint feature RED; green-attempt filename is not GREEN acceptance.",
+        "junit": {
+          "errors": "0",
+          "failures": "3",
+          "skipped": "0",
+          "tests": "4",
+          "time": "3.215"
+        },
+        "minimum_sampled_available_memory_mib": 14506.8125,
+        "peak_process_tree_rss_mib": 102.96484375,
+        "phase": "native-clock-endpoint-green-attempt",
+        "returncode": 1,
+        "status": "failed"
+      }
+    ],
+    "scope": "Tinydecode/controlledtranscription fixture only; corrected44118nativeframe geometry causal packet pending; failedguards nofinalsourceassertion."
+  },
+  "native_clock_final_endpoint_4_green": {
+    "elapsed_seconds": 3.822388481999951,
+    "guard_id": "8a5ab9c4ac544c2aaa0a4d42ba1bc39f",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "4",
+      "time": "3.089"
+    },
+    "minimum_sampled_available_memory_mib": 14495.65234375,
+    "peak_process_tree_rss_mib": 107.59765625,
+    "scope": "Corrected endpoint4 softwareGREEN after3reachedfeatures/1tailRED; realfusion/tinydecode/controlledtranscription. Earlierfixture failures preserved; integratedproduction/authenticpaired acceptance pending.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_final_endpoint_red_and_word_green": {
+    "runs": [
+      {
+        "elapsed_seconds": 4.019634424999822,
+        "failure_predicates": [
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[base]"
+          },
+          {
+            "message": "ValueError: Derived evidence interval exceeds its producer timeline.",
+            "test": "test_nonempty_final_segment_and_word_fit_native_source_and_real_fusion[turbo-int8]"
+          },
+          {
+            "message": "assert 1.0004375 <= 1.000408",
+            "test": "test_forced_turbo_diagnostic_nonempty_endpoint_fits_native_source"
+          }
+        ],
+        "guard_id": "71bad40616c64e7bab7f22bc0c03d08c",
+        "junit": {
+          "errors": "0",
+          "failures": "3",
+          "skipped": "0",
+          "tests": "4",
+          "time": "3.099"
+        },
+        "minimum_sampled_available_memory_mib": 14508.46875,
+        "peak_process_tree_rss_mib": 112.77734375,
+        "phase": "native-clock-endpoint-final-red",
+        "source_inventory_unchanged": null,
+        "status": "failed"
+      },
+      {
+        "elapsed_seconds": 1.009189360000164,
+        "failure_predicates": [],
+        "guard_id": "09e54ceda5cf4cbc803d4798a54c6d2a",
+        "junit": {
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "3",
+          "time": "0.100"
+        },
+        "minimum_sampled_available_memory_mib": 14553.56640625,
+        "peak_process_tree_rss_mib": 57.97265625,
+        "phase": "native-clock-word-boundary-green",
+        "source_inventory_unchanged": true,
+        "status": "complete"
+      }
+    ],
+    "scope": "Finalendpoint4 actually3reachedfeaturefail1tailcontrol afterpriorfixturecorrections; word3actualGREEN. Tinydecode/controlledmodel, previousfailedfixtureepochs retained; endpointGREEN/integratedproduction/authenticpair pending."
+  },
+  "native_clock_production_40_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/test_native_decoded_timeline.py",
+      "tests/test_native_clock_workers.py",
+      "tests/test_native_clock_endpoints.py",
+      "tests/test_lyric_word_boundaries.py",
+      "--junitxml=.runtime/cloud-reports/native-clock-production-40-tests.xml"
+    ],
+    "elapsed_seconds": 19.098685512002703,
+    "guard_id": "2acead21fdda486fa59e66210f249c1c",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "40",
+      "time": "17.882"
+    },
+    "minimum_sampled_available_memory_mib": 14324.2265625,
+    "peak_process_tree_rss_mib": 283.96484375,
+    "scope": "Six core sharedclock integration source files; actualproduction40 software cases with controlledlearned boundaries. Broad22affected module run/authenticpair pending, no accuracy/coldfit/customeracceptance.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_updated_alias7_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      "development/jam-alt-native-clock-pilot-candidate/test_child_alias.py",
+      "--junitxml=.runtime/cloud-reports/jam-native-clock-alias7-tests.xml"
+    ],
+    "elapsed_seconds": 1.4104992600005062,
+    "guard_id": "9ab7c232fe69450f97c7702679dac07f",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "7",
+      "time": "0.478"
+    },
+    "minimum_sampled_available_memory_mib": 14526.6875,
+    "peak_process_tree_rss_mib": 59.0703125,
+    "scope": "Updated alias7 configuration/grant software gate; separate default10. Latest authentic pairedpilot remains failed beforepredictions; noquality/coldfit/customeracceptance.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_updated_default10_green": {
+    "command": [
+      "env",
+      "PYTHONPATH=src",
+      "PYTHONDONTWRITEBYTECODE=1",
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "--import-mode=importlib",
+      "-q",
+      "development/jam-alt-native-clock-pilot-candidate/test_default_loader.py",
+      "--junitxml=.runtime/cloud-reports/jam-native-clock-default10-tests.xml"
+    ],
+    "elapsed_seconds": 1.6125483699979668,
+    "guard_id": "97394e990a83438790bad54e1a879466",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "10",
+      "time": "0.709"
+    },
+    "minimum_sampled_available_memory_mib": 14517.0,
+    "peak_process_tree_rss_mib": 124.28125,
+    "scope": "Updated defaultloader10 softwaregate bindingcurrent nativeclock source epoch; same originallimits/defaultadapters, noauthenticpair/quality/coldfitclaim. Aliasnextpending.",
+    "source_inventory_unchanged": true
+  },
+  "native_clock_workers_16_green": {
+    "elapsed_seconds": 14.074559495998983,
+    "guard_id": "6e155ae7ddc44e309633599e903f9bb9",
+    "junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "16",
+      "time": "12.776"
+    },
+    "minimum_sampled_available_memory_mib": 14392.0,
+    "peak_process_tree_rss_mib": 250.25,
+    "scope": "Staged native-clock worker16 after7featureRED/9controls; tinyactualdecode with controlledlearned boundaries acrosslyric/sound/turbo/voice diagnostic paths. Endpoint/production pending, noauthenticpaired acceptance.",
+    "source_inventory_unchanged": true
   },
   "optimized_connected_verifier_green": {
     "guard": {

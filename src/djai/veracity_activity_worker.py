@@ -7,49 +7,19 @@ import time
 import numpy as np
 import soundfile as sf
 
-from .audio import decode_file, decoded_stream, probe
+from .audio import decode_file, native_decoded_timeline
 from .cache import atomic_json, file_hash, fingerprint
 from .veracity_model import installed_veracity_model, load_veracity_state
-
-
-def _native_timeline(source, header):
-    """Count original decoded frames in bounded blocks, as the baseline does."""
-    rate, channels = header['sample_rate_hz'], header['channels']
-    frame_bytes = 4 * channels
-    block_bytes = max(1, rate // 10) * frame_bytes
-    frames = 0
-    with decoded_stream(source) as stream:
-        while True:
-            raw = stream.read(block_bytes)
-            if not raw:
-                break
-            if len(raw) % frame_bytes:
-                raise ValueError('Voice activity native decode has an incomplete sample frame.')
-            samples = np.frombuffer(raw, dtype='<f4')
-            if not np.isfinite(samples).all() or np.any(np.abs(samples) > 1e6):
-                raise ValueError('Voice activity native decode contains invalid samples.')
-            frames += len(raw) // frame_bytes
-            if frames > rate * 1200:
-                raise ValueError('Voice activity native decode exceeds 1200 seconds.')
-    duration = frames / rate
-    if not .025 <= duration <= 1200:
-        raise ValueError('Voice activity native decoded duration must be 0.025–1200 seconds.')
-    return {'method': 'native_decoded_frame_count', 'frames': frames,
-            'sample_rate_hz': rate, 'channels': channels,
-            'duration_seconds': duration,
-            'container_duration_seconds': header['duration_seconds']}
 
 
 def work(job):
     source, destination = Path(job['source']), Path(job['destination'])
     if file_hash(source) != job['source_sha256']:
         raise ValueError('Voice activity source changed before decoding.')
-    header = probe(source)
-    if not .025 <= header['duration_seconds'] <= 1200:
-        raise ValueError('Voice activity requires 0.025–1200 seconds.')
     canonical = destination / 'canonical.wav'
     started = time.monotonic()
-    source_timeline = _native_timeline(source, header)
+    source_clock = native_decoded_timeline(source, expected_sha256=job['source_sha256'])
+    source_timeline = source_clock['source_timeline']
     if file_hash(source) != job['source_sha256']:
         raise ValueError('Voice activity source changed during decoding.')
     decode_file(source, canonical, sample_rate=22050, channels=1)
@@ -92,7 +62,7 @@ def work(job):
     result = {
         'status': 'complete', 'evidence_kind': 'dedicated_voice_activity',
         'source_sha256': job['source_sha256'],
-        'source_duration_seconds': round(source_timeline['duration_seconds'], 6),
+        'source_duration_seconds': source_clock['source_duration_seconds'],
         'source_timeline': source_timeline,
         'canonical': {'path': str(canonical), 'sha256': canonical_hash,
                       'frames': info.frames, 'sample_rate_hz': 22050,
