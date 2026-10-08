@@ -1,0 +1,89 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "development/observed-word-planner-candidate/test_observed_word_planner.py",
+    "--junitxml=.runtime/cloud-reports/observed-word-planner-initial-red-tests.xml"
+  ],
+  "guard": {
+    "elapsed_seconds": 22.70827404599993,
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14496.4921875,
+    "peak_process_tree_rss_mib": 307.91796875,
+    "returncode": 1,
+    "status": "failed"
+  },
+  "guard_id": "5617b376bbc74ca1bfbfa3ec308f9c6c",
+  "initial_epoch_directory": "frozen-initial-red-epoch",
+  "initial_freeze": {
+    "bytes": 28609,
+    "sha256": "a8a2179d0be44e1f0079455d5b005765af07c731dd42e2e26e41a3f21cf96d6f"
+  },
+  "limits": [
+    "Owned synthetic control reports do not establish inference/word timing/voice/chorus or artistic accuracy.",
+    "Actual expected failures authorize only the narrow candidate solver and terminal comparisons.",
+    "Production and all16 tests are unchanged; no local project imports/tests/audio ran.",
+    "Guard observations are sampled external resource measurements, not kernel containment."
+  ],
+  "literal_receipts": {
+    "guard": {
+      "bytes": 14952,
+      "path": ".runtime/cloud-reports/observed-word-initial-red-result.json",
+      "sha256": "6075725ea2c662aa31df2df5e7b5c251d07eed2cd0ad6a139bb792a6036f8f7b"
+    },
+    "junit": {
+      "bytes": 20191,
+      "path": ".runtime/cloud-reports/observed-word-initial-red-tests.xml",
+      "sha256": "f4b9a819ec75468e132570721b3ccdc6526a96af80ec115ea8c1f9ba493979bb"
+    },
+    "stderr": {
+      "bytes": 0,
+      "path": ".runtime/cloud-reports/observed-word-initial-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 17647,
+      "path": ".runtime/cloud-reports/observed-word-initial-red-stdout.txt",
+      "sha256": "9dc4e268c54f04726c3f27f3374bab5f8bf2fd065bcde1567a10e99312bbba55"
+    }
+  },
+  "reached_observations": [
+    "All eight failures are the expected missing observed-word protection assertions, with no setup errors.",
+    "Unsafe core fade reached genuine analysis, actual selector, actual complete render, original observation audit and durable records, then incorrectly completed.",
+    "Native quantization case distinguishes actual frame-derived source exit18.35998998 approximately from a nominal beat outside the observed word."
+  ],
+  "schema": "observed-word-planner-actual-initial-red-v1",
+  "status": "eight_intended_failures_observed",
+  "tests": {
+    "errors": 0,
+    "failed": 8,
+    "failed_names": [
+      "test_original_exit_crossing_uses_another_original_pulse",
+      "test_fixed_incoming_cue_inside_word_refuses_without_later_cue",
+      "test_no_original_pulse_exit_avoids_word_is_explicitly_unsupported",
+      "test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_contains_word]",
+      "test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_partial_word]",
+      "test_actual_integer_frame_exit_is_checked_in_native_seconds",
+      "test_real_customer_job_selects_alternative_exit_and_publishes_bound_render",
+      "test_real_selector_fade_perturbation_is_audited_before_terminal_publication[True]"
+    ],
+    "junit_seconds": 21.099,
+    "passed": 8,
+    "skipped": 0,
+    "total": 16
+  },
+  "verification": {
+    "all14_archived_files_byte_exact": true,
+    "all_initial161_local_identities_verified_before_archive": true,
+    "failed_guard_has_final_source_inventory_assertion": false,
+    "original113_launch_source_hashes_match": true,
+    "remote161_pre_and_post_match": "parent independently reported; not inferred from failed guard"
+  }
+}

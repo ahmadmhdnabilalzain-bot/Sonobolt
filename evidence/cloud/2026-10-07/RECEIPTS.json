@@ -9998,6 +9998,192 @@
       "bytes": 1786,
       "sha256": "aec6075f9629546c1c0006025952116c707500425a61ddfc6770e988da300c71",
       "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/initial-red/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-initial-red-result.json",
+      "bytes": 14952,
+      "sha256": "f615e3af07a9b8cea1bce6eb3b17c5a48f2093fc901f9a6b1aae248907f78b5e"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/initial-red/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-initial-red-stdout.txt",
+      "bytes": 5892,
+      "sha256": "fdc90ed01e52d34464b5bf7209784b36077d6a10f429cc33fa525871da700678"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/initial-red/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-initial-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/initial-red/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-initial-red-tests.xml",
+      "bytes": 7595,
+      "sha256": "fb733fb4722e2d202f18fc86e64658698535b1dc2a937e559cf3acbf3d821144"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/initial-red/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_word_projection_gates.py",
+      "bytes": 1778,
+      "sha256": "a91e6a88791ed29e50f1f50b4163879ff609c6a90903da88ab8650fcaaf647fe",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-fixed-green-result.json",
+      "bytes": 15077,
+      "sha256": "d6e9b21a64acbb983306a90c32ee72a76444ce960a434cebe6520e4d72419113"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-fixed-green-stdout.txt",
+      "bytes": 211,
+      "sha256": "755f1d304e31385f19bb7604a218c319df1d515c5339c059d437a01279c13f58"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-fixed-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\accepted-word-fixed-green-tests.xml",
+      "bytes": 2163,
+      "sha256": "a7fcc4e583e39253e1725fe91ac40cd93b42f2c014400a322c225c4f7bce1620"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_word_projection_gates.py",
+      "bytes": 1756,
+      "sha256": "8f85ee5ee5c13640b01e07fbccd47a96f4c81a511df31e0a56455e5c075f8239",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-initial-red/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\register_preserved_observed_word_red.py",
+      "bytes": 4287,
+      "sha256": "e3cee92df427283054646cd589a0e1fec43763767e7977ce4cda78fd249b3a31",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-initial-red/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-initial-red-result.json",
+      "bytes": 14952,
+      "sha256": "6075725ea2c662aa31df2df5e7b5c251d07eed2cd0ad6a139bb792a6036f8f7b"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-initial-red/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-initial-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-initial-red/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-initial-red-stdout.txt",
+      "bytes": 17647,
+      "sha256": "9dc4e268c54f04726c3f27f3374bab5f8bf2fd065bcde1567a10e99312bbba55"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-initial-red/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-initial-red-tests.xml",
+      "bytes": 20191,
+      "sha256": "f4b9a819ec75468e132570721b3ccdc6526a96af80ec115ea8c1f9ba493979bb"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-first-green/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-first-green-result.json",
+      "bytes": 15075,
+      "sha256": "0b90344de88d9ad7e5c0b2be473ff34706a49f384a29f524361d2d5d48aef797"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-first-green/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-first-green-stdout.txt",
+      "bytes": 215,
+      "sha256": "eed9cf4590a0c71763ad3489f420b0064210cf83d626bc5134bda3359b5f3e0f"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-first-green/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-first-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-first-green/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-first-green-tests.xml",
+      "bytes": 3223,
+      "sha256": "38653588c52f43586a92d7462431ba66317c4f85a1efcb1eefe859da1a2e215e"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-first-green/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_observed_word_first_green.py",
+      "bytes": 1944,
+      "sha256": "275f3f98b97292aa2403afd4785fc6e0387addcbfbebe853da77d88a2823da85",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-coverage-red/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-coverage-red-result.json",
+      "bytes": 14958,
+      "sha256": "e0cdf8727de9104e6e34a943c7774efb7573d9d9b5ffdf74f8786fe63df50b73"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-coverage-red/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-coverage-red-stdout.txt",
+      "bytes": 9166,
+      "sha256": "02cf48a8bb96485d63363c0f237ef0b541c8e21103b0ad95a307a8773b664b44"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-coverage-red/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-coverage-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-coverage-red/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-coverage-red-tests.xml",
+      "bytes": 9358,
+      "sha256": "40221d051d7c720edc6cb842dd1b1ac50f653419d6505cbce3f6727228414bc2"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-coverage-red/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_observed_word_coverage_red.py",
+      "bytes": 2265,
+      "sha256": "3d6ccd8c230f79794732e2c1615884c98381a7fb97c512f28b22785af1adb8e9",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-final-nineteen/result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-final-nineteen-result.json",
+      "bytes": 15149,
+      "sha256": "a4bd9169c4a5477c629c885ada1f8295252fd3f79d2ad5f90c855fa9c139d20b"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-final-nineteen/stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-final-nineteen-stdout.txt",
+      "bytes": 210,
+      "sha256": "390bbd7573b66c30cab4692689810bc8ad58835d45fa2cd83eaeac1c7b0408dc"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-final-nineteen/stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-final-nineteen-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-final-nineteen/tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-final-nineteen-tests.xml",
+      "bytes": 3731,
+      "sha256": "1fd8bfd923274849973ecb295930bc3cc4f60bbb1179203cdc7be8a4cc587036"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post83eadaa/observed-word-final-nineteen/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_observed_word_final_nineteen.py",
+      "bytes": 2075,
+      "sha256": "770ebdf7219d36b7ceda87c84adceea3440656dcd841f47f367ec3b6cc57e248",
+      "copy_kind": "explicitly_derived_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -14111,5 +14297,12 @@
       "sha256": "eb71c019df910ba1e4285a5b554aa4a4379f3a1be43e78468117807e4fea8aa8"
     },
     "scope": "Real private create_mix, original selector first, explicit test perturbation, real rendering and original audit. Two unsafe cases retract reached complete WAVs without complete notification; safe same-boundary case completes. Unsafe return also changes overlap. Separate from earlier19; no combined22 execution inferred. No chorus recognition, public CLI, Arabic or artistic qualification."
+  },
+  "accepted_word_projection_epoch": {
+    "initial_failed": 4,
+    "initial_controls": 6,
+    "fixed_passed": 10,
+    "production_unchanged": true,
+    "connected_planner_gate_pending": true
   }
 }

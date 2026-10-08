@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="10" time="0.185" timestamp="2026-10-08T16:55:02.595244+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_unaccepted_window_words_do_not_borrow_other_accepted_coverage[rejected]" time="0.067"><failure message="AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]&#10;  &#10;  At index 0 diff: ('estimated', 1) != ('estimated', 0)&#10;  Use -v to get more diff">cuts = &lt;module 'djai._accepted_word_projection_abb3fa12e1b346b8b51b9c9eed7d2501' from '/workspaces/djai-engine/development/accepted-word-projection-candidate/cut_boundaries.py'&gt;
+status = 'rejected'
+
+    @pytest.mark.parametrize('status', ['rejected', 'uncertain'])
+    def test_unaccepted_window_words_do_not_borrow_other_accepted_coverage(cuts, status):
+        rejected = window([segment([word(1.5, 2.5, 'unaccepted-window-token')])], status=status)
+        accepted = window([segment([word(.5, 1., 'accepted-first'), word(2.75, 3.5, 'accepted-second')])])
+        value = report([rejected, accepted])
+        result = observe(cuts, value, 2., 3.)
+        # Another accepted segment covers2s, but it has no word crossing there.
+        words = [row['words'] for row in result['cuts']]
+&gt;       assert [(row['status'], row['count']) for row in words] == [('estimated', 0), ('estimated', 1)]
+E       AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]
+E         
+E         At index 0 diff: ('estimated', 1) != ('estimated', 0)
+E         Use -v to get more diff
+
+development/accepted-word-projection-candidate/test_accepted_word_projection.py:129: AssertionError</failure></testcase><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_unaccepted_window_words_do_not_borrow_other_accepted_coverage[uncertain]" time="0.001"><failure message="AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]&#10;  &#10;  At index 0 diff: ('estimated', 1) != ('estimated', 0)&#10;  Use -v to get more diff">cuts = &lt;module 'djai._accepted_word_projection_abb3fa12e1b346b8b51b9c9eed7d2501' from '/workspaces/djai-engine/development/accepted-word-projection-candidate/cut_boundaries.py'&gt;
+status = 'uncertain'
+
+    @pytest.mark.parametrize('status', ['rejected', 'uncertain'])
+    def test_unaccepted_window_words_do_not_borrow_other_accepted_coverage(cuts, status):
+        rejected = window([segment([word(1.5, 2.5, 'unaccepted-window-token')])], status=status)
+        accepted = window([segment([word(.5, 1., 'accepted-first'), word(2.75, 3.5, 'accepted-second')])])
+        value = report([rejected, accepted])
+        result = observe(cuts, value, 2., 3.)
+        # Another accepted segment covers2s, but it has no word crossing there.
+        words = [row['words'] for row in result['cuts']]
+&gt;       assert [(row['status'], row['count']) for row in words] == [('estimated', 0), ('estimated', 1)]
+E       AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]
+E         
+E         At index 0 diff: ('estimated', 1) != ('estimated', 0)
+E         Use -v to get more diff
+
+development/accepted-word-projection-candidate/test_accepted_word_projection.py:129: AssertionError</failure></testcase><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage[rejected]" time="0.001"><failure message="AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]&#10;  &#10;  At index 0 diff: ('estimated', 1) != ('estimated', 0)&#10;  Use -v to get more diff">cuts = &lt;module 'djai._accepted_word_projection_abb3fa12e1b346b8b51b9c9eed7d2501' from '/workspaces/djai-engine/development/accepted-word-projection-candidate/cut_boundaries.py'&gt;
+status = 'rejected'
+
+    @pytest.mark.parametrize('status', ['rejected', 'uncertain'])
+    def test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage(cuts, status):
+        value = report([window([
+            segment([word(1.5, 2.5, 'unaccepted-segment-token')], status=status),
+            segment([word(.5, 1., 'accepted-first'), word(2.75, 3.5, 'accepted-second')])])])
+        words = [row['words'] for row in observe(cuts, value, 2., 3.)['cuts']]
+&gt;       assert [(row['status'], row['count']) for row in words] == [('estimated', 0), ('estimated', 1)]
+E       AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]
+E         
+E         At index 0 diff: ('estimated', 1) != ('estimated', 0)
+E         Use -v to get more diff
+
+development/accepted-word-projection-candidate/test_accepted_word_projection.py:143: AssertionError</failure></testcase><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage[uncertain]" time="0.001"><failure message="AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]&#10;  &#10;  At index 0 diff: ('estimated', 1) != ('estimated', 0)&#10;  Use -v to get more diff">cuts = &lt;module 'djai._accepted_word_projection_abb3fa12e1b346b8b51b9c9eed7d2501' from '/workspaces/djai-engine/development/accepted-word-projection-candidate/cut_boundaries.py'&gt;
+status = 'uncertain'
+
+    @pytest.mark.parametrize('status', ['rejected', 'uncertain'])
+    def test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage(cuts, status):
+        value = report([window([
+            segment([word(1.5, 2.5, 'unaccepted-segment-token')], status=status),
+            segment([word(.5, 1., 'accepted-first'), word(2.75, 3.5, 'accepted-second')])])])
+        words = [row['words'] for row in observe(cuts, value, 2., 3.)['cuts']]
+&gt;       assert [(row['status'], row['count']) for row in words] == [('estimated', 0), ('estimated', 1)]
+E       AssertionError: assert [('estimated'...stimated', 1)] == [('estimated'...stimated', 1)]
+E         
+E         At index 0 diff: ('estimated', 1) != ('estimated', 0)
+E         Use -v to get more diff
+
+development/accepted-word-projection-candidate/test_accepted_word_projection.py:143: AssertionError</failure></testcase><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_accepted_word_count_order_and_exact_endpoints_are_preserved" time="0.001" /><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_missing_empty_and_only_unaccepted_timing_remain_unknown" time="0.001" /><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_gaps_between_accepted_segments_remain_unknown" time="0.001" /><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_legacy_omitted_status_fields_keep_existing_accepted_semantics" time="0.001" /><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_separate_decoder_diagnostics_are_retained_without_becoming_words" time="0.001" /><testcase classname="development.accepted-word-projection-candidate.test_accepted_word_projection" name="test_wrong_source_branch_is_rejected_by_report_and_public_projection" time="0.006" /></testsuite></testsuites>

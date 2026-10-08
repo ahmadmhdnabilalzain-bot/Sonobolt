@@ -6,10 +6,11 @@
 
 ### Latest publication, cleanup and current instruction repair
 
-Exact publication `3f82cb390244bbdb9b46a653d42b1264d72a2103` completed with
+This word-boundary slice started from exact publication
+`83eadaaed192b04f9d73393cad27852f6eb91d5f`, with
 local HEAD, origin/main, native GitHub remote and GitHub API in agreement.
-Its static gate checked 3,763 tracked files, 1,454 Python ASTs, 769 preserved
-originals and 1,108 receipt records with zero errors; index bytes matched the
+Its static gate checked 3,827 tracked files, 1,473 Python ASTs, 769 preserved
+originals and 1,125 receipt records with zero errors; index bytes matched the
 working files and both documentation diff checks passed. Eight cleanup batches
 have removed 1,183 redundant individual files / 210,058,224 logical bytes.
 Original music, models, environments, active sources and unpublished work remain
@@ -61,11 +62,87 @@ within their explicit TEST-profile scope and must not be rerun unchanged.
 The next connected decision gap is planner word-cut avoidance. Independent source
 review found that pulse/fairness planning ignores accepted word timing, while
 optional-effect protection leaves baseline bass exchange unchanged. A prerequisite
-public-report projection regression is being prepared: unaccepted-status words
-must not contribute inside another accepted segment's coverage. The current lyric
-worker keeps rejected diagnostics separate; no current-producer contamination is
-claimed. Preserve unknown coverage and evidence provenance before using accepted
-estimates to constrain actual source exits, ingress and final fades.
+public-report projection regression earned actual RED: four failures and six
+passing controls under `02e912fabc5f4d8daa00bbc3c31d7e60`. The private repair
+uses the same acceptance predicate for word events and coverage, retaining finite
+timeline validation of all supplied rows. Its unchanged ten cases then passed
+under `cf0a9d8a6a7342e79e557566fdfcef3c`, zero failures/errors/skips, XML 0.125s,
+guard 1.0090980099998887s and sampled peak 56.4296875 MiB, exit zero and unchanged
+production source inventory. All 149 GREEN identities separately matched before
+and after. Ten literal/derived records extend the local registry to 1,135 while
+preserving the earlier published 1,125 rows; these records and the three verified
+word candidates are selected together for publication. The current lyric worker
+keeps rejected diagnostics separate; no
+current-producer contamination or transcription accuracy is claimed.
+
+The new private `observed-word-planner-candidate` initially preserves the original
+pulse solver and records accepted estimates at actual ingress, dry exit and the
+complete master-fade regions. It holds separate original request/report snapshots
+through genuine analysis, canonical map persistence, selection, rendering and
+terminal verification. Word avoidance and terminal rejection are deliberately
+absent in its preserved initial epoch. Actual guard
+`5617b376bbc74ca1bfbfa3ec308f9c6c` reproduced eight feature failures with eight
+passing controls, no errors/skips, XML 21.099s, guard 22.70827404599993s and
+sampled peak 307.91796875 MiB, exit one. All 161 identities passed separate
+remote preflight and postflight, and all four literal copies ended zero. The
+unsafe selector case reached two analyses, selection, real rendering and the
+word audit before it incorrectly completed; this is a reached terminal defect.
+The actual rounded-frame exit case also reached its intended crossing. The
+failed guard has no final source assertion or terminal stdout/stderr digests.
+
+All fourteen original family files are preserved in `frozen-initial-red-epoch`.
+Audio owns only the earned private solver/audit repair; the sixteen test bodies,
+fixture and private core remain unchanged. Root alone runs bounded cloud gates.
+Five literal/derived RED records bring the local registry to 1,140. Initial
+preservation wrote the five files then hit a list-registry schema error before
+any registry mutation; a separate recovery verified those existing copies and
+registered them, preserving all 1,135 prior rows. The consumed helper is not
+replayed. The unchanged sixteen cases subsequently passed under
+`f79b24ad22fd4c64830dd70681e6bc2f`: zero failures/errors/skips, XML 17.617s,
+guard 18.898202554999898s, sampled peak 316.1796875 MiB, exit zero and unchanged
+source inventory. All 183 identities separately matched before/after, and four
+literal copies ended zero. Five further records bring the local registry to 1,145.
+
+Independent review found a remaining accepted-word/unknown-coverage corner: a
+word can lie outside its declared segment coverage, so the public cut count is
+`None` despite a retained positive interval crossing. The separate three-case
+packet preserved an unexecuted draft with a dictionary/list adapter mistake,
+then corrected only that planner argument before its first actual RED. Guard
+`28633b8cf3a445798829302da13b32b0` reproduced two intended failures with one
+exact-endpoint control, no errors/skips, XML 10.097s, outer 11.254651019999983s
+and sampled peak 305.9140625 MiB, exit one. All 188 identities matched before
+and after, and four literal copies ended zero. Unsafe core rendering and audit
+were reached before incorrect complete publication. There is no final source
+assertion or terminal stdout/stderr digest in that failed guard.
+
+The direct-accepted-interval repair in the separate corner family passed the
+actual combined nineteen-case gate under `22b48d9b08b84e7892f3049700c0d28f`:
+19 passes, zero failures/errors/skips, XML 26.060s, guard 27.338711254999907s
+and sampled peak 319.01171875 MiB, exit zero and unchanged source inventory.
+All 215 identities passed separate remote preflight and postflight; thirty-two
+source copies and four literal receipt copies finished with exit zero. The
+original sixteen test file is byte-exact in the new family; the three corner
+function/assertion bodies remain unchanged after fixture-only routing. Only two
+functions in the new word audit changed. Public unknown counts stay unknown,
+and positive accepted intervals now drive the cut check independently. The
+original 183-member first-GREEN family remains immutable. The local registry
+has 1,155 rows, with all previously published and locally preserved rows intact.
+Independent final metadata qualification and a small verified release preserve
+the exact source epoch; production files are still unchanged. The retained
+singing diagnostic proposal remains inactive; it will reuse identical existing
+full inference maps, the same selector and no reference gold. Two immediate
+output-retraction ordering bugs and summary replacement-identity handling were
+corrected and independently reviewed in that inactive proposal. Final runtime,
+source and existing-map admission remain pending. No numerical job is currently
+running. This is software protection of observed estimates, not verified lyric
+accuracy or artistic quality.
+
+Cleanup9 is a read-only proposal for eight published literal duplicates totaling
+308,842 bytes, with no executor or deletion. Its original registry snapshot became
+historical when the legitimate ten new word receipts were added. Two full audit
+captures are disproportionate to this small batch; preserve them as history and
+use bounded fresh per-file verification if a later deletion is justified. No
+cleanup counter has increased, and active or unpublished files remain protected.
 
 ### Integrated music-planning epoch: production gate earned
 

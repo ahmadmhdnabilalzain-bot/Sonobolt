@@ -1,5 +1,43 @@
 # Implementation and verification record
 
+## 8 October 2026 — Accepted word projection prerequisite
+
+The private public-report projection repair earned four intended RED failures
+with six passing controls, then passed the same ten cases with zero other outcomes
+under `cf0a9d8a6a7342e79e557566fdfcef3c`. XML elapsed was 0.125 seconds; the
+outer guard exited zero in 1.0090980099998887 seconds with 56.4296875 MiB sampled
+peak and unchanged production source inventory. All 149 GREEN packet identities
+matched separately before and after. Every supplied timestamp is still validated;
+only threshold-accepted word estimates contribute events and coverage.
+
+This prerequisite and its ten receipt records belong to the verified word slice
+selected for publication. Production is
+unchanged. The connected planner's actual initial gate reproduced eight feature
+failures with eight passing controls, zero errors/skips, in XML 21.099s under
+`5617b376bbc74ca1bfbfa3ec308f9c6c`. Its unsafe selector fade actually reached real
+rendering and the word audit before incorrect completion. All 161 identities
+matched separately before and after; five further preserved records bring the
+local registry to 1,140. The original fourteen files are archived before repair,
+and all sixteen test bodies remain unchanged. Those sixteen cases then passed
+under `f79b24ad22fd4c64830dd70681e6bc2f`, XML 17.617s, zero other outcomes,
+183 identities before/after, four literal copies completed. The local registry
+now has 1,145 records. A separate three-case coverage regression subsequently
+reproduced two reached defects with one exact-endpoint control under
+`28633b8cf3a445798829302da13b32b0`, XML 10.097s, zero errors/skips and 188
+identities matched before/after. Accepted positive intervals can still escape
+cut rejection when public coverage is unknown. The separate repair then passed
+all nineteen original-plus-corner cases under `22b48d9b08b84e7892f3049700c0d28f`,
+XML 26.060s, zero other outcomes. All 215 identities matched before/after; the
+literal stream hashes match the successful guard. The registry has 1,155 rows,
+preserving all earlier entries. This qualifies the controlled software path,
+including removal of unsafe rendered output; production activation, real singing
+decision comparison, recognition accuracy and musical acceptance remain pending.
+The slice started from confirmed publication `83eadaa`, including
+the earlier protected-chorus control slice. Cleanup9 has only a read-only proposal;
+the eight completed cleanup batches and their removal totals remain unchanged.
+
+[Accepted projection GREEN receipts](../evidence/cloud/2026-10-08/post83eadaa/accepted-word-projection/fixed-green/MANIFEST.json).
+
 ## 8 October 2026 — Protected chorus control slice
 
 The staged private library now enforces a known second-chorus interval while

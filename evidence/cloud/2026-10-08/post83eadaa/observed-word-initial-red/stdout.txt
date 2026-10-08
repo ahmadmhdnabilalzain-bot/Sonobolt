@@ -1,0 +1,200 @@
+F..FFFF...F..FF.                                                         [100%]
+=================================== FAILURES ===================================
+___________ test_original_exit_crossing_uses_another_original_pulse ____________
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_original_exit_crossing_us0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_8448ed87692d48cab93dcb534d6b5754.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_original_exit_crossing_us0/private-candidate/mix_job.py'>)
+
+    def test_original_exit_crossing_uses_another_original_pulse(tmp_path, basic_sources, reference, modules):
+        from djai.set_planner import plan_mix as original_planner
+        value = case(tmp_path, basic_sources, reference, variant='alternate_exit')
+        original = original_planner(value.request, value.reports)
+        assert original['status'] == 'planned' and dry_exit(original['plan']['tracks'][0]) == 17.
+        outcome = plan(modules, value)
+        assert outcome['status'] == 'planned', outcome.get('reason')
+        track = outcome['plan']['tracks'][0]
+        word = first_word(value.reports[0])
+>       assert not word['start_seconds'] < dry_exit(track) < word['end_seconds']
+E       AssertionError: assert not 17.0 < 17.1
+E        +  where 17.0 = dry_exit({'frames': 749700, 'source_path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_original_exi... 'source_sha256': '136f68a3634a40b6982010a6cb5a539700bc2acb3db0ea4a90abf402c02de9f7', 'source_start_seconds': 0.0, ...})
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:234: AssertionError
+________ test_fixed_incoming_cue_inside_word_refuses_without_later_cue _________
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_fixed_incoming_cue_inside0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_a4d41c35fb284f69900fe3f121763608.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_fixed_incoming_cue_inside0/private-candidate/mix_job.py'>)
+
+    def test_fixed_incoming_cue_inside_word_refuses_without_later_cue(tmp_path, basic_sources, reference, modules):
+        value = case(tmp_path, basic_sources, reference, variant='incoming_inside')
+        assert value.reports[1]['analysis']['rhythm']['beats_seconds'][0] == .5
+        outcome = plan(modules, value)
+>       assert outcome['status'] == 'unsupported' and 'plan' not in outcome
+E       AssertionError: assert ('planned' == 'unsupported'
+E         
+E         - unsupported
+E         + planned)
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:264: AssertionError
+______ test_no_original_pulse_exit_avoids_word_is_explicitly_unsupported _______
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_no_original_pulse_exit_av0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_67c6a97923e24dec95209be2e1cc95dc.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_no_original_pulse_exit_av0/private-candidate/mix_job.py'>)
+
+    def test_no_original_pulse_exit_avoids_word_is_explicitly_unsupported(tmp_path, basic_sources, reference, modules):
+        value = case(tmp_path, basic_sources, reference, variant='no_exit', target=12)
+        assert .01 < first_word(value.reports[0])['start_seconds'] < 3
+        assert first_word(value.reports[0])['end_seconds'] > 12
+        outcome = plan(modules, value)
+>       assert outcome['status'] == 'unsupported' and 'plan' not in outcome
+E       AssertionError: assert ('planned' == 'unsupported'
+E         
+E         - unsupported
+E         + planned)
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:272: AssertionError
+_ test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_contains_word] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_forced_exact_target_maste0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_bfcea808c965475290a47d48f4b0e125.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_forced_exact_target_maste0/private-candidate/mix_job.py'>)
+variant = 'fade_contains_word'
+
+    @pytest.mark.parametrize('variant', ['fade_contains_word', 'fade_partial_word'])
+    def test_forced_exact_target_master_fade_cannot_overlap_observed_word(tmp_path, basic_sources, reference, modules, variant):
+        from djai.set_planner import plan_mix as original_planner
+        value = case(tmp_path, basic_sources, reference, variant=variant, target=46)
+        original = original_planner(value.request, value.reports)
+        assert original['status'] == 'planned'
+        assert [track['frames'] for track in original['plan']['tracks']] == [24*RATE, 24*RATE]
+        assert original['plan']['master_fade_out_frames'] == RATE//10
+        word = first_word(value.reports[1])
+        assert word['start_seconds'] < 24. and word['end_seconds'] > 23.9
+        if variant == 'fade_contains_word':
+            assert 23.9 < word['start_seconds'] < word['end_seconds'] < 24.
+        outcome = plan(modules, value)
+>       assert outcome['status'] == 'unsupported' and 'plan' not in outcome
+E       AssertionError: assert ('planned' == 'unsupported'
+E         
+E         - unsupported
+E         + planned)
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:288: AssertionError
+_ test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_partial_word] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_forced_exact_target_maste1')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_02e97e8a5a464a6e9d581f6777031a36.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_forced_exact_target_maste1/private-candidate/mix_job.py'>)
+variant = 'fade_partial_word'
+
+    @pytest.mark.parametrize('variant', ['fade_contains_word', 'fade_partial_word'])
+    def test_forced_exact_target_master_fade_cannot_overlap_observed_word(tmp_path, basic_sources, reference, modules, variant):
+        from djai.set_planner import plan_mix as original_planner
+        value = case(tmp_path, basic_sources, reference, variant=variant, target=46)
+        original = original_planner(value.request, value.reports)
+        assert original['status'] == 'planned'
+        assert [track['frames'] for track in original['plan']['tracks']] == [24*RATE, 24*RATE]
+        assert original['plan']['master_fade_out_frames'] == RATE//10
+        word = first_word(value.reports[1])
+        assert word['start_seconds'] < 24. and word['end_seconds'] > 23.9
+        if variant == 'fade_contains_word':
+            assert 23.9 < word['start_seconds'] < word['end_seconds'] < 24.
+        outcome = plan(modules, value)
+>       assert outcome['status'] == 'unsupported' and 'plan' not in outcome
+E       AssertionError: assert ('planned' == 'unsupported'
+E         
+E         - unsupported
+E         + planned)
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:288: AssertionError
+_________ test_actual_integer_frame_exit_is_checked_in_native_seconds __________
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_actual_integer_frame_exit0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_6a24541df69748789942415fcf61542e.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_actual_integer_frame_exit0/private-candidate/mix_job.py'>)
+
+    def test_actual_integer_frame_exit_is_checked_in_native_seconds(tmp_path, basic_sources, reference, modules):
+        from djai.set_planner import plan_mix as original_planner
+        from djai.contracts import validate_report
+        value = case(tmp_path, basic_sources, reference, periods=(.51, .43))
+        old = original_planner(value.request, value.reports)
+        assert old['status'] == 'planned'
+        track = old['plan']['tracks'][0]
+        assert track['tempo_multiplier'] != 1.
+        old_exit = dry_exit(track)
+        index = old['plan']['planning_evidence']['tracks'][0]['exit_source_pulse_index']
+        nominal = value.reports[0]['analysis']['rhythm']['beats_seconds'][index]
+        difference = abs(old_exit-nominal)
+        assert 0 < difference <= .5/RATE*track['tempo_multiplier']
+        epsilon = difference/3
+        observed = first_word(value.reports[0])
+        observed.update(start_seconds=old_exit-epsilon, end_seconds=old_exit+epsilon)
+        assert observed['start_seconds'] < old_exit < observed['end_seconds']
+        assert not observed['start_seconds'] < nominal < observed['end_seconds']
+        validate_report(value.reports[0])
+        outcome = plan(modules, value)
+        assert outcome['status'] == 'planned'
+        actual_exit = dry_exit(outcome['plan']['tracks'][0])
+>       assert not observed['start_seconds'] < actual_exit < observed['end_seconds']
+E       assert not 18.359989980488322 < 18.359993320325547
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:331: AssertionError
+__ test_real_customer_job_selects_alternative_exit_and_publishes_bound_render __
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_real_customer_job_selects0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_eb6d5a3460954909a7973af081b8bb85.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_real_customer_job_selects0/private-candidate/mix_job.py'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x744773f32a90>
+
+    def test_real_customer_job_selects_alternative_exit_and_publishes_bound_render(tmp_path, basic_sources, reference, modules, monkeypatch):
+        value, result, selection, notifications, audits = core_run(
+            tmp_path, basic_sources, reference, modules, monkeypatch, variant='alternate_exit')
+        assert result['status'] == 'complete', result.get('error')
+        chosen = selection['chosen']['plan']
+        word = first_word(value.reports[0])
+>       assert not word['start_seconds'] < dry_exit(chosen['tracks'][0]) < word['end_seconds']
+E       AssertionError: assert not 17.0 < 17.1
+E        +  where 17.0 = dry_exit({'frames': 749700, 'source_path': '/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_real_custome... 'source_sha256': '136f68a3634a40b6982010a6cb5a539700bc2acb3db0ea4a90abf402c02de9f7', 'source_start_seconds': 0.0, ...})
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:445: AssertionError
+_ test_real_selector_fade_perturbation_is_audited_before_terminal_publication[True] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_real_selector_fade_pertur0')
+basic_sources = [(PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/observed-word-owned-controls0/owned-0.w...AI Music Map', 'version': '0.9.0'}, ...}, (65524, '50663ee06da4a351a330f3e50e85e386d19226db8daee87235ad7fa20b01565d'))]
+reference = {'limits': ['All tokens and word times are invented source-bound estimated controls.', 'Known pulses replace only the ...pose': 'software_control_only', 'schema': 'observed-word-control-fixture-v1', 'source_frequencies_hz': [180, 250], ...}
+modules = namespace(cut_boundaries=<module 'djai._observed_word_cf29d0a06b9c433ebe8d71b7acd5f50d.cut_boundaries' from '/workspac...s/djai-engine/.runtime/temp/pytest-of-vscode/pytest-218/test_real_selector_fade_pertur0/private-candidate/mix_job.py'>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x744773f32450>
+unsafe = True
+
+    @pytest.mark.parametrize('unsafe', [True, False])
+    def test_real_selector_fade_perturbation_is_audited_before_terminal_publication(tmp_path, basic_sources, reference, modules, monkeypatch, unsafe):
+        value, result, selection, notifications, audits = core_run(
+            tmp_path, basic_sources, reference, modules, monkeypatch, variant='terminal_fade', enlarge_fade=unsafe)
+        if unsafe:
+>           assert result['status'] == 'failed' and result['failed_at_stage'] == 'rendering'
+E           AssertionError: assert ('complete' == 'failed'
+E             
+E             - failed
+E             + complete)
+
+development/observed-word-planner-candidate/test_observed_word_planner.py:456: AssertionError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/observed-word-planner-initial-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_original_exit_crossing_uses_another_original_pulse
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_fixed_incoming_cue_inside_word_refuses_without_later_cue
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_no_original_pulse_exit_avoids_word_is_explicitly_unsupported
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_contains_word]
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_forced_exact_target_master_fade_cannot_overlap_observed_word[fade_partial_word]
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_actual_integer_frame_exit_is_checked_in_native_seconds
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_real_customer_job_selects_alternative_exit_and_publishes_bound_render
+FAILED development/observed-word-planner-candidate/test_observed_word_planner.py::test_real_selector_fade_perturbation_is_audited_before_terminal_publication[True]
+8 failed, 8 passed in 21.10s

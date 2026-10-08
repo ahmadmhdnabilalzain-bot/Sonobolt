@@ -1,0 +1,81 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "development/accepted-word-projection-candidate/test_accepted_word_projection.py",
+    "--junitxml=.runtime/cloud-reports/accepted-word-projection-red-tests.xml"
+  ],
+  "guard": {
+    "elapsed_seconds": 1.004602223999882,
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "minimum_sampled_available_memory_mib": 14657.8046875,
+    "peak_process_tree_rss_mib": 57.26953125,
+    "returncode": 1,
+    "status": "failed"
+  },
+  "guard_id": "02e912fabc5f4d8daa00bbc3c31d7e60",
+  "initial_epoch_directory": "frozen-initial-red-epoch",
+  "initial_freeze": {
+    "bytes": 21521,
+    "sha256": "07f061db8211c60c65fa05c5743f63ed835a8da68cb06a905fcbdea65d0c51fb"
+  },
+  "literal_receipts": {
+    "guard": {
+      "bytes": 14952,
+      "path": ".runtime/cloud-reports/accepted-word-initial-red-result.json",
+      "sha256": "f615e3af07a9b8cea1bce6eb3b17c5a48f2093fc901f9a6b1aae248907f78b5e"
+    },
+    "junit": {
+      "bytes": 7595,
+      "path": ".runtime/cloud-reports/accepted-word-initial-red-tests.xml",
+      "sha256": "fb733fb4722e2d202f18fc86e64658698535b1dc2a937e559cf3acbf3d821144"
+    },
+    "stderr": {
+      "bytes": 0,
+      "path": ".runtime/cloud-reports/accepted-word-initial-red-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 5892,
+      "path": ".runtime/cloud-reports/accepted-word-initial-red-stdout.txt",
+      "sha256": "fdc90ed01e52d34464b5bf7209784b36077d6a10f429cc33fa525871da700678"
+    }
+  },
+  "schema": "accepted-word-projection-actual-red-v1",
+  "scope": [
+    "Genuine public report validation and cut evidence preparation/observation were reached.",
+    "All four failures show one unaccepted word counted at2s instead of zero inside another accepted region.",
+    "No local target imports or numerical tests were executed.",
+    "No current worker accepted-output contamination, connected planner acceptance or musical accuracy claim.",
+    "Resource observations are a sampled external guard, not kernel containment."
+  ],
+  "status": "four_intended_failures_observed",
+  "tests": {
+    "errors": 0,
+    "failed": 4,
+    "failed_names": [
+      "test_unaccepted_window_words_do_not_borrow_other_accepted_coverage[rejected]",
+      "test_unaccepted_window_words_do_not_borrow_other_accepted_coverage[uncertain]",
+      "test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage[rejected]",
+      "test_unaccepted_segment_words_do_not_borrow_sibling_accepted_coverage[uncertain]"
+    ],
+    "junit_seconds": 0.185,
+    "passed": 6,
+    "skipped": 0,
+    "total": 10
+  },
+  "verification": {
+    "failed_guard_has_final_source_inventory_assertion": false,
+    "initial136_local_hashes_verified_before_archiving": true,
+    "remote136_pre_and_post_match": "reported separately by parent; not inferred from failed guard",
+    "six_archived_files_byte_exact": true,
+    "source_hashes_at_launch_match_original113": true
+  }
+}

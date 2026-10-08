@@ -1,0 +1,54 @@
+{
+  "schema": "observed-word-first-green-literal-receipts-v1",
+  "guard_id": "f79b24ad22fd4c64830dd70681e6bc2f",
+  "counts": {
+    "tests": 16,
+    "passed": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_seconds": 17.617,
+  "guard_seconds": 18.898202554999898,
+  "sampled_peak_tree_mib": 316.1796875,
+  "guard_complete_exit_zero_source_unchanged": true,
+  "source_packet": {
+    "path": "development/observed-word-planner-candidate/GREEN-FREEZE.json",
+    "bytes": 29705,
+    "sha256": "40b8480831706fabc0df708b35869edf855caeba87d63434a459437f8eccfd01",
+    "members": 183
+  },
+  "separate_parent_preflight_and_postflight": {
+    "checked": 183,
+    "errors": 0
+  },
+  "four_literal_transfers_finished_exit_zero": true,
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "development/observed-word-planner-candidate/test_observed_word_planner.py",
+    "--junitxml=.runtime/cloud-reports/observed-word-planner-fixed-green-tests.xml"
+  ],
+  "known_unresolved_corner": "Accepted interval outside declared segment coverage produces public cut count=None. Current cut checks can miss it; separate causal regression required before integration.",
+  "scope": "Scoped unchanged16 real analysis/selector/render/customer-core controls. No complete word protection, production activation, recognition accuracy, retained singing result or artistic acceptance.",
+  "raw_files": {
+    "result.json": {
+      "bytes": 15075,
+      "sha256": "0b90344de88d9ad7e5c0b2be473ff34706a49f384a29f524361d2d5d48aef797"
+    },
+    "stdout.txt": {
+      "bytes": 215,
+      "sha256": "eed9cf4590a0c71763ad3489f420b0064210cf83d626bc5134bda3359b5f3e0f"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests.xml": {
+      "bytes": 3223,
+      "sha256": "38653588c52f43586a92d7462431ba66317c4f85a1efcb1eefe859da1a2e215e"
+    }
+  }
+}
