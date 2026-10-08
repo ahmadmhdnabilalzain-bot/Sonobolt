@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="7" time="0.925" timestamp="2026-10-08T03:35:14.030568+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_full_genuine_shaped_scorer_invocation_control" time="0.585" /><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result[packet_path]" time="0.038"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_unrelated_complete_scorer0/packet.json'), ...}
+argument = 'packet_path'
+
+    @pytest.mark.parametrize('argument', ['packet_path', 'witness_path', 'output_path', 'packet_hash', 'witness_hash'])
+    def test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result(case, argument):
+        guard, pins = authentic_cli(case)
+        data = json.loads(guard.read_bytes())
+        position = {'packet_path': 3, 'witness_path': 4, 'output_path': 5, 'packet_hash': 7, 'witness_hash': 9}[argument]
+        data['command'][position] = str(case['root'] / ('other-' + argument + '.json')) if position &lt; 6 else '0' * 64
+        # This is a coherent different guard, not a checksum mismatch. Result,
+        # witness, source bytes, API inventory and other command fields stay valid.
+        pins['expected_guard_sha256'] = fixture.save(guard, data)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:63: Failed</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result[witness_path]" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_unrelated_complete_scorer1/packet.json'), ...}
+argument = 'witness_path'
+
+    @pytest.mark.parametrize('argument', ['packet_path', 'witness_path', 'output_path', 'packet_hash', 'witness_hash'])
+    def test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result(case, argument):
+        guard, pins = authentic_cli(case)
+        data = json.loads(guard.read_bytes())
+        position = {'packet_path': 3, 'witness_path': 4, 'output_path': 5, 'packet_hash': 7, 'witness_hash': 9}[argument]
+        data['command'][position] = str(case['root'] / ('other-' + argument + '.json')) if position &lt; 6 else '0' * 64
+        # This is a coherent different guard, not a checksum mismatch. Result,
+        # witness, source bytes, API inventory and other command fields stay valid.
+        pins['expected_guard_sha256'] = fixture.save(guard, data)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:63: Failed</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result[output_path]" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_unrelated_complete_scorer2/packet.json'), ...}
+argument = 'output_path'
+
+    @pytest.mark.parametrize('argument', ['packet_path', 'witness_path', 'output_path', 'packet_hash', 'witness_hash'])
+    def test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result(case, argument):
+        guard, pins = authentic_cli(case)
+        data = json.loads(guard.read_bytes())
+        position = {'packet_path': 3, 'witness_path': 4, 'output_path': 5, 'packet_hash': 7, 'witness_hash': 9}[argument]
+        data['command'][position] = str(case['root'] / ('other-' + argument + '.json')) if position &lt; 6 else '0' * 64
+        # This is a coherent different guard, not a checksum mismatch. Result,
+        # witness, source bytes, API inventory and other command fields stay valid.
+        pins['expected_guard_sha256'] = fixture.save(guard, data)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:63: Failed</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result[packet_hash]" time="0.037"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_unrelated_complete_scorer3/packet.json'), ...}
+argument = 'packet_hash'
+
+    @pytest.mark.parametrize('argument', ['packet_path', 'witness_path', 'output_path', 'packet_hash', 'witness_hash'])
+    def test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result(case, argument):
+        guard, pins = authentic_cli(case)
+        data = json.loads(guard.read_bytes())
+        position = {'packet_path': 3, 'witness_path': 4, 'output_path': 5, 'packet_hash': 7, 'witness_hash': 9}[argument]
+        data['command'][position] = str(case['root'] / ('other-' + argument + '.json')) if position &lt; 6 else '0' * 64
+        # This is a coherent different guard, not a checksum mismatch. Result,
+        # witness, source bytes, API inventory and other command fields stay valid.
+        pins['expected_guard_sha256'] = fixture.save(guard, data)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:63: Failed</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result[witness_hash]" time="0.036"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_unrelated_complete_scorer4/packet.json'), ...}
+argument = 'witness_hash'
+
+    @pytest.mark.parametrize('argument', ['packet_path', 'witness_path', 'output_path', 'packet_hash', 'witness_hash'])
+    def test_unrelated_complete_scorer_guard_cannot_witness_this_saved_result(case, argument):
+        guard, pins = authentic_cli(case)
+        data = json.loads(guard.read_bytes())
+        position = {'packet_path': 3, 'witness_path': 4, 'output_path': 5, 'packet_hash': 7, 'witness_hash': 9}[argument]
+        data['command'][position] = str(case['root'] / ('other-' + argument + '.json')) if position &lt; 6 else '0' * 64
+        # This is a coherent different guard, not a checksum mismatch. Result,
+        # witness, source bytes, API inventory and other command fields stay valid.
+        pins['expected_guard_sha256'] = fixture.save(guard, data)
+&gt;       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:63: Failed</failure></testcase><testcase classname="development.salami-historical-comparison-candidate.test_invocation_association" name="test_actual_scorer_publishes_original_invocation_identity" time="0.029"><failure message="KeyError: 'scoring_invocation'">case = {'local': &lt;module '_historical_local_witness' from '/workspaces/djai-engine/development/salami-historical-comparison-c...('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-126/test_actual_scorer_publishes_o0/packet.json'), ...}
+
+    def test_actual_scorer_publishes_original_invocation_identity(case):
+        result = fixture.run(case)
+&gt;       assert result['scoring_invocation'] == invocation(case)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'scoring_invocation'
+
+development/salami-historical-comparison-candidate/test_invocation_association.py:70: KeyError</failure></testcase></testsuite></testsuites>

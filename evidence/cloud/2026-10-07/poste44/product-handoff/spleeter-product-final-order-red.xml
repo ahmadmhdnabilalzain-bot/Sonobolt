@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="5" time="73.542" timestamp="2026-10-08T04:17:36.384739+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-product-integration-candidate.test_final_authority_order" name="test_final_selected_observer_cannot_stale_core_publication[output]" time="14.520"><failure message="AssertionError: A changed core authority after final selected proof cannot return complete.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">product = &lt;_product_final_order_fixture.ProductCase object at 0x73f0fe120650&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73f0eb7b22d0&gt;
+role = 'output'
+
+    @pytest.mark.parametrize('role', ['output', 'planning', 'request', 'terminal'])
+    def test_final_selected_observer_cannot_stale_core_publication(product, monkeypatch, role):
+        result, state = final_observation(product, monkeypatch, role)
+&gt;       assert result['status'] == 'failed', 'A changed core authority after final selected proof cannot return complete.'
+E       AssertionError: A changed core authority after final selected proof cannot return complete.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/spleeter-product-integration-candidate/test_final_authority_order.py:105: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_final_authority_order" name="test_final_selected_observer_cannot_stale_core_publication[planning]" time="14.639"><failure message="AssertionError: A changed core authority after final selected proof cannot return complete.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">product = &lt;_product_final_order_fixture.ProductCase object at 0x73f0ea8ff2d0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73f0eb6da2d0&gt;
+role = 'planning'
+
+    @pytest.mark.parametrize('role', ['output', 'planning', 'request', 'terminal'])
+    def test_final_selected_observer_cannot_stale_core_publication(product, monkeypatch, role):
+        result, state = final_observation(product, monkeypatch, role)
+&gt;       assert result['status'] == 'failed', 'A changed core authority after final selected proof cannot return complete.'
+E       AssertionError: A changed core authority after final selected proof cannot return complete.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/spleeter-product-integration-candidate/test_final_authority_order.py:105: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_final_authority_order" name="test_final_selected_observer_cannot_stale_core_publication[request]" time="14.551"><failure message="AssertionError: A changed core authority after final selected proof cannot return complete.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">product = &lt;_product_final_order_fixture.ProductCase object at 0x73f0e6187f50&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73f0fe121550&gt;
+role = 'request'
+
+    @pytest.mark.parametrize('role', ['output', 'planning', 'request', 'terminal'])
+    def test_final_selected_observer_cannot_stale_core_publication(product, monkeypatch, role):
+        result, state = final_observation(product, monkeypatch, role)
+&gt;       assert result['status'] == 'failed', 'A changed core authority after final selected proof cannot return complete.'
+E       AssertionError: A changed core authority after final selected proof cannot return complete.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/spleeter-product-integration-candidate/test_final_authority_order.py:105: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_final_authority_order" name="test_final_selected_observer_cannot_stale_core_publication[terminal]" time="14.579"><failure message="AssertionError: A changed core authority after final selected proof cannot return complete.&#10;assert 'complete' == 'failed'&#10;  &#10;  - failed&#10;  + complete">product = &lt;_product_final_order_fixture.ProductCase object at 0x73f0ed1623d0&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x73f0e8486a50&gt;
+role = 'terminal'
+
+    @pytest.mark.parametrize('role', ['output', 'planning', 'request', 'terminal'])
+    def test_final_selected_observer_cannot_stale_core_publication(product, monkeypatch, role):
+        result, state = final_observation(product, monkeypatch, role)
+&gt;       assert result['status'] == 'failed', 'A changed core authority after final selected proof cannot return complete.'
+E       AssertionError: A changed core authority after final selected proof cannot return complete.
+E       assert 'complete' == 'failed'
+E         
+E         - failed
+E         + complete
+
+development/spleeter-product-integration-candidate/test_final_authority_order.py:105: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_final_authority_order" name="test_final_selected_observer_unchanged_control_keeps_complete_publication" time="14.574" /></testsuite></testsuites>

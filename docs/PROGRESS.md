@@ -2244,3 +2244,246 @@ measurement remains traceable. That observation does not establish generic
 full-command protocol hardening. A separate causal RED/repair for the helper is
 pending; no new result or additional acceptance is claimed here. The534 exact
 preserved receipts and their bytes remain unchanged.
+
+## Original invocation-association7 RED preserved
+
+The generic postflight invocation-association gate collected **7 cases:6 failures
+and1 control passing**, zero errors/skips, **0.925 seconds**.
+Guard `09285f9935f6474bb98c88b621792855` failed exit1 in
+**2.010046 seconds**, sampled process-tree peak
+**126.585938 MiB**. The failed guard does not assert final
+unchanged-source identity. This is the causal RED for generic full-command
+association; its repair is still WIP and no generic protocol-hardening acceptance
+is claimed. The separately observed actual historical measurement retains its
+specific packet/witness/result binding and previously recorded limitations.
+
+The registry now retains **536 unique exact files**, all prior534 plus the
+original RED XML/guard. The published534 and released source snapshot are at
+`e44e948f5786aa14233c29982be98afdd863fc7d`; these newtwo metadata files remain
+local pending publication. The already-dispatched manual CI run is separate;
+its outcome will be recorded only after terminal completion.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Publishede44 manual CI: actual1326 pass/five gold skips plus guarded16
+
+[Manual CI37723515268](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/37723515268)
+completed successfully at exact publication
+`e44e948f5786aa14233c29982be98afdd863fc7d`. The parent dispatched this run after
+push37723109853 completed successfully on both base platforms. Only candidates/
+effects flags were enabled; native, public-path, Torch, container and unfinished
+stage flags were false. No workflow dispatch occurred during this preservation.
+
+| Actual selected gate | Collected | Passed | Skipped | Failures/errors | JUnit seconds |
+|---|---:|---:|---:|---:|---:|
+| Ordinary repair candidates |1331|1326|5|0/0|256.728|
+| Separate guarded direct publication/stdout |16|16|0|0/0|0.665|
+| Windows base |1429|1423|6|0/0|177.847|
+| Linux base |1429|1423|6|0/0|92.669|
+
+All five ordinary skips explicitly report that owned gold is outside Git and
+requires exact separately copied annotation fixtures. Their exact test names
+and skip messages are preserved; those skipped checks are not counted as passed.
+The two published domain-test paths account for the ordinary scope extension.
+Historical23, forward41 and separately executed authentic model runs are not
+inferred from this selector. Expensive numerical/model boundaries remain
+controlled in these software tests; no chorus/model/music/artistic accuracy
+acceptance follows from this CI.
+
+Direct guard `4c53fa14a0464c29a3171eb1e7ed15d3` completed exit0/source unchanged
+in **1.034693 seconds**, sampled process-tree peak **37.492188 MiB**. Exact
+stdout/stderr hashes match that guard. Both base XMLs contain passing actual
+FFmpeg cut, echo and scratch cases. Existing base exclusions and two explicit
+deselections remain separate from each JUnit's six recorded skips. Unselected
+native/public/Torch/container/staged scopes are not inferred.
+
+The registry now retains **545 unique exact files**, all prior534 plus two
+original invocation-association RED files and nine selected CI originals. New
+metadata remains local pending publication. Generic invocation repair is still
+separate WIP and not accepted by this CI; previously observed historical scoring
+retains its actual receipt bindings and stated limitations. No raw gold, media,
+models or FFmpeg archives were copied.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Minimal invocation association repair:30 GREEN and fresh bound scoring
+
+The repaired combined historical/invocation gate passed **30 cases**, zero
+failures/errors/skips, **1.345 seconds**. Guard
+`a385fc9e343d4fa2bde6a1243606803a` completed exit0/source unchanged in
+**2.214393 seconds**, sampled process-tree peak
+**128.226562 MiB**. It covers the23 historical cases plus
+seven invocation-association cases. Earlier original RED and first scoring
+source epochs remain unchanged, with their then-applicable limitations intact.
+
+A fresh actual metadata scoring run completed under guard
+`48e1b4af753144688c765dc3f457dfdd`: exit0/source unchanged,
+**0.808187 seconds**, sampled process-tree peak
+**102.238281 MiB**. The fresh report records the Posix
+working directory, scorer, packet, witness and output paths plus both hashes.
+Independent comparison of every corresponding guard argument matches that
+recorded invocation, including the packet/witness hash arguments. Exact saved
+result/guard/witness hashes match the separate postflight; packet identities
+agree. The fresh Windows stdlib postflight records successful validation of the
+foreign Posix invocation and **28 original-host witnesses/codes**.
+
+The initial result still records local_postflight_verified=false; the separate
+later postflight records true. All eight metric comparison rows are **exactly
+equal to the first result's rows**. Nothing changed musically or gained producer
+acceptance: current_producer_verified=false/source_read_in_cloud=false, with
+the same no-promotion decision and unresolved edition/timeline, training overlap
+and legacy producer limits. This closes the stated minimal argument-association
+scope with a fresh run, without claiming exhaustive protocol hardening. No raw
+packet, original acquired annotation buffer, media, model or new benchmark was
+preserved. First receipts were not rewritten or relabelled.
+
+The registry now retains **551 unique exact files**, all prior545 plus two
+original30 GREEN metadata files and four fresh command-bound scoring receipts.
+New metadata remains local pending publication. No additional manual CI was
+launched; production v3 handoff remains a separate WIP.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Candidate product handoff: two distinct software RED runs retained
+
+Two original XML/guard pairs now preserve the candidate-only product handoff
+attempts. The initial **23-case** gate had **21 failures and two passes**, with
+zero errors/skips in **7.194 s**. Guard cd91a764dc1e4f4fbef5332ae6f35c2c
+failed with exit 1 in **8.234107174 s**, observing **137.7109375 MiB** peak tree RSS.
+
+The initial context-free compatibility and absent-installation controls failed
+because the harness baseline used 240 BPM/eight pulses while the planner requires
+at least 11. Root corrected only that baseline to 360 BPM/12 pulses, retaining
+test assertions and product source; this is a fixture correction, not a product
+repair. Both compatibility cases pass in the corrected run. That original
+**23-case** gate records **19 intended failures and four passing controls**, with
+zero errors/skips in **8.404 s**. Guard fcbee5dbf94a49cdb395a3708eceaf07
+failed with exit 1 in **9.442412580 s**, observing **137.8828125 MiB** peak tree RSS.
+The first result remains retained under its original identity and outcome.
+
+Both RED guards record launch source identities but make no final unchanged-source
+assertion. These tests exercise candidate software with controlled expensive
+boundaries; they prove no genuine model/process/DSP execution or production
+acceptance. A narrow private handoff implementation and subsequent GREEN remain
+separate pending work. No raw gold, model or audio was preserved, and no CI or
+cleanup action was launched. The registry now retains **555 unique exact files**.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Attempted product handoff GREEN: deadline failure, no test summary
+
+The attempted 23-case candidate GREEN run is retained as a **failed attempt**.
+Guard b0298e873d9a442a90f9615b7c17629f exceeded its original **600-second**
+deadline after **600.099130625 s**, observing **321.42578125 MiB** peak process
+tree RSS and **14268.1640625 MiB** minimum sampled available memory. Original
+limits remain 600 seconds, 3072 MiB tree cap and 256 MiB available-memory floor.
+
+Raw stdout is exactly five bytes (`.....`), and stderr is empty. There is **no
+JUnit report or final test summary**; neither a pass count nor a failure count
+can be inferred from this partial output. The failed guard has no recorded final
+return code or unchanged-source assertion. Root separately checked 15 frozen
+candidate files before/after; that byte check is not a successful test gate.
+
+A possible cause is inherited Trace observation of the full 88,200-frame fixture
+versus the earlier 32-frame fixture, but timing attribution is **not proved**.
+These are controlled candidate software/numerical/process boundaries, with no
+model inference or production acceptance. The deadline failure is preserved
+without replacement, and a separate final-order RED investigation remains ongoing.
+The registry now contains **558 unique exact files**. No raw gold, model, audio,
+new CI dispatch or cleanup action is included.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Product handoff causal RED: final authority order and Trace filtering
+
+Two additional candidate-only causal RED runs retain their original XML, guard,
+stdout and empty stderr buffers. Final-order guard
+31e25ce26a834ecba2fe105732418ab5 records **four failures and one passing control**,
+zero errors/skips, **73.542 s** in JUnit (stdout rounds to 73.55 s). The guard
+failed with exit 1 after **75.327504490 s**, observing **421.33203125 MiB** peak
+process-tree RSS. All four intended hooks/proofs were reached, but a mutation of
+output, planning, request or terminal authority still incorrectly returned
+complete. A minimal private repair is authorized; no subsequent GREEN is claimed.
+
+Trace guard d3684737946b4f1bac5a808d372a6a23 records **one intended failure and
+three passing controls**, zero errors/skips, **20.258 s** in JUnit (stdout rounds
+to 20.26 s). It failed with exit 1 after **21.290713692 s**, observing
+**54.6953125 MiB** peak process-tree RSS. The failure constructs Path objects for
+unrelated events instead of rejecting them first. Controls preserve the genuine
+32-frame pipeline observations. This establishes the scoped unrelated-event
+failure, not timing attribution for the earlier timeout or a process-speed claim.
+
+Both failed guards have launch identities but no final unchanged-source assertion;
+original limits and failure buffers remain intact. Controlled numerical/process
+boundaries establish no model inference, musical quality or production acceptance.
+The registry now retains **566 unique exact files**; no raw gold, model/audio,
+source edit, CI dispatch or cleanup is included.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Private core final-order repair: five-case GREEN
+
+The scoped private core final-order gate now records **five passes**, zero
+failures/errors/skips, **73.247 s** in JUnit (stdout rounds to 73.25 s). Guard
+6ef652cbaad946aaa3f494a4b4e6534b completed with exit 0 and unchanged primary
+source inventory in **74.940509593 s**, observing **421.8984375 MiB** peak tree
+RSS. Raw stdout SHA256 ebb8bf4be881e5de4f9a95b8164d499c837eedf0251137dfada290fc69e0d7a8
+and empty stderr SHA256 match the guard. Root's separate before/after eight-file
+candidate pin check also passed; it remains distinct from the guard assertion.
+
+This verifies the narrow private staged original terminal-identity/call-order
+repair, not the full product handoff. Original final-order RED, other REDs and
+the 600-second attempted-GREEN timeout remain unchanged. Controlled boundaries
+establish no model inference, musical acceptance or production promotion.
+The registry now retains **570 unique exact files**.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Filtered Trace: four-case observation-equivalence GREEN
+
+The scoped Trace gate records **four passes**, zero failures/errors/skips,
+**8.529 s** in JUnit (stdout rounds to 8.53 s). Guard
+acf376a404e14d69b1b03b1aa0fed5f9 completed with exit 0 and unchanged primary
+source inventory in **9.446797409 s**, observing **55.29296875 MiB** peak tree
+RSS. Exact stdout SHA256 fbe5237ae8e1455f40a6c652c8a4d6ccac20161e3e82a938b1868e8ef9173adc
+and empty stderr match the guard. Root's separate four-pin before/after checker
+passed, distinct from that guard assertion.
+
+Read-only review of the 1667-byte source2055e503 and preserved 698-byte84d413e6
+original found no blocker: event/name/file eligibility is checked before costly
+Path construction, while meaningful calls and exact active-frame returns delegate
+to the original collector. Nested descriptor observations and context/profile
+restoration remain inherited. The unchanged four tests establish original and
+filtered observation equivalence in the genuine 32-frame controlled pipeline,
+including success/failure restoration. This earns only fixture integration; no
+real-model performance or explanation of the full-job timeout is accepted.
+Earlier RED and timed-out records remain intact. Full product handoff is still
+separate pending verification. The registry now retains **574 unique exact files**.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).
+
+## Combined private product software gate: 32-case GREEN
+
+The combined candidate software gate passed **all 32 cases**, with zero
+failures/errors/skips, in **343.954 s** according to JUnit (stdout rounds to
+343.96 s). It includes the original 23 handoff, five final-order and four Trace
+cases. Guard be9b025810e04ac4ba5e2f162adb95dc completed with exit 0 and unchanged
+primary source inventory in **347.632948092 s**, observing **966.0859375 MiB**
+peak process-tree RSS and **13654.2265625 MiB** minimum sampled available memory.
+Raw stdout SHA256 54f37ec4cc14eed1f70dbf7c6e88125dd933731cb0c34bd88dcb5f6a317b4808
+and empty stderr match the guard. Original 600-second/3072-MiB limits remain.
+
+Root separately checked 42 candidate byte identities before/after with exit 0;
+that check is distinct from the guard's primary inventory assertion. Original
+23/5/4 test bytes are retained, with only the earned harness observer and private
+18c33 core-order repair in this verified scope. Earlier RED results and the
+600-second timeout remain exact and separately identified.
+
+This is an integrated **candidate software** verification with controlled model,
+process and render boundaries. It proves neither genuine full-size runtime fit,
+real-model timing nor musical acceptance or production promotion. Publication
+and production integration remain root-owned next steps; no source/workflow edit,
+CI dispatch or cleanup occurred in preservation. The registry now retains
+**578 unique exact files**.
+
+Exact scopes are in the [cloud evidence record](../evidence/cloud/2026-10-07/README.md).

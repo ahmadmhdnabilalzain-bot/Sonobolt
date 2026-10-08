@@ -1,0 +1,33 @@
+{
+  "status": "separate_invocation_RED_ready_not_executed",
+  "expected_cases": 7,
+  "expected_failures": 6,
+  "expected_controls": 1,
+  "files": {
+    "test_invocation_association.py": {
+      "bytes": 3362,
+      "sha256": "487fcc518cfa26ceb1f78d951aa339de02277b8d79e7dd8eaffe51827051aa60"
+    },
+    "INVOCATION-RED.md": {
+      "bytes": 3200,
+      "sha256": "ed33f607da3d8a5ad65aec360cfe100f31313b2ae51cc195ec924709b1f42282"
+    },
+    "cloud_scorer.py": {
+      "bytes": 8547,
+      "sha256": "522425219c8bfb75be1832944383e30c196743b70fdd25efaedf78f7accde46c"
+    },
+    "local_witness.py": {
+      "bytes": 20813,
+      "sha256": "01d593977737c2ef99cf347524fe8478eabe2789f5e547e4654e542e939d1ef9"
+    },
+    "test_historical_comparison.py": {
+      "bytes": 17539,
+      "sha256": "b8a207ab8f7539950c3e73f6aa32dc2956a9472583dba82e8660ca3c3127c224"
+    }
+  },
+  "original23_tests_unchanged": true,
+  "source_unchanged_since_actual_preflight": true,
+  "command": ".venv/bin/python -B -m pytest -q --import-mode=importlib development/salami-historical-comparison-candidate/test_invocation_association.py --junitxml=.runtime/cloud-reports/salami-invocation-association-red.xml",
+  "proposed_fixture_adaptation": "After actual RED only, archive originalb8a207 then adapt post_case helper to genuinefullCLI/scoring_invocation; preserve everyoriginaltestfunctionbodyAST/assertion andnew7 bodies.",
+  "actual_first_call": "Manually exact-bound separately inACTUAL-HISTORICAL; generichelpergap retained, no fabricatedoldrecordfields."
+}

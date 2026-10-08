@@ -2,6 +2,7 @@
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -106,6 +107,11 @@ def score_packet(packet_path, witness_path, output_path, *, expected_packet_sha2
         'witness_sha256': witness_id['sha256'], 'source_read_in_cloud': False,
         'current_producer_verified': False, 'local_postflight_verified': False,
         'api_pins': _helpers._decode(pin_buffer), 'comparisons': comparisons,
+        'scoring_invocation': {'working_directory': str(Path.cwd()),
+            'path_flavor': 'windows' if os.name == 'nt' else 'posix',
+            'scorer_path': codes['scorer_code']['path'], 'packet_path': packet_id['path'],
+            'witness_path': witness_id['path'], 'output_path': str(Path(os.path.abspath(output_path))),
+            'packet_sha256': packet_id['sha256'], 'witness_sha256': witness_id['sha256']},
         'promotion_decision': 'No promotion: historical development metadata; edition, training overlap and current producer acceptance unresolved.',
         'limits': ['Cloud scored exact original metadata buffers; source media remained on the original host.',
                    'Original-host postflight must succeed before calling this comparison witnessed.',

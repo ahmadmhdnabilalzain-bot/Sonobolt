@@ -8,6 +8,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -261,12 +262,22 @@ def post_case(case):
     record = {'status': 'historical_metadata_comparison', 'packet_sha256': sha(case['packet_path'].read_bytes()),
               'witness_sha256': sha(case['witness_path'].read_bytes()), 'source_read_in_cloud': False,
               'current_producer_verified': False, 'local_postflight_verified': False,
-              'api_pins': case['scorer'].API_PINS, 'comparisons': comparisons, 'promotion_decision': 'No promotion'}
+              'api_pins': case['scorer'].API_PINS, 'comparisons': comparisons, 'promotion_decision': 'No promotion',
+              'scoring_invocation': {'working_directory': str(Path.cwd()),
+                  'path_flavor': 'windows' if os.name == 'nt' else 'posix',
+                  'scorer_path': str((FOLDER / 'cloud_scorer.py').absolute()),
+                  'packet_path': str(case['packet_path'].absolute()),
+                  'witness_path': str(case['witness_path'].absolute()), 'output_path': str(case['output'].absolute()),
+                  'packet_sha256': sha(case['packet_path'].read_bytes()),
+                  'witness_sha256': sha(case['witness_path'].read_bytes())}}
     save(case['output'], record)
     guard = case['root'] / 'guard.json'
     save(guard, {'status': 'complete', 'returncode': 0, 'source_inventory_unchanged': True,
         'source_hashes_at_launch': {str(Path('/workspaces/djai-engine') / k): v for k, v in case['scorer'].API_PINS.items()},
-        'command': ['.venv/bin/python', '-B', str(FOLDER / 'cloud_scorer.py'), str(case['packet_path'])]})
+        'command': ['.venv/bin/python', '-B', str((FOLDER / 'cloud_scorer.py').absolute()),
+                    str(case['packet_path'].absolute()), str(case['witness_path'].absolute()), str(case['output'].absolute()),
+                    '--packet-sha256', sha(case['packet_path'].read_bytes()),
+                    '--witness-sha256', sha(case['witness_path'].read_bytes())]})
     return guard, {k: sha(p.read_bytes()) for k, p in (
         ('expected_witness_sha256', case['witness_path']), ('expected_packet_sha256', case['packet_path']),
         ('expected_result_sha256', case['output']), ('expected_guard_sha256', guard))}

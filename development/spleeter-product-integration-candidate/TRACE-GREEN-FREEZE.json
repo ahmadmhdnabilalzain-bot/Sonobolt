@@ -1,0 +1,41 @@
+{
+  "status": "observer_repair_pending_actual_green",
+  "actual_red": {
+    "guard_id": "d3684737946b4f1bac5a808d372a6a23",
+    "failed": 1,
+    "passed": 3,
+    "errors": 0,
+    "skips": 0,
+    "pytest_stdout_seconds": 20.26,
+    "guard_seconds": 21.290713692,
+    "peak_tree_mib": 54.695
+  },
+  "files": {
+    "trace_candidate.py": {
+      "bytes": 1667,
+      "sha256": "2055e50375bbbf5686d7ffbef2836093754062ab54923e128decb8266bada0cf"
+    },
+    "frozen-original-trace_candidate.py": {
+      "bytes": 698,
+      "sha256": "84d413e6c19402984904b8db537deed62400fd482f034e70c746ad7ab6c44297"
+    },
+    "test_trace_equivalence.py": {
+      "bytes": 4071,
+      "sha256": "c270bebee39bb0b2afc73f3f88801c2f55ef1289beae56424f89f33942526ad0"
+    },
+    "TRACE-IMPLEMENTATION.md": {
+      "bytes": 1623,
+      "sha256": "8e03b71bb4127481cba5e2b313d1d0cca272cf4523149dd410418a3c0634d3c3"
+    }
+  },
+  "unchanged_harness": {
+    "bytes": 12671,
+    "sha256": "2cd663dce6cc877e004d3ee535e3dbaf480fdc6a28ecae85c46719213299fac4"
+  },
+  "unchanged_product23": {
+    "bytes": 9951,
+    "sha256": "7c89591bb5d11878c90ca361a9d393a4d9ca5935510d020dbf96fec935552e07"
+  },
+  "command": ".venv/bin/python -B -m pytest -q --import-mode=importlib development/spleeter-product-integration-candidate/test_trace_equivalence.py --junitxml=.runtime/cloud-reports/spleeter-product-trace-green.xml",
+  "local_verification": "AST/compile without execution only; source not imported"
+}

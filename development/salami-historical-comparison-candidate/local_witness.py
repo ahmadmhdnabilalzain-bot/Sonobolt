@@ -5,7 +5,7 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import stat
 
 LIMIT = 2 * 1024 * 1024
@@ -297,12 +297,40 @@ def _result(record, packet, witness, witness_hash, packet_hash):
                 raise ValueError('Independent annotator result identity changed.')
 
 
-def _guard(record, api_pins):
+def _guard(record, api_pins, invocation, packet_hash, witness_hash):
     if not isinstance(record, dict) or record.get('status') != 'complete' or type(record.get('returncode')) is not int or record['returncode'] != 0 or record.get('source_inventory_unchanged') is not True:
         raise ValueError('Actual outer guard did not finish successfully with unchanged source.')
+    keys = {'working_directory', 'path_flavor', 'scorer_path', 'packet_path', 'witness_path',
+            'output_path', 'packet_sha256', 'witness_sha256'}
+    if not isinstance(invocation, dict) or invocation.keys() != keys or any(not isinstance(v, str) or not v for v in invocation.values()):
+        raise ValueError('Missing original controlled scoring invocation.')
+    if invocation['packet_sha256'] != packet_hash or invocation['witness_sha256'] != witness_hash:
+        raise ValueError('Scoring invocation belongs to another packet or witness.')
+    flavor = invocation['path_flavor']
+    if flavor not in {'windows', 'posix'}:
+        raise ValueError('Unknown foreign invocation path flavor.')
+    pure = PureWindowsPath if flavor == 'windows' else PurePosixPath
+    cwd = pure(invocation['working_directory'])
+    if not cwd.is_absolute() or '..' in cwd.parts:
+        raise ValueError('Invocation working directory is not an original absolute path.')
+    def normalized(value, *, absolute=False):
+        path = pure(value)
+        if '..' in path.parts or (absolute and not path.is_absolute()):
+            raise ValueError('Invocation path is traversing or nonabsolute.')
+        if not path.is_absolute(): path = cwd / path
+        text = str(path)
+        return text.casefold() if flavor == 'windows' else text
+    expected_paths = [normalized(invocation[key], absolute=True) for key in
+                      ('scorer_path', 'packet_path', 'witness_path', 'output_path')]
+    if pure(invocation['scorer_path']).name != 'cloud_scorer.py':
+        raise ValueError('Invocation does not name the actual scorer entry.')
     command = record.get('command')
-    if not isinstance(command, list) or not any(isinstance(x, str) and x.replace('\\', '/').endswith('/cloud_scorer.py') for x in command):
-        raise ValueError('Outer guard does not bind the historical scorer command.')
+    if not isinstance(command, list) or len(command) != 10 or any(not isinstance(x, str) or not x for x in command):
+        raise ValueError('Outer guard lacks the complete supported scorer CLI invocation.')
+    if command[1] != '-B' or command[6] != '--packet-sha256' or command[8] != '--witness-sha256':
+        raise ValueError('Outer scorer argument vector differs from the supported CLI.')
+    if [normalized(value) for value in command[2:6]] != expected_paths or command[7] != packet_hash or command[9] != witness_hash:
+        raise ValueError('Outer guard belongs to another scorer packet, witness, output or input digest.')
     for field in ('source_hashes_at_launch', 'source_hashes_after'):
         mapping = record.get(field)
         if field == 'source_hashes_after' and mapping is None: continue
@@ -329,7 +357,7 @@ def postflight(witness_path, packet_path, result_path, guard_path, output_path, 
                     'src/djai/evaluation.py': '8fd0e54a782b669c62d4cddc64aa14532585b5175f1a8ca7240d2ad039f1aa5f'}
     if api_pins != expected_api:
         raise ValueError('Result evaluator authority changed.')
-    _guard(guard, expected_api)
+    _guard(guard, expected_api, result.get('scoring_invocation'), pid['sha256'], wid['sha256'])
     original_buffer = _json({'originals': witness['originals'], 'code': witness.get('code', [])})
     def originals():
         authorities = _decode(original_buffer)

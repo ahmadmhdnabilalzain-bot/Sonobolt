@@ -133,6 +133,13 @@ jobs:
           development/spleeter-stem-loader-candidate/test_actual_loader.py
           development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py
           development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py
+          development/structure-v3-forward-candidate/test_stem_admission.py
+          development/structure-v3-forward-candidate/test_final_input_order.py
+          development/salami-historical-comparison-candidate/test_historical_comparison.py
+          development/salami-historical-comparison-candidate/test_invocation_association.py
+          development/spleeter-product-integration-candidate/test_product_handoff.py
+          development/spleeter-product-integration-candidate/test_final_authority_order.py
+          development/spleeter-product-integration-candidate/test_trace_equivalence.py
       - name: Verify direct publication and original stdout authority
         # These 16 software cases require authentic guard stdout, without pytest
         # FD capture. This does not invoke the actual model diagnostic --run.

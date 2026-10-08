@@ -6,6 +6,27 @@
 
 ### Latest preserved snapshot and live verification
 
+Publication e44e948f5786aa14233c29982be98afdd863fc7d is now independently
+verified against local HEAD/origin/main, native remote main and GitHub commit
+API. The97-file change publishes the additive installed chorus evaluator/CLI,
+earned v3 forward and historical measurement source/records, and534 exact cloud
+receipts. Streamed static verification passed2,219 files /106,970,370 bytes,
+1,179 Python ASTs,769 original preservation records,534 indexed receipts and88
+selected-document links with zero errors and exact working/index bytes. Working
+and cached diff checks passed; push exited0. Push run37723109853 completed
+successfully on both base platforms. Root then dispatched expanded manual
+run37723515268 with candidates/effects selected; it completed successfully.
+Ordinary candidates collected1,331:1,326 passed/five raw-gold skips,
+256.728 seconds; separate direct16 passed,0.665 seconds. Windows/Linux each
+passed1,423 with six skips,177.847/92.669 seconds. Real cut/echo/scratch checks
+passed on both. Direct guard4c53fa14 completed exit0/source unchanged,
+1.034692573 seconds /37.4921875 MiB. These selected scopes do not establish
+music accuracy or full native/public/model/container acceptance.
+Existing982-file cleanup and
+protected originals remain unchanged; current active measurement authorities
+must be retained. The source checkout in Codespaces is stilld6bd40d plus exact
+subsequent copied source/candidate files, not a full e44 clone.
+
 The separate final input-order gate reproduced four reached late-mutation
 failures and one unchanged control (guard cd7ad1e, failed exit1,
 2.209819253 seconds /52.76953125 MiB). Moving only the existing selected
@@ -41,6 +62,22 @@ annotators.1078 has no predicted chorus in known regions; its unknown tail means
 the absolute absence remains unqualified. These are historical developmental
 measurements, not promotion or instruction compliance. Old producer grants,
 edition alignment, prior reuse and training overlap remain explicit limitations.
+Independent source review then found the generic postflight helper did not bind
+the full scorer argument vector. The actual058754 invocation was separately
+matched exactly to this experiment's three paths and two input digests; the
+historical result remains traceable under that narrower manual association.
+A separate causal gate reproduced six intended failures and one full-command
+control (09285f99 failed exit1,2.010046345 seconds /126.5859375 MiB). Minimal
+saved-invocation/argument association repair084de91b/e29161d7 and fixture-only
+post_case adaptation then passed all30 (a385fc9e complete exit0/source unchanged,
+2.214393058 seconds /128.2265625 MiB). Fresh preflight7558dc1d, actual scorer
+48e1b4af (exit0/source unchanged,0.808187359 seconds /102.23828125 MiB), result
+8115eb7e and native Windows postflight9e1d form a new complete witnessed cycle.
+The consumer verifies the actual full POSIX command without foreign-path I/O.
+All28 originals plus both code files were rehashed; all eight comparison entries
+exactly match the first measurement. Old source epochs and receipts remain exact.
+This closes the specific command-association gap, with no musical promotion.
+The next preservation batch now contains578 exact receipts pending publication.
 
 Fresh source inspection confirms supervised customer jobs already call
 analyze_automatic with one shared ExecutionContext and select_techniques.
@@ -48,7 +85,62 @@ WorkerFatalError also exists in current production. Older baseline-only/missing
 class paragraphs below are retained historical snapshots. The exact next
 connection is isolated Spleeter-v3 selection/optimized context/full retained
 request/runtime/source/canonical/stem closure through that existing path;
-production still selects HDemucs. A small connected RED packet is being prepared.
+production still selects HDemucs. The connected candidate remains separate from
+production.
+Its first23-case run reproduced21 failures/two controls (cd91a764 failed exit1,
+8.234107174 seconds /137.7109375 MiB). Two expected compatibility controls
+failed because the fixture offered only eight pulses where the real planner
+requires eleven. Feature implementation is held while only that baseline fixture
+is corrected to360 BPM/twelve pulses. Preserve the initial source/receipts;
+all test bodies, two-second source files,2.5-second target and planner remain
+unchanged. Corrected2cd663dc harness then reproduced nineteen intended failures
+and four compatibility controls (fcbee5db failed exit1,9.442412580 seconds
+/137.8828125 MiB; stdout8.41 seconds). Root verified remote source/test/freeze
+pins before launch. Minimal candidate-only adapter/context/extended-closure
+repair is implemented separately from production. Its attempted23GREEN exceeded
+the unchanged600-second deadline: b0298e guard failed at600.099130625 seconds,
+321.42578125 MiB, five stdout dots and no completed summary/JUnit. Those dots
+are not a test count. Root separately checked the fifteen frozen candidate
+identities before and after. The broad inherited observer on88,200-frame
+fixtures was investigated without invoking real models.
+
+A reached final selected-observer gate reproduced four wrong-complete failures
+and one control:31e25ce guard failed exit1,75.327504490 seconds,
+421.33203125 MiB. The private core18c33c4b now retains the original terminal
+manifest identity and puts selected observations before final pure source,
+request/planning/output/terminal checks. All five then passed under6ef652cb,
+exit0/source unchanged,74.940509593 seconds /421.8984375 MiB, with eight
+separate candidate pins checked before and after. Original epochs remain exact.
+
+The observation filter separately reproduced one unnecessary-path failure and
+three controls underd3684737; the minimal2055e503 observer then passed all four
+underacf376a4, exit0/source unchanged,9.446797409 seconds /55.29296875 MiB.
+The paired controls compare the same real32-frame pipeline's schema/object,
+ancestor and descriptor-byte observations and verify restoration. This earns
+observer equivalence only. Harnessd3f82674 adopts that observer with unchanged
+function/class ASTs and all original23/5/4 test bytes. Root executed the
+combined32 gate with all42 frozen packet identities checked before and after.
+All32 passed (343.96 seconds stdout) underbe9b0258, complete exit0/source
+unchanged,347.632948092 seconds /966.0859375 MiB. The exact original stdout
+and empty stderr match guard hashes. That serial session ended; no heavy cloud
+job remains from this gate. The historical timeout and all causal RED records
+remain separately preserved. This establishes the controlled software contract,
+not authentic inference, real-size compatibility, musical quality or throughput.
+The next coherent publication retains the repaired historical invocation cycle,
+earned product candidate,578 receipts and seven additional explicit CI selectors.
+
+Independent metadata arithmetic also establishes a real-size incompatibility:
+the authentic minimal attached map is28,629,192 bytes, exceeding the existing
+16,777,216-byte cap. The cold stem observation317.067 seconds is above current
+first-source grants62.5 seconds for two tracks and4 seconds for twenty. Full
+outer stem/forward diagnostics461.902/205.523 seconds have different scopes.
+No unchanged real-model retry or default backend promotion follows. The exact
+audits and bounded lossless linked-evidence design are in the candidate folder;
+architecture is preparing a separate metadata-scaling causal packet, not
+production implementation. Root owns combined verification, publication and
+actual safe-admission/size/behaviour decisions. Do not
+report the first mixed run as nineteen isolated feature defects or infer real
+model/process/artistic acceptance from either synthetic route.
 No new grant, guard weakening or fit claim is authorized by standalone461.9-second
 stem and205.5-second forward measurements. set_planner still rejects section
 exit constraints; occurrence measurement alone does not enable second-chorus

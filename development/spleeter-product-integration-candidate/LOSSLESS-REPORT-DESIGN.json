@@ -1,0 +1,247 @@
+{
+  "schema": "djai.lossless-linked-report-design.v1",
+  "status": "design_only_not_implemented_or_verified",
+  "date": "2026-10-08",
+  "scope": "minimum connected correction for genuine map/result duplication; no cap increase, evidence pruning, model run or performance acceptance",
+  "source_snapshot": [
+    {
+      "path": "src/djai/automatic_analysis.py",
+      "bytes": 42202,
+      "sha256": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e"
+    },
+    {
+      "path": "src/djai/mix_execution.py",
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    {
+      "path": "src/djai/mix_job.py",
+      "bytes": 16617,
+      "sha256": "d7843b263f8ced3dd0f92df191caf7f77dae39f7f169216650acce5d5c1e3079"
+    },
+    {
+      "path": "src/djai/mix_job_worker.py",
+      "bytes": 1352,
+      "sha256": "8f0eba42c23543867070b97a61f99df6e617a71297492ddb9795712856d7b7b0"
+    },
+    {
+      "path": "src/djai/mix_controller.py",
+      "bytes": 48067,
+      "sha256": "da556d12ddcc30e3e7124d7b55822147b187ed00c722272c74822e2334f30850"
+    },
+    {
+      "path": "src/djai/contracts.py",
+      "bytes": 13080,
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    {
+      "path": "src/djai/fusion.py",
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    {
+      "path": "src/djai/report.py",
+      "bytes": 37260,
+      "sha256": "00b2b2ee25e1a0f2220455c739a47cfd9c1eeffcf7e52c5855b5f99e35b26116"
+    },
+    {
+      "path": "src/djai/structure_worker.py",
+      "bytes": 5837,
+      "sha256": "b5ed751cec7d03b9654193081a8326a6c699c3aa9a8f8106497b938a9e2933e3"
+    },
+    {
+      "path": "src/djai/technique_selection.py",
+      "bytes": 14882,
+      "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+    },
+    {
+      "path": "development/spleeter-product-integration-candidate/mix_job.py",
+      "bytes": 16922,
+      "sha256": "18c33c4b61a899879b23f11617d8993ad4b1d4ff273680fae57717ad6b3ab98f"
+    },
+    {
+      "path": "development/spleeter-product-integration-candidate/mix_execution.py",
+      "bytes": 11865,
+      "sha256": "c6937cc02fc5d4ccb7a4ac08a4de2eba687efa755d50ef4cc85889ebf16de88d"
+    },
+    {
+      "path": "development/spleeter-product-integration-candidate/spleeter_product.py",
+      "bytes": 18803,
+      "sha256": "c8a4d4fd81c5a647e307bf087a6413448832c3406a524f1c146b06c07db28f02"
+    }
+  ],
+  "current_size_evidence": {
+    "selected_local_assets": 20286,
+    "selected_indent_two_bytes": 9786552,
+    "candidate_discovery_selection_without_extra_helpers_bytes": 15579133,
+    "minimal_map_indent_two_bytes": 28629192,
+    "separation_saved_bytes": 10011681,
+    "request_saved_bytes": 10158242,
+    "generic_map_json_cap_bytes": 16777216,
+    "request_sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc",
+    "separation_sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"
+  },
+  "actual_caps": {
+    "automatic_finite_json": 16777216,
+    "controller_artifact_and_logs": 16777216,
+    "isolated_contract_json": 16777216,
+    "private_launch_json": 2097152,
+    "planning_and_render_return": 2097152,
+    "private_mix_worker_result_stdout": "currently full result under controller16MiB; no separate existing2MiB result cap found",
+    "linked_result_design_target": 2097152
+  },
+  "bound_reference": {
+    "required_keys": [
+      "reference_schema",
+      "kind",
+      "path",
+      "bytes",
+      "sha256",
+      "semantic_sha256",
+      "source_sha256"
+    ],
+    "shape": {
+      "reference_schema": "djai.bound-evidence-reference.v1",
+      "kind": "isolated-separation|installed-selection|dependency-index|dependency-chunk|planning",
+      "path": "absolute physical original or exclusive owned publication",
+      "bytes": "exact nonnegative integer; current kind-specific existing JSON cap",
+      "sha256": "exact original saved buffer SHA256",
+      "semantic_sha256": "canonical finite UTF-8 JSON SHA256",
+      "source_sha256": "recording identity when source-specific"
+    },
+    "resolver": "explicit fixed kind validators; bounded same-buffer read; no network, general JSON pointer, eval or pickle; no references accepted as verified merely because they have hashes"
+  },
+  "storage": {
+    "full_selection": "one exclusive owned artifact per job, exact original object <=existing16MiB; internal live original buffer/verifier unchanged",
+    "full_worker_record": "existing unchanged separation.json and original job.json/job-status.json preserved under existing16MiB; no model/IPC shape change required",
+    "map": "compact source-bound derived projection plus selection/artifact/index refs, original full records remain addressable and proven",
+    "dependency_index": "versioned owned small index with ordered chunk refs, counts, canonical collection SHA, shared-selection collection ref and per-track unique authority collection; no automatic partial completion",
+    "chunk": "canonical finite JSON array of exact original dependency rows, streaming writer with <=1MiB file per chunk (belowexisting16MiB), byte-driven split, single oversized row rejected explicitly rather than cut",
+    "result": "small per-track index/map refs and request/planning/render original bindings; mandatory explicit policy/version for parent agreement"
+  },
+  "invariants": [
+    "All original saved selection/request/separation/status/model/runtime/code/notice/source/canonical/four-stem identities remain bound.",
+    "Every projected field is checked against the independently hash-bound original artifact; absent/ref corruption is fatal, not absence/unknown inferred from missing chunks.",
+    "Chunk list/count/order/member/role associations and canonical full collection are checked; every original leaf is verified, not sampled.",
+    "No new absolute external path is admitted solely by a role string; original installed selection and parent-captured code authority derive the exact allowlist.",
+    "Original raw-worker reconstruction removes only the same three audited supervisor fields; native journal/request and decorated-result identities remain distinct.",
+    "Selected/model/resource/publication observers precede final nonselected and core output/request/planning/terminal proofs; pure deadline only follows.",
+    "One verifier/context per original selection in parent, independent child baseline; no serialized cached verifier trust.",
+    "All chunks/root indexes are exclusive owned publications with independent intended bytes, immutable expected refs and primary-preserving cleanup; partial indexes never become complete.",
+    "No old caps raised and no runtime/model/source bytes removed or mutated to fit.",
+    "Explicit linked schema/policy required; legacy inline context-free behavior retained without downgrade bypass."
+  ],
+  "consumers": [
+    {
+      "path": "src/djai/automatic_analysis.py",
+      "symbols": [
+        "LocalAdapters.discover/execute",
+        "analyze_automatic/save/verify_completed/verify_snapshots",
+        "_bound_artifact",
+        "capture_dependency_closure",
+        "verify_dependency_closure"
+      ],
+      "change": "Keep full internal selected/worker objects; serialize bounded typed selection/artifact references and dependency-index refs; resolve and prove original full object plus exact view before consumer use. Retain missing/failed/deferred/unknown states."
+    },
+    {
+      "path": "candidate spleeter_product.py",
+      "symbols": [
+        "discover",
+        "_publication",
+        "validate",
+        "capture_closure",
+        "verify_retained",
+        "check_closure"
+      ],
+      "change": "Persist one exact whole-job selection, preserve existing request/result/status/raw chain, emit bound small source-view and refs; publish common selected dependency collection once and per-track unique closure chunks. Never synthesize hdemucs or omit selected assets."
+    },
+    {
+      "path": "src/djai/fusion.py / contracts.py",
+      "symbols": [
+        "attach_derived",
+        "validate_report"
+      ],
+      "change": "Explicit linked-report schema mode; sources view retains all source/canonical/four-stem geometry, hashes, gain/band uncertainty and producer identities, backed by bound original artifact. Pure report validator validates view/ref shape; separate provenance resolver validates full original correspondence. Preserve legacy inline mode with no implicit downgrade."
+    },
+    {
+      "path": "src/djai/report.py",
+      "symbols": [
+        "write_report"
+      ],
+      "change": "Render compact validated projection and actual stem paths; offer original evidence link without embedding the whole runtime/dependency record into HTML."
+    },
+    {
+      "path": "src/djai/structure_worker.py",
+      "symbols": [
+        "work"
+      ],
+      "change": "Continue consuming original bound separation_path and full record, not the compact map as substitute; add bounded same-buffer read/expected artifact identity handoff if this route is activated. No AllInOne/analyze downloads or model identity fabrication."
+    },
+    {
+      "path": "src/djai/set_planner.py / technique_selection.py / candidate_proposals.py",
+      "symbols": [
+        "plan_mix",
+        "select_techniques",
+        "prepare_cut_evidence"
+      ],
+      "change": "Existing rhythm/semantic/word/voice data remain explicit and unchanged; new compact sources contains no invented role/scores. Hash binding includes refs and projected view. Any later original evidence query resolves exact bound artifact; no gold fed into inference."
+    },
+    {
+      "path": "src/djai/mix_execution.py",
+      "symbols": [
+        "retain_analysis",
+        "_verify_dependencies_files"
+      ],
+      "change": "Retain immutable index references and original expected semantic/byte identities, not twenty copied full collections. Observe selected verifier before final pure union of retained authority files. Parse bounded chunks and verify every leaf byte/physical authority each final phase."
+    },
+    {
+      "path": "src/djai/mix_job.py / mix_job_worker.py",
+      "symbols": [
+        "create_mix/stage/final publication",
+        "main"
+      ],
+      "change": "Compact versioned result contains per-track map/index refs and exact request/planning/render identities. Avoid full dependency collections in repeated progress/stdout. Planning may be a bound ref while internal plan remains full. Preserve durable result==stdout and original terminal identity before callbacks."
+    },
+    {
+      "path": "src/djai/mix_controller.py",
+      "symbols": [
+        "_read_json",
+        "_verify_context_publication",
+        "_verify_child_request",
+        "_automatic_dependency_allowed",
+        "_finalize_worker_result",
+        "terminal authority pass"
+      ],
+      "change": "Resolve new mandatory policy/schema refs; bound original/copy map equivalence, all chunk/index membership and all bytes through terminal completion. Admit external selected/runtime/implementation paths only from parent-bound exact installed authority categories, not any role prefix. Retain old result mode only under its explicit authority policy."
+    }
+  ],
+  "causal_metadata_gate": {
+    "scope": "standard-library file/hash/JSON operations with real public producer/resolver/context/controller boundaries, no audio/model inference",
+    "inputs": "ignored exact genuine request/separation buffers already owned plus twenty distinct source-bound metadata fixtures and explicit file-byte facade for expensive leaf assets; no fabricated musical predictions",
+    "positive": [
+      "Genuine20,286-row selection and ~10MiB result resolve all original fields/identities; map <=16MiB and compact worker envelope <=2MiB.",
+      "Twenty maps reference one common selected collection and separate source/derivative/journal records; reconstructed canonical collections exactly equal originals, not sampled.",
+      "Actual controller accepts exact bound compact saved result/stdout and rejects missing required schema marker; legacy context-free baseline unchanged."
+    ],
+    "negatives": [
+      "missing/duplicate/reordered/reissued chunk or changed last leaf; assert every intended consumer reached",
+      "same-byte-sized field mutation in projection or original artifact, source/header/geometry contradiction, normalization/upper-band downgrade",
+      "selection/ref to foreign model/runtime/source, aliased or escaped path, contradictory duplicate leaf identity/role",
+      "changed request/status/raw-to-decorated chain, changed copied map/planning/output/root index/result during final callback",
+      "writer creates then raises, failure-journal error: owned output/index retracted, primary error retained",
+      "twenty-track root envelope/closure count omission: reject without exceeding old caps"
+    ],
+    "red_before_implementation": true
+  },
+  "audit_cost": {
+    "current": "_verify scans all retained publications and context closures at repeated track/stage boundaries; collections repeat shared20k assets and earlier unique derivative/source rows, producing repeated and potentially O(tracks^2) full-byte work. Adapter publication also independently reads linked selected assets, selected list and final dependency values.",
+    "representation_effect": "references shrink serialization/duplication only; they do not remove required original selected or leaf byte checks.",
+    "minimal_compatible_dedup": "within one callback-free final authority phase build union of exact immutable path/size/SHA associations, reject contradictions, read each physical authority once while retaining all role/source associations. No hash/content cache across observer phases or tracks. Selected verifier observations still before final nonselected proofs.",
+    "remaining": "checking all earlier unique sources/derivatives after every later track still grows O(tracks^2) in bytes. Separate earned audit scheduling/performance gate needed; metadata proposal establishes no600s fit."
+  },
+  "acceptance_limits": [
+    "technical representation/identity compatibility only",
+    "existing cold branch admission unresolved",
+    "no separation accuracy, functional chorus/second-chorus, Arabic or DJ artistic acceptance"
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "status": "actual_invocation_bound_historical_comparison_with_original_host_postflight",
+  "scope": "Historical saved predictions only; no new inference or media upload. Native Windows postflight verified foreign POSIX command association.",
+  "software_GREEN": {
+    "authority": "Parentactual30GREENreport;no local execution",
+    "cases": 30,
+    "passed": 30,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "test_duration_seconds": 1.35,
+    "guard_id": "a385fc9e343d4fa2bde6a1243606803a",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "elapsed_seconds": 2.214393058,
+    "peak_process_tree_rss_mib": 128.2265625
+  },
+  "frozen_sources": {
+    "cloud_scorer.py": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\salami-historical-comparison-candidate\\cloud_scorer.py",
+      "bytes": 8988,
+      "sha256": "084de91bf6c4208f1277473072ee1562942e8ed3bfc36aaf9239d9f2c8615963"
+    },
+    "local_witness.py": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\salami-historical-comparison-candidate\\local_witness.py",
+      "bytes": 23019,
+      "sha256": "e29161d7db10c38b551f5b731283f56d2b11049dca5f215ccbf718c6d06078bb"
+    },
+    "test_historical_comparison.py": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\salami-historical-comparison-candidate\\test_historical_comparison.py",
+      "bytes": 18402,
+      "sha256": "fca7b39b62051a49f13259de2d98bcae2e36cd7910bad3d83d59a66695bed35e"
+    },
+    "test_invocation_association.py": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\salami-historical-comparison-candidate\\test_invocation_association.py",
+      "bytes": 3362,
+      "sha256": "487fcc518cfa26ceb1f78d951aa339de02277b8d79e7dd8eaffe51827051aa60"
+    }
+  },
+  "actual_artifacts": {
+    "packet.json": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\packet.json",
+      "bytes": 72853,
+      "sha256": "36494451cb497c1a35ee762071342477b6d5aa4dac087589209082866d2102f5"
+    },
+    "preflight-command-bound.json": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\preflight-command-bound.json",
+      "bytes": 11110,
+      "sha256": "7558dc1d364e7229d14ad497fcee1eb758e5552980130b94e172f329381fb756"
+    },
+    "comparison-command-bound.json": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\comparison-command-bound.json",
+      "bytes": 54977,
+      "sha256": "8115eb7ea44017c0df087854825c0b5fe0a86ebe416ce5c9c429610281e18b83"
+    },
+    "comparison-command-bound-guard.json": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\comparison-command-bound-guard.json",
+      "bytes": 15477,
+      "sha256": "d8e20195e4dc07ae180f82296d4e2404fdc3e5397c395f65b1e11a5d38949437"
+    },
+    "postflight-command-bound.json": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\salami-historical-comparison\\packet-a3d9180d2d8e4a37acbcc88f2d77c29d\\postflight-command-bound.json",
+      "bytes": 882,
+      "sha256": "9e1de46c6a79ca704b3a76fbf2079baa797ff28493981aef613bd304fc9ad79c"
+    }
+  },
+  "actual_guard": {
+    "id": "48e1b4af753144688c765dc3f457dfdd",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "elapsed_seconds": 0.8081873590053874,
+    "peak_process_tree_rss_mib": 102.23828125
+  },
+  "independent_metadata_checks": {
+    "normalized_four_command_paths_match_controlled_invocation": true,
+    "two_input_flags_and_hashes_match_actual_originals": true,
+    "saved_preflight_result_guard_postflight_digest_chain_matches": true,
+    "preflight_codes_match_current_frozen_sources": true,
+    "evaluator_pins_match_current_installed_sources": true,
+    "comparisons_equal_first_actual_result": true,
+    "comparison_count": 8,
+    "annotation_results": 16,
+    "subagent_scope": "Stdlib metadata/hash/purepath checks only; no witness or scorer execution, original media reads or model imports"
+  },
+  "original_host_postflight": {
+    "authority": "RootexecutedfreshstdlibCLIexit0",
+    "status": "historical_metadata_comparison_witnessed",
+    "local_postflight_verified": true,
+    "original_count": 28
+  },
+  "flags": {
+    "source_read_in_cloud": false,
+    "current_producer_verified": false,
+    "edition_qualified": false,
+    "training_overlap_qualified": false,
+    "unseen_transfer_accepted": false,
+    "promotion": false
+  },
+  "conclusions": "All16 prior derived per-annotator results remain exactly equal; see ACTUAL-HISTORICAL table. The concrete generic invocation gap is repaired and exercised by fresh real cross-platform postflight. No further protocol or product acceptance inferred."
+}

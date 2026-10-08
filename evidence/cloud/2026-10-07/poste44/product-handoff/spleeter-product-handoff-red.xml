@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="21" skipped="0" tests="23" time="7.194" timestamp="2026-10-08T03:47:03.698028+00:00" hostname="codespaces-9bbbbb"><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_current_context_free_default_remains_baseline_compatible" time="0.246"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fca1eb7c10&gt;
+
+    def test_current_context_free_default_remains_baseline_compatible(product):
+        result = product.run(supervised=False)
+&gt;       complete(product, result)
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fca1eb7c10&gt;
+result = {'completed_analyses': 2, 'instructions': {'clauses': [], 'constraints': [], 'policy_version': 'mix-instruction-syntax...e/pytest-128/test_current_context_free_defa0/product-output/mix-job-1e5ce52f734d419496cd646e0bc208d1/result.json', ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_missing_v3_installation_keeps_explicit_unavailable_optional_evidence" time="0.257"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f53d810&gt;
+
+    def test_missing_v3_installation_keeps_explicit_unavailable_optional_evidence(product):
+        (product.parent.case.runtime/'runtime-manifest.json').unlink()
+        result = product.run()
+&gt;       complete(product, result)
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f53d810&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 4289, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_genuine_original_tiny_installed_selection_control" time="0.240" /><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_default_selected_supervisor_is_the_earned_context_aware_source" time="0.003"><failure message="assert '_verifier' in mappingproxy(OrderedDict([('path', &lt;Parameter &quot;path: pathlib.Path&quot;&gt;), ('output_root', &lt;Parameter &quot;output_root: pathlib... float = 600&quot;&gt;), ('memory_mib', &lt;Parameter &quot;memory_mib: int = 3072&quot;&gt;), ('scan_audio', &lt;Parameter &quot;scan_audio=None&quot;&gt;)]))&#10; +  where mappingproxy(OrderedDict([('path', &lt;Parameter &quot;path: pathlib.Path&quot;&gt;), ('output_root', &lt;Parameter &quot;output_root: pathlib... float = 600&quot;&gt;), ('memory_mib', &lt;Parameter &quot;memory_mib: int = 3072&quot;&gt;), ('scan_audio', &lt;Parameter &quot;scan_audio=None&quot;&gt;)])) = &lt;Signature (path: pathlib.Path, output_root: pathlib.Path, *, selection: dict, timeout_seconds: float = 600, memory_mib: int = 3072, scan_audio=None) -&gt; dict&gt;.parameters&#10; +    where &lt;Signature (path: pathlib.Path, output_root: pathlib.Path, *, selection: dict, timeout_seconds: float = 600, memory_mib: int = 3072, scan_audio=None) -&gt; dict&gt; = &lt;function signature at 0x70fca38311c0&gt;(&lt;function run_isolated_worker at 0x70fc8f476200&gt;)&#10; +      where &lt;function signature at 0x70fca38311c0&gt; = inspect.signature">def test_default_selected_supervisor_is_the_earned_context_aware_source():
+        # The connected fixture substitutes its numerical/process boundary. Inspect
+        # the real unpatched callable separately so that cannot hide an old default
+        # loader whose actual signature cannot receive the earned context.
+        adapter = fixture.load('djai._product_unpatched_adapter', HERE/'spleeter_product.py')
+        operation = adapter._run_isolated_worker
+&gt;       assert '_verifier' in inspect.signature(operation).parameters
+E       assert '_verifier' in mappingproxy(OrderedDict([('path', &lt;Parameter "path: pathlib.Path"&gt;), ('output_root', &lt;Parameter "output_root: pathlib... float = 600"&gt;), ('memory_mib', &lt;Parameter "memory_mib: int = 3072"&gt;), ('scan_audio', &lt;Parameter "scan_audio=None"&gt;)]))
+E        +  where mappingproxy(OrderedDict([('path', &lt;Parameter "path: pathlib.Path"&gt;), ('output_root', &lt;Parameter "output_root: pathlib... float = 600"&gt;), ('memory_mib', &lt;Parameter "memory_mib: int = 3072"&gt;), ('scan_audio', &lt;Parameter "scan_audio=None"&gt;)])) = &lt;Signature (path: pathlib.Path, output_root: pathlib.Path, *, selection: dict, timeout_seconds: float = 600, memory_mib: int = 3072, scan_audio=None) -&gt; dict&gt;.parameters
+E        +    where &lt;Signature (path: pathlib.Path, output_root: pathlib.Path, *, selection: dict, timeout_seconds: float = 600, memory_mib: int = 3072, scan_audio=None) -&gt; dict&gt; = &lt;function signature at 0x70fca38311c0&gt;(&lt;function run_isolated_worker at 0x70fc8f476200&gt;)
+E        +      where &lt;function signature at 0x70fca38311c0&gt; = inspect.signature
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:79: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_supervised_real_orchestrator_selects_exact_v3_and_reuses_stems_for_sections" time="0.252"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3d9e90&gt;
+
+    def test_supervised_real_orchestrator_selects_exact_v3_and_reuses_stems_for_sections(product):
+        result = product.run()
+&gt;       complete(product, result); require_v3_calls(product)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3d9e90&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 4289, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_one_original_parent_context_is_handed_to_both_workers_and_keeps_full_byte_proofs" time="0.976"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f469310&gt;
+
+    def test_one_original_parent_context_is_handed_to_both_workers_and_keeps_full_byte_proofs(product):
+        with fixture.connected.Trace() as observed:
+            result = product.run()
+&gt;       complete(product, result); require_v3_calls(product)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f469310&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 4289, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_whole_job_retains_full_isolated_derivative_request_status_and_selected_closure" time="0.261"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f90f9d0&gt;
+
+    def test_whole_job_retains_full_isolated_derivative_request_status_and_selected_closure(product):
+        result = product.run()
+&gt;       complete(product, result); require_v3_calls(product)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f90f9d0&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 4289, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_elapsed_first_track_and_later_baseline_do_not_restart_the_whole_budget" time="0.250"><failure message="AssertionError: None&#10;assert 'unsupported' == 'complete'&#10;  &#10;  - complete&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f478610&gt;
+
+    def test_elapsed_first_track_and_later_baseline_do_not_restart_the_whole_budget(product):
+        def delay(path):
+            if Path(path) == product.sources[1]: product.parent.clock += 300.
+        product.on_baseline = delay
+        result = product.run()
+&gt;       complete(product, result); require_v3_calls(product)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f478610&gt;
+result = {'automatic_analysis': [{'closure': {'dependencies': [{'bytes': 4289, 'path': '/workspaces/djai-engine/.runtime/temp/p...struction-syntax-v1', 'semantic_sha256': '2cdf621ba8f539fa9da7498c88b8681122947c21adf61dae8b7fdb3247fa5862', ...}, ...}
+
+    def complete(product, result):
+&gt;       assert result['status'] == 'complete', result.get('error')
+E       AssertionError: None
+E       assert 'unsupported' == 'complete'
+E         
+E         - complete
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:29: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_adapter_preflight_consumes_original_deadline_before_any_worker" time="0.253"><failure message="AssertionError: The genuine whole-job adapter factory must be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f330410&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f330410&gt;
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x70fc9111ca90&gt;
+
+    def test_adapter_preflight_consumes_original_deadline_before_any_worker(product, monkeypatch):
+        original = product.adapter.make_adapters
+        def delayed():
+            value = original(); product.parent.clock = 700.; product.hook = True
+            return value
+        monkeypatch.setattr(product.adapter, 'make_adapters', delayed)
+        result = product.run()
+&gt;       assert product.hook, 'The genuine whole-job adapter factory must be reached.'
+E       AssertionError: The genuine whole-job adapter factory must be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f330410&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:158: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_present_but_changed_v3_receipt_fails_before_optional_execution" time="0.251"><failure message="AssertionError: Existing changed installation must not become mere absence.&#10;assert 'unsupported' == 'failed'&#10;  &#10;  - failed&#10;  + unsupported">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc910d3790&gt;
+
+    def test_present_but_changed_v3_receipt_fails_before_optional_execution(product):
+        path = product.parent.case.runtime/'runtime-manifest.json'
+        path.write_bytes(path.read_bytes()+b' ')
+        result = product.run()
+&gt;       assert result['status'] == 'failed', 'Existing changed installation must not become mere absence.'
+E       AssertionError: Existing changed installation must not become mere absence.
+E       assert 'unsupported' == 'failed'
+E         
+E         - failed
+E         + unsupported
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:167: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[later-track-stem]" time="0.252"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc91113790&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc91113790&gt;
+phase = 'later-track', role = 'stem'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc91113790&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[later-track-request]" time="0.283"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f199d10&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f199d10&gt;
+phase = 'later-track', role = 'request'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f199d10&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[later-track-source]" time="0.257"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3dab50&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3dab50&gt;
+phase = 'later-track', role = 'source'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3dab50&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[render-canonical]" time="0.254"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc911184d0&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc911184d0&gt;
+phase = 'render', role = 'canonical'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc911184d0&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[render-runtime]" time="0.264"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f237990&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f237990&gt;
+phase = 'render', role = 'runtime'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f237990&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[render-external]" time="0.255"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc9115cc90&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc9115cc90&gt;
+phase = 'render', role = 'external'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc9115cc90&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[render-model]" time="0.262"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc910aee90&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc910aee90&gt;
+phase = 'render', role = 'model'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc910aee90&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[render-runtime-tree]" time="0.256"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0d8d50&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0d8d50&gt;
+phase = 'render', role = 'runtime-tree'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0d8d50&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[terminal-stem]" time="0.255"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0da5d0&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0da5d0&gt;
+phase = 'terminal', role = 'stem'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f0da5d0&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[terminal-status]" time="0.251"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f137b10&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f137b10&gt;
+phase = 'terminal', role = 'status'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f137b10&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[terminal-result]" time="0.252"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f10bc10&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f10bc10&gt;
+phase = 'terminal', role = 'result'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f10bc10&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_earlier_isolated_authority_cannot_change_during_later_product_stages[terminal-helper]" time="0.256"><failure message="AssertionError: The actual completed v3 result and intended late observer must both be reached.&#10;assert False&#10; +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3d9cd0&gt;.hook">product = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3d9cd0&gt;
+phase = 'terminal', role = 'helper'
+
+    @pytest.mark.parametrize('phase,role', [
+        ('later-track','stem'), ('later-track','request'), ('later-track','source'),
+        ('render','canonical'), ('render','runtime'), ('render','external'),
+        ('render','model'), ('render','runtime-tree'),
+        ('terminal','stem'), ('terminal','status'), ('terminal','result'), ('terminal','helper')])
+    def test_earlier_isolated_authority_cannot_change_during_later_product_stages(product, phase, role):
+        def damage(*unused):
+            if product.calls and 'result' in product.calls[0] and not product.hook:
+                product.damage(role)
+        if phase == 'later-track':
+            product.on_baseline = lambda path: damage() if Path(path) == product.sources[1] else None
+        elif phase == 'render': product.on_render = damage
+        else: product.on_complete = damage
+        result = product.run()
+&gt;       assert product.hook, 'The actual completed v3 result and intended late observer must both be reached.'
+E       AssertionError: The actual completed v3 result and intended late observer must both be reached.
+E       assert False
+E        +  where False = &lt;_product_handoff_fixture.ProductCase object at 0x70fc8f3d9cd0&gt;.hook
+
+development/spleeter-product-integration-candidate/test_product_handoff.py:185: AssertionError</failure></testcase><testcase classname="development.spleeter-product-integration-candidate.test_product_handoff" name="test_unverified_second_chorus_instruction_remains_unsupported" time="0.260" /></testsuite></testsuites>

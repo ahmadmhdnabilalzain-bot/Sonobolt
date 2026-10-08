@@ -1,0 +1,165 @@
+{
+  "schema": "djai.product-performance-admission-audit.v1",
+  "scope": "read-only metadata/source arithmetic; no imports of project modules, execution, models or source changes",
+  "recorded_date": "2026-10-08",
+  "status": "authentic_automatic_execution_fit_not_established",
+  "authorities": [
+    {
+      "path": "src/djai/automatic_analysis.py",
+      "bytes": 42202,
+      "sha256": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e"
+    },
+    {
+      "path": "src/djai/mix_execution.py",
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    {
+      "path": ".runtime/cloud-reports/spleeter-stem-v3-first-summary.json",
+      "bytes": 8380330,
+      "sha256": "90fafe7262d79964e7e62eeec0b06438598ae098b4229f3031ea03a4bb1fbd47"
+    },
+    {
+      "path": ".runtime/cloud-reports/spleeter-stem-v3-first-separation.json",
+      "bytes": 10011681,
+      "sha256": "c7e5ea9e7458cdd9aa025adeb3af15e85670ecf8ddd8dbd4a0830d20f44dd662"
+    },
+    {
+      "path": ".runtime/cloud-reports/spleeter-stem-v3-first-request.json",
+      "bytes": 10158242,
+      "sha256": "1812632e30577e78dc78cf35fd6c912ba36f90d138f81a5f62066bac07b8eefc"
+    },
+    {
+      "path": ".runtime/cloud-reports/spleeter-stem-v3-first-status.json",
+      "bytes": 16607,
+      "sha256": "3983506bcd21b5cc8e8178e51c74d435ea80f42585d1f3f9e47131e2f1f8f068"
+    },
+    {
+      "path": ".runtime/cloud-reports/spleeter-stem-v3-first-guard.json",
+      "bytes": 14971,
+      "sha256": "a0ff817f7b95665a5de65da7bc29bc1bc3238d13911c495c119182232cce6d46"
+    },
+    {
+      "path": ".runtime/cloud-reports/structure-v3-forward-first-guard.json",
+      "bytes": 14965,
+      "sha256": "f12a5116f4e687558d7dc44f21660dafa11b8b952ef1dc83227ceb18688d9ded"
+    },
+    {
+      "path": ".runtime/cloud-reports/structure-v3-forward-first-stdout.json",
+      "bytes": 111897,
+      "sha256": "de198c153b39c2488f3ac7fbbdc8139e36d5b09815ae37518894e23b9608a904"
+    }
+  ],
+  "actual_observations": {
+    "stem_outer_elapsed_seconds": 461.90235279400076,
+    "stem_outer_peak_process_tree_mib": 2008.1484375,
+    "stem_inner_resource_elapsed_seconds": 317.0670275029988,
+    "stem_inner_resource_observation_boundary": "before final supervisor publication/authority checks, not complete inner return wall time",
+    "stem_inner_peak_process_tree_mib": 1808.69140625,
+    "stem_supervisor_handoff_allowance_seconds": 521.8867820320011,
+    "forward_outer_elapsed_seconds": 205.52302469699498,
+    "forward_outer_peak_process_tree_mib": 698.09375,
+    "forward_import_seconds": 3.7781161189996055,
+    "forward_load_seconds": 0.09280951300024753,
+    "feature_seconds": 0.3081174709950574,
+    "numerical_forward_seconds": 0.4132801770028891,
+    "forward_elapsed_before_publication_seconds": 157.65728449600283
+  },
+  "derived_observation_differences": {
+    "stem_outer_minus_inner_seconds": 144.83532529100194,
+    "stem_original_allowance_minus_handoff_seconds": 78.11321796799893,
+    "forward_outer_minus_prepublication_marker_seconds": 47.86574020099215,
+    "interpretation": "aggregate differences between observation boundaries; not independently timed pure audit phases; outer/inner scopes overlap"
+  },
+  "unmeasured_phases": [
+    "stem TensorFlow import",
+    "stem resampling",
+    "stem separation inference",
+    "individual stem audit calls",
+    "production structure_worker total latency",
+    "genuine public automatic discovery and verifier construction costs"
+  ],
+  "policy": {
+    "whole_deadline_seconds": 600,
+    "memory_mib": 3072,
+    "available_floor_mib": 256,
+    "render_reserve_seconds": 90,
+    "baseline_reserve_per_other_track_seconds": 10,
+    "stems_pending_branches": 4,
+    "sections_pending_branches": 3,
+    "stems_startup_floor_seconds": 1,
+    "sections_startup_floor_seconds": 1,
+    "window_formula": "max(0, deadline-now-90-10*remaining_tracks)/(remaining_tracks+1)",
+    "grant_formula": "max(0,min(track_deadline,deadline-90)-now)/pending_branches",
+    "production_v3_handoff": "not activated by this audit"
+  },
+  "fresh_first_source_upper_bounds": [
+    {
+      "track_count": 2,
+      "optional_window_seconds": 250.0,
+      "stems_grant_seconds": 62.5,
+      "sections_before_stem_cost_seconds": 83.33333333333333,
+      "sections_after_stem_spends_maximum_seconds": 62.5,
+      "assumption": "zero baseline/earlier-branch/discovery/observer/evidence cost; all are upper bounds"
+    },
+    {
+      "track_count": 20,
+      "optional_window_seconds": 16.0,
+      "stems_grant_seconds": 4.0,
+      "sections_before_stem_cost_seconds": 5.333333333333333,
+      "sections_after_stem_spends_maximum_seconds": 4.0,
+      "assumption": "zero baseline/earlier-branch/discovery/observer/evidence cost; all are upper bounds"
+    }
+  ],
+  "final_source_theoretical_upper_bound": {
+    "optional_window_seconds": 510,
+    "stems_seconds": 127.5,
+    "sections_before_stem_cost_seconds": 170,
+    "assumption": "whole 600 seconds still available; zero earlier work; not an attainable guaranteed grant"
+  },
+  "conclusion": "Existing one-second floor can admit an authentic cold worker under grants far below the observed cold stem scope; if discovery exhausts its window it may defer instead. Contract correctness does not establish fit. Known cold completion is unsupported under unchanged automatic grants.",
+  "next_bounded_gate": [
+    "causal admission regression: insufficient actual two/20-track branch grants defer before worker launch without widening deadlines",
+    "genuine supervised customer route verifies installed selection, recorded grants, explicit deferred/unknown branch evidence and closure/source preservation under whole original allowance",
+    "authentic successful model-fit claim requires later measured automatic route under actual grants; tiny process facade and larger diagnostic allowance are insufficient"
+  ],
+  "limits": [
+    "one reused Japanese solo singing source",
+    "no stem separation accuracy or functional chorus/second-occurrence acceptance",
+    "no Arabic music or DJ artistic quality claim",
+    "sampled process ownership/memory, not kernel containment or exhaustive OS closure",
+    "no atomic filesystem snapshot or immutable loaded-instruction attestation"
+  ],
+  "real_size_compatibility": {
+    "method": "standard-library JSONEncoder.iterencode UTF-8 byte counting of exact saved request selection and separation; no model/project imports or file publication",
+    "selected_local_asset_rows": 20286,
+    "indent_two_selected_bytes": 9786552,
+    "indent_two_candidate_proposal_excluding_extra_helper_rows_bytes": 15579133,
+    "indent_two_minimal_attached_map_bytes": 28629192,
+    "generic_finite_json_budget_bytes": 16777216,
+    "outcome": "minimal attached map exceeds capture_dependency_closure finite_json cap before ordinary baseline, other branch and report fields",
+    "cause": "full separation embedded in analysis.sources plus full selected object and duplicated local_assets embedded in processing.automatic_branches",
+    "recommendation": "causal real-sized metadata regression and reviewed compact source-bound references; do not silently widen cap or omit dependency identity proof"
+  },
+  "candidate_contract_review": {
+    "source_pins": [
+      {
+        "path": "mix_job.py",
+        "bytes": 16697,
+        "sha256": "b918a8c1c6bcfd16c893261b3d20dce6d8af50b6d177150c2986150b798770c4"
+      },
+      {
+        "path": "mix_execution.py",
+        "bytes": 11865,
+        "sha256": "c6937cc02fc5d4ccb7a4ac08a4de2eba687efa755d50ef4cc85889ebf16de88d"
+      },
+      {
+        "path": "spleeter_product.py",
+        "bytes": 18803,
+        "sha256": "c8a4d4fd81c5a647e307bf087a6413448832c3406a524f1c146b06c07db28f02"
+      }
+    ],
+    "blocking_final_order": "final verify_execution after core source/saved/output checks now invokes selected verifier observations; core render/planning/request are outside analysis closures. Move this observation boundary before final pure core authority checks only after actual causal RED.",
+    "review_scope": "read-only source; no tests or project imports; performance admission separate from safe contract"
+  }
+}
