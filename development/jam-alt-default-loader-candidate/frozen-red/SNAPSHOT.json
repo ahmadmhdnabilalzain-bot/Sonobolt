@@ -1,0 +1,61 @@
+{
+  "status": "actual10RED_before_minimal_repair",
+  "guard": "b8058045310f492ea1a526eecaef65d9",
+  "tests": 10,
+  "failed": 4,
+  "passed": 6,
+  "errors": 0,
+  "skipped": 0,
+  "files": {
+    "CODE-PINS.json": {
+      "path": "frozen-red/CODE-PINS.json.snapshot",
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "FIXED-PROTOCOL.json": {
+      "path": "frozen-red/FIXED-PROTOCOL.json.snapshot",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-CODE-PINS.json.txt": {
+      "path": "frozen-red/frozen-original-CODE-PINS.json.txt.snapshot",
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "frozen-original-FIXED-PROTOCOL.json.txt": {
+      "path": "frozen-red/frozen-original-FIXED-PROTOCOL.json.txt.snapshot",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-launcher_candidate.py.txt": {
+      "path": "frozen-red/frozen-original-launcher_candidate.py.txt.snapshot",
+      "bytes": 28240,
+      "sha256": "fd9f6e0718e217f389ac81c09ebdc47804c0e25f715dea365e6f35d0131ccb29"
+    },
+    "launcher_candidate.py": {
+      "path": "frozen-red/launcher_candidate.py.snapshot",
+      "bytes": 28240,
+      "sha256": "fd9f6e0718e217f389ac81c09ebdc47804c0e25f715dea365e6f35d0131ccb29"
+    },
+    "README.md": {
+      "path": "frozen-red/README.md.snapshot",
+      "bytes": 1947,
+      "sha256": "4f82607156090e644ccf74ac8482bfb6b8e952f473d27528abb461c71ed2cb42"
+    },
+    "test_default_loader.py": {
+      "path": "frozen-red/test_default_loader.py.snapshot",
+      "bytes": 6110,
+      "sha256": "c7c3c8efad2ab1813f30a2c572271248b24d91a068569a6144583176e50b645d"
+    },
+    "UPSTREAM20-PINS.json": {
+      "path": "frozen-red/UPSTREAM20-PINS.json.snapshot",
+      "bytes": 558,
+      "sha256": "1a0482b6f896aab842bf65024b81d07d0f7fd1ab9e09c23b72a0e57a543a3952"
+    },
+    "RED-FREEZE.json": {
+      "path": "frozen-red/RED-FREEZE.json.snapshot",
+      "bytes": 1708,
+      "sha256": "ae687aac7f37c14c5d9b8e60b4168344174184f5b8672ed9dce9ea6939d1582b"
+    }
+  }
+}

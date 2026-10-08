@@ -1,0 +1,94 @@
+{
+  "schema_version": "jam-supervisor-supplement-red-v1",
+  "status": "red_ready_unexecuted_current14_sources_unchanged",
+  "cases": {
+    "original": 14,
+    "new_inventory": 1,
+    "new_terminal": 6,
+    "total": 21,
+    "predicted_new_failures": 6,
+    "predicted_new_controls": 1
+  },
+  "files": {
+    "ACTUAL14.json": {
+      "bytes": 1172,
+      "sha256": "a23bee0564ec9b1428bb930d148154bbb441c4b123ef81d37bc421b2b21eb996"
+    },
+    "ACTUAL14.md": {
+      "bytes": 1319,
+      "sha256": "ccc05c286f27264983bc2737a263fb0c8a139f9df74e9bebb72e5b31ea1901a8"
+    },
+    "child_candidate.py": {
+      "bytes": 11166,
+      "sha256": "463e5b462acd329eae0f1b1fd1d2a367400b14c64d2b56234e544fec530f5880"
+    },
+    "DESIGN.md": {
+      "bytes": 5480,
+      "sha256": "ea84e72cb59ca665132e458e83bfeaf677ac488d8ed1c31040a7c6c9126b401c"
+    },
+    "frozen-before-supplement-GREEN-FREEZE.json": {
+      "bytes": 2259,
+      "sha256": "cd9c79c48408a0ef356d4012f495db9f8f88a3490c2ce407d5622978878c91fe"
+    },
+    "frozen-red-child_candidate.py": {
+      "bytes": 1645,
+      "sha256": "8e22d42ff821431f49b5640cd28aa7f5d405dfade0845a5ad9ccce4c3d46db9d"
+    },
+    "frozen-red-DESIGN.md": {
+      "bytes": 5480,
+      "sha256": "ea84e72cb59ca665132e458e83bfeaf677ac488d8ed1c31040a7c6c9126b401c"
+    },
+    "frozen-red-RED-FREEZE.json": {
+      "bytes": 1624,
+      "sha256": "6685f038dacf3aabbec8856286a96c77c635fefd2866952505bccca2ebc233fa"
+    },
+    "frozen-red-supervisor_candidate.py": {
+      "bytes": 7329,
+      "sha256": "59a8813614179090781e65fea490d1cfdf18e32fc0a26ed6220e7ce9d5db4a26"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 2259,
+      "sha256": "cd9c79c48408a0ef356d4012f495db9f8f88a3490c2ce407d5622978878c91fe"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 3678,
+      "sha256": "085e9061dfdc7dda270ad5bb0ba6dfe349580a1592315d3e185963577a1220b0"
+    },
+    "original-launcher_candidate.py": {
+      "bytes": 15328,
+      "sha256": "63f56a933b778c2fa6251f4d79d83c4bb088cc21c06417cf6d83b78e7abeaec9"
+    },
+    "original-mix_execution.py": {
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    "original-run_guarded_check.py": {
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1624,
+      "sha256": "6685f038dacf3aabbec8856286a96c77c635fefd2866952505bccca2ebc233fa"
+    },
+    "supervisor_candidate.py": {
+      "bytes": 14298,
+      "sha256": "9195640d67109d6103dc54ad8944cd8af7496e78f9a0d446d56a0c739ffd30b1"
+    },
+    "SUPPLEMENTAL-RED.md": {
+      "bytes": 2720,
+      "sha256": "6a467b028991746c12128ca7adb699c62b16c43d129b8fb4f64c9411bccdb90b"
+    },
+    "test_child_terminal_authority.py": {
+      "bytes": 7943,
+      "sha256": "7cdc8906877c6e0060f4634ba1c031883ce1497335c07bf32139255aefff0d68"
+    },
+    "test_grant_inventory_size.py": {
+      "bytes": 1633,
+      "sha256": "ad74e2007410d1573fa8f631899e04256b136f145453645cb49cf87b80a976ed"
+    },
+    "test_supervisor_child_grant.py": {
+      "bytes": 10570,
+      "sha256": "939d5ac8cc6a7f3d65e3b801b0847b5b2857b626a4f90ac57a6b63a13be33b27"
+    }
+  }
+}

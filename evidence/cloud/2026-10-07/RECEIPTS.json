@@ -4288,6 +4288,582 @@
       "tracked_path": "evidence/cloud/2026-10-07/post63b/jam-admission/jam-alt-authentic-admission-red-tests.xml",
       "bytes": 47773,
       "sha256": "4bd399225796c4ddb2b2949308c5e48fd8fd6ae988a9b97054f3e7587f5af43f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-admission-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/post63b/jam-admission/jam-alt-authentic-admission-green-guard.json",
+      "bytes": 15148,
+      "sha256": "4964adb34e0f13db87ae0c11d8594223db3a1e5ecbdcc2d652f3133f8655abf4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-admission-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post63b/jam-admission/jam-alt-authentic-admission-green-stdout.txt",
+      "bytes": 214,
+      "sha256": "383b08624c43aef9d3b947744e2bbaa4d046156508b4a8807876f73c2cb5a5fb"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-admission-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/post63b/jam-admission/jam-alt-authentic-admission-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-admission-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/post63b/jam-admission/jam-alt-authentic-admission-green-tests.xml",
+      "bytes": 4475,
+      "sha256": "2d0b97723eeb9dd356e48555a066a0d3a83b82920d0de352f0a331e1ff0f9999"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-connected\\.runtime\\verification\\guarded-c10e02aaac9b42c6a9acd2a3b70fbe97\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/connected/guarded-c10e02aaac9b42c6a9acd2a3b70fbe97/result.json",
+      "bytes": 17619,
+      "sha256": "4f32c4de8d13f4d880ac939c993b206f05c1f83ddb9b679c9e883f252ac411c1"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-connected\\.runtime\\verification\\guarded-c10e02aaac9b42c6a9acd2a3b70fbe97\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/connected/guarded-c10e02aaac9b42c6a9acd2a3b70fbe97/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-connected\\.runtime\\verification\\guarded-c10e02aaac9b42c6a9acd2a3b70fbe97\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/connected/guarded-c10e02aaac9b42c6a9acd2a3b70fbe97/stdout.txt",
+      "bytes": 220,
+      "sha256": "e1618e2655b6c933273c4048d120742a11bdb08cdc7d77655b0051611290480a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-connected\\verification\\connected-candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/connected/connected-candidate-tests.xml",
+      "bytes": 9090,
+      "sha256": "df0125851bd02325066550f5bb1e37aa11e719977a6493f632231e1415425768"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-base\\base-verification-ubuntu-24.04\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/base/base-verification-ubuntu-24.04/base-tests.xml",
+      "bytes": 220467,
+      "sha256": "81a0adf8d206b3db93591385337a3b00953846828cf79367a44003ef89dc6c3f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-base\\base-verification-ubuntu-24.04\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/base/base-verification-ubuntu-24.04/runtime.json",
+      "bytes": 1428,
+      "sha256": "007bdd2dbe3f6b0ed0f268abeb4410fd041286b4e549d8a051648f06cd9146a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-base\\base-verification-windows-2022\\verification\\base-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/base/base-verification-windows-2022/base-tests.xml",
+      "bytes": 220397,
+      "sha256": "49b6659092ff72c6d8667390f0b6b59fd971cdf172c1d14bf283f91f5de4c9cd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-base\\base-verification-windows-2022\\verification\\ffmpeg-acquisition.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/base/base-verification-windows-2022/ffmpeg-acquisition.json",
+      "bytes": 172,
+      "sha256": "23657a99679b35a680e0740c54c1773010c8fb0903140c8e6e42ec6b9a547e6b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-base\\base-verification-windows-2022\\verification\\runtime.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/base/base-verification-windows-2022/runtime.json",
+      "bytes": 1745,
+      "sha256": "8040c4bab3ab70eeec400e2281d874bd75217bd313d175bf073c3038ebf84349"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-4f488bb790284e2c81ff1891b6419097\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-4f488bb790284e2c81ff1891b6419097/result.json",
+      "bytes": 17053,
+      "sha256": "504257cf75f10efe5bbd97973e5d342ac9b296c25fe1608fc2ac5935e490443d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-4f488bb790284e2c81ff1891b6419097\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-4f488bb790284e2c81ff1891b6419097/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-4f488bb790284e2c81ff1891b6419097\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-4f488bb790284e2c81ff1891b6419097/stdout.txt",
+      "bytes": 9405,
+      "sha256": "25defdb2a990a0c6e8f63abc2553370a4bb9e14eeb0fcd69b24039b4243bd22f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-eaeaf420c51044f5b94f07df5015dd5a\\result.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-eaeaf420c51044f5b94f07df5015dd5a/result.json",
+      "bytes": 17225,
+      "sha256": "625a1015ab03418162612bc3d353b7e79c8406aab05c21f82ea2a9226382b0b7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-eaeaf420c51044f5b94f07df5015dd5a\\stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-eaeaf420c51044f5b94f07df5015dd5a/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\.runtime\\verification\\guarded-eaeaf420c51044f5b94f07df5015dd5a\\stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/guarded-eaeaf420c51044f5b94f07df5015dd5a/stdout.txt",
+      "bytes": 976,
+      "sha256": "f6954c1402ab6575301f97f32dc0ced1628827c3a924c2792f341fc13e9c643c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\verification\\candidate-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/candidate-tests.xml",
+      "bytes": 315686,
+      "sha256": "57305527b41baebab008b0c35613120bed8b1d95fd8ea3fce973bd2f745f8a1a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\verification\\direct-publication-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/direct-publication-tests.xml",
+      "bytes": 3142,
+      "sha256": "e7eb779cce9c9cdb36698b8678fe8f95a5b3d3514f91b242dbfca0e9fb01f348"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-repair\\verification\\receipt-portability-original.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/repair/receipt-portability-original.xml",
+      "bytes": 9504,
+      "sha256": "8ff1afe9c931f7ce3b068868def4df45dd8ee1e64be26f36dd6fa1083811574b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-manual.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/c2a267f-ci-manual.json",
+      "bytes": 13958,
+      "sha256": "7845e52e8b73e485de53fe8272619b1671d2cf379d8da24721ed50fedb18b626"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\c2a267f-ci-push.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/ci/c2a267f-ci-push.json",
+      "bytes": 9423,
+      "sha256": "6be2614be89d12d45ff940698ae1e5971a03f98cf4823757ca43ce38250a3b56"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-publisher-reference-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher/jam-alt-publisher-reference-green-guard.json",
+      "bytes": 15153,
+      "sha256": "cc4b03c46299904680d447286c08304406eb00d09165418263e6aafc094e53f0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-publisher-reference-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher/jam-alt-publisher-reference-green-stdout.txt",
+      "bytes": 215,
+      "sha256": "f3ab49e55cd300a40070fd29fe1f83ea797052118eb403f85ab39fc8a0c33247"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-publisher-reference-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher/jam-alt-publisher-reference-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-publisher-reference-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher/jam-alt-publisher-reference-green-tests.xml",
+      "bytes": 2278,
+      "sha256": "4c5f409d797ff4b8172f1ef5826aa4efe51afaf39d73ffea4b36b30ae1e7b955"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-red-guard.json",
+      "bytes": 15027,
+      "sha256": "0c854241b4d5d80dc87c0c72559065de4eb8fe87901b2f2163985fdfbf95be9d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-red-stdout.txt",
+      "bytes": 9698,
+      "sha256": "4a824cc8d6cbfab76e97857cf1ee2f5adce075714e4028cc171df68ad7170739"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-red-tests.xml",
+      "bytes": 10109,
+      "sha256": "1f716105c4272e9bfbc8f88b0f1a3ccf7090493e49c613ed13b369dff008d806"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-red-guard.json",
+      "bytes": 15101,
+      "sha256": "222d6565e9a8586f47e5908539469273135815cf51f10fea7847f80bcc7753e7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-red-stdout.txt",
+      "bytes": 12787,
+      "sha256": "983d518f304c65fa93b9b597d6072e2e9c9fda125179ad6e24065f5c6acabf21"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-red-tests.xml",
+      "bytes": 15380,
+      "sha256": "9a0b017d42d8a1897d4694f18ea4fb1438df1894e174a5b651b4976a09cc5cf4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-red-guard.json",
+      "bytes": 15024,
+      "sha256": "0e01a8c48c331848ced1ccffbba4b0e56758f8d8aefea9fc500ccf36b258befd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-red-stdout.txt",
+      "bytes": 22242,
+      "sha256": "6f6da173c81cd1b6fdf50349bc790633b97b30235f96b28bc251b6b34eff2563"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-red-tests.xml",
+      "bytes": 21922,
+      "sha256": "786248fcd0370201c48d68dced88bd0bba191dc222e129022ca46ba07feb452b"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-green-guard.json",
+      "bytes": 15235,
+      "sha256": "4dc64d577fde6e11257e00cbd01891afb69c6e62907890ad98bdf409b3740b68"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-green-stdout.txt",
+      "bytes": 214,
+      "sha256": "e9634dbdaa9248ec5c736a3703e72e4f25fc34c5ea707778b9649cf2d02723bd"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-authentic-terminal-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-authentic-terminal-green-tests.xml",
+      "bytes": 5734,
+      "sha256": "746d7b70be0c2132044caffdb94ac509ecf8fa4f88accac5ef0b98ea0760d124"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-green-guard.json",
+      "bytes": 15235,
+      "sha256": "94851a1611888ab0703ae76218996987b4a5e833aa82059a93c1462635949175"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-green-stdout.txt",
+      "bytes": 214,
+      "sha256": "30e261a24f7e2c196786cb01c9164ed7081fa42cb1d1d294e3f96553c1facc1d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-quantization-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-quantization-green-tests.xml",
+      "bytes": 3896,
+      "sha256": "139959f96aa92a48dd7d3c4a197348e34dc695bb8dc6d2234045eb0abc2d4b18"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-red-guard.json",
+      "bytes": 15032,
+      "sha256": "c87c3e4ebe59d0c63131410c6f49df31a67e271bea0f0389c4733a4cc87f306f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-red-stdout.txt",
+      "bytes": 7605,
+      "sha256": "f4bd4250a7f5a240439f2c60f5e022b67e5669b4906304dc07cb13b41646a8b9"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-red-tests.xml",
+      "bytes": 7773,
+      "sha256": "5cab72d2ab850cffdb68a68cdd15c4c0e0af2d46fb440f4a2d3f8e68ffa3cf52"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-green-guard.json",
+      "bytes": 15145,
+      "sha256": "10e64597c42287c68acf3ae32ef4da302c4567a5c061818aa90be8f392cdaef4"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-green-stdout.txt",
+      "bytes": 211,
+      "sha256": "8af41f198be9c9075be30f38892a78dcddf2c4b740902d060a6dd68e4c6ad0b6"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-grant-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-grant-green-tests.xml",
+      "bytes": 3100,
+      "sha256": "01db1609a8e34eb04877d124939ea3b9fe1d642225651d7118961f69bafac3f0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-red-guard.json",
+      "bytes": 15025,
+      "sha256": "dcb89ddf7d30d770d40360f93ed5159118b54caebb7d2086a7bee91046bff2a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-red-stdout.txt",
+      "bytes": 1896,
+      "sha256": "77fc4bee40657cb626ca9806ed189226a5d6fdbea7b3912e67766409d0f11a2f"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-red-tests.xml",
+      "bytes": 2041,
+      "sha256": "1514166c3dea4348024d80e357a536835fed527bff4b5f7a5d139ff7e480d05a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-green-guard.json",
+      "bytes": 15324,
+      "sha256": "6bd90645b33f574113f7c02e69a95ed954f7c0dd00a3b0f8e844e2b662dea273"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-green-stdout.txt",
+      "bytes": 212,
+      "sha256": "77dbc96fc6a2eca0043d7f805c90de04705dc5cafbbaca1abed3fe5965ae0198"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-clock-difference-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/publisher-clock/jam-alt-clock-difference-green-tests.xml",
+      "bytes": 4305,
+      "sha256": "ffb09ec362fc46de0c9ba3f13510f565647d9499ecd031573014fa2c2d5cbfe1"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-green-guard.json",
+      "bytes": 15312,
+      "sha256": "2e583953841e26bc5dbe1aa88e11b867978f181ace5866c10ca8fa46310e33c8"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-green-stdout.txt",
+      "bytes": 209,
+      "sha256": "e415d1d6f1f7004993e17185aacce7f694cb8894298cf4f1666c643d99a052e3"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-external-leaf-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/launcher-terminal/jam-alt-external-leaf-green-tests.xml",
+      "bytes": 6130,
+      "sha256": "3c8dc980a048dfc3ca3daeffee846e5e3e124525148d6fab3af2a55c270c32f0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-supplemental-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-guard.json",
+      "bytes": 15204,
+      "sha256": "e9e9e786283d78f955c4e468b2b189d4f677c3113cb1b4a9d8c851cd1d5996ce"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-supplemental-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-stdout.txt",
+      "bytes": 10267,
+      "sha256": "fd167d79afa4b45f184020fcde04dfe7e4ff090a1ea40cdaebbce539aa8d99ec"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-supplemental-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-supplemental-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-tests.xml",
+      "bytes": 12075,
+      "sha256": "01ff392bf2082d0b3b785350f351cad8a9416a133110a3d96219f46eeb62585c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-red-guard.json",
+      "bytes": 15058,
+      "sha256": "77253cd761697d5b589630c06bc86a994961fb51028c448bdd8737302796a616"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-red-stdout.txt",
+      "bytes": 5809,
+      "sha256": "0bb26ab5d18077f37c0d8944973a99f98d979560f61d6122d73b11b9df6de7a7"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-red-tests.xml",
+      "bytes": 7367,
+      "sha256": "b8433955b0330fc9d476c158d4f4d095b94beeb4fdd40666ceff628ee8ba4cc0"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-fixture-trace-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-child-fixture-trace-guard.json",
+      "bytes": 14961,
+      "sha256": "cf6aac742400432cd81162f0ed5291ef7b198eda7419a7b0426589bd153afb0a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-fixture-trace-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-child-fixture-trace-stdout.txt",
+      "bytes": 2843,
+      "sha256": "21d1d78aea30328477de84479431d114362075cb3d11ee082034e79185fce66c"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-child-fixture-trace-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-child-fixture-trace-stderr.txt",
+      "bytes": 1262,
+      "sha256": "4b3f853c2ee209b05d86ee6606aac7dcc8addd7e1927b1110520b1eef672de41"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\diagnose_child_fixture.py",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/diagnose-child-fixture-source.py.txt",
+      "bytes": 1498,
+      "sha256": "49ef4ae7f19c77fb9f0ae785bf014e8e9748f99380307c5f6294762ad66d506a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-command-error-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-command-error-guard.json",
+      "bytes": 15185,
+      "sha256": "ede50b20dfd6b9f71d1514cfacdb29a4f69e70dc58e0888c9b55061ac52d2e09"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-command-error-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-command-error-stdout.txt",
+      "bytes": 131,
+      "sha256": "9b9ecb8fb57cceedb1874543adc659ea4dcd274c7bd5c9acad90113463fcd01d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-command-error-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-command-error-stderr.txt",
+      "bytes": 107,
+      "sha256": "0b7415cb7339f01e67e8e5033b186236f956688c7cf982f9f4efc97e41344587"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-command-error-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-command-error-tests.xml",
+      "bytes": 243,
+      "sha256": "fe0deeba83f78f1a0d51fe21a27b261953dc986fe712672ba58a305642149882"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-guard.json",
+      "bytes": 15186,
+      "sha256": "51981ba6d6b8e6beef4a21467d8133d9ed66d49c8b28aad896af8a4d235e1a32"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-stdout.txt",
+      "bytes": 203,
+      "sha256": "06c35f7c2ccc582ed459448f8bb4e0aee7c1aad74367b2009b59c4e94139a6ae"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-tests.xml",
+      "bytes": 2250,
+      "sha256": "080a819464cf961fdb0ef8e71d75cc9fac54d4f4cd880d56589bc97c17374448"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-corrected-reached-red-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-guard.json",
+      "bytes": 15200,
+      "sha256": "a42f235cd746355e8417f3b41e41bf1fecfa8d50788d64c0df71c1742d07262d"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-corrected-reached-red-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-stdout.txt",
+      "bytes": 11102,
+      "sha256": "cb4926e019365ac85cb7b84fb18b8fb71408916119437ed1d19376d66e9c0278"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-corrected-reached-red-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-supervisor-corrected-reached-red-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-tests.xml",
+      "bytes": 13211,
+      "sha256": "a4a8719e4ece58a5a28631f956f7c0afd5795137d0956352c23dc588faf26388"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-connected81-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/connected81/jam-alt-connected81-green-guard.json",
+      "bytes": 15951,
+      "sha256": "f9a939d3b2bdc8be826ea1689308aef5b006ca491ae62e2e2894d703960ee963"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-connected81-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/connected81/jam-alt-connected81-green-stdout.txt",
+      "bytes": 292,
+      "sha256": "0dda3f135aed641f871f92288cf4c4eaf6b6ddb1c8922098bde74e20d9bdb89a"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-connected81-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/connected81/jam-alt-connected81-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-connected81-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/connected81/jam-alt-connected81-green-tests.xml",
+      "bytes": 16431,
+      "sha256": "7d5ff2097d706a399a805bac6e3b0f8b3954123242d12fb2762e688397b9ab11"
     }
   ],
   "limits": "Original runtime receipts; synthetic public execution and substituted candidate tests. No real-song or artistic acceptance. Candidate working-file hashes are recorded in their review documents and command outputs.",
@@ -7937,5 +8513,390 @@
     "separate_pin_check": "Root local/remote6+24 identities matched; distinct from failed guard.",
     "failure_scope": "20 missing admission/launcher feature failures, two controls; tiny physical fixture only, no authentic source/model admission.",
     "scope": "Software causal RED only; no authentic recordings/annotation opened, model execution, quality or default activation."
+  },
+  "jam_alt_authentic_admission_22_green": {
+    "tests": 22,
+    "passed": 22,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.353,
+    "guard_id": "92cf8f3ef13d4f199ba34a29605ea754",
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 1.4133929180006817,
+    "peak_process_tree_rss_mib": 58.12109375,
+    "stdout_sha256_verified": true,
+    "stderr_sha256_verified": true,
+    "separate_pin_check": "Root remote11folder post identities matched, distinct from primary guard. No claim current24upstream code pins match; original RED epoch intentionally failclosed.",
+    "scope": "Tiny physical admission and context/default delegation software; no original JAM audio/model acquisition or authentic CLI/native/music/default promotion.",
+    "pending": "Supplemental6 terminal-publication/clockcost causal RED prepared; original12candidate snapshot retained. Upstream clock quantization unresolved; no source-pin promotion."
+  },
+  "ci_c2a267f_manual": {
+    "run_id": 37740547454,
+    "head_sha": "c2a267f75543b6ffe9bcda86360302d09ec457b6",
+    "conclusion": "success",
+    "xml_observations": {
+      "ci\\connected\\connected-candidate-tests.xml": {
+        "tests": "47",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "201.069"
+      },
+      "ci\\base\\base-verification-ubuntu-24.04\\base-tests.xml": {
+        "tests": "1429",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "6",
+        "time": "66.485"
+      },
+      "ci\\base\\base-verification-windows-2022\\base-tests.xml": {
+        "tests": "1429",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "6",
+        "time": "168.144"
+      },
+      "ci\\repair\\candidate-tests.xml": {
+        "tests": "1464",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "5",
+        "time": "394.008"
+      },
+      "ci\\repair\\direct-publication-tests.xml": {
+        "tests": "16",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.412"
+      },
+      "ci\\repair\\receipt-portability-original.xml": {
+        "tests": "4",
+        "failures": "3",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.323"
+      },
+      "publisher\\jam-alt-publisher-reference-green-tests.xml": {
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "22.015"
+      },
+      "launcher-terminal\\jam-alt-authentic-terminal-red-tests.xml": {
+        "tests": "6",
+        "failures": "5",
+        "errors": "0",
+        "skipped": "0",
+        "time": "31.453"
+      }
+    },
+    "connected_guard": "c10e02aaac9b42c6a9acd2a3b70fbe97",
+    "connected_guard_seconds": 203.252257395,
+    "connected_guard_peak_mib": 520.84765625,
+    "ordinary": {
+      "passed": 1459,
+      "skipped": 5,
+      "failed": 0,
+      "errors": 0,
+      "seconds": 394.008,
+      "skips": "Five owned annotation/gold fixture opt-ins; gold remains outside Git."
+    },
+    "direct_guard": "eaeaf420c51044f5b94f07df5015dd5a",
+    "direct_seconds": 0.610881774,
+    "original_causal_guard": "4f488bb790284e2c81ff1891b6419097",
+    "original_causal_expected": "3failed1control0errors/skips; successful wrapper asserts original RED; failed guard has no final source assertion.",
+    "base_each": {
+      "passed": 1423,
+      "skipped": 6,
+      "deselected_reported": 2,
+      "failed": 0,
+      "errors": 0,
+      "linux_seconds": 66.485,
+      "windows_seconds": 168.144
+    },
+    "effects": "Real echo/cut/scratch cases pass on both bases; candidates/effects selected.",
+    "unselected": [
+      "native",
+      "public-path",
+      "CPU-torch",
+      "container",
+      "staged"
+    ],
+    "separate_push": {
+      "conclusion": "cancelled",
+      "policy": "Same workflow/ref cancel-in-progress policy; cancellation is not a test verdict."
+    },
+    "scope": "Controlled software/metadata evidence only; no customer600 fit or model/musical/default acceptance."
+  },
+  "jam_alt_publisher_reference_10_green": {
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 22.015,
+    "guard_seconds": 23.11947989500004,
+    "peak_process_tree_rss_mib": 192.66015625,
+    "status": "complete",
+    "returncode": 0,
+    "final_source_identity_asserted": true,
+    "pending": "clock6_quantization_pending",
+    "scope": "Genuine controlled runner publication; no original JAM media/model/quality/default promotion.",
+    "guard_id": "380aef233cc04422afc786b01f51f9c4"
+  },
+  "jam_alt_authentic_terminal_6_red": {
+    "tests": 6,
+    "passed": 1,
+    "failed": 5,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 31.453,
+    "guard_seconds": 32.36035448799976,
+    "peak_process_tree_rss_mib": 193.86328125,
+    "status": "failed",
+    "returncode": 1,
+    "final_source_identity_asserted": false,
+    "pending": "terminal_repair_authorized",
+    "scope": "Genuine controlled runner publication; no original JAM media/model/quality/default promotion.",
+    "guard_id": "53bf70844fa34456a21b345f2ab0df1e"
+  },
+  "jam_alt_clock_quantization_18_red": {
+    "tests": 18,
+    "passed": 12,
+    "failed": 6,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.182,
+    "guard_id": "20acf0cb254c4cc0b40c1b5039f44bdd",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 33.16553695699986,
+    "peak_process_tree_rss_mib": 193.6328125,
+    "final_source_identity_asserted": false,
+    "scope": "The original ten publisher cases passed; six of eight new native/retained-clock cases failed. Optional prepared-clock authority is not earned and launcher upstream pins remain inactive. No original JAM audio or publisher annotation was acquired/read for this controlled software gate."
+  },
+  "jam_alt_supervisor_grant_14_red": {
+    "tests": 14,
+    "passed": 2,
+    "failed": 12,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.299,
+    "guard_id": "b59019951fbd49ca9a061b888e2726fa",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 1.2067898459999924,
+    "peak_process_tree_rss_mib": 59.453125,
+    "final_source_identity_asserted": false,
+    "scope": "Twelve missing grant APIs failed and two original command controls passed. Genuine ExecutionContext.from_launch is used with explicit synthetic process/resource observations; no real subprocess, model, operating-system containment, or runtime compatibility qualification."
+  },
+  "jam_alt_authentic_terminal_28_green": {
+    "tests": 28,
+    "passed": 28,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.476,
+    "guard_id": "82a03c34f1f94960b372790a3fdb286a",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 33.56988430800084,
+    "peak_process_tree_rss_mib": 193.9921875,
+    "scope": "Original22 admission plus supplemental6 controlled genuine publication cases; external context-leaf last-clock gap independently found and not yet repaired. No authentic command, source-pin activation, actual JAM model/media/quality qualification."
+  },
+  "jam_alt_clock_quantization_18_green": {
+    "tests": 18,
+    "passed": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.555,
+    "guard_id": "8af9673957ef4ad9b5ed341f11573d72",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 33.571526656999595,
+    "peak_process_tree_rss_mib": 193.74609375,
+    "final_source_identity_asserted": true,
+    "scope": "Original18 cases all passed, including original ten deferred publisher cases. Separate exact subtraction encoding RED2 still blocks authentic native/retained-clock admission; no upstream pin activation."
+  },
+  "jam_alt_clock_difference_2_red": {
+    "tests": 2,
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.102,
+    "guard_id": "8cbf3c5cd4214a53b8529c8a0bd86d14",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 1.0058194019993607,
+    "peak_process_tree_rss_mib": 47.47265625,
+    "final_source_identity_asserted": false,
+    "scope": "Original unrounded duration-subtraction encoding positive failed; unrelated nearby-difference negative passed. Exact frame/clock evidence must retain original floating-point serialization; no arbitrary tolerance or line-time rebase earned."
+  },
+  "jam_alt_supervisor_grant_14_green": {
+    "tests": 14,
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.554,
+    "guard_id": "b64177a8f6f048bab411eb7d5a9795ac",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 1.41034320900053,
+    "peak_process_tree_rss_mib": 61.046875,
+    "final_source_identity_asserted": true,
+    "scope": "Original14 cases passed with tiny physical fixtures and explicit process/resource observations. Authentic113-file inventory versus64KiB grant capacity and terminal child callback/dependency ordering remain separate pending gates; no actual child/model/OS containment/runtime qualification."
+  },
+  "jam_alt_external_leaf_2_red": {
+    "tests": 2,
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 11.051,
+    "guard_id": "34a8b75a0bca4e278518edbbb37c1c30",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 12.060825278000266,
+    "peak_process_tree_rss_mib": 175.73046875,
+    "final_source_identity_asserted": false,
+    "scope": "One reached external context-leaf mutation failed; unchanged genuine publication control passed. Original external hash was checked before final caller-clock mutation after two controlled publications; stale complete scores/summary remained accepted. Minimal launcher-only repair is frozen awaiting actual30GREEN, not accepted yet."
+  },
+  "jam_alt_publisher_full20_green": {
+    "tests": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.753,
+    "guard_id": "0eb8ee3f60b342898ec325ba9703fc38",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 33.770243097000275,
+    "peak_process_tree_rss_mib": 193.77734375,
+    "final_source_identity_asserted": true,
+    "scope": "All original18 clock/deferred-reference cases plus exact-difference2 passed. Original frame proof admits both recorded exact subtraction encodings without arbitrary tolerance/time rebase. No original JAM media or model inference; launcher default seam separately unearned."
+  },
+  "jam_alt_launcher_full30_green": {
+    "tests": 30,
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 43.482,
+    "guard_id": "3a9d87d442a1447598e4d1182655cb5b",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 44.43879098300022,
+    "peak_process_tree_rss_mib": 194.90625,
+    "final_source_identity_asserted": true,
+    "scope": "Original22 admission, supplemental6 output/clock, external2 dependency cases all passed. Source fd9 candidate-only full-leaf repair is independently scoped-clear; authentic main and default publisher20 pin activation remain separate unearned work."
+  },
+  "jam_alt_supervisor_supplemental21_red": {
+    "tests": 21,
+    "passed": 14,
+    "failed": 7,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 2.091,
+    "guard_id": "e8d15dfa289a4f54bbd73a415b87f3ae",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 3.0145452830001886,
+    "peak_process_tree_rss_mib": 127.51953125,
+    "final_source_identity_asserted": false,
+    "scope": "Original14 cases passed; seven supplemental cases failed. Authentic-size inventory reached the64KiB capacity boundary. Five terminal-mutation cases plus one terminal control failed before returned/two-render observation; these six failures do NOT reproduce a reached terminal corruption. Harness diagnosis pending, no source relaxation or terminal integrity claim."
+  },
+  "jam_alt_default_loader_10_red": {
+    "guard_id": "b8058045310f492ea1a526eecaef65d9",
+    "tests": 10,
+    "passed": 6,
+    "failed": 4,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.787,
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 1.808755089999977,
+    "peak_process_tree_rss_mib": 123.90625,
+    "final_source_identity_asserted": false,
+    "scope": "Four reached default inventory/clock descriptor/genuine loader/old-status feature failures, six controls. Source repair now frozen pending actual10GREEN; no actual command/model/media or earned30 mutation."
+  },
+  "jam_alt_child_fixture_trace_diagnostic": {
+    "guard_id": "e506819c2af34e64aed59170688fb724",
+    "status": "complete_diagnostic_only",
+    "returncode": 0,
+    "guard_seconds": 1.4114307120016747,
+    "peak_process_tree_rss_mib": 110.00390625,
+    "source_inventory_unchanged": true,
+    "inner_case_exit": 1,
+    "inner_analysis_count": 0,
+    "inner_render_count": 0,
+    "inner_returned": false,
+    "no_junit_gate": true,
+    "scope": "Read-only diagnostic traced the unchanged fixture control into old fake Popen assertion at test_supervisor_child_grant.py69 then actual audio.probe49/mix_request36. Guard0 means diagnostic completed only; product case failed before analysis/render/returned and does not earn terminal mutation RED or productGREEN."
+  },
+  "jam_alt_supervisor_command_error": {
+    "guard_id": "22169197701b4e6b8c8fdc8394c725cc",
+    "status": "failed_command_error_no_tests",
+    "returncode": 4,
+    "tests": 0,
+    "junit_seconds": 0.004,
+    "guard_seconds": 0.8046574410000176,
+    "peak_process_tree_rss_mib": 44.3671875,
+    "final_source_identity_asserted": false,
+    "scope": "Root command named nonexistent test_real_inventory.py; actual path is test_grant_inventory_size.py. No tests ran, no product/software feature verdict; original literal command/stdout/stderr/XML preserved."
+  },
+  "jam_alt_default_loader_10_green": {
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 0.727,
+    "guard_id": "72f9746884c54af5a7fd2cb29ac9126c",
+    "status": "complete",
+    "returncode": 0,
+    "guard_seconds": 1.6119136350007466,
+    "peak_process_tree_rss_mib": 123.77734375,
+    "final_source_identity_asserted": true,
+    "scope": "All10 immutable tests passed. Exact three earned publisher20 source assignments/strict20 status/prepared descriptor/genuine default imports are earned in NEW source94dec; original earned30 release remains immutable. No authentic child command/model/media/default production activation."
+  },
+  "jam_alt_supervisor_corrected_reached21_red": {
+    "tests": 21,
+    "passed": 15,
+    "failed": 6,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 32.921,
+    "guard_id": "5ae83578de7d4a7ea287521ea275dbed",
+    "status": "failed",
+    "returncode": 1,
+    "guard_seconds": 33.96768883799996,
+    "peak_process_tree_rss_mib": 194.25390625,
+    "final_source_identity_asserted": false,
+    "scope": "Corrected fixture observes true returned/two-render state before all five terminal mutations; these five reached stale-complete failures and authentic-size inventory failure total6, while15 controls pass including unchanged terminal control. This is separate from original21 premature failures and zero-test command error. Child/supervisor repair pending; controlled numerics/process only."
+  },
+  "jam_alt_connected81_green": {
+    "guard_id": "aa4d652aff8f4c4997a1a9ff0f4eb265",
+    "tests": 81,
+    "passed": 81,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 110.328,
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "guard_seconds": 111.3548505460003,
+    "peak_process_tree_rss_mib": 199.484375,
+    "scope": "Publisher20 + launcher30 + default10 + corrected supervisor21 in one software gate; controlled numeric/process boundaries and physical source code/opaque support fixtures. No actual authenticated child default runtime/JAMmedia/model/quality/coldfit or default production promotion."
   }
 }

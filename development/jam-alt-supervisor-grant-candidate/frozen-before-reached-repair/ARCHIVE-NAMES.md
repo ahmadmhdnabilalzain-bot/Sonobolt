@@ -1,0 +1,1 @@
+Original epoch contents retain exact bytes. The three test modules have only the prefix `frozen-` added to their archive filenames so pytest cannot collect historical tests accidentally. Original source/freeze names otherwise remain unchanged. The original SUPPLEMENTAL-RED-FREEZE still records their original filenames and byte identities.

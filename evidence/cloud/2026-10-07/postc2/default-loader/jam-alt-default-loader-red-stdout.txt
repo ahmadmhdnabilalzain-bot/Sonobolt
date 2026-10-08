@@ -1,0 +1,89 @@
+FFFF......                                                               [100%]
+=================================== FAILURES ===================================
+_ test_candidate_default_inventory_refreshes_only_three_genuine_publisher20_sources _
+
+    def test_candidate_default_inventory_refreshes_only_three_genuine_publisher20_sources():
+        original = json.loads((ORIGINAL / 'CODE-PINS.json').read_bytes())
+        candidate = json.loads((HERE / 'CODE-PINS.json').read_bytes())
+        pins = json.loads((HERE / 'UPSTREAM20-PINS.json').read_bytes())['files']
+        assert set(candidate['files']) == set(original['files'])
+        for name in FILES:
+>           assert candidate['files'][PREFIX + name] == pins[name]
+E           AssertionError: assert {'bytes': 189...a3b4c485f52b'} == {'bytes': 216...22026053389d'}
+E             
+E             Differing items:
+E             {'bytes': 18996} != {'bytes': 21678}
+E             {'sha256': 'c984cf94a6d9c99d0553699b8c22e51ed926660f0c52a1fc63b1a3b4c485f52b'} != {'sha256': 'ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d'}
+E             Use -v to get more diff
+
+development/jam-alt-default-loader-candidate/test_default_loader.py:64: AssertionError
+_ test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-163/test_admission_binds_exact_exi0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c6e71418710>
+
+    def test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference(tmp_path, monkeypatch):
+        api, root, fixed, metadata, fixture, _ = _case(tmp_path, monkeypatch)
+        raw = metadata[api.RAW_METADATA_RELATIVE]
+        original_open = Path.open
+        def unopened(path, *args, **kwargs):
+            assert path != raw, 'Default descriptor must remain reference-blind before predictions.'
+            return original_open(path, *args, **kwargs)
+        monkeypatch.setattr(Path, 'open', unopened)
+        admitted = api.admit_fixed_pair(root)
+        expected = fixture.identity(metadata['benchmarks/jam-alt-pilot/prepared.json'])
+>       assert admitted['protocol']['reference']['clock_metadata_reference'] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'clock_metadata_reference'
+
+development/jam-alt-default-loader-candidate/test_default_loader.py:81: KeyError
+_ test_real_default_loader_imports_actual20_driver_parser_and_scorer_without_numeric_execution _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-163/test_real_default_loader_impor0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c6e714a1e90>
+
+    def test_real_default_loader_imports_actual20_driver_parser_and_scorer_without_numeric_execution(tmp_path, monkeypatch):
+        api, root, _, _, fixture, codes = _case(tmp_path, monkeypatch)
+        admitted = api.admit_fixed_pair(root)
+>       driver = _default(api, root)
+                 ^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-default-loader-candidate/test_default_loader.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/jam-alt-default-loader-candidate/test_default_loader.py:53: in _default
+    return api._driver()
+           ^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _driver():
+        """Fail closed until the separate deferred parser/runner source epoch earns GREEN."""
+        codes, _ = _json_authority(CODE_PINS_PATH, CODE_PINS_PIN)
+        if codes.get('publisher_reference_status') != 'earned_actual_publisher10_green':
+>           raise ValueError('Publisher reference source epoch is pending GREEN; authentic activation refused.')
+E           ValueError: Publisher reference source epoch is pending GREEN; authentic activation refused.
+
+.runtime/temp/pytest-of-vscode/pytest-163/test_real_default_loader_impor0/private-code/launcher_candidate.py:204: ValueError
+_ test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-163/test_old_pending_or_unknown_so0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c6e712dcc90>
+status = 'earned_actual_publisher10_green'
+
+    @pytest.mark.parametrize('status', [
+        'earned_actual_publisher10_green',
+        'pending_actual_publisher10_green_no_authentic_activation',
+        'unknown',
+    ])
+    def test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader(tmp_path, monkeypatch, status):
+        api, root, _, _, _, _ = _case(tmp_path, monkeypatch, status=status)
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+development/jam-alt-default-loader-candidate/test_default_loader.py:113: Failed
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-default-loader-red.xml -
+=========================== short test summary info ============================
+FAILED development/jam-alt-default-loader-candidate/test_default_loader.py::test_candidate_default_inventory_refreshes_only_three_genuine_publisher20_sources
+FAILED development/jam-alt-default-loader-candidate/test_default_loader.py::test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference
+FAILED development/jam-alt-default-loader-candidate/test_default_loader.py::test_real_default_loader_imports_actual20_driver_parser_and_scorer_without_numeric_execution
+FAILED development/jam-alt-default-loader-candidate/test_default_loader.py::test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green]
+4 failed, 6 passed in 0.79s

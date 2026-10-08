@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py", line 91, in __init__
+    result=fixture.child.run_child(gp,sha,operation=operation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py", line 117, in child
+    return real_child(path,sha,operation=controlled_operation)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/jam-alt-supervisor-grant-candidate/child_candidate.py", line 170, in run_child
+    result = operation(Path(launch['jam_supervisor']['project_root']),Path(launch['output_root']),execution_context=context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py", line 88, in operation
+    assert result['status']=='complete_technical_diagnostic',result.get('error')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'type': 'AssertionError', 'message': ''}

@@ -1,0 +1,102 @@
+{
+  "status": "RED_source_snapshot_no_authentic_execution",
+  "files": {
+    "src/djai/automatic_analysis.py": {
+      "bytes": 42202,
+      "sha256": "68a9fcaa8045916262070cde9c8dfb03c586fc71e03caceb7a9263529e7ee45e"
+    },
+    "src/djai/mix_execution.py": {
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    "src/djai/mix_request.py": {
+      "bytes": 3405,
+      "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
+    },
+    "src/djai/contracts.py": {
+      "bytes": 13080,
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 28495,
+      "sha256": "039c471d56682e2c0ca1f728546c5ae6582e9b10d792706565669a16e611d2fc"
+    },
+    "src/djai/engine.py": {
+      "bytes": 12536,
+      "sha256": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70"
+    },
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    "src/djai/lyric_recurrence.py": {
+      "bytes": 20566,
+      "sha256": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250"
+    },
+    "src/djai/voice_activity_query.py": {
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    },
+    "src/djai/scheduled_render.py": {
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    "src/djai/set_planner.py": {
+      "bytes": 12107,
+      "sha256": "224d40817fe85c8005f4fc886d7bf8b5080867cd2d182045c80dceaa7591afde"
+    },
+    "src/djai/technique_selection.py": {
+      "bytes": 14882,
+      "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+    },
+    "src/djai/technique_controls.py": {
+      "bytes": 10025,
+      "sha256": "a065d88b13a57ce1d367f451798785ae42ebf40b168260248edd5d88da2470d1"
+    },
+    "src/djai/candidate_proposals.py": {
+      "bytes": 21080,
+      "sha256": "dd86e2ebe16cec9fdb8ea00855a49a7db7053b12ff118fe92b954a8bae56c333"
+    },
+    "src/djai/passage_activity.py": {
+      "bytes": 2473,
+      "sha256": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5"
+    },
+    "src/djai/cut_boundaries.py": {
+      "bytes": 14371,
+      "sha256": "68c02449b364a1f52b5bae2518dfc9f2bda4dbec9846cb6cdd352fefc618bf24"
+    },
+    "src/djai/performance_contract.py": {
+      "bytes": 5298,
+      "sha256": "3e4fd2329cbb936162543bc41ccedb0d8fc75820024e9dd25ad459ae2a57f21f"
+    },
+    "src/djai/effects.py": {
+      "bytes": 10556,
+      "sha256": "7dd9b37d07fff565d007a93419abc614ee5d97a4f7412a30eb65057879655623"
+    },
+    "src/djai/audio.py": {
+      "bytes": 11591,
+      "sha256": "1c7f30440a877b14e6a4d9fce230327bb795a8023e075a702e050cd59c8c820d"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "development/TRANSITION-REFERENCE-COMPARISON-READINESS.md": {
+      "bytes": 9619,
+      "sha256": "e65ecf86ffa227ff63d44df05cd5d31a0fecb29aa32bea810f5629d6eae6f599"
+    },
+    "development/jam-alt-publisher-reference-candidate/driver_candidate.py": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "development/jam-alt-publisher-reference-candidate/scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "development/jam-alt-publisher-reference-candidate/publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    }
+  },
+  "publisher_reference_status": "earned_actual_publisher20_green"
+}

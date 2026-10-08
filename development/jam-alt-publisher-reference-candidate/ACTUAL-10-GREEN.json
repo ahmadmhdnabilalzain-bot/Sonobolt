@@ -1,0 +1,71 @@
+{
+  "guard_id": "380aef233cc04422afc786b01f51f9c4",
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "10",
+    "time": "22.015",
+    "timestamp": "2026-10-08T07:05:33.049108+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "guard_status": "complete",
+  "returncode": 0,
+  "elapsed_seconds": 23.11947989500004,
+  "peak_process_tree_rss_mib": 192.66015625,
+  "min_available_mib": 13464.89453125,
+  "scope": "synthetic10 technical cases; authentic native/retained clock quantization and outer launcher finality remain separate unqualified cases",
+  "receipts": {
+    ".runtime/cloud-reports/jam-alt-publisher-reference-green-guard.json": {
+      "bytes": 15153,
+      "sha256": "cc4b03c46299904680d447286c08304406eb00d09165418263e6aafc094e53f0"
+    },
+    ".runtime/cloud-reports/jam-alt-publisher-reference-green-stdout.txt": {
+      "bytes": 215,
+      "sha256": "f3ab49e55cd300a40070fd29fe1f83ea797052118eb403f85ab39fc8a0c33247"
+    },
+    ".runtime/cloud-reports/jam-alt-publisher-reference-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-alt-publisher-reference-green-tests.xml": {
+      "bytes": 2278,
+      "sha256": "4c5f409d797ff4b8172f1ef5826aa4efe51afaf39d73ffea4b36b30ae1e7b955"
+    }
+  },
+  "executed_files": {
+    "publisher_reference.py": {
+      "bytes": 10229,
+      "sha256": "0e1b713caa6782784c5ed68cc60c46f8ba2233e2bad3a2b56e55790142c5f562"
+    },
+    "driver_candidate.py": {
+      "bytes": 21095,
+      "sha256": "55a1c95f41efb7fca3be6686cf66afb72f21651857c79e6edf1da74e6cec8e20"
+    },
+    "test_publisher_reference.py": {
+      "bytes": 6825,
+      "sha256": "0e947870a8f308027fbc4d50b5911595ae15075d073c3cecfd232031d88bbef2"
+    },
+    "reference_fixture.py": {
+      "bytes": 5253,
+      "sha256": "08c0e147f757b9b4f2dd795f4b8ac24540ef740b2a552c82372ec79e34d06130"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "harness.py": {
+      "bytes": 11323,
+      "sha256": "79726e1c31f5ab3dfb4ddc49dbef87c78fdecb0925e94b3ecdff9f1e8e3c52eb"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    }
+  }
+}

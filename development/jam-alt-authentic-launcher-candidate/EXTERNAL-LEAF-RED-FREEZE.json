@@ -1,0 +1,63 @@
+{
+  "status": "source_frozen_supplemental2RED_unexecuted",
+  "predicted": {
+    "tests": 2,
+    "failed": 1,
+    "passed": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "original28_unchanged": true,
+  "files": {
+    "launcher_candidate.py": {
+      "bytes": 23895,
+      "sha256": "8ec37dd790078f5f3899e894e769a4b5e95a6410d18b7ebbc860708abd70deb6"
+    },
+    "test_authentic_admission.py": {
+      "bytes": 11681,
+      "sha256": "7ae349d19c7b14103ac40d94dfbda003abbc5c3f529664efd9a4e4cc06477cb9"
+    },
+    "test_terminal_publication.py": {
+      "bytes": 8808,
+      "sha256": "fb3aca6b5bc97d95e23a31d8e17cee0d56f4914049d81240df92b6fa5ff8e1b1"
+    },
+    "test_external_context_leaf.py": {
+      "bytes": 5702,
+      "sha256": "94b2f8463477cb000900b2c16a8bc6497741c92a7406f5b32ff402b3a9e59301"
+    },
+    "fixture.py": {
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "CODE-PINS.json": {
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "EXTERNAL-LEAF-RED.md": {
+      "bytes": 1861,
+      "sha256": "f4d807b4ff933e1092d5b5365540be6da279c79a63d51c3bb68879e670e1a384"
+    },
+    "TERMINAL-GREEN-FREEZE.json": {
+      "bytes": 1419,
+      "sha256": "ddf38a9c316d68c04de0fd68b50b8901a016748d1914d66241487f62c4f851e8"
+    },
+    "frozen-28-green/SNAPSHOT.json": {
+      "bytes": 2070,
+      "sha256": "ffa4e9ad41cd5ae224af2139fe952ceac288e96f4214ddf595e794c924d1cfd8"
+    },
+    "frozen-unexecuted-external-leaf-test.py.txt": {
+      "bytes": 5664,
+      "sha256": "acd19183628a33713e878f4b5a70bdcd53c4a3081daa253c90222aafdad96e08"
+    },
+    "frozen-unexecuted-external-leaf-test-membership.py.txt": {
+      "bytes": 5660,
+      "sha256": "65f8c4597e7f2b20f17279a92f8bba39798ca80f5e4fe1608c7e69aea7330402"
+    }
+  },
+  "command": "PYTHONPATH=src .venv/bin/python -B -m pytest --import-mode=importlib -q development/jam-alt-authentic-launcher-candidate/test_external_context_leaf.py",
+  "pre_execution_static_correction": "The real runner appends its two analysis closures after the synthetic external closure; assert retained membership rather than final list position. Original unexecuted draft acd191 is preserved separately; no tests executed. Observer delegates unchanged original hashing also after mutation; it asserts the pre-mutation identity only until mutation and never substitutes the digest. Intermediate membership draft65f8 retained."
+}

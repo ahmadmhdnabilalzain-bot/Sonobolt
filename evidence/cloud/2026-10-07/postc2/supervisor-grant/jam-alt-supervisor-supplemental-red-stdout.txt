@@ -1,0 +1,132 @@
+..............FFFFFFF                                                    [100%]
+=================================== FAILURES ===================================
+______ test_original_native_launch_budget_admits_actual_primary_inventory ______
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_original_native_launch_bu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7ce2d77e50>
+
+    def test_original_native_launch_budget_admits_actual_primary_inventory(tmp_path,monkeypatch):
+        spec=importlib.util.spec_from_file_location('_real_inventory_grant_'+uuid.uuid4().hex,HERE/'test_supervisor_child_grant.py')
+        fixture=importlib.util.module_from_spec(spec);sys.modules[spec.name]=fixture;spec.loader.exec_module(fixture)
+        case=fixture.Fixture(tmp_path,monkeypatch)
+        originals=sorted((ROOT/'src/djai').glob('*.py'))
+        assert len(originals)>100, 'The genuine current inventory must expose the real metadata scale.'
+        for source in originals:
+            destination=case.root/'src/djai'/source.name
+            shutil.copyfile(source,destination)
+            assert destination.read_bytes()==source.read_bytes()
+>       assert case.run()==0,case.output
+E       AssertionError: {'command': [], 'elapsed_seconds': 0.0, 'error': 'ValueError: Original fixed grant exceeds its 64 KiB metadata budget....its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}
+E       assert 1 == 0
+E        +  where 1 = run()
+E        +    where run = <_real_inventory_grant_64245047a34c48d881123d993d96c247.Fixture object at 0x7c7ce2d37c50>.run
+
+development/jam-alt-supervisor-grant-candidate/test_grant_inventory_size.py:26: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_original_native_launch_bu0/project/.runtime/verification/guarded-cdae42de572a4047a9e8cfcaa8796639/result.json
+_ test_child_after_trusted_operation_never_accepts_late_corrupted_completion[render] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7ce2d74910>
+target = 'render'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+>       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:127: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera0/project/.runtime/verification/guarded-26b583b9c81d4f7783033b19d2efe075/result.json
+_ test_child_after_trusted_operation_never_accepts_late_corrupted_completion[prediction] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7ce577fb10>
+target = 'prediction'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+>       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:127: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera1/project/.runtime/verification/guarded-8c9e56ee63f94e35a5d95d6a55e9c2d2/result.json
+_ test_child_after_trusted_operation_never_accepts_late_corrupted_completion[summary] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7cd2f5f2d0>
+target = 'summary'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+>       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:127: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera2/project/.runtime/verification/guarded-cc5f3dff136a4366a8f30a2834c37165/result.json
+_ test_child_after_trusted_operation_never_accepts_late_corrupted_completion[automatic-map] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7cd2dbcf90>
+target = 'automatic-map'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+>       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:127: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera3/project/.runtime/verification/guarded-14b4384727ff49708d41dcdcb4793bf1/result.json
+_ test_child_after_trusted_operation_never_accepts_late_corrupted_completion[external] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7cd2dc1410>
+target = 'external'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+>       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:127: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_after_trusted_opera4/project/.runtime/verification/guarded-e8fa0e983ec54aafb0cf74880239817b/result.json
+_____ test_child_no_mutation_control_retains_genuine_two_render_completion _____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_no_mutation_control0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c7cd2dc10d0>
+
+    def test_child_no_mutation_control_retains_genuine_two_render_completion(tmp_path,monkeypatch):
+        grant,state,observed=case(tmp_path,monkeypatch,None)
+>       assert grant.run()==0,grant.output
+E       AssertionError: {'command': ['/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_no_mutation_control0/projec...its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}
+E       assert 1 == 0
+E        +  where 1 = run()
+E        +    where run = <_original_child_grant_fixture_853c666a8a7e4c99bd42d56c871ff520.Fixture object at 0x7c7cd2dc0d90>.run
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:148: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-162/test_child_no_mutation_control0/project/.runtime/verification/guarded-a102a6616e824d509cb6a1b694d14d2f/result.json
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-supervisor-supplemental-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/jam-alt-supervisor-grant-candidate/test_grant_inventory_size.py::test_original_native_launch_budget_admits_actual_primary_inventory
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_after_trusted_operation_never_accepts_late_corrupted_completion[render]
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_after_trusted_operation_never_accepts_late_corrupted_completion[prediction]
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_after_trusted_operation_never_accepts_late_corrupted_completion[summary]
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_after_trusted_operation_never_accepts_late_corrupted_completion[automatic-map]
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_after_trusted_operation_never_accepts_late_corrupted_completion[external]
+FAILED development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py::test_child_no_mutation_control_retains_genuine_two_render_completion
+7 failed, 14 passed in 2.10s

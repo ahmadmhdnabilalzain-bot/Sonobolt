@@ -1,0 +1,105 @@
+{
+  "status": "actual10GREEN_immutable_new_default_loader_candidate",
+  "guard_id": "72f9746884c54af5a7fd2cb29ac9126c",
+  "tests": 10,
+  "files": {
+    "ACTUAL10.json": {
+      "bytes": 2193,
+      "sha256": "bb0bed82bf265000cdaf25ea91e0d585e10db5c796bc495b27f36c458029a338"
+    },
+    "CODE-PINS.json": {
+      "bytes": 3826,
+      "sha256": "d5bd8e08b26e5e48c8db442af21712106438fdad4ea1b247f20badb7f0398ee9"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-CODE-PINS.json.txt": {
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "frozen-original-FIXED-PROTOCOL.json.txt": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-original-launcher_candidate.py.txt": {
+      "bytes": 28240,
+      "sha256": "fd9f6e0718e217f389ac81c09ebdc47804c0e25f715dea365e6f35d0131ccb29"
+    },
+    "frozen-red/CODE-PINS.json.snapshot": {
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "frozen-red/FIXED-PROTOCOL.json.snapshot": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-red/frozen-original-CODE-PINS.json.txt.snapshot": {
+      "bytes": 3849,
+      "sha256": "d73ccda00afc0d005ea09c330c1e32642723b21445a821b96219954a0bc5569e"
+    },
+    "frozen-red/frozen-original-FIXED-PROTOCOL.json.txt.snapshot": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "frozen-red/frozen-original-launcher_candidate.py.txt.snapshot": {
+      "bytes": 28240,
+      "sha256": "fd9f6e0718e217f389ac81c09ebdc47804c0e25f715dea365e6f35d0131ccb29"
+    },
+    "frozen-red/launcher_candidate.py.snapshot": {
+      "bytes": 28240,
+      "sha256": "fd9f6e0718e217f389ac81c09ebdc47804c0e25f715dea365e6f35d0131ccb29"
+    },
+    "frozen-red/README.md.snapshot": {
+      "bytes": 1947,
+      "sha256": "4f82607156090e644ccf74ac8482bfb6b8e952f473d27528abb461c71ed2cb42"
+    },
+    "frozen-red/RED-FREEZE.json.snapshot": {
+      "bytes": 1708,
+      "sha256": "ae687aac7f37c14c5d9b8e60b4168344174184f5b8672ed9dce9ea6939d1582b"
+    },
+    "frozen-red/SNAPSHOT.json": {
+      "bytes": 2251,
+      "sha256": "b85dfb44060ecd39f11f216588e18ea0bfccbfbe695909cd60273e892b2822d5"
+    },
+    "frozen-red/test_default_loader.py.snapshot": {
+      "bytes": 6110,
+      "sha256": "c7c3c8efad2ab1813f30a2c572271248b24d91a068569a6144583176e50b645d"
+    },
+    "frozen-red/UPSTREAM20-PINS.json.snapshot": {
+      "bytes": 558,
+      "sha256": "1a0482b6f896aab842bf65024b81d07d0f7fd1ab9e09c23b72a0e57a543a3952"
+    },
+    "GREEN-FREEZE.json": {
+      "bytes": 1345,
+      "sha256": "16a4e59176d774ac05ee01ff4c6ef897de836735038ad9dde5e6e67ae120cb21"
+    },
+    "IMPLEMENTATION.md": {
+      "bytes": 2323,
+      "sha256": "e1f28c173d8e58081ae7162dd97e15a6e65b05b0577e0a59c5531cab51293d39"
+    },
+    "launcher_candidate.py": {
+      "bytes": 28996,
+      "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+    },
+    "README.md": {
+      "bytes": 1947,
+      "sha256": "4f82607156090e644ccf74ac8482bfb6b8e952f473d27528abb461c71ed2cb42"
+    },
+    "RED-FREEZE.json": {
+      "bytes": 1708,
+      "sha256": "ae687aac7f37c14c5d9b8e60b4168344174184f5b8672ed9dce9ea6939d1582b"
+    },
+    "test_default_loader.py": {
+      "bytes": 6110,
+      "sha256": "c7c3c8efad2ab1813f30a2c572271248b24d91a068569a6144583176e50b645d"
+    },
+    "UPSTREAM20-PINS.json": {
+      "bytes": 558,
+      "sha256": "1a0482b6f896aab842bf65024b81d07d0f7fd1ab9e09c23b72a0e57a543a3952"
+    }
+  },
+  "authentic_main": "NotImplemented",
+  "no_local_execution": true
+}

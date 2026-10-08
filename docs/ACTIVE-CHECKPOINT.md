@@ -6,6 +6,126 @@
 
 ### Latest preserved snapshot and live verification
 
+Current continuation (supersedes the historical candidate states below): publisher
+20 GREEN `0eb8ee3f60b342898ec325ba9703fc38` passed all20,32.753s;
+complete0/source unchanged,33.770243097s/193.77734375MiB. Final release
+`81d3a638` binds46 other files; exact cloud byte checks passed. Authentic
+launcher30 GREEN `3a9d87d442a1447598e4d1182655cb5b` passed all30,43.482s;
+complete0/source unchanged,44.438790983s/194.90625MiB. Release `55ecaee2`
+binds51 files and exact cloud checks passed. Both remain unpublished protected
+candidates, not production activation or real-song qualification.
+
+The separate default-loader10 RED `b8058045310f492ea1a526eecaef65d9`
+reproduced four intended failures/six controls/zero errors or skips,.787s;
+failed1/1.80875509s/123.90625MiB. The unchanged nine-file packet matched before
+execution, and allfour raw copies exited0. Minimal default-loader and exact
+prepared-clock binding repair is authorized; the original30 release is immutable.
+
+Supervisor original14 GREEN remains verified. Supplemental21 initially yielded
+seven failures/14passes/zero errors or skips,2.091s, including an unchanged
+terminal control failing before analysis/render. Transparent diagnostic guard
+`e506819c2af34e64aed59170688fb724` confirmed the original assertion in the fake
+Popen fixture at line69, reached by the genuine audio probe; its exit0 means the
+diagnosis ran, not that the product case passed. The literal initial21 evidence
+and tests are preserved. A fixture-only subprocess namespace correction leaves
+test function assertions, original14 and candidate sources unchanged; corrected
+24-file RED packet `0dcff31c` awaits actual execution before terminal repair.
+
+The evidence registry currently preserves747 exact unique records/96,435,236
+bytes/725 resolving relative links, with scoped documentation diff check0.
+Default-loader RED and trace records are being added separately. No authentic
+CLI/model/audio run, acquisition or additional cleanup has occurred. Cleanup
+remains982 files/208,275,318 logical bytes under four explicit verified lists.
+
+Latest verified delta: default10 GREEN `72f9746884c54af5a7fd2cb29ac9126c`
+passed all10/zero other outcomes,.727s; complete0/source unchanged,
+1.611913635s/123.77734375MiB. Remote eight-file post-check passed and allfour
+copies exited0. Corrected supervisor21 RED `5ae83578de7d4a7ea287521ea275dbed`
+reproduced six defects/15controls/zero errors or skips,32.921s;
+failed1/33.967688838s/194.25390625MiB. Allfive late mutations now reached two
+analyses/two renders and were accepted stale; the unchanged terminal control
+passed. Restoring the existing native2MiB grant allowance and removing redundant
+caller callbacks after trusted final proof is authorized against unchanged21.
+Remote24 post-check and allfour copies passed. A separate command-path error
+`22169197` collected zero tests and exited4; retained as an execution error,
+not a regression result. Registry759 preserves it distinctly. No cloud job was
+left running when these outcomes were recorded; next gates require explicit
+new root launches. Default authentic child activation remains unimplemented.
+
+Integrated81 GREEN `aa4d652aff8f4c4997a1a9ff0f4eb265` passed all81/zero failures,
+errors or skips,110.328s. Guard complete0/source unchanged,111.354850546s,
+199.484375MiB sampled process-tree peak,13,399.62890625MiB minimum sampled free.
+Allfour raw copies exited0. Remote publisher46/authentic51/default24/grant52
+post-execution identities match. The supervisor21 subset passed within this
+shared81 gate; no separate standalone21 GREEN was run. Its final immutable
+release `b77fa33d` binds55 other files and passed local exact-byte verification.
+The registry now contains771 unique exact records/96,589,526 bytes, with773
+relative links verified by its owner. Coherent-index static verification passed
+2,842 tracked files/116,286,000 bytes/1,321 Python ASTs/769 original archives/
+771 indexed receipts/88 selected links, zero errors and exact working/index
+bytes before this checkpoint wording update. The CI connected selection now
+includes the previous47 and these81, totaling128 manual software cases; this
+workflow change has only static validation until publication and actual CI.
+All original600-second/3072MiB/floor limits remain. No authentic default command,
+acquisition, real JAM inference/scoring or new cleanup has been performed.
+
+Latest publication is `c2a267f75543b6ffe9bcda86360302d09ec457b6`, confirmed
+against local HEAD/origin/main, native remote main and GitHub commit API. Its
+157 changed files preserve the earned28-file diagnostic,68-file producer,
+675 exact cloud receipts and a separate47-case manual connected CI job.
+Streamed static verification passed2,566 tracked files/113,688,665 bytes/
+1,277 Python ASTs/769 original archives/675 indexed receipts/88 selected links,
+zero errors, exact working/index bytes. Working/cached diff checks, commit and
+push exited0. Manual run37740547454 completed successfully at that exact commit.
+All47 connected cases passed201.069s; guardc10e02aa completed0/source unchanged,
+203.252257395s/520.84765625MiB. Ordinary1,464 collected/1,459 passed/five declared
+gold skips/zero errors/failures,394.008s, hosted15-minute software scope. Direct16
+passed,.412s; guardeaeaf420 completed0/source unchanged,.610881774s/37.23828125MiB.
+Archived original causal4 reproduced three failures/one control,.323s; original
+guard4f488bb7 remains failed1,.609996825s/64.83203125MiB, without a final source
+assertion. Both bases passed1,423/six skips/two deselected, Linux66.485s/
+Windows168.144s, with real effects selected. Native/public/model/container/staged
+were unselected. Push37740497630 was separately canceled on both bases.
+Publisher21-file implementation freezeab5fce5a and launcher12-file implementation
+freeze7b2e7681 are unpublished protected candidates. Actual publisher10GREEN
+380aef23 passed all10/zero other outcomes,22.015s; complete0/source unchanged,
+23.119479895s/192.66015625MiB. Allfour raw copies exited0 and remote20+21pins
+match. Actual launcher22GREEN92cf8f3e passed all22/zero other outcomes,.353s;
+complete0/source unchanged,1.413392918s/58.12109375MiB. Allfour raw copies exited0;
+remote11folder identities match, while default upstream pins deliberately retain
+the old RED epoch and fail closed. Independent review found retained16kHz and
+native44.1kHz source clock mismatch; publisher supplemental RED is being prepared.
+Launcher supplemental6RED53bf7084 reproduced allfive reached defects/one genuine
+control/zero errors/skips,31.453s; failed1/32.360354488s/193.86328125MiB. Four actual
+post-run mutations and601-second clock cost were accepted as complete; the
+minimal repair is authorized against unchanged28tests. Allfour raw copies exited0;
+remote3supplemental+12pre-epoch identities match. Real original-start supervisor
+grant/CLI remains a separate unimplemented candidate; no deadline reset allowed.
+Current registry707 preserves all literal CI, publisher10GREEN, launcher22GREEN
+and terminal6RED metadata:96,145,386 bytes/645 resolved evidence links/zero
+identity errors. These new28 receipt copies and document changes are unpublished;
+no cleanup is based on them. Exact registry freeze6a346b6c remains distinct from
+the675-record committed snapshot.
+Combined publisher18 clock RED20acf0cb reproduced six feature failures/
+12passes/zero errors/skips,32.182s; failed1/33.165536957s/193.6328125MiB.
+The terminal clock-metadata mutation genuinely reached both rendered outputs
+and complete scores before stale completion. Four copies exited0; remote25+21
+identities match. Minimal parser/conditional runner repair is being implemented.
+Original-start grant14 REDb5901995 reproduced12missing-feature failures/two
+controls/zero errors/skips,.299s; failed1/1.206789846s/59.453125MiB. These failures
+occurred at the unimplemented parent grant before child/Popen mutation hooks,
+which remain unexercised until implementation. Four copies exited0; remote7pins
+match. The owned grant candidate is now implementing the existing genuine
+ExecutionContext.from_launch contract and original parent-start authority.
+Launcher combined28 GREEN82a03c34 passed all28/zero other outcomes,32.476s;
+complete0/source unchanged,33.569884308s/193.9921875MiB. Four copies exited0;
+remote8current freeze identities match. Its whole-context external model/runtime
+leaf proof remains open: the context's last clock callback follows external
+leaf hashing, while this launcher currently rechecks only input/output bytes.
+A narrow supplemental RED is being prepared before any authentic activation.
+No authentic CLI/model/audio run or new cleanup has occurred. Cleanup remains
+982 files/208,275,318 logical bytes removed under the four prior explicit lists.
+
 Publication63b5491f60c13c4fbf2fd1d6da1ca63449940010 is verified against local
 HEAD/origin/main, native remote main and GitHub commit API. Its77 files preserve
 the48-file earned linked candidate and619 exact cloud receipts. Streamed static

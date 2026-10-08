@@ -1,0 +1,32 @@
+"""Execute one unchanged fixture control solely to print its captured error."""
+import importlib.util
+from pathlib import Path
+import sys
+import tempfile
+import traceback
+import pytest
+
+path = Path('development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py').resolve()
+spec = importlib.util.spec_from_file_location('_diagnostic_existing_child_fixture', path)
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+spec.loader.exec_module(module)
+seen = set()
+def trace_assertion(frame, event, arg):
+    if event == 'exception' and arg[0] is AssertionError:
+        location = (frame.f_code.co_filename, frame.f_lineno, frame.f_code.co_name)
+        if location not in seen and len(seen) < 12:
+            seen.add(location)
+            print({'original_assertion': location}, flush=True)
+    return trace_assertion
+sys.settrace(trace_assertion)
+with tempfile.TemporaryDirectory(dir=Path('.runtime/temp').resolve(), prefix='child-fixture-diagnosis-') as folder:
+    with pytest.MonkeyPatch.context() as patch:
+        grant, state, observed = module.case(Path(folder), patch, None)
+        status = grant.run()
+        print({'fixture_exit': status, 'analysis_count': len(state['analysis']),
+               'render_count': len(state['render']), 'returned': observed['returned'] is not None})
+        for error in grant.errors:
+            traceback.print_exception(type(error), error, error.__traceback__)
+        print(grant.output)
+sys.settrace(None)

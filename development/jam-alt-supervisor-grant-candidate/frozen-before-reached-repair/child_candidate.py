@@ -1,0 +1,205 @@
+"""Same-host original supervisor grant, using the genuine private-job context.
+
+The authentic launcher remains unactivated until its separate admission release.
+Test operation substitution is internal and never encoded in a grant.
+"""
+import argparse
+from copy import deepcopy
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import stat
+import time
+import psutil
+
+GRANT_LIMIT = 64 * 1024
+POLICY = 'jam-alt-original-supervisor-grant-v1'
+LAUNCHER_PIN = None
+_NATIVE_CLOCK = time.monotonic
+
+
+def _physical(path, *, directory=False):
+    path = Path(path)
+    if not path.is_absolute() or path.resolve() != path:
+        raise ValueError('Grant authority must use its original physical absolute path.')
+    for part in [*path.parents, path]:
+        row = part.lstat()
+        if stat.S_ISLNK(row.st_mode) or getattr(row, 'st_file_attributes', 0) & 0x400:
+            raise ValueError('Grant authority contains a link/reparse point.')
+    row = path.lstat()
+    if directory:
+        if not stat.S_ISDIR(row.st_mode):
+            raise ValueError('Grant root is not a physical directory.')
+    elif not stat.S_ISREG(row.st_mode) or row.st_nlink != 1 or row.st_size > 2*1024**3:
+        raise ValueError('Grant authority must be a bounded single-link regular file.')
+    return [row.st_dev, row.st_ino, row.st_size, row.st_mtime_ns, row.st_ctime_ns]
+
+
+def _identity(path):
+    path = Path(path)
+    before = _physical(path)
+    value = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024**2), b''):
+            value.update(block)
+    if _physical(path) != before:
+        raise ValueError('Original authority changed during its full byte pass.')
+    return {'path': str(path), 'size': before[2], 'sha256': value.hexdigest(), 'physical': before}
+
+
+def _read(path, limit):
+    before = _physical(path)
+    if before[2] > limit:
+        raise ValueError('Original grant/journal exceeds its JSON budget.')
+    with Path(path).open('rb') as stream:
+        raw = stream.read(limit+1)
+    if len(raw) > limit or _physical(path) != before:
+        raise ValueError('Original grant/journal changed or grew during bounded read.')
+    value = json.loads(raw.decode('utf-8'), parse_constant=lambda v: (_ for _ in ()).throw(ValueError(v)))
+    if not isinstance(value, dict):
+        raise ValueError('Original grant/journal is not an object.')
+    return raw, value
+
+
+def _verify_rows(rows):
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {'path','size','sha256','physical'}
+                or _identity(Path(row['path'])) != row):
+            raise ValueError('Original grant/source/code/runtime authority changed.')
+
+
+def consume_grant(path, expected_sha256):
+    """Bind the original live issuer/journal then use genuine from_launch."""
+    path = Path(path)
+    raw, launch = _read(path, GRANT_LIMIT)
+    digest = hashlib.sha256(raw).hexdigest()
+    if (not isinstance(expected_sha256, str) or len(expected_sha256) != 64
+            or digest != expected_sha256):
+        raise ValueError('Original grant digest differs from command admission.')
+    try:
+        extra = launch['jam_supervisor']
+        execution = launch['execution']
+        root = Path(extra['project_root'])
+        folder = path.parent
+        _physical(root, directory=True)
+        _physical(folder, directory=True)
+        if (extra['policy_version'] != POLICY or path.name != 'launcher-grant.json'
+                or folder.parent != root/'.runtime/verification'
+                or not folder.name.startswith('guarded-')
+                or Path(launch['output_root']) != folder/'worker'
+                or launch['duration_seconds'] != 60. or launch['instructions'] is not None
+                or len(launch['paths']) != 2 or len(set(launch['paths'])) != 2):
+            raise ValueError('Grant is outside its fixed original source/output policy.')
+        implementation = execution['implementation']
+        child = Path(__file__).resolve()
+        base = [implementation['python_path'], str(child)]
+        if extra['command'] != base or extra['child_identity'] != _identity(child):
+            raise ValueError('Grant fixed child command/code identity changed.')
+        rows = extra['authority_rows']
+        if not isinstance(rows, list) or not rows:
+            raise ValueError('Original grant authority rows are missing.')
+        _verify_rows(rows)
+        members = sorted(str(p) for p in (root/'src/djai').glob('*.py'))
+        if (sorted(extra['source_hashes']) != members
+                or {row['path']:row['sha256'] for row in implementation['source_inventory']} != extra['source_hashes']):
+            raise ValueError('Original source implementation membership/bindings differ.')
+        issuer_pid, issuer_birth = execution['supervisor_pid'], execution['supervisor_birth']
+        if type(issuer_pid) is not int or issuer_pid <= 0 or isinstance(issuer_birth,bool) or not isinstance(issuer_birth,(int,float)) or not math.isfinite(issuer_birth):
+            raise ValueError('Original issuer identity is malformed.')
+        issuer = psutil.Process(issuer_pid)
+        current = psutil.Process()
+        command = issuer.cmdline()
+        if (issuer.create_time() != issuer_birth or not issuer.is_running()
+                or current.ppid() != issuer_pid
+                or len(command) < 3 or Path(command[1]) != Path(implementation['controller_path'])
+                or command[2:] != ['--jam-alt-launcher']):
+            raise ValueError('Live issuer birth/parent/fixed command does not match.')
+        if psutil.Process(issuer_pid).create_time() != issuer_birth or current.ppid() != issuer_pid:
+            raise ValueError('Original issuer changed during command discovery.')
+        journal = folder/'result.json'
+        journal_raw, saved = _read(journal, 2*1024**2)
+        reference = {'path':str(path),'bytes':len(raw),'sha256':digest}
+        argv = [*base,'--grant',str(path),'--sha256',digest]
+        if (saved.get('status') != 'running' or saved.get('command') != argv
+                or saved.get('supervisor_grant') != reference
+                or saved.get('source_hashes_at_launch') != extra['source_hashes']
+                or saved.get('output_directory') != str(folder)):
+            raise ValueError('Original live supervisor journal does not bind this exact grant/argv.')
+        # Native constructor retains all original type/resource/time/archive checks.
+        from djai.mix_execution import ExecutionContext
+        context, native_launch = ExecutionContext.from_launch(path, digest)
+        if native_launch != launch:
+            raise ValueError('Native context consumed a different original grant buffer.')
+        _verify_rows(rows)
+        if _read(path,GRANT_LIMIT)[0] != raw or _read(journal,2*1024**2)[0] != journal_raw:
+            raise ValueError('Original launch/journal changed during context reconstruction.')
+        return context, deepcopy(launch)
+    except (KeyError, TypeError, AttributeError, OSError, UnicodeError) as error:
+        raise ValueError('Invalid original supervisor grant: '+str(error)) from error
+
+
+def _default_operation(project_root, output_root, *, execution_context):
+    # A release pin is deliberately absent until independently earned upstream
+    # publisher/terminal/default-loader gates agree. No changed current file is blessed.
+    if LAUNCHER_PIN is None:
+        raise ValueError('Authentic launcher release admission is pending; no model operation started.')
+    path = project_root/'development/jam-alt-authentic-launcher-candidate/launcher_candidate.py'
+    row = _identity(path)
+    if (row['size'],row['sha256']) != LAUNCHER_PIN:
+        raise ValueError('Authentic launcher differs from its separately earned release.')
+    spec = importlib.util.spec_from_file_location('_jam_original_grant_launcher',path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    if _identity(path) != row:
+        raise ValueError('Authentic launcher source changed during load.')
+    return module.launch(project_root,output_root,execution_context=execution_context)
+
+
+def run_child(path, expected_sha256, *, operation=None):
+    """Delegate under the same original context, without a second allowance."""
+    context, launch = consume_grant(path, expected_sha256)
+    authority = json.dumps(launch,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+    budget = (context.started,context.deadline,context.memory_mib,context.available_floor_mib)
+    native_launch_buffer = json.dumps(context._launch[2],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+    grant_row = _identity(Path(path))
+    journal_row = _identity(Path(path).parent/'result.json')
+    operation = _default_operation if operation is None else operation
+    result = operation(Path(launch['jam_supervisor']['project_root']),Path(launch['output_root']),execution_context=context)
+    result_buffer = json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+    if not isinstance(result,dict) or result.get('status') != 'complete_technical_diagnostic':
+        raise ValueError('Fixed diagnostic did not complete under its original grant.')
+    # Resource and caller clock observations precede final original file proof.
+    context.guard()
+    context.verify_dependencies()
+    context.check_deadline()
+    original = json.loads(authority)
+    _verify_rows(original['jam_supervisor']['authority_rows'])
+    if _identity(Path(path)) != grant_row or _identity(Path(path).parent/'result.json') != journal_row:
+        raise ValueError('Original supervisor grant/journal changed during delegation.')
+    if sorted(str(p) for p in (Path(original['jam_supervisor']['project_root'])/'src/djai').glob('*.py')) != sorted(original['jam_supervisor']['source_hashes']):
+        raise ValueError('Original implementation membership changed during delegation.')
+    if json.dumps(launch,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8') != authority:
+        raise ValueError('Original in-memory grant was rebased during delegation.')
+    if ((context.started,context.deadline,context.memory_mib,context.available_floor_mib) != budget
+            or context._launch[0] != Path(path) or context._launch[1] != expected_sha256
+            or json.dumps(context._launch[2],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8') != native_launch_buffer):
+        raise ValueError('Original native context grant/budget authority was rebased.')
+    if _NATIVE_CLOCK() >= budget[1]:
+        raise ValueError('Original absolute supervisor deadline expired during final proof.')
+    return json.loads(result_buffer)
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--grant',required=True,type=Path)
+    parser.add_argument('--sha256',required=True)
+    args=parser.parse_args(argv)
+    result=run_child(args.grant,args.sha256)
+    return 0 if result.get('status')=='complete_technical_diagnostic' else 2
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

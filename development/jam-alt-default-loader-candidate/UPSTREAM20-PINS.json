@@ -1,0 +1,18 @@
+{
+  "status": "actual20GREEN_publisher_only_not_loader_activated",
+  "guard": "0eb8ee3f60b342898ec325ba9703fc38",
+  "files": {
+    "driver_candidate.py": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    }
+  }
+}

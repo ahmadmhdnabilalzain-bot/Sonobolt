@@ -3195,3 +3195,141 @@ audio upload, model execution and musical/default acceptance remain outside
 these software gates. Metadata/docs are frozen after verification.
 
 Exact [publisher RED XML](post63b/jam-admission/jam-alt-publisher-reference-red-tests.xml), [publisher guard](post63b/jam-admission/jam-alt-publisher-reference-red-guard.json), [launcher RED XML](post63b/jam-admission/jam-alt-authentic-admission-red-tests.xml) and [launcher guard](post63b/jam-admission/jam-alt-authentic-admission-red-guard.json).
+
+## Authentic fixed-pair admission: original 22-case software GREEN
+
+All **22 unchanged cases passed**, zero failures/errors/skips, in **0.353 s**
+according to JUnit. Guard 92cf8f3ef13d4f199ba34a29605ea754 completed with
+exit0 and unchanged primary source inventory in **1.413392918 s**, observing
+**58.12109375 MiB** peak sampled tree RSS. Stdout/empty stderr hashes match the
+guard. Root reports a separate remote11folder post-identity check, all matching.
+This does not claim current24upstream code pins match: the original RED parser/
+runner epoch is intentionally retained and default loading fails closed.
+
+Coverage is tiny physical-file admission, original shared-context delegation
+and default-adapter/order contracts. No authentic originals/model acquisition,
+CLI started-authority, native cold-runtime fit, musical or default activation
+is established. Original12candidate files are retained in a byte-exact opaque
+snapshot before any supplemental repair, without duplicate test collection.
+
+Independent review identified post-run launcher callbacks capable of changing
+produced render/prediction/summary/map outside its input-only proof, plus caller
+clock cost excluded from terminal timing. Six supplemental causal RED cases are
+frozen and pending actual execution; this22GREEN does not close those gaps.
+Upstream clock-quantization review also remains separate; no source-pin
+promotion is inferred. Four raw receipts bring the registry to **679 unique
+files**. Historical RED records remain exact; metadata/docs are frozen.
+
+Exact [admission GREEN XML](post63b/jam-admission/jam-alt-authentic-admission-green-tests.xml), [guard](post63b/jam-admission/jam-alt-authentic-admission-green-guard.json), [stdout](post63b/jam-admission/jam-alt-authentic-admission-green-stdout.txt) and [stderr](post63b/jam-admission/jam-alt-authentic-admission-green-stderr.txt).
+
+## Source c2a267f: completed CI and two separate JAM causal gates
+
+Manual CI **37740547454** succeeded at exact source
+c2a267f75543b6ffe9bcda86360302d09ec457b6. The separate push run is canceled;
+the workflow uses same workflow/ref concurrency with cancel-in-progress, and
+that cancellation is not a test verdict. API records and every downloaded
+metadata artifact from the three selected job directories are retained exactly.
+
+The connected gate passed **47 cases**, zero other outcomes, JUnit **201.069 s**;
+guard c10e02aaac9b42c6a9acd2a3b70fbe97 completed0/source unchanged in
+**203.252257395 s**, sampled peak **520.84765625 MiB**. Ordinary repair candidates
+passed **1459**, with **five raw-gold opt-in skips**, no failures/errors, **394.008 s**.
+Direct stdout/publication passed **16**, **0.412 s**; eaeaf420 guard completed0/
+source unchanged in **0.610881774 s**, **37.23828125 MiB**. The archived original
+causal gate reproduced exactly **three failures and one control**, no errors/skips,
+**0.323 s**; its asserting wrapper passed. Guard4f488bb failed1 at **0.609996825 s**,
+**64.83203125 MiB**, without a final unchanged-source assertion.
+
+Both bases passed **1423**, six skips, no failures/errors; reported deselections
+two each are separate from JUnit. Linux **66.485 s**, Windows **168.144 s**.
+Real FFmpeg echo/cut/scratch passed on both. Six base skips retain exact XML
+reasons: structure collection without Torch, explicit-model windows/worker,
+missing saved activations and two absent-Torch loader cases. Native/public/CPU
+Torch/container/staged checks were unselected; no fresh result is inferred.
+
+Separately, the publisher-reference original10 gate passed all **10**, zero
+other outcomes, **22.015 s**. Its guard completed0/source unchanged in
+**23.119479895 s**, peak **192.66015625 MiB**. This original GREEN does not close
+the pending upstream clock-quantization case or authorize a launcher pin refresh.
+
+The launcher terminal supplemental gate then ran **six cases: five reached
+feature failures and one genuine unchanged control**, no errors/skips, **31.453 s**.
+Guard53bf70844fa34456a21b345f2ab0df1e failed1 in **32.360354488 s**, peak
+**193.86328125 MiB**, with no final source assertion. Four actual render/
+prediction/summary/map mutations after both genuine controlled publications,
+and601second terminal caller-clock cost, still left complete accepted state.
+Separate root3supplement+12prior-epoch post pins matched. This earns a minimal
+launcher-only repair; no repaired GREEN is inferred.
+
+All28 new literal metadata files bring the registry to **707 unique records**.
+Successful guard stdout/stderr hashes verify; every XML/API/runtime/guard record
+was inspected. No real originals/models/gold acquisition, native cold/customer
+600second fit, musical quality or default activation is established. Historical
+phases remain exact. Source repair and new verification are separate next work.
+
+Exact [manual API](postc2/ci/c2a267f-ci-manual.json), [ordinary XML](postc2/ci/repair/candidate-tests.xml), [connected XML](postc2/ci/connected/connected-candidate-tests.xml), [publisher GREEN](postc2/publisher/jam-alt-publisher-reference-green-tests.xml) and [terminal RED](postc2/launcher-terminal/jam-alt-authentic-terminal-red-tests.xml).
+
+## Clock-authority and original-supervisor RED records (711 receipts)
+
+- **18 cases: 12 passed, 6 failed, 0 errors, 0 skipped; JUnit 32.182s.** Guard `20acf0cb254c4cc0b40c1b5039f44bdd` failed with exit 1 in 33.165536957s, sampled tree peak 193.6328125 MiB. The original ten publisher cases passed; six of eight new native/retained-clock cases failed. Optional prepared-clock authority is not earned and launcher upstream pins remain inactive. No original JAM audio or publisher annotation was acquired/read for this controlled software gate. Failed guards make no final source-unchanged assertion.
+  [Exact XML](postc2/publisher-clock/jam-alt-clock-quantization-red-tests.xml), [guard](postc2/publisher-clock/jam-alt-clock-quantization-red-guard.json), [stdout](postc2/publisher-clock/jam-alt-clock-quantization-red-stdout.txt), [empty stderr](postc2/publisher-clock/jam-alt-clock-quantization-red-stderr.txt).
+- **14 cases: 2 passed, 12 failed, 0 errors, 0 skipped; JUnit 0.299s.** Guard `b59019951fbd49ca9a061b888e2726fa` failed with exit 1 in 1.206789846s, sampled tree peak 59.453125 MiB. Twelve missing grant APIs failed and two original command controls passed. Genuine ExecutionContext.from_launch is used with explicit synthetic process/resource observations; no real subprocess, model, operating-system containment, or runtime compatibility qualification. Failed guards make no final source-unchanged assertion.
+  [Exact XML](postc2/supervisor-grant/jam-alt-supervisor-grant-red-tests.xml), [guard](postc2/supervisor-grant/jam-alt-supervisor-grant-red-guard.json), [stdout](postc2/supervisor-grant/jam-alt-supervisor-grant-red-stdout.txt), [empty stderr](postc2/supervisor-grant/jam-alt-supervisor-grant-red-stderr.txt).
+
+The launcher terminal repair remains a separate frozen source epoch awaiting its 28-case gate. These RED receipts do not activate the fixed-pair authentic command, refresh its upstream code pins, reset the original 600-second budget, or demonstrate musical quality.
+
+## Launcher 28-case GREEN with external-leaf admission still pending (719 receipts)
+
+The original 22 admission cases and six reached publication/clock cases passed: **28 passed, zero failures/errors/skips, JUnit 32.476s**. Guard `82a03c34f1f94960b372790a3fdb286a` completed with exit 0 and source unchanged in 33.569884308s; sampled tree peak 193.9921875 MiB. [Exact XML](postc2/launcher-terminal/jam-alt-authentic-terminal-green-tests.xml), [guard](postc2/launcher-terminal/jam-alt-authentic-terminal-green-guard.json), [stdout](postc2/launcher-terminal/jam-alt-authentic-terminal-green-stdout.txt), [empty stderr](postc2/launcher-terminal/jam-alt-authentic-terminal-green-stderr.txt).
+
+This verifies the frozen repair against those 28 controlled software cases. Independent review found a remaining terminal-clock gap for retained dependency leaves outside the output tree: the genuine context verifier calls the caller clock after checking the leaf. A separate reached supplemental RED/control packet is being prepared; no repair or authentic command activation is accepted yet. Publisher clock18 remains RED and upstream source pins remain inactive. This is no musical-quality, default-runtime, actual JAM media/model, or full-context terminal-proof acceptance.
+
+## Publisher/grant scoped GREEN and two separate causal RED gates (735 receipts)
+
+- **18 cases: 18 passed, 0 failed, 0 errors, 0 skipped; JUnit 32.555s.** Guard `8af9673957ef4ad9b5ed341f11573d72` complete0/source unchanged, 33.571526657s, sampled tree peak 193.74609375 MiB. Original18 cases all passed, including original ten deferred publisher cases. Separate exact subtraction encoding RED2 still blocks authentic native/retained-clock admission; no upstream pin activation.
+  [Exact XML](postc2/publisher-clock/jam-alt-clock-quantization-green-tests.xml), [guard](postc2/publisher-clock/jam-alt-clock-quantization-green-guard.json), [stdout](postc2/publisher-clock/jam-alt-clock-quantization-green-stdout.txt), [empty stderr](postc2/publisher-clock/jam-alt-clock-quantization-green-stderr.txt).
+- **2 cases: 1 passed, 1 failed, 0 errors, 0 skipped; JUnit 0.102s.** Guard `8cbf3c5cd4214a53b8529c8a0bd86d14` failed1; no final source-unchanged assertion, 1.005819402s, sampled tree peak 47.47265625 MiB. Original unrounded duration-subtraction encoding positive failed; unrelated nearby-difference negative passed. Exact frame/clock evidence must retain original floating-point serialization; no arbitrary tolerance or line-time rebase earned.
+  [Exact XML](postc2/publisher-clock/jam-alt-clock-difference-red-tests.xml), [guard](postc2/publisher-clock/jam-alt-clock-difference-red-guard.json), [stdout](postc2/publisher-clock/jam-alt-clock-difference-red-stdout.txt), [empty stderr](postc2/publisher-clock/jam-alt-clock-difference-red-stderr.txt).
+- **14 cases: 14 passed, 0 failed, 0 errors, 0 skipped; JUnit 0.554s.** Guard `b64177a8f6f048bab411eb7d5a9795ac` complete0/source unchanged, 1.410343209s, sampled tree peak 61.046875 MiB. Original14 cases passed with tiny physical fixtures and explicit process/resource observations. Authentic113-file inventory versus64KiB grant capacity and terminal child callback/dependency ordering remain separate pending gates; no actual child/model/OS containment/runtime qualification.
+  [Exact XML](postc2/supervisor-grant/jam-alt-supervisor-grant-green-tests.xml), [guard](postc2/supervisor-grant/jam-alt-supervisor-grant-green-guard.json), [stdout](postc2/supervisor-grant/jam-alt-supervisor-grant-green-stdout.txt), [empty stderr](postc2/supervisor-grant/jam-alt-supervisor-grant-green-stderr.txt).
+- **2 cases: 1 passed, 1 failed, 0 errors, 0 skipped; JUnit 11.051s.** Guard `34a8b75a0bca4e278518edbbb37c1c30` failed1; no final source-unchanged assertion, 12.060825278s, sampled tree peak 175.73046875 MiB. One reached external context-leaf mutation failed; unchanged genuine publication control passed. Original external hash was checked before final caller-clock mutation after two controlled publications; stale complete scores/summary remained accepted. Minimal launcher-only repair is frozen awaiting actual30GREEN, not accepted yet.
+  [Exact XML](postc2/launcher-terminal/jam-alt-external-leaf-red-tests.xml), [guard](postc2/launcher-terminal/jam-alt-external-leaf-red-guard.json), [stdout](postc2/launcher-terminal/jam-alt-external-leaf-red-stdout.txt), [empty stderr](postc2/launcher-terminal/jam-alt-external-leaf-red-stderr.txt).
+
+The original fixed600-second/3072MiB/256MiB policy and every historical failed record remain unchanged. These controlled software gates do not qualify original JAM media, real model inference, native cold-runtime fit, musical quality, default activation, or a complete authentic command.
+
+## Publisher20 and launcher30 GREEN; supervisor21 incomplete supplemental RED (747 receipts)
+
+- **20 cases: 20 passed, 0 failed, 0 errors, 0 skipped; JUnit 32.753s.** Guard `0eb8ee3f60b342898ec325ba9703fc38` complete0/source unchanged, 33.770243097s, sampled tree peak 193.77734375 MiB. All original18 clock/deferred-reference cases plus exact-difference2 passed. Original frame proof admits both recorded exact subtraction encodings without arbitrary tolerance/time rebase. No original JAM media or model inference; launcher default seam separately unearned.
+  [Exact XML](postc2/publisher-clock/jam-alt-clock-difference-green-tests.xml), [guard](postc2/publisher-clock/jam-alt-clock-difference-green-guard.json), [stdout](postc2/publisher-clock/jam-alt-clock-difference-green-stdout.txt), [empty stderr](postc2/publisher-clock/jam-alt-clock-difference-green-stderr.txt).
+- **30 cases: 30 passed, 0 failed, 0 errors, 0 skipped; JUnit 43.482s.** Guard `3a9d87d442a1447598e4d1182655cb5b` complete0/source unchanged, 44.438790983s, sampled tree peak 194.90625 MiB. Original22 admission, supplemental6 output/clock, external2 dependency cases all passed. Source fd9 candidate-only full-leaf repair is independently scoped-clear; authentic main and default publisher20 pin activation remain separate unearned work.
+  [Exact XML](postc2/launcher-terminal/jam-alt-external-leaf-green-tests.xml), [guard](postc2/launcher-terminal/jam-alt-external-leaf-green-guard.json), [stdout](postc2/launcher-terminal/jam-alt-external-leaf-green-stdout.txt), [empty stderr](postc2/launcher-terminal/jam-alt-external-leaf-green-stderr.txt).
+- **21 cases: 14 passed, 7 failed, 0 errors, 0 skipped; JUnit 2.091s.** Guard `e8d15dfa289a4f54bbd73a415b87f3ae` failed1; no final source-unchanged assertion, 3.014545283s, sampled tree peak 127.51953125 MiB. Original14 cases passed; seven supplemental cases failed. Authentic-size inventory reached the64KiB capacity boundary. Five terminal-mutation cases plus one terminal control failed before returned/two-render observation; these six failures do NOT reproduce a reached terminal corruption. Harness diagnosis pending, no source relaxation or terminal integrity claim.
+  [Exact XML](postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-tests.xml), [guard](postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-guard.json), [stdout](postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-stdout.txt), [empty stderr](postc2/supervisor-grant/jam-alt-supervisor-supplemental-red-stderr.txt).
+
+Every failed historical phase remains preserved. Authentic CLI, acquisition, actual JAM predictions/scoring, native cold-runtime fit, model quality, population/music acceptance and default production activation are not established. Next default-loader/prepared-clock seam is a separate new RED-first packet; the earned30 source epoch stays immutable.
+
+## Default-loader10 reached RED and child fixture trace (755 receipts)
+
+- **Default-loader10:4 reached failures,6 controls passed,0 errors/skips, JUnit0.787s.** Guard `b8058045310f492ea1a526eecaef65d9` failed1 in1.80875509s/123.90625MiB, no final source-unchanged assertion. Four reached requirements were the three earned publisher20 source rows, existing prepared clock descriptor, genuine default20 import, and old10-status refusal. [Exact XML](postc2/default-loader/jam-alt-default-loader-red-tests.xml), [guard](postc2/default-loader/jam-alt-default-loader-red-guard.json), [stdout](postc2/default-loader/jam-alt-default-loader-red-stdout.txt), [empty stderr](postc2/default-loader/jam-alt-default-loader-red-stderr.txt). A minimal NEW candidate repair is frozen pending actual10GREEN and review; the earned30 release remains immutable. Three approved row assignments refresh driver/parser plus already-current scorer, so only two row values change; the other21 rows remain exact.
+- **Child fixture trace: diagnostic completed, product control failed before analysis/render.** Guard `e506819c2af34e64aed59170688fb724` complete0/source unchanged in1.411430712s/110.00390625MiB means the diagnostic produced its observations. The inner unchanged case exited1, returned=False, analysis_count=0, render_count=0. Its captured assertion traces from the inherited fake Popen at line69 through genuine audio.probe49/mix_request36. This is neither a productGREEN nor a reached terminal-corruption RED. [Diagnostic guard](postc2/supervisor-grant/jam-alt-child-fixture-trace-guard.json), [exact stdout](postc2/supervisor-grant/jam-alt-child-fixture-trace-stdout.txt), [captured exception stderr](postc2/supervisor-grant/jam-alt-child-fixture-trace-stderr.txt), [executed diagnostic source snapshot](postc2/supervisor-grant/diagnose-child-fixture-source.py.txt). No extra test or numerical source was changed.
+
+No authentic command, acquisition, original JAM model/media/scoring, runtime cold-fit, musical or production-default acceptance follows from either record. Historical raw phases remain exact.
+
+## Supervisor command-path error retained separately (759 receipts)
+
+Guard `22169197701b4e6b8c8fdc8394c725cc` failed with **exit4; zero tests ran**. JUnit records0 tests/0 errors/0 failures/0 skips in0.004s; this is not a passing suite or feature verdict. Outer elapsed0.804657441s, sampled tree44.3671875MiB, no final source-unchanged assertion. The root command named nonexistent `test_real_inventory.py`; the actual file is `test_grant_inventory_size.py`. [Literal guard/command](postc2/supervisor-grant/jam-alt-supervisor-command-error-guard.json), [stdout](postc2/supervisor-grant/jam-alt-supervisor-command-error-stdout.txt), [missing-file stderr](postc2/supervisor-grant/jam-alt-supervisor-command-error-stderr.txt), [zero-test XML](postc2/supervisor-grant/jam-alt-supervisor-command-error-tests.xml). The corrected command is a separate pending run; no fixture/source mutation or product conclusion follows from this command error.
+
+## Default10 GREEN and corrected reached supervisor21 RED (767 receipts)
+
+- **10 cases:10 passed,0 failed,0 errors,0 skipped; JUnit 0.727s.** Guard `72f9746884c54af5a7fd2cb29ac9126c` complete0/source unchanged, 1.611913635s, sampled tree 123.77734375MiB. All10 immutable tests passed. Exact three earned publisher20 source assignments/strict20 status/prepared descriptor/genuine default imports are earned in NEW source94dec; original earned30 release remains immutable. No authentic child command/model/media/default production activation.
+  [Exact XML](postc2/default-loader/jam-alt-default-loader-green-tests.xml), [guard](postc2/default-loader/jam-alt-default-loader-green-guard.json), [stdout](postc2/default-loader/jam-alt-default-loader-green-stdout.txt), [empty stderr](postc2/default-loader/jam-alt-default-loader-green-stderr.txt).
+- **21 cases:15 passed,6 failed,0 errors,0 skipped; JUnit 32.921s.** Guard `5ae83578de7d4a7ea287521ea275dbed` failed1; no final source-unchanged assertion, 33.967688838s, sampled tree 194.25390625MiB. Corrected fixture observes true returned/two-render state before all five terminal mutations; these five reached stale-complete failures and authentic-size inventory failure total6, while15 controls pass including unchanged terminal control. This is separate from original21 premature failures and zero-test command error. Child/supervisor repair pending; controlled numerics/process only.
+  [Exact XML](postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-tests.xml), [guard](postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-guard.json), [stdout](postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-stdout.txt), [empty stderr](postc2/supervisor-grant/jam-alt-supervisor-corrected-reached-red-stderr.txt).
+
+The remaining default child has no admitted launcher pin and still addresses the old pending loader epoch. Its completed-only return rule also needs explicit honest unsupported/deadline semantics for the genuine diagnostic. Those are separate RED-first interface work; no audio/source acquisition, model execution, cold-runtime or musical acceptance is claimed.
+
+## Connected81 software gate GREEN (771 receipts)
+
+**81 passed, zero failures/errors/skips, JUnit110.328s.** Guard `aa4d652aff8f4c4997a1a9ff0f4eb265` complete0/source unchanged in111.354850546s, sampled tree199.484375MiB, minimum sampled available13399.62890625MiB. The gate combines publisher20, launcher30, default-loader10 and corrected supervisor21. [Exact XML](postc2/connected81/jam-alt-connected81-green-tests.xml), [guard](postc2/connected81/jam-alt-connected81-green-guard.json), [stdout](postc2/connected81/jam-alt-connected81-green-stdout.txt), [empty stderr](postc2/connected81/jam-alt-connected81-green-stderr.txt). Parent separately reports exact postchecks for46 publisher/51 launcher/24 default/52 supervisor file identities; these do not replace the guard receipts.
+
+This earns the combined software integrity cases under their declared controlled numeric/process and tiny physical fixture boundaries. The authentic default child route still needs source/release admission to the new earned default loader and honest unsupported/deadline-result semantics; a NEW RED-first packet is excluded from the upcoming earned-source publication. No original JAM media/model run, cold-runtime fit, artistic improvement, corpus acceptance or production-default activation is established. The original600/3072/256 policy and every earlier failed phase remain preserved.

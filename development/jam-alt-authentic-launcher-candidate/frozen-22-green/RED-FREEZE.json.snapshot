@@ -1,0 +1,36 @@
+{
+  "schema_version": "djai.jam-authentic-launcher-red-freeze.v1",
+  "status": "source_only_unexecuted_expected_red",
+  "cases_static": 22,
+  "expected_missing_feature_failures": 20,
+  "expected_controls": 2,
+  "files": {
+    "CODE-PINS.json": {
+      "bytes": 3757,
+      "sha256": "95e6aafeecec22eb8ad4fe47ee60600e69d6c2fc267f6c2416254dfe8382fb74"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "fixture.py": {
+      "bytes": 2982,
+      "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+    },
+    "launcher_candidate.py": {
+      "bytes": 2703,
+      "sha256": "54af95c5517409d443d65c79c04ab0ed3438dc06d734140866330b12fe783c09"
+    },
+    "README.md": {
+      "bytes": 7454,
+      "sha256": "0c58e40725b0e443dcb0ff48fcbe296ff17b892b33c36384cb57424ce628ddd2"
+    },
+    "test_authentic_admission.py": {
+      "bytes": 11681,
+      "sha256": "7ae349d19c7b14103ac40d94dfbda003abbc5c3f529664efd9a4e4cc06477cb9"
+    }
+  },
+  "original_runtime_or_media_opened": false,
+  "raw_reference_preflight": "physical_only_expected_SHA_retained_no_content_open",
+  "next_gate": "Parent actual RED before repair"
+}

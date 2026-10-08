@@ -1,0 +1,78 @@
+{
+  "guard_id": "0eb8ee3f60b342898ec325ba9703fc38",
+  "status": "complete",
+  "returncode": 0,
+  "source_inventory_unchanged": true,
+  "junit": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "20",
+    "time": "32.753",
+    "timestamp": "2026-10-08T07:40:03.330629+00:00",
+    "hostname": "codespaces-9bbbbb"
+  },
+  "elapsed_seconds": 33.770243097000275,
+  "peak_process_tree_rss_mib": 193.77734375,
+  "minimum_sampled_available_memory_mib": 13371.171875,
+  "scope": "20 synthetic publisher/reference/clock and genuine controlled two-render lifecycle cases; no authentic song/model run or artistic acceptance",
+  "activation": "run_pair candidate only; no authentic CLI/default activation; independent launcher and original supervisor gates remain",
+  "candidate_identity_evidence": "parent reported original43candidate+21source preflight; all43local current identities verified when this record was written; remote postflight belongs to parent verification",
+  "executed_freeze": {
+    "bytes": 7931,
+    "sha256": "9657a8b593f9a59ad481aebb43daa1be5a5dc26b4a0895ea78896a674d3725d0"
+  },
+  "receipts": {
+    ".runtime/cloud-reports/jam-alt-clock-difference-green-guard.json": {
+      "bytes": 15324,
+      "sha256": "6bd90645b33f574113f7c02e69a95ed954f7c0dd00a3b0f8e844e2b662dea273"
+    },
+    ".runtime/cloud-reports/jam-alt-clock-difference-green-stdout.txt": {
+      "bytes": 212,
+      "sha256": "77dbc96fc6a2eca0043d7f805c90de04705dc5cafbbaca1abed3fe5965ae0198"
+    },
+    ".runtime/cloud-reports/jam-alt-clock-difference-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/jam-alt-clock-difference-green-tests.xml": {
+      "bytes": 4305,
+      "sha256": "ffb09ec362fc46de0c9ba3f13510f565647d9499ecd031573014fa2c2d5cbfe1"
+    }
+  },
+  "source": {
+    "publisher_reference.py": {
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    "driver_candidate.py": {
+      "bytes": 21678,
+      "sha256": "ae1dc72d769e1d4107695492373cfb0767478de0c88bf1cac0d722026053389d"
+    },
+    "scorer_candidate.py": {
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    "test_publisher_reference.py": {
+      "bytes": 6825,
+      "sha256": "0e947870a8f308027fbc4d50b5911595ae15075d073c3cecfd232031d88bbef2"
+    },
+    "test_clock_quantization.py": {
+      "bytes": 9605,
+      "sha256": "1badcda533a5bed8a3794948ba565c4e3378c12b15a018d25168dc86805a5020"
+    },
+    "test_clock_difference_encoding.py": {
+      "bytes": 2794,
+      "sha256": "95cfd29c407ab4107fc36928c715d6c7661df1df1972ba2494f64b728f7527a5"
+    },
+    "SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "FIXED-PROTOCOL.json": {
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    }
+  }
+}

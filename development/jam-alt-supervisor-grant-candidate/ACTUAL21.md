@@ -1,0 +1,9 @@
+# Actual21 derived from shared81 GREEN
+
+Parent guard **aa4d652aff8f4c4997a1a9ff0f4eb265** completed0 with original source inventory unchanged. Independent local XML extraction confirms81 total passed,0 other statuses,110.328s; all21 grant/inventory/child-terminal cases are present and passed. This is **one shared81 gate**, not a standalone21 guard. Shared outer elapsed111.354850546s, peak199.484375MiB. All four raw receipt copies exited0; parent postflight matched52 grant,46 publisher,51 authentic-launcher and24 default-loader contents.
+
+The original14 small grant cases, real primary-module byte-equivalent inventory case, and six genuine controlled runner terminal cases passed together. Existing native2MiB metadata allowance now admits that real inventory. Removing redundant post-trusted-operation caller observations preserves the original saved terminal artifacts; immutable grant/context/source/code/runtime/journal proof and captured native absolute deadline remain. Earlier initial21 setup failure and corrected reached6fail/15pass RED receipts/epochs remain separate and retained.
+
+The fixture uses the SAME synthetic WAV originals and grant worker root throughout genuine request/automatic/planner/control/render/publication interfaces. Numeric model/decoder/mixing boundaries and one fake Popen/psutil process facade remain explicit. This software gate does not prove actual child execution, executable ABI, whole kernel containment, authentic model/default workflow, measured cold-fit or DJ quality. Default launcher pin is stillNone. Default-child/real launcher admission belongs to the separate parent-owned packet; no production or resource limits changed here.
+
+Source/tests remain byte-frozen. ACTUAL21.json binds exact shared receipt hashes, original software epoch and derived case membership. VERIFIED-RELEASE.json binds every other current file including preserved earlier epochs; no media/gold/model asset is included.

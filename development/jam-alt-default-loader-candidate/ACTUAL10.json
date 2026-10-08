@@ -1,0 +1,48 @@
+{
+  "status": "actual10GREEN_new_default_loader_candidate",
+  "guard_id": "72f9746884c54af5a7fd2cb29ac9126c",
+  "tests": 10,
+  "passed": 10,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 0.727,
+  "guard_seconds": 1.611913635,
+  "peak_process_tree_rss_mib": 123.77734375,
+  "source_inventory_unchanged": true,
+  "raw_receipts": [
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-guard.json",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-guard.json",
+      "bytes": 15186,
+      "sha256": "51981ba6d6b8e6beef4a21467d8133d9ed66d49c8b28aad896af8a4d235e1a32"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-stdout.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-stdout.txt",
+      "bytes": 203,
+      "sha256": "06c35f7c2ccc582ed459448f8bb4e0aee7c1aad74367b2009b59c4e94139a6ae"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-stderr.txt",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\jam-alt-default-loader-green-tests.xml",
+      "tracked_path": "evidence/cloud/2026-10-07/postc2/default-loader/jam-alt-default-loader-green-tests.xml",
+      "bytes": 2250,
+      "sha256": "080a819464cf961fdb0ef8e71d75cc9fac54d4f4cd880d56589bc97c17374448"
+    }
+  ],
+  "source": {
+    "bytes": 28996,
+    "sha256": "94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c"
+  },
+  "code_pins": {
+    "bytes": 3826,
+    "sha256": "d5bd8e08b26e5e48c8db442af21712106438fdad4ea1b247f20badb7f0398ee9"
+  },
+  "scope": "Real default source imports and prepared-clock binding using tiny opaque original fixtures; no model/numerics/acquiredJAM/child process command."
+}

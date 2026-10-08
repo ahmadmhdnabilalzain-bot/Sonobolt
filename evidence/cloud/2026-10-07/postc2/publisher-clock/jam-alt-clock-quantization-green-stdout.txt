@@ -1,0 +1,3 @@
+..................                                                       [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-clock-quantization-green-tests.xml -
+18 passed in 32.56s

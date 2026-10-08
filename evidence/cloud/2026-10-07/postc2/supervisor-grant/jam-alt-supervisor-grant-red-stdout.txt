@@ -1,0 +1,298 @@
+.FFFFFFFFFFFF.                                                           [100%]
+=================================== FAILURES ===================================
+_ test_actual_supervisor_launch_transports_original_start_and_remaining_allowance _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_supervisor_launch_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f394a71950>
+
+    def test_actual_supervisor_launch_transports_original_start_and_remaining_allowance(tmp_path,monkeypatch):
+        case=Fixture(tmp_path,monkeypatch)
+>       assert case.run()==0,case.output
+E       AssertionError: {'command': [], 'elapsed_seconds': 0.0, 'error': 'NotImplementedError: Original supervisor grant publication is not im...its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}
+E       assert 1 == 0
+E        +  where 1 = run()
+E        +    where run = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f391bdf550>.run
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:122: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_supervisor_launch_0/project/.runtime/verification/guarded-e6668ed8dfe24985ba0f08216c85f08f/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[deadline_monotonic-660.0] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f394702210>
+field = 'deadline_monotonic', new_value = 660.0
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f391b04190>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate0/project/.runtime/verification/guarded-1594f5bb7fb34bb2b15e9c69e9289017/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[started_monotonic-61.0] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f3949c1510>
+field = 'started_monotonic', new_value = 61.0
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f394a9f690>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate1/project/.runtime/verification/guarded-ca4d477825d945ca87a03b18b3fcc4c0/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[memory_mib-4096] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f391ba4a10>
+field = 'memory_mib', new_value = 4096
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f394702850>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate2/project/.runtime/verification/guarded-3708127535d3494cbd18fd89ba27e86b/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[available_floor_mib-128] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cf0d2d0>
+field = 'available_floor_mib', new_value = 128
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cf0d550>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate3/project/.runtime/verification/guarded-d9c4ea0302184a89bc81654acdae951d/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_pid-99999] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f394a73f10>
+field = 'supervisor_pid', new_value = 99999
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f39496f710>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate4/project/.runtime/verification/guarded-2b9b67eca196452cb86f8c4b8874a09a/result.json
+_ test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_birth-6.5] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cfa8650>
+field = 'supervisor_birth', new_value = 6.5
+
+    @pytest.mark.parametrize('field,new_value',[
+        ('deadline_monotonic',660.),('started_monotonic',61.),
+        ('memory_mib',4096),('available_floor_mib',128),
+        ('supervisor_pid',99999),('supervisor_birth',6.5)])
+    def test_real_child_never_delegates_reset_future_or_foreign_owner_grant(tmp_path,monkeypatch,field,new_value):
+        def damage(case,path,sha,value):
+            value['execution'][field] = (case.started+new_value if field in ('started_monotonic','deadline_monotonic') else new_value)
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.calls)==len(case.grants)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cfa8090>.grants
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:144: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_real_child_never_delegate5/project/.runtime/verification/guarded-41d4e4bdc0e2459d987f16c0b75e7720/result.json
+_ test_actual_launch_source_physical_and_command_authorities_fail_before_operation[source-bytes] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cfb9290>
+target = 'source-bytes'
+
+    @pytest.mark.parametrize('target',['source-bytes','grant-hardlink','foreign-command','output-escape'])
+    def test_actual_launch_source_physical_and_command_authorities_fail_before_operation(tmp_path,monkeypatch,target):
+        def damage(case,path,sha,value):
+            if target=='source-bytes':case.sources[0].write_bytes(b'# changed original source authority\n');return sha
+            if target=='grant-hardlink':
+                import os
+                os.link(path,tmp_path/'grant-alias');return sha
+            if target=='foreign-command':value['jam_supervisor']['command']=[sys.executable,str(tmp_path/'foreign.py')]
+            else:value['output_root']=str(tmp_path/'foreign-output')
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.grants)==len(case.calls)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cfb9710>.calls
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:161: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys0/project/.runtime/verification/guarded-fe4a1eac43174e29bc5a32084c60b5e2/result.json
+_ test_actual_launch_source_physical_and_command_authorities_fail_before_operation[grant-hardlink] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cf8d8d0>
+target = 'grant-hardlink'
+
+    @pytest.mark.parametrize('target',['source-bytes','grant-hardlink','foreign-command','output-escape'])
+    def test_actual_launch_source_physical_and_command_authorities_fail_before_operation(tmp_path,monkeypatch,target):
+        def damage(case,path,sha,value):
+            if target=='source-bytes':case.sources[0].write_bytes(b'# changed original source authority\n');return sha
+            if target=='grant-hardlink':
+                import os
+                os.link(path,tmp_path/'grant-alias');return sha
+            if target=='foreign-command':value['jam_supervisor']['command']=[sys.executable,str(tmp_path/'foreign.py')]
+            else:value['output_root']=str(tmp_path/'foreign-output')
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.grants)==len(case.calls)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cf8d1d0>.calls
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:161: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys1/project/.runtime/verification/guarded-528d2c120210468f808abb8dadba17d6/result.json
+_ test_actual_launch_source_physical_and_command_authorities_fail_before_operation[foreign-command] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cf7ec50>
+target = 'foreign-command'
+
+    @pytest.mark.parametrize('target',['source-bytes','grant-hardlink','foreign-command','output-escape'])
+    def test_actual_launch_source_physical_and_command_authorities_fail_before_operation(tmp_path,monkeypatch,target):
+        def damage(case,path,sha,value):
+            if target=='source-bytes':case.sources[0].write_bytes(b'# changed original source authority\n');return sha
+            if target=='grant-hardlink':
+                import os
+                os.link(path,tmp_path/'grant-alias');return sha
+            if target=='foreign-command':value['jam_supervisor']['command']=[sys.executable,str(tmp_path/'foreign.py')]
+            else:value['output_root']=str(tmp_path/'foreign-output')
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.grants)==len(case.calls)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cf7fcd0>.calls
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:161: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys2/project/.runtime/verification/guarded-cd09954df17d48dabc83a2905f8ee667/result.json
+_ test_actual_launch_source_physical_and_command_authorities_fail_before_operation[output-escape] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cf7f610>
+target = 'output-escape'
+
+    @pytest.mark.parametrize('target',['source-bytes','grant-hardlink','foreign-command','output-escape'])
+    def test_actual_launch_source_physical_and_command_authorities_fail_before_operation(tmp_path,monkeypatch,target):
+        def damage(case,path,sha,value):
+            if target=='source-bytes':case.sources[0].write_bytes(b'# changed original source authority\n');return sha
+            if target=='grant-hardlink':
+                import os
+                os.link(path,tmp_path/'grant-alias');return sha
+            if target=='foreign-command':value['jam_supervisor']['command']=[sys.executable,str(tmp_path/'foreign.py')]
+            else:value['output_root']=str(tmp_path/'foreign-output')
+            return rewrite(path,value)
+        case=Fixture(tmp_path,monkeypatch,damage)
+        assert case.run()!=0 and case.output['status']=='failed'
+>       assert len(case.grants)==len(case.calls)==1 and not case.delegated
+E       assert (0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cf7d2d0>.calls
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:161: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_actual_launch_source_phys3/project/.runtime/verification/guarded-9dbf8369d93647bd9594b79096b7219e/result.json
+_____ test_grant_reference_contains_original_source_not_current_rebaseline _____
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_grant_reference_contains_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77f38cf0dd10>
+
+    def test_grant_reference_contains_original_source_not_current_rebaseline(tmp_path,monkeypatch):
+        case=Fixture(tmp_path,monkeypatch)
+        original=hashlib.sha256(case.source.read_bytes()).hexdigest()
+>       assert case.run()==0,case.output
+E       AssertionError: {'command': [], 'elapsed_seconds': 0.0, 'error': 'NotImplementedError: Original supervisor grant publication is not im...its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}
+E       assert 1 == 0
+E        +  where 1 = run()
+E        +    where run = <development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant.Fixture object at 0x77f38cf0c910>.run
+
+development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py:169: AssertionError
+----------------------------- Captured stdout call -----------------------------
+/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-154/test_grant_reference_contains_0/project/.runtime/verification/guarded-8788acc6e5bd4bce8d95e7bcd46bbf5b/result.json
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-supervisor-grant-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_actual_supervisor_launch_transports_original_start_and_remaining_allowance
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[deadline_monotonic-660.0]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[started_monotonic-61.0]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[memory_mib-4096]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[available_floor_mib-128]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_pid-99999]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_birth-6.5]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_actual_launch_source_physical_and_command_authorities_fail_before_operation[source-bytes]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_actual_launch_source_physical_and_command_authorities_fail_before_operation[grant-hardlink]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_actual_launch_source_physical_and_command_authorities_fail_before_operation[foreign-command]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_actual_launch_source_physical_and_command_authorities_fail_before_operation[output-escape]
+FAILED development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py::test_grant_reference_contains_original_source_not_current_rebaseline
+12 failed, 2 passed in 0.30s

@@ -1,0 +1,7 @@
+# Corrected21 fixture admission, before reached terminal RED
+
+Original supplemental21 executed under guard e8d15dfa289a4f54bbd73a415b87f3ae:14 original passed,7 supplemental failed,0 errors/skips,JUnit2.091s. One inventory failure is the intended64KiB refusal; all6 terminal cases including unchanged control failed before completed operation/analysis/render. No terminal behavior was earned.
+
+Parent's first diagnostic35cad8d79a78450c82d3acd44e693559 captured a swallowed driver AssertionError with zero analysis/render counts. Transparent trace e506819c2af34e64aed59170688fb724 identified its original source: shared `subprocess.Popen` patched by inherited grant fixture, reached from actual audio.probe via subprocess.run. The fake process accepts only fixed guard argv or its generic control, and correctly refuses that unintended ffprobe call.
+
+The NEW terminal fixture alone captures original global Popen before building the inherited fixture, copies the parent's subprocess namespace retaining its original fake Popen/constants, and restores global Popen for the genuine runner's original probe route. No header/contract/renderer validator is replaced. All test-function bodies/negative assertions, original14, candidate source, inventory test and numeric/process boundaries otherwise remain unchanged. The initial21 test/freeze/docs are retained exact in frozen-initial21 files. This correction has not executed locally; parent owns fresh21 causal RED.

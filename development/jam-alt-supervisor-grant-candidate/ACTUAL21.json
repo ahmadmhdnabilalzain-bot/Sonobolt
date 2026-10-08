@@ -1,0 +1,98 @@
+{
+  "schema_version": "jam-supervisor-grant-actual21-derived-from-shared81-v1",
+  "status": "scoped_software_gate_passed_authentic_default_unactivated",
+  "guard_id": "aa4d652aff8f4c4997a1a9ff0f4eb265",
+  "standalone21_guard": false,
+  "shared_group": {
+    "tests": 81,
+    "passed": 81,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 110.328
+  },
+  "derived_grant_group": {
+    "tests": 21,
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "case_names": [
+      "test_original_guard_generic_command_control",
+      "test_actual_supervisor_launch_transports_original_start_and_remaining_allowance",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[deadline_monotonic-660.0]",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[started_monotonic-61.0]",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[memory_mib-4096]",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[available_floor_mib-128]",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_pid-99999]",
+      "test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_birth-6.5]",
+      "test_actual_launch_source_physical_and_command_authorities_fail_before_operation[source-bytes]",
+      "test_actual_launch_source_physical_and_command_authorities_fail_before_operation[grant-hardlink]",
+      "test_actual_launch_source_physical_and_command_authorities_fail_before_operation[foreign-command]",
+      "test_actual_launch_source_physical_and_command_authorities_fail_before_operation[output-escape]",
+      "test_grant_reference_contains_original_source_not_current_rebaseline",
+      "test_unrequested_child_command_is_not_a_grant_mode_alias",
+      "test_original_native_launch_budget_admits_actual_primary_inventory",
+      "test_child_after_trusted_operation_never_accepts_late_corrupted_completion[render]",
+      "test_child_after_trusted_operation_never_accepts_late_corrupted_completion[prediction]",
+      "test_child_after_trusted_operation_never_accepts_late_corrupted_completion[summary]",
+      "test_child_after_trusted_operation_never_accepts_late_corrupted_completion[automatic-map]",
+      "test_child_after_trusted_operation_never_accepts_late_corrupted_completion[external]",
+      "test_child_no_mutation_control_retains_genuine_two_render_completion"
+    ]
+  },
+  "guard": {
+    "status": "complete",
+    "returncode": 0,
+    "source_inventory_unchanged": true,
+    "elapsed_seconds": 111.3548505460003,
+    "peak_process_tree_rss_mib": 199.484375,
+    "minimum_sampled_available_memory_mib": 13399.62890625
+  },
+  "receipts": {
+    ".runtime/cloud-reports/jam-alt-connected81-green-guard.json": {
+      "bytes": 15951,
+      "sha256": "f9a939d3b2bdc8be826ea1689308aef5b006ca491ae62e2e2894d703960ee963"
+    },
+    ".runtime/cloud-reports/jam-alt-connected81-green-tests.xml": {
+      "bytes": 16431,
+      "sha256": "7d5ff2097d706a399a805bac6e3b0f8b3954123242d12fb2762e688397b9ab11"
+    },
+    ".runtime/cloud-reports/jam-alt-connected81-green-stdout.txt": {
+      "bytes": 292,
+      "sha256": "0dda3f135aed641f871f92288cf4c4eaf6b6ddb1c8922098bde74e20d9bdb89a"
+    },
+    ".runtime/cloud-reports/jam-alt-connected81-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "source_test_epoch": {
+    "supervisor_candidate.py": {
+      "bytes": 14313,
+      "sha256": "4dce6a43cb6cab42ae634d1f15c3fdaf71c640da8db6015eb7a94b7a2d0ee769"
+    },
+    "child_candidate.py": {
+      "bytes": 11322,
+      "sha256": "45bf418bc6864d2ccfc60d55c1b43d1f696214ef9e4c2c55b1c34f447d69cc69"
+    },
+    "test_supervisor_child_grant.py": {
+      "bytes": 10570,
+      "sha256": "939d5ac8cc6a7f3d65e3b801b0847b5b2857b626a4f90ac57a6b63a13be33b27"
+    },
+    "test_child_terminal_authority.py": {
+      "bytes": 8450,
+      "sha256": "9ff7130476c2709a06501dee6a60ac22f0706c31381de30688c962d8b078b916"
+    },
+    "test_grant_inventory_size.py": {
+      "bytes": 1633,
+      "sha256": "ad74e2007410d1573fa8f631899e04256b136f145453645cb49cf87b80a976ed"
+    },
+    "REACHED-GREEN-FREEZE.json": {
+      "bytes": 8805,
+      "sha256": "83b54beaac053ffbc884bcfb022c72e788b4df1b2a51772f9f457fdd40173abf"
+    }
+  },
+  "parent_postflight": "52 grant +46 publisher +51 authentic-launcher +24 default-loader contents matched local/remote; raw four copy commands exit0",
+  "scope": "Native original-start context/shared-deadline and genuine full-file inventory admitted under2MiB, genuine controlled two-render artifact/lifecycle; numeric/process/model substitutions explicit. Does not establish real outer child invocation/default launcher activation, authentic numerical run, cold-fit or artistic quality."
+}
