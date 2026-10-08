@@ -1,0 +1,4 @@
+........................................................................ [ 56%]
+........................................................                 [100%]
+- generated xml file: /home/runner/work/djai-engine/djai-engine/verification/connected-candidate-tests.xml -
+128 passed in 292.28s (0:04:52)

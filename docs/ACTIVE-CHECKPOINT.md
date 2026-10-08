@@ -6,6 +6,68 @@
 
 ### Latest preserved snapshot and live verification
 
+Latest continuation after95ff publication: manual37748418088 completedSUCCESS
+at exact95ff; push37748390678 was separatelyCANCELLED. Watch19745 ended0.
+Allfour artifact downloads and both raw API captures completed. Connected128
+passed/zero other outcomes292.276s; guard19d98d1a complete0/source unchanged,
+294.425517852s/535.28515625MiB. Ordinary1,464=1,459passed/five declared skips/
+zero errors/failures566.573s (hosted15-minute software scope). Direct16 passed
+.717s; guardadced371 complete0/source unchanged1.03037551s/37.33984375MiB.
+Original causal4 retained3 intended failures/one control,.503s;
+guard281617e9 remains failed1/1.018863255s/70.5390625MiB/no final source
+assertion; its asserting wrapper passed. Bases each1,423passed/six skips/two
+deselected, Linux68.574s/Windows134.502s. Native/public/Torch/container/staged
+were unselected. Original frozen771 receipt rows remain unchanged; new registry
+799 captures20CI records+parent7RED4+child10RED4. Eighteen nested CI records are
+ignored by normal Git rules; publication must explicitly force-add only the
+byte-verified manifest paths in `.runtime/post95ff-evidence-forceadd-paths.json`.
+
+New parent runtime7 GREEN `d6a85f45c1c54c4db5dc34f397a960cc` passed all7/zero
+other outcomes,.351s; complete0/source unchanged1.411895439s/59.5234375MiB.
+Real stdlib probe preserved the existing primary venv. Fourcopies0/remote7post0.
+Final release `bcacb2ca` binds10 other files; original04a source/test285dc held
+immutable. No DJ child/model was executed by this probe. Separate child default
+10 GREEN `824bb27d0c48497ebd5b0db25cc0275c` passed all10/zero other outcomes,
+1.611s; complete0/source unchanged2.616732422s/141.58984375MiB. Fourcopies0/
+remote27post0. Its sourcec9eb/test4cc749 remains fixed pending finalrelease.
+Default route genuinely reached LocalAdapters/automatic/planner with expensive
+boundaries controlled and honestunsupported/zero scores/no raw reference read.
+Initial unexecuted fixture epochs and both exact helper corrections remain
+archived; no setup failure is promoted into reached defect evidence.
+
+Next: preserve these earned two releases; NEW separate child-alias candidate
+will test compatibility with the alias-to-physical-target grant before repair.
+The parent04a source already selects its sibling `child_candidate.py`; copying
+the exact earned parent and child into the new pair folder supplies the existing
+association without a code-selection wrapper or a redundant configuration edit.
+The registry is now807 exact records/97,586,001 bytes/818 resolving links. Local
+final parent releasebcacb2ca verifies10 other files; child76e9f948 verifies29.
+Coherent-index static check passed2,919files/117,562,853bytes/1,326 Python ASTs/
+769 originals/807 receipts/88 selected links/zero errors before this wording
+update. All18 ignored CI metadata paths were fresh-byte-verified and explicitly
+staged by the fixed allowlist; new alias WIP is excluded.
+Then verify the one actual parent/child command and run the fixed authentic
+pair under the original outer600/3072 guard. Acquisition remains absent; no
+actual model/JAM/DJ-quality result or extra cleanup has occurred. No heavy
+Codespace process, transfer session or CI watch remains live at this record.
+
+Publication `95ff74e4ee147bfa6ae106caffa68bbc2b76759f` is now confirmed against
+local HEAD/origin/main, actual private remote main and GitHub commit API.
+Its281 changed files preserve the four earned candidate folders,771 receipts
+and the expanded128-case manual CI selection. Final precommit static checks
+passed2,842 files/116,286,391 bytes/1,321 Python ASTs/769 original archives/
+771 receipts/88 selected links, zero errors, exact working/index bytes;
+working/cached diff, commit and push exited0. Manual run37748418088 is live at
+exactly95ff74e with candidates/effects selected; both base jobs have completed
+successfully, while connected and repair jobs are still running. No full CI
+success is asserted. The next child-default-readiness packet is separate WIP,
+excluded from this publication. The published parent already has the native
+four-role runtime locator; `RUNTIME_PATHS=None` selects that locator. Independent
+source review identified a distinct alias-vs-resolved Python command mismatch
+that can lose Linux virtual-environment context; a narrow new parent candidate
+will test that before any authentic command. Original earned releases remain
+immutable. No new cleanup, model/media acquisition or actual JAM run occurred.
+
 Current continuation (supersedes the historical candidate states below): publisher
 20 GREEN `0eb8ee3f60b342898ec325ba9703fc38` passed all20,32.753s;
 complete0/source unchanged,33.770243097s/193.77734375MiB. Final release

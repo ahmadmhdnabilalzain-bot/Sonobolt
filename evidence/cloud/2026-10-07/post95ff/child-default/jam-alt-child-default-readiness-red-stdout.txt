@@ -1,0 +1,173 @@
+FF.FFF....                                                               [100%]
+=================================== FAILURES ===================================
+_ test_new_child_declares_exact_earned_default10_source_and_release_admission __
+
+    def test_new_child_declares_exact_earned_default10_source_and_release_admission():
+        subject = load(HERE / 'child_candidate.py', '_default_admission_policy_')
+>       assert subject.LAUNCHER_PIN == (CONFIG['launcher_pin']['bytes'], CONFIG['launcher_pin']['sha256'])
+E       AssertionError: assert None == (28996, '94dec74549fd5c29a7c4497bab172d92152cb7ba36617d66c1b2ad5a86a4509c')
+E        +  where None = <module '_default_admission_policy_213321e11cf84b13bffef13a60ad9c34' from '/workspaces/djai-engine/development/jam-alt-child-default-readiness-candidate/child_candidate.py'>.LAUNCHER_PIN
+
+development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py:154: AssertionError
+_ test_real_default_child_route_reaches_original_adapter_and_returns_honest_unsupported _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_real_default_child_route_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ed82b7f31d0>
+
+    def test_real_default_child_route_reaches_original_adapter_and_returns_honest_unsupported(tmp_path, monkeypatch):
+        subject, root, context, state, observed, _ = _pipeline(tmp_path, monkeypatch)
+        started, deadline = context.started, context.deadline
+>       result = subject._default_operation(root, root / 'diagnostic', execution_context=context)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+project_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_real_default_child_route_0/project')
+output_root = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_real_default_child_route_0/project/diagnostic')
+
+    def _default_operation(project_root, output_root, *, execution_context):
+        # A release pin is deliberately absent until independently earned upstream
+        # publisher/terminal/default-loader gates agree. No changed current file is blessed.
+        if LAUNCHER_PIN is None:
+>           raise ValueError('Authentic launcher release admission is pending; no model operation started.')
+E           ValueError: Authentic launcher release admission is pending; no model operation started.
+
+development/jam-alt-child-default-readiness-candidate/child_candidate.py:148: ValueError
+_ test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[unsupported] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ed81ad93b10>
+status = 'unsupported'
+
+    @pytest.mark.parametrize('status', ['unsupported', 'incomplete', 'failed'])
+    def test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion(tmp_path, monkeypatch, status):
+        subject, context, launch, path, digest = _typed(tmp_path, monkeypatch)
+        called = []
+        def operation(root, output, *, execution_context):
+            assert execution_context is context and str(output) == launch['output_root']
+            called.append(execution_context)
+            output.mkdir()
+            value = {'status': status, 'evaluated_transitions': 0, 'scores': {},
+                     'summary_path': str(output / 'summary.json'), 'scope': 'typed metadata only; no numerical/model outcome'}
+            Path(value['summary_path']).write_bytes(json.dumps(value).encode())
+            return value
+>       result = subject.run_child(path, digest, operation=operation)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos0/typed-project/.runtime/verification/guarded-typed/launcher-grant.json')
+expected_sha256 = 'c9a54edb1fccc9f73c3cdcd8c82b8666666dcfdd31d187f272f0a037d734cbe0'
+
+    def run_child(path, expected_sha256, *, operation=None):
+        """Delegate under the same original context, without a second allowance."""
+        context, launch = consume_grant(path, expected_sha256)
+        authority = json.dumps(launch,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        budget = (context.started,context.deadline,context.memory_mib,context.available_floor_mib)
+        native_launch_buffer = json.dumps(context._launch[2],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        grant_row = _identity(Path(path))
+        journal_row = _identity(Path(path).parent/'result.json')
+        operation = _default_operation if operation is None else operation
+        result = operation(Path(launch['jam_supervisor']['project_root']),Path(launch['output_root']),execution_context=context)
+        result_buffer = json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        if not isinstance(result,dict) or result.get('status') != 'complete_technical_diagnostic':
+>           raise ValueError('Fixed diagnostic did not complete under its original grant.')
+E           ValueError: Fixed diagnostic did not complete under its original grant.
+
+development/jam-alt-child-default-readiness-candidate/child_candidate.py:173: ValueError
+_ test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[incomplete] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ed829111510>
+status = 'incomplete'
+
+    @pytest.mark.parametrize('status', ['unsupported', 'incomplete', 'failed'])
+    def test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion(tmp_path, monkeypatch, status):
+        subject, context, launch, path, digest = _typed(tmp_path, monkeypatch)
+        called = []
+        def operation(root, output, *, execution_context):
+            assert execution_context is context and str(output) == launch['output_root']
+            called.append(execution_context)
+            output.mkdir()
+            value = {'status': status, 'evaluated_transitions': 0, 'scores': {},
+                     'summary_path': str(output / 'summary.json'), 'scope': 'typed metadata only; no numerical/model outcome'}
+            Path(value['summary_path']).write_bytes(json.dumps(value).encode())
+            return value
+>       result = subject.run_child(path, digest, operation=operation)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos1/typed-project/.runtime/verification/guarded-typed/launcher-grant.json')
+expected_sha256 = '8b2406b0d77dba6c6de11bb84319ad4116868908b338221457e87d39f769e9e3'
+
+    def run_child(path, expected_sha256, *, operation=None):
+        """Delegate under the same original context, without a second allowance."""
+        context, launch = consume_grant(path, expected_sha256)
+        authority = json.dumps(launch,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        budget = (context.started,context.deadline,context.memory_mib,context.available_floor_mib)
+        native_launch_buffer = json.dumps(context._launch[2],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        grant_row = _identity(Path(path))
+        journal_row = _identity(Path(path).parent/'result.json')
+        operation = _default_operation if operation is None else operation
+        result = operation(Path(launch['jam_supervisor']['project_root']),Path(launch['output_root']),execution_context=context)
+        result_buffer = json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        if not isinstance(result,dict) or result.get('status') != 'complete_technical_diagnostic':
+>           raise ValueError('Fixed diagnostic did not complete under its original grant.')
+E           ValueError: Fixed diagnostic did not complete under its original grant.
+
+development/jam-alt-child-default-readiness-candidate/child_candidate.py:173: ValueError
+_ test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[failed] _
+
+tmp_path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ed81aaf95d0>
+status = 'failed'
+
+    @pytest.mark.parametrize('status', ['unsupported', 'incomplete', 'failed'])
+    def test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion(tmp_path, monkeypatch, status):
+        subject, context, launch, path, digest = _typed(tmp_path, monkeypatch)
+        called = []
+        def operation(root, output, *, execution_context):
+            assert execution_context is context and str(output) == launch['output_root']
+            called.append(execution_context)
+            output.mkdir()
+            value = {'status': status, 'evaluated_transitions': 0, 'scores': {},
+                     'summary_path': str(output / 'summary.json'), 'scope': 'typed metadata only; no numerical/model outcome'}
+            Path(value['summary_path']).write_bytes(json.dumps(value).encode())
+            return value
+>       result = subject.run_child(path, digest, operation=operation)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-168/test_typed_noncomplete_diagnos2/typed-project/.runtime/verification/guarded-typed/launcher-grant.json')
+expected_sha256 = '28a0d86b5ca51c6b9510cbd0111fb2efabf9710aaae519806a03c610826869fa'
+
+    def run_child(path, expected_sha256, *, operation=None):
+        """Delegate under the same original context, without a second allowance."""
+        context, launch = consume_grant(path, expected_sha256)
+        authority = json.dumps(launch,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        budget = (context.started,context.deadline,context.memory_mib,context.available_floor_mib)
+        native_launch_buffer = json.dumps(context._launch[2],sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        grant_row = _identity(Path(path))
+        journal_row = _identity(Path(path).parent/'result.json')
+        operation = _default_operation if operation is None else operation
+        result = operation(Path(launch['jam_supervisor']['project_root']),Path(launch['output_root']),execution_context=context)
+        result_buffer = json.dumps(result,sort_keys=True,ensure_ascii=False,allow_nan=False).encode('utf-8')
+        if not isinstance(result,dict) or result.get('status') != 'complete_technical_diagnostic':
+>           raise ValueError('Fixed diagnostic did not complete under its original grant.')
+E           ValueError: Fixed diagnostic did not complete under its original grant.
+
+development/jam-alt-child-default-readiness-candidate/child_candidate.py:173: ValueError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/jam-alt-child-default-readiness-red-tests.xml -
+=========================== short test summary info ============================
+FAILED development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py::test_new_child_declares_exact_earned_default10_source_and_release_admission
+FAILED development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py::test_real_default_child_route_reaches_original_adapter_and_returns_honest_unsupported
+FAILED development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py::test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[unsupported]
+FAILED development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py::test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[incomplete]
+FAILED development/jam-alt-child-default-readiness-candidate/test_child_default_readiness.py::test_typed_noncomplete_diagnostic_is_retained_with_zero_scores_not_fake_completion[failed]
+5 failed, 5 passed in 1.27s

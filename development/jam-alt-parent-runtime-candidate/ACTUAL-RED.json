@@ -1,0 +1,23 @@
+{
+  "scope": "actual parent alias admission RED; no DJ child/model run",
+  "guard_id": "dfcbb108f49f4b8190cb5e4860ffb5f9",
+  "tests": 7,
+  "failures": 4,
+  "passes": 3,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 0.356,
+  "outer_elapsed_seconds": 1.406560199,
+  "peak_process_tree_rss_mib": 59.4921875,
+  "receipts": {
+    ".runtime\\cloud-reports\\jam-alt-parent-runtime-red-tests.xml": {
+      "bytes": 7168,
+      "sha256": "bcde794cf142f94bcf7c50d235cab448365fb763474aecd73cdf2ef61f3bf2a2"
+    },
+    ".runtime\\cloud-reports\\jam-alt-parent-runtime-red-guard.json": {
+      "bytes": 15013,
+      "sha256": "58d359d051992de1cc809d285c5679a278a11bd55828ff062b16c750f5498176"
+    }
+  },
+  "cases": "real primary venv prefix lost; original alias replacement/removal/same-target replacement admitted; physical bytes, four roles and headroom controls passed"
+}

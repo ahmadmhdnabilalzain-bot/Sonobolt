@@ -1,0 +1,42 @@
+{
+  "elapsed_seconds": 2.6167324220004957,
+  "guard_id": "824bb27d0c48497ebd5b0db25cc0275c",
+  "junit": {
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "10",
+    "time": "1.611"
+  },
+  "peak_process_tree_rss_mib": 141.58984375,
+  "receipts": {
+    "jam-alt-child-default-readiness-green-guard.json": {
+      "bytes": 15219,
+      "sha256": "17cb821d608451a36a190aa14ba67d58fa396968a927fd29db1b7403e41e207e"
+    },
+    "jam-alt-child-default-readiness-green-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "jam-alt-child-default-readiness-green-stdout.txt": {
+      "bytes": 218,
+      "sha256": "7dcd0bfdd9e7a7dcb8e306979968fad36fa1bea89bcd0ce1d260c2cf0a5cf0f5"
+    },
+    "jam-alt-child-default-readiness-green-tests.xml": {
+      "bytes": 2345,
+      "sha256": "95d0ded2d22e025a4f3daa75b40a8aea02782a7043c291f5baedfa945f1f63aa"
+    }
+  },
+  "schema_version": "jam-child-default-actual10-v1",
+  "scope": "Real earneddefaultloader/LocalAdapters/automatic/deferredmaps/unsupportedplanner undercontrolled baseline/resources/registry; typed noncompletecontrols; noauthenticmedia/model/nativealiasgrant/cold/artistic/defaultactivation.",
+  "source": {
+    "bytes": 12437,
+    "sha256": "c9eb2f3099fb2c79eab29426298f422a4297c3a0fe84def9a35dc721ec19daa0"
+  },
+  "source_inventory_unchanged": true,
+  "status": "actual10GREEN_candidate_only_alias_pending",
+  "test": {
+    "bytes": 13186,
+    "sha256": "4cc74959178795bd970312f279cb613c7e1cd29b6d8ea5490ed9477a2caad7c5"
+  }
+}
