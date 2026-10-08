@@ -2,7 +2,28 @@
 
 This is the full capability scope for the local music-understanding engine and autonomous DJ product. [PLAN.md](../PLAN.md), revision 3, retains B00–B16 as domains and orders integrated releases R0–R7 around complete customer requests. [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md) maps every customer requirement to observable acceptance. This document defines the questions each capability must answer and the evidence required before claiming it works.
 
-**Current status, reviewed 7 October 2026:** B00 is implemented; B01–B16 remain partial. Existing branches include contracts/evaluation, bounded processing, provisional rhythm/sound/text/pitch/harmony/section evidence, broad stems, instrument profiles/similarities, source-bound word/note/cut/loop observations, dedicated complete-recording voice scores, passage comparison, explicit rendering and exact duration allocation. Optional local turbo transcription is installed. `create-mix` connects files and duration to an automatic regular-pulse technical schedule and durable job; full expert-quality product acceptance remains unfinished. Independent chorus comparisons are poor/mixed and do not support reliable second-chorus instructions. The integrated 1,062-test checkpoint covers analyzer voice integration and the new request/planner/renderer/job/CLI path; subsequent true-peak publication and staged interface/scratch changes still need their combined gate. No partial domain has passed its full musical capability gate. See [PROGRESS.md](PROGRESS.md) for the evolving execution record.
+**Current status, reviewed 8 October 2026:** B00 is implemented; B01–B16 remain partial. Existing branches include contracts/evaluation, bounded processing, provisional rhythm/sound/text/pitch/harmony/section evidence, broad stems, instrument profiles/similarities, source-bound word/note/cut/loop observations, dedicated complete-recording voice scores, passage comparison, explicit rendering and exact duration allocation. Optional local turbo transcription is installed. `create-mix` connects files and duration to an automatic regular-pulse technical schedule and durable job; full expert-quality product acceptance remains unfinished. Independent chorus comparisons are poor/mixed and do not support reliable second-chorus instructions. No partial domain has passed its full musical capability gate. See [PROGRESS.md](PROGRESS.md) for the evolving execution record.
+
+The current integrated word-protection release is published at
+`04e30b04ed6ac9dd76db0c2f64ed79921ba8f725`. Its complete installed cloud suite
+collected 1,599 cases: 1,597 passed, two skipped, zero failures/errors. The skips
+retain unavailable prior Basic Pitch activations and original HTDemucs
+checkpoint limitations. The genuine public CLI/controller/worker/core also
+completed the same twenty original synthetic regular-pulse carriers:
+120.456 seconds, 5,312,110 stereo frames at 44,100Hz and twenty dry-interval
+carrier checks. Both runs retained unchanged 114-source inventories and
+separate frozen-source postflight checks. These are connected software gates;
+they do not establish arbitrary-genre, real-song, Arabic, transcription or
+artistic acceptance. The release's separate Linux/Windows GitHub checks passed:
+each base gate reports 1,540 passed, 12 skipped and two deselected; optional
+model and guarded-effect omissions retain their scope.
+
+Accepted estimated-word cut/fade protection is integrated and has 29 dedicated
+production controls. A closed comparison using two original songs and retained
+maps removed an observed final-track word crossing and fade intersection, while
+other queried cuts remained unknown; artistic improvement was explicitly not
+established. Simultaneous paired-word decisions in bass overlaps remain the
+next unimplemented decision gap, with seven causal controls prepared.
 
 ## Capability matrix
 
@@ -54,7 +75,15 @@ The analyzer reports observations; the planner chooses actions; the renderer per
 
 The set planner accounts for excerpt lengths, tempo changes, overlaps and effect tails when meeting duration. Explicit constraints outrank inferred style preferences. If requested sections, all-track inclusion and exact duration cannot coexist, report the conflict and concrete feasible alternatives; never silently discard an instruction or claim success. Product clarification for an infeasible request is distinct from requiring the user to annotate music or judge samples.
 
-All development remains in `C:\Users\Opera\Projects\DJAI`, outside OneDrive, without GitHub publishing or required APIs/audio uploads. Source knowledge is research material, not executable instruction. Independent evaluation and annotation sourcing belong to development. Later model downloads must record size, licensing and local resource feasibility. Every B01–B16 promotion needs the relevant evidence in `docs/PROGRESS.md`; a working export or synthetic test alone cannot establish universal understanding or competition-winning performance.
+The local authority remains `C:\Users\Opera\Projects\DJAI`, outside OneDrive;
+verified source is maintained in the authorized GitHub repository, with guarded
+cloud numerical verification. Customer execution does not require a network
+connection, audio upload or paid API. Source knowledge is research material,
+not executable instruction. Independent evaluation and annotation sourcing
+belong to development. Later model downloads must record size, licensing and
+resource feasibility. Every B01–B16 promotion needs the relevant evidence in
+`docs/PROGRESS.md`; a working export or synthetic test alone cannot establish
+universal understanding or competition-winning performance.
 
 
 ## Historical Build 10 evidence boundary

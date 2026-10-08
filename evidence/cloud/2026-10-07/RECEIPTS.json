@@ -10449,6 +10449,99 @@
       "bytes": 3976,
       "sha256": "5ab537760de95b7fab523fc284e70fcb69a17cd7a11649348774e20a9505bfe5",
       "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/prepare.py",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\prepare.py",
+      "bytes": 5921,
+      "sha256": "e97274f4d3a259c59889ddf38595b92acde6c092f2550a276f23bd2f37cedd05"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/PROPOSAL.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\PROPOSAL.json",
+      "bytes": 60512,
+      "sha256": "f697f1aec04a068e3154fd417e1583c1e9224d4028f6421e6c6947c77d9c5ab0"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/execute_once.py",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\execute_once.py",
+      "bytes": 5095,
+      "sha256": "bd96c3e265eb7a7d5a286249b2b06d1f582edf879d3d60d8269c6455c10ee496"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/EXECUTION.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\EXECUTION.json",
+      "bytes": 14002,
+      "sha256": "8116dd0a2a343013ac9961f2dbc8a29e9559f708bab18fb1091ccb52bd8cf6df"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/initial-sixteen-prepare.py.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\initial-sixteen-prepare.py.txt",
+      "bytes": 5822,
+      "sha256": "ebcd2a08769fbc8eb1a22ba3c9639a1409b49602d82b83acfb3af9c297f499df"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/initial-executor.py.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cleanup-post04e30b0\\initial-executor.py.txt",
+      "bytes": 3772,
+      "sha256": "7ababcbb6d027891c9f2beca3d40bc0d470905dcd7ed5f1ab43ac372456f5417"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_word_release_cleanup_ci.py",
+      "bytes": 2184,
+      "sha256": "231eca392c14940115e3d9280c6c360965eac61973f9d2a3c169ede85e76bd31",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/source-ci/integrated-word-release-ci.log",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\integrated-word-release-ci.log",
+      "bytes": 253961,
+      "sha256": "de74f82bf34c603f0c9b6622709a0c8cf6992cdea3b4524c2a57ca8b310fd63a"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/source-ci/integrated-word-release-ci.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\integrated-word-release-ci.json",
+      "bytes": 9525,
+      "sha256": "36eee16b5ffba8a21087c4cd649fe715c783c539f23cf12906253b1ec3aacec7"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/source-ci/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_word_release_cleanup_ci.py",
+      "bytes": 1416,
+      "sha256": "e303d90ebdb48bffdb6e677d309f4fcedd2d6ab6bd7705dce60e67d6b7e0c693",
+      "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/paired-word-overlap-initial-red-result.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\paired-word-overlap-initial-red-result.json",
+      "bytes": 15075,
+      "sha256": "320d511c205632553b498e66720cc21d0b7fc2814ce853db2e10f813d2da1b13"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/paired-word-overlap-initial-red-stdout.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\paired-word-overlap-initial-red-stdout.txt",
+      "bytes": 10265,
+      "sha256": "57e8e1aa28e2426651698c3d0abc955306f7744d612b0c87b7fbf0f861327112"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/paired-word-overlap-initial-red-stderr.txt",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\paired-word-overlap-initial-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/paired-word-overlap-initial-red-tests.xml",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\paired-word-overlap-initial-red-tests.xml",
+      "bytes": 11165,
+      "sha256": "74206527acd11dea46eebf4bee0acf265ded0877bfdf4cf22ca980d3072a1a8b"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/MANIFEST.json",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_paired_word_initial_red.py",
+      "bytes": 2925,
+      "sha256": "cdcc1298abb750442444dbd4be2ae4b6a9aa2a31fb29436a766cc46bfaa186f8",
+      "copy_kind": "explicitly_derived_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {

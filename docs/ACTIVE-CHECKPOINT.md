@@ -4,6 +4,47 @@
 
 ## Current cloud continuation
 
+### Latest authority: published word release; private paired repair and intro clocks
+
+Release `04e30b04ed6ac9dd76db0c2f64ed79921ba8f725` is published and all four
+references match. GitHub run 37832177917 completed SUCCESS: Linux/Windows each
+reported 1,540 passed, 12 skipped and two deselected, stdout 161.82s/228.07s.
+Optional model/guarded-effect omissions remain outside those base runs.
+
+Cleanup-ten completed once: twelve duplicate files, 456,666 logical bytes,
+zero directories. The initial sixteen preparation stopped before proposal or
+deletion because four full-suite files are active paired-test authorities.
+Those four and their SOURCE-PINS physical identities remain unchanged.
+Independent native postflight verified twelve originals absent and archives
+unchanged. Totals: ten batches, 1,203 files, 210,823,732 logical bytes; no
+physical free-space measurement. Never replay the consumed executor.
+
+Paired-word initial causal RED is executed: guard
+`6a5ff3d732074afe8b75535330c7561c`, exit one, four intended failures, three
+controls passed, zero errors/skips, XML 33.425s, guard 35.184813870s and
+317.953125MiB sampled peak. All four feature assertions reached the actual
+planner/selector/renderer/core path. Failed guard has no terminal stream
+digests or final source assertion; separate 254-member pre/post checks passed.
+All four literals transferred exit zero. Original seven tests stay frozen;
+production is unchanged while the private three-source repair proceeds.
+
+The user's generated eight-bar instrumental intro and gradual pair-local
+tempo requirements are P22/P23 and T15/T16 in PLAN revision 4 and acceptance
+revision 2. Parallel owners prepare private primitives and independent tests;
+neither feature is implemented in production. Existing aligned stems and bass/
+full-deck controls are reuse foundations; meter/bar qualification, derived
+segment lineage and actual variable clocks are required. The 90/92 example
+shares 91 BPM and phase during overlap, then gradually returns incoming to 92.
+The 70-to-130 set requires compatible intermediates, preserving every required
+track, eight-bar count and exact-duration constraint or reporting infeasibility.
+Registry now has 1,213 rows after fifteen cleanup/CI/RED records, prior rows
+unchanged. Root owns cloud gates/integration/publication; no numerical job is
+running. Older paragraphs below retain their historical milestone context.
+
+[Cleanup-ten](../evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/MANIFEST.json).
+[Completed release CI](../evidence/cloud/2026-10-08/post04e30b0/source-ci/MANIFEST.json).
+[Paired-word initial RED](../evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/MANIFEST.json).
+
 ### Integrated word protection: complete suite and public twenty-source run passed
 
 The genuine public twenty-source replay completed under guard

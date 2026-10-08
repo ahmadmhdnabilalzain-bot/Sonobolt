@@ -1,6 +1,41 @@
 # DJAI — consolidated scope and build plan
 
-**Revision 3 · 7 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below now makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
+**Revision 4 · 8 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
+
+### Priority addition: generated instrumental intros and local tempo movement
+
+The user requires an incoming track without a usable instrumental intro to
+receive a derived eight-bar intro from a suitable rhythmic passage of that
+same track. Automatically generated accompaniment retains drums, bass and
+other instrumental stems, removes the vocal contribution, and precedes the
+chosen original-track entry. Eight bars require supported meter and phrase
+evidence; 32 beats is the declared 4/4 case, not a universal bar definition.
+Stem reconstruction/alignment and residual-vocal quality need separate checks.
+Unknown vocal evidence cannot qualify an instrumental passage by itself.
+
+During this blend, incoming bass starts reduced, rises while outgoing bass
+falls, and the outgoing full deck reaches silence by the handoff. For the
+90/92-BPM acceptance example, both decks share 91 BPM and beat phase during
+the blend. Outgoing approach and incoming return are gradual; after the
+handoff the incoming track returns to 92 BPM with pitch preserved. Independent
+tempo ramps that drift apart during overlap do not satisfy synchronization.
+Each derived segment and variable-tempo curve needs an exact source/output
+clock map, and its playback time counts toward the requested final duration.
+
+Sequence planning must avoid distant-tempo continuous blends. A 70-to-130-BPM
+set needs compatible intermediate tracks, or truthful infeasibility if the
+given collection cannot meet that constraint. No required track is silently
+omitted and no eight-bar intro is silently shortened to repair a duration
+conflict. The compatible-distance and ramp policies must be explicit and
+frozen before evaluation; the user has not supplied a numerical distance cap.
+
+This addition is required and currently unimplemented. Existing constant-tempo
+decks, broad-stem provenance and bass controls are reuse foundations. The
+parallel build first closes paired-word overlap protection, then adds derived
+instrumental segments and a versioned variable-clock performance contract,
+genuine rendering, planner/selector routing and terminal publication checks.
+Controlled stems/meter references test execution; automatic extraction,
+phrase detection and real-song quality retain separate acceptance gates.
 
 **Current implementation:** B00 is implemented; all B01–B16 gates remain partial. The CLI connects files-plus-duration requests to source-bound analysis, bounded regular-pulse planning, a global two-deck schedule and durable jobs through `create-mix`. Optional local lyrics, broad stems, instrument candidates, note/pitch candidates and dedicated streaming voice scores have separate implementations and local installation histories; cloud checkpoint availability is verified independently. Functional chorus recognition, general natural-language constraints, comprehensive autonomous technique/sequence choice, robust turntablism and an independently validated artistic judge remain unfinished. Actual cloud 2-/3-/20-source synthetic generation completed exact frames and all source-inclusion checks. At source `dd17461`, Linux base passed 1,216 with eight skips and Windows passed 1,218 with six skips; hidden native generation/export/cancellation/recovery passed on both. CPU PyTorch software passed 33 with one skip. Later richer automatic-analysis and effect execution gates passed 107 combined cases in the Codespace; shared whole-job analysis routing remains under development. These are technical gates, not real-music quality or comprehensive understanding. [PROGRESS.md](docs/PROGRESS.md) and [the connected build](docs/AUTONOMOUS-MIX-BUILD.md) remain the changing execution/evidence records.
 

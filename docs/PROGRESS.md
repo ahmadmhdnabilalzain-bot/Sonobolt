@@ -1,5 +1,36 @@
 # Implementation and verification record
 
+## 8 October 2026 — Release CI, cleanup-ten and paired-word causal RED
+
+Published release `04e30b04ed6ac9dd76db0c2f64ed79921ba8f725` has completed
+GitHub run 37832177917 SUCCESS. Linux/Windows each report 1,540 passed,
+12 skipped and two deselected, stdout 161.82s/228.07s; optional model and
+guarded-effect omissions remain outside the base gates.
+
+Cleanup-ten consumed its native-identity executor once: twelve duplicate
+published files, 456,666 logical bytes, zero directories. The initial sixteen
+preparation stopped before proposal/deletion because four full-suite files
+are active paired-test authorities; those originals and their SOURCE-PINS
+physical proofs remain unchanged. Independent postflight confirms all twelve
+originals absent and archives unchanged. Totals: ten batches, 1,203 files and
+210,823,732 logical bytes; no physical free-space measurement.
+
+Paired-word initial RED executed: four intended failures, three controls pass,
+zero errors/skips, XML 33.425s, guard 35.184813870s and 317.953125MiB sampled
+peak. Failed guard has no terminal stream digests or final source assertion;
+separate 254-member pre/post checks passed and four literal transfers exited
+zero. All four assertions reached genuine planner/selector/render/core
+behavior. Frozen seven tests and production remain unchanged; private repair
+is underway. Fifteen preserved cleanup/CI/RED records bring registry to 1,213.
+
+Generated eight-bar instrumental intros and gradual pair-local tempo movement
+are required P22/P23 scope; private primitives/tests proceed in parallel.
+Neither new feature is implemented or qualified in production.
+
+[Release CI](../evidence/cloud/2026-10-08/post04e30b0/source-ci/MANIFEST.json).
+[Cleanup-ten](../evidence/cloud/2026-10-08/post04e30b0/cleanup-ten/MANIFEST.json).
+[Paired initial RED](../evidence/cloud/2026-10-08/post04e30b0/paired-word-overlap-initial-red/MANIFEST.json).
+
 ## 8 October 2026 — Integrated public twenty-source replay passed
 
 The public CLI/controller/worker/core completed the same twenty original

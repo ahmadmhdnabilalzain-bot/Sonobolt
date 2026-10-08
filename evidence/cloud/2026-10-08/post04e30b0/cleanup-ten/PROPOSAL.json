@@ -1,0 +1,1890 @@
+{
+  "schema": "twelve-published-receipt-cleanup-proposal-v1",
+  "status": "read_only_prepared",
+  "commit": "04e30b04ed6ac9dd76db0c2f64ed79921ba8f725",
+  "created_utc": "2026-10-08T19:30:11.411522+00:00",
+  "publication": {
+    "HEAD": "04e30b04ed6ac9dd76db0c2f64ed79921ba8f725",
+    "origin_main": "04e30b04ed6ac9dd76db0c2f64ed79921ba8f725",
+    "remote_main": "04e30b04ed6ac9dd76db0c2f64ed79921ba8f725",
+    "github_main": "04e30b04ed6ac9dd76db0c2f64ed79921ba8f725"
+  },
+  "registry": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\RECEIPTS.json",
+    "bytes": 772041,
+    "sha256": "fbec63b6441efe968127e46660d278423e28058dbed856f616c323a7ee4c7233",
+    "physical": {
+      "ancestors": [
+        [
+          "C:\\",
+          14155579135656211026,
+          1407374883553285,
+          22
+        ],
+        [
+          "C:\\Users",
+          14155579135656211026,
+          281474977482662,
+          17
+        ],
+        [
+          "C:\\Users\\Opera",
+          14155579135656211026,
+          12103423998597706,
+          16
+        ],
+        [
+          "C:\\Users\\Opera\\Projects",
+          14155579135656211026,
+          12384898976487911,
+          16
+        ],
+        [
+          "C:\\Users\\Opera\\Projects\\DJAI",
+          14155579135656211026,
+          10977524092934634,
+          16
+        ],
+        [
+          "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+          14155579135656211026,
+          2251799815530254,
+          16
+        ],
+        [
+          "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+          14155579135656211026,
+          3659174699367820,
+          16
+        ],
+        [
+          "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07",
+          14155579135656211026,
+          6755399444058201,
+          16
+        ]
+      ],
+      "leaf": [
+        14155579135656211026,
+        3659174700241001,
+        33206,
+        1,
+        772041,
+        1791487444623313200,
+        1791383966806312100,
+        32
+      ]
+    }
+  },
+  "candidate_count": 12,
+  "candidate_logical_bytes": 456666,
+  "directory_count": 0,
+  "active_reference_check": {
+    "text_files_checked": 1917,
+    "literal_runtime_path_hits": [],
+    "scope": "Explicit source/tests/scripts/docs/development text; excludes archival provenance and consumed .runtime helpers. Not a universal dynamic reference claim."
+  },
+  "rows": [
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-result.json",
+        "bytes": 15273,
+        "sha256": "df0e6d54b168553d8bb59c2f0d10df087d892989a93625c7c08391c00cedf915",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            19984723349602189,
+            33206,
+            1,
+            15273,
+            1791484961180070400,
+            1791484961121936600,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29\\observed-word-production-29-result.json",
+        "bytes": 15273,
+        "sha256": "df0e6d54b168553d8bb59c2f0d10df087d892989a93625c7c08391c00cedf915",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29",
+              14155579135656211026,
+              6192449490780066,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2814749770252287,
+            33206,
+            1,
+            15273,
+            1791485226829936500,
+            1791485226829936500,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-result.json",
+      "index_blob": "683fd5d06cd910c3a494cbc5ec924535a6d24926",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-result.json",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-result.json",
+        "bytes": 15273,
+        "sha256": "df0e6d54b168553d8bb59c2f0d10df087d892989a93625c7c08391c00cedf915"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stdout.txt",
+        "bytes": 218,
+        "sha256": "efbeef052cfa7bc1a6b7e70c774412c12676e314b39073af9d07dbc979acab1d",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            8444249304465301,
+            33206,
+            1,
+            218,
+            1791484962607310100,
+            1791484962564738800,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29\\observed-word-production-29-stdout.txt",
+        "bytes": 218,
+        "sha256": "efbeef052cfa7bc1a6b7e70c774412c12676e314b39073af9d07dbc979acab1d",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29",
+              14155579135656211026,
+              6192449490780066,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2533274793541632,
+            33206,
+            1,
+            218,
+            1791485226905083400,
+            1791485226892326700,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stdout.txt",
+      "index_blob": "607fbd08d1348ea13965f494032f56ac8292b7dd",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stdout.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stdout.txt",
+        "bytes": 218,
+        "sha256": "efbeef052cfa7bc1a6b7e70c774412c12676e314b39073af9d07dbc979acab1d"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            7318349397622678,
+            33206,
+            1,
+            0,
+            1791484963459958100,
+            1791484963459958100,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29\\observed-word-production-29-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29",
+              14155579135656211026,
+              6192449490780066,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2251799816830977,
+            33206,
+            1,
+            0,
+            1791485226927617200,
+            1791485226927617200,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stderr.txt",
+      "index_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-stderr.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-tests.xml",
+        "bytes": 4620,
+        "sha256": "cfe45ef1475771c6ec6b8685b4c352c003d3ba65a5b7e90765159e77b28c2d9d",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            15199648745521042,
+            33206,
+            1,
+            4620,
+            1791484961807050000,
+            1791484961763123100,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29\\observed-word-production-29-tests.xml",
+        "bytes": 4620,
+        "sha256": "cfe45ef1475771c6ec6b8685b4c352c003d3ba65a5b7e90765159e77b28c2d9d",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-29",
+              14155579135656211026,
+              6192449490780066,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            1688849863409666,
+            33206,
+            1,
+            4620,
+            1791485226927617200,
+            1791485226927617200,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-tests.xml",
+      "index_blob": "cadb2306df547b247140922c2a2554067f2557df",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-29/observed-word-production-29-tests.xml",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-29-tests.xml",
+        "bytes": 4620,
+        "sha256": "cfe45ef1475771c6ec6b8685b4c352c003d3ba65a5b7e90765159e77b28c2d9d"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-result.json",
+        "bytes": 15003,
+        "sha256": "7f8fb8dd3f506cf1c4d956e2431c55974427113b1a936f7ca79df0496f49776b",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            6755399444201497,
+            33206,
+            1,
+            15003,
+            1791485458778725300,
+            1791485458736579200,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial\\observed-word-production-full-initial-result.json",
+        "bytes": 15003,
+        "sha256": "7f8fb8dd3f506cf1c4d956e2431c55974427113b1a936f7ca79df0496f49776b",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial",
+              14155579135656211026,
+              3377699723673644,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2251799816831021,
+            33206,
+            1,
+            15003,
+            1791485662977273600,
+            1791485662977273600,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-result.json",
+      "index_blob": "84d0ebf466e4d88a692269ffc02be03fb1239436",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-result.json",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-result.json",
+        "bytes": 15003,
+        "sha256": "7f8fb8dd3f506cf1c4d956e2431c55974427113b1a936f7ca79df0496f49776b"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stdout.txt",
+        "bytes": 71933,
+        "sha256": "814cf1ce8beacd6dc073292b00c95f150b4af1b7bab02d4b4e0f2a76d8574e64",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            45035996276738101,
+            33206,
+            1,
+            71933,
+            1791485456150826700,
+            1791485456102598800,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial\\observed-word-production-full-initial-stdout.txt",
+        "bytes": 71933,
+        "sha256": "814cf1ce8beacd6dc073292b00c95f150b4af1b7bab02d4b4e0f2a76d8574e64",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial",
+              14155579135656211026,
+              3377699723673644,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2251799816831022,
+            33206,
+            1,
+            71933,
+            1791485663019462800,
+            1791485663018282600,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stdout.txt",
+      "index_blob": "6174930e43f4abfd00d7597dc6dde8df5a60bb04",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stdout.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stdout.txt",
+        "bytes": 71933,
+        "sha256": "814cf1ce8beacd6dc073292b00c95f150b4af1b7bab02d4b4e0f2a76d8574e64"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            7599824374333464,
+            33206,
+            1,
+            0,
+            1791485457818118200,
+            1791485457818118200,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial\\observed-word-production-full-initial-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial",
+              14155579135656211026,
+              3377699723673644,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2251799816831023,
+            33206,
+            1,
+            0,
+            1791485663056908000,
+            1791485663056908000,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stderr.txt",
+      "index_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-stderr.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-tests.xml",
+        "bytes": 312844,
+        "sha256": "49b14c67135c350462cde05f5afe7bb42d6e43bab9b58eb36e8f69365cef1271",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            23925373023551493,
+            33206,
+            1,
+            312844,
+            1791485457137194800,
+            1791485457014049000,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial\\observed-word-production-full-initial-tests.xml",
+        "bytes": 312844,
+        "sha256": "49b14c67135c350462cde05f5afe7bb42d6e43bab9b58eb36e8f69365cef1271",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-production-full-initial",
+              14155579135656211026,
+              3377699723673644,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            2533274793541680,
+            33206,
+            1,
+            312844,
+            1791485663059904400,
+            1791485663058908600,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-tests.xml",
+      "index_blob": "be4b7771c88426e8f28055b1b8fb59c860501208",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-production-full-initial/observed-word-production-full-initial-tests.xml",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-production-full-initial-tests.xml",
+        "bytes": 312844,
+        "sha256": "49b14c67135c350462cde05f5afe7bb42d6e43bab9b58eb36e8f69365cef1271"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-result.json",
+        "bytes": 15353,
+        "sha256": "67fa0790c4b495e3cbd4439090e9c723953e45f877f3b68294ce4909640b6d93",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            8444249303863302,
+            33206,
+            1,
+            15353,
+            1791486614502473600,
+            1791486614458100300,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility\\observed-word-fixture-compatibility-result.json",
+        "bytes": 15353,
+        "sha256": "67fa0790c4b495e3cbd4439090e9c723953e45f877f3b68294ce4909640b6d93",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility",
+              14155579135656211026,
+              17451448559045243,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            5629499537356304,
+            33206,
+            1,
+            15353,
+            1791486737906292300,
+            1791486737905289400,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-result.json",
+      "index_blob": "e8583602d0af2b08a34f1804112b2c733bc3c740",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-result.json",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-result.json",
+        "bytes": 15353,
+        "sha256": "67fa0790c4b495e3cbd4439090e9c723953e45f877f3b68294ce4909640b6d93"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stdout.txt",
+        "bytes": 388,
+        "sha256": "8e274636ccca8877d5645d9f93e93617a07dcc1f0bf46416b4ba9e9eeec671b7",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            14355223814787074,
+            33206,
+            1,
+            388,
+            1791486625056913800,
+            1791486625011586100,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility\\observed-word-fixture-compatibility-stdout.txt",
+        "bytes": 388,
+        "sha256": "8e274636ccca8877d5645d9f93e93617a07dcc1f0bf46416b4ba9e9eeec671b7",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility",
+              14155579135656211026,
+              17451448559045243,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            3659174700383129,
+            33206,
+            1,
+            388,
+            1791486737907291600,
+            1791486737907291600,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stdout.txt",
+      "index_blob": "0944481f33120cfa4eab2917db3e5f4ec1a85edb",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stdout.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stdout.txt",
+        "bytes": 388,
+        "sha256": "8e274636ccca8877d5645d9f93e93617a07dcc1f0bf46416b4ba9e9eeec671b7"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            14918173768208361,
+            33206,
+            1,
+            0,
+            1791486635958049700,
+            1791486635956746100,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility\\observed-word-fixture-compatibility-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility",
+              14155579135656211026,
+              17451448559045243,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            4503599630515563,
+            33206,
+            1,
+            0,
+            1791486737908291000,
+            1791486737908291000,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stderr.txt",
+      "index_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-stderr.txt",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "source": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-tests.xml",
+        "bytes": 21034,
+        "sha256": "5e0dd10aa104e5f9c829b7f99a2378366c870293e2685bbe438e4cae01a05183",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime",
+              14155579135656211026,
+              9007199256270646,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports",
+              14155579135656211026,
+              11258999071406531,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            15762598698919878,
+            33206,
+            1,
+            21034,
+            1791486645402609700,
+            1791486645358797800,
+            32
+          ]
+        }
+      },
+      "archive": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility\\observed-word-fixture-compatibility-tests.xml",
+        "bytes": 21034,
+        "sha256": "5e0dd10aa104e5f9c829b7f99a2378366c870293e2685bbe438e4cae01a05183",
+        "physical": {
+          "ancestors": [
+            [
+              "C:\\",
+              14155579135656211026,
+              1407374883553285,
+              22
+            ],
+            [
+              "C:\\Users",
+              14155579135656211026,
+              281474977482662,
+              17
+            ],
+            [
+              "C:\\Users\\Opera",
+              14155579135656211026,
+              12103423998597706,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects",
+              14155579135656211026,
+              12384898976487911,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI",
+              14155579135656211026,
+              10977524092934634,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence",
+              14155579135656211026,
+              2251799815530254,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud",
+              14155579135656211026,
+              3659174699367820,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08",
+              14155579135656211026,
+              10133099163206244,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31",
+              14155579135656211026,
+              12103424001627303,
+              16
+            ],
+            [
+              "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-08\\post4466c31\\observed-word-fixture-compatibility",
+              14155579135656211026,
+              17451448559045243,
+              16
+            ]
+          ],
+          "leaf": [
+            14155579135656211026,
+            3377699723672961,
+            33206,
+            1,
+            21034,
+            1791486737909289600,
+            1791486737908291000,
+            32
+          ]
+        }
+      },
+      "archive_relative": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-tests.xml",
+      "index_blob": "6a3f5cd5c2b5d2bb629a377319818c5d6bf29024",
+      "registry_record": {
+        "tracked_path": "evidence/cloud/2026-10-08/post4466c31/observed-word-fixture-compatibility/observed-word-fixture-compatibility-tests.xml",
+        "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\observed-word-fixture-compatibility-tests.xml",
+        "bytes": 21034,
+        "sha256": "5e0dd10aa104e5f9c829b7f99a2378366c870293e2685bbe438e4cae01a05183"
+      }
+    }
+  ],
+  "retained_active_group": "observed-word-production-full-compatible: four literal files bound by paired-word SOURCE-PINS.json"
+}

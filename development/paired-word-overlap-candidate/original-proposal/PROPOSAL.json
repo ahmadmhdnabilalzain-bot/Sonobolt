@@ -1,0 +1,151 @@
+{
+  "constraints": [
+    "2 tracks in initial connected control; production limits and 2-to-20 support are not narrowed.",
+    "Keep current first-pulse cues, tempo range, bounded pulse search/beam, local four-interval stability, five-pulse residual, exact duration and source capacity.",
+    "Keep original accepted-word ingress, exit and complete-fade checks.",
+    "Accepted interval intersections remain positive evidence even outside declared coverage; unknown regions are never absence.",
+    "No probability, level, separation or timing threshold added; no source hash or recording time exception.",
+    "Initial evidence is fictional accepted-word/rhythm control data after genuine basic analysis, with exact changed paths and raw/semantic lineage; no labels enter inference.",
+    "No generic effect or vocal classifier is included. Baseline-overlap guarantee is scoped to bass exchanges; a selected different technique must remain explicitly outside this paired-blend guarantee until separately covered."
+  ],
+  "finite_fixture": {
+    "alternative_witness": {
+      "outgoing_exit_seconds": 16,
+      "overlap_source_incoming": [
+        0,
+        2
+      ],
+      "overlap_source_outgoing": [
+        14,
+        16
+      ]
+    },
+    "baseline_witness_required": {
+      "outgoing_exit_seconds": 17,
+      "overlap_source_incoming": [
+        0,
+        2
+      ],
+      "overlap_source_outgoing": [
+        15,
+        17
+      ]
+    },
+    "conflicting_positive_intervals": {
+      "incoming": [
+        0.25,
+        0.75
+      ],
+      "outgoing": [
+        15.25,
+        15.75
+      ]
+    },
+    "initial_cues_seconds": [
+      0,
+      0
+    ],
+    "known_pulse_seconds": 0.5,
+    "qualification": "All witnesses must be observed from genuine current planner/render geometry during root execution. Failure of a setup witness is a fixture failure, not an earned policy defect.",
+    "source_rate_hz": 8000,
+    "source_seconds": 24,
+    "target_seconds": 30
+  },
+  "implementation_outline": {
+    "mix_job": "Capture the original chosen baseline paired-decision witness before selector callbacks. At existing post-render and terminal audit seams, compare recomputed actual bass overlap against that immutable decision; reject a selector-induced increase rather than accepting a coherently reissued witness. Finish observers before existing pure source/map/plan/output proofs.",
+    "other_modules": "No candidate_proposals/passage_activity/model/DSP change planned. Actual selector remains active and its unchanged trial/unknown policies remain visible.",
+    "set_planner": "Evaluate union duration of strictly simultaneous accepted intervals for each current admissible outgoing/incoming placement. Keep fairness as secondary cost. Preserve unknown coverage separately; do not use an unknown zero as evidence of word or voice absence. Final exact-tail feasibility remains unchanged.",
+    "word_execution": "Add paired overlap observations under the existing original request/full-report/source binding; merge intervals so duplicate/overlapping word rows do not inflate duration. Project actual bass dry overlap and record positive cooccurrence plus each side coverage/unknown duration."
+  },
+  "original_source_authority": {
+    "all_core_full_bytes_checked_before_proposal": true,
+    "bytes": 37734,
+    "core_members": 114,
+    "current_subset": {
+      "src/djai/candidate_proposals.py": {
+        "bytes": 21080,
+        "sha256": "dd86e2ebe16cec9fdb8ea00855a49a7db7053b12ff118fe92b954a8bae56c333"
+      },
+      "src/djai/mix_job.py": {
+        "bytes": 17653,
+        "sha256": "102a82c94fbb6e3949046965cfe3f037a1c0d5474a0cfe240607861ececd0b36"
+      },
+      "src/djai/passage_activity.py": {
+        "bytes": 2473,
+        "sha256": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5"
+      },
+      "src/djai/scheduled_render.py": {
+        "bytes": 23592,
+        "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+      },
+      "src/djai/set_planner.py": {
+        "bytes": 13984,
+        "sha256": "b833d6dcf7e4ee1992ba2cee52b93fb7fb27778d13733548cc627cdbf07beb22"
+      },
+      "src/djai/technique_controls.py": {
+        "bytes": 10025,
+        "sha256": "a065d88b13a57ce1d367f451798785ae42ebf40b168260248edd5d88da2470d1"
+      },
+      "src/djai/technique_selection.py": {
+        "bytes": 14882,
+        "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+      },
+      "src/djai/word_execution.py": {
+        "bytes": 7665,
+        "sha256": "c86a6d70b61eb464a7865efeafe01c6fd47922fed3f28afa0943190e8194164c"
+      }
+    },
+    "full_epoch_members": 240,
+    "path": "development/observed-word-fixture-compatibility/FULL-SUITE-COMPATIBILITY-PINS.json",
+    "qualification": "Original unchanged production epoch, not a new source admission or a rebase of historical manifests.",
+    "sha256": "d97b16f62746b85fb0bc29a09aaed609324801cacdb5e2455a72eccbd4ccad42"
+  },
+  "policy_question_to_close_before_test_freeze": "Comparison must not prefer an unknown zero as stronger evidence than covered observations. Use fully estimated overlap coverage for a declared comparable ranking; retain positive accepted pair intersections as independent lower-bound observations under partial coverage. If only uncertain alternatives exist, retain an explicitly uncertain baseline outcome instead of advertising solved vocal competition.",
+  "proposed_cases": [
+    {
+      "assertion": "Original fair baseline has strictly simultaneous accepted intervals; candidate chooses a feasible lower-cooccurrence pulse placement while preserving exact output and original word boundary/fade protections.",
+      "id": "C1",
+      "route": "genuine library create_mix -> genuine selector -> actual renderer -> saved request/maps/plan/result"
+    },
+    {
+      "assertion": "Exact endpoint contact yields zero strict paired intersection, with no epsilon.",
+      "id": "C2",
+      "route": "same connected fixture"
+    },
+    {
+      "assertion": "One deck has accepted words and the other has complete estimated coverage with no accepted words; record no observed paired intersection without claiming voice absence.",
+      "id": "C3",
+      "route": "same connected fixture"
+    },
+    {
+      "assertion": "Missing/gapped coverage remains unknown; no-observed-pair is not promoted to a conflict-free vocal claim or ranked as stronger evidence than a fully covered control.",
+      "id": "C4",
+      "route": "same connected fixture"
+    },
+    {
+      "assertion": "Positive paired intersection is retained despite unknown coverage; it cannot disappear through count=None.",
+      "id": "C5",
+      "route": "same genuine planner with original accepted intervals extending beyond declared coverage"
+    },
+    {
+      "assertion": "Paired output-time projection follows actual deck cue/start/tempo and integer frame geometry, not nominal beat indices or native-time overlap.",
+      "id": "C6",
+      "route": "genuine request/planner/renderer at a supported nonunit tempo"
+    },
+    {
+      "assertion": "Original pre-selector decision authority cannot be replaced by a reissued plan witness. Reached actual render must fail terminal comparison and retract owned mix.wav; safe unchanged counterpart from C1 completes.",
+      "id": "C7",
+      "route": "genuine create_mix; wrapper calls actual selector once then restores valid conflicting bass geometry with coherent report observations/full plan SHA before actual render"
+    }
+  ],
+  "schema": "paired-accepted-word-overlap-proposal-v1",
+  "scope": "Automatically prefer a feasible baseline bass blend with less simultaneous accepted lexical-word evidence; no vocal-absence, phrase, harmonic, artistic or accuracy claim.",
+  "sequence": [
+    "Root closes current full fixture compatibility and public20 software scope.",
+    "Owner coordination selects test and candidate-copy filenames, then exact originals/stub or unchanged source and causal tests are independently reviewed and frozen.",
+    "Root actual RED confirms the intended overlap decision and reached terminal failure, independently of setup witnesses.",
+    "Only then implement the bounded earned delta, preserve tests, obtain actual connected GREEN and affected production checks.",
+    "Existing retained original reports may be evaluated without new DSP; if behavior changes root may render one same-budget pair. Public20 checks geometry and unknown-evidence compatibility, never vocal/artistic accuracy."
+  ],
+  "status": "proposal_only_NOT_implemented_NOT_test_frozen_NOT_executed"
+}
