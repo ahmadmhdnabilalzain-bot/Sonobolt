@@ -156,9 +156,15 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         # Keep the selected baseline decision outside every mutable selector,
         # render and audit argument. Each audit receives a fresh decoded copy.
         original_paired_bytes = None
+        original_observed_bytes = None
         if planning['status'] == 'planned':
             from .word_execution import observe_word_plan
-            paired = observe_word_plan(word_request, word_reports, planning['plan'])['paired_overlaps']
+            original_observed = observe_word_plan(word_request, word_reports, planning['plan'])
+            paired = original_observed['paired_overlaps']
+            if _digest(planning['plan']['planning_evidence']['observed_word_boundaries']) != _digest(original_observed):
+                raise ValueError('Original complete word observation differs from its full reports.')
+            original_observed_bytes = json.dumps(original_observed, sort_keys=True, separators=(',', ':'),
+                ensure_ascii=False, allow_nan=False).encode('utf-8')
             if planning['plan']['planning_evidence']['observed_word_boundaries'].get('paired_overlaps') != paired:
                 raise ValueError('Original paired-word decision differs from its complete report evidence.')
             original_paired_bytes = json.dumps(paired, sort_keys=True, separators=(',', ':'),
@@ -174,6 +180,23 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             verify_execution()
             if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
                 raise ValueError('Technique selector returned an unsupported planning contract.')
+            if planning['status'] == 'planned':
+                # A legitimate selected cut is explicitly unassessed by the
+                # bass-pair observation. Reissue the selected record from the
+                # unchanged original reports; the pre-selector paired decision
+                # remains independently retained above and audited below.
+                selected_plan = planning.get('plan')
+                if not isinstance(selected_plan, dict):
+                    raise ValueError('Technique selector lost the complete selected plan.')
+                if planning.get('plan_sha256') != _digest(selected_plan):
+                    raise ValueError('Selected complete plan identity changed before word observation refresh.')
+                selected_observed = observe_word_plan(word_request, word_reports, selected_plan)
+                returned_observed = selected_plan['planning_evidence'].get('observed_word_boundaries')
+                if _digest(returned_observed) not in {
+                        _digest(json.loads(original_observed_bytes)), _digest(selected_observed)}:
+                    raise ValueError('Selector returned a forged observed-word record.')
+                selected_plan['planning_evidence']['observed_word_boundaries'] = selected_observed
+                planning['plan_sha256'] = _digest(selected_plan)
         save_planning(planning)
         if planning.get('request_sha256') != request['request_sha256'] or planning.get('instructions') != parsed:
             raise ValueError('Planning request identity or interpreted instructions changed.')

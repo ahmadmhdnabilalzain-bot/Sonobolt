@@ -1,0 +1,302 @@
+{
+  "request_schema_version": "1.0",
+  "status": "prepared_requires_planning",
+  "sample_rate_hz": 44100,
+  "target_frames": 5312110,
+  "requested_duration_seconds": 120.456,
+  "render_duration_seconds": 120.45600907029478,
+  "all_uploaded_tracks_required": true,
+  "tracks": [
+    {
+      "track_id": "track-001",
+      "upload_index": 0,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
+      "source_sha256": "d971d1d42c6fa01ccf05e13270155a631eae8b7e5ca54b64f37407932e38a163",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-01.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-002",
+      "upload_index": 1,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-02.wav",
+      "source_sha256": "8d15a7781d2bcc7f767a741eb182cfcaf88b63e1c05161db3be2a32b4de05afe",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-02.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-02.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-003",
+      "upload_index": 2,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-03.wav",
+      "source_sha256": "0ca8f4bd101407dd4056b3ed44997eff254ed76db5c6d8f6702991e3de067e6e",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-03.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-03.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-004",
+      "upload_index": 3,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-04.wav",
+      "source_sha256": "270eb74c16960d3411f8ad4946a4f5f4c4614d3f7a295735890bc216a148a730",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-04.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-04.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-005",
+      "upload_index": 4,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-05.wav",
+      "source_sha256": "2f645102480f68b49b3c9b64fffc4da816205f895cfdf621cae05c04aaaff4cb",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-05.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-05.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-006",
+      "upload_index": 5,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-06.wav",
+      "source_sha256": "c5357c0e1828d3efbf0bc0e5d3fbf0a70bfb9deb334a60a035c92d518be097d3",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-06.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-06.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-007",
+      "upload_index": 6,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-07.wav",
+      "source_sha256": "81fa5da42962788735153d836d3c63a67fd87715cee1a0b0ccde2cbb5aaa936a",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-07.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-07.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-008",
+      "upload_index": 7,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-08.wav",
+      "source_sha256": "fbd1e0bff92ac75ecf893a7cccda37ec5db4a30d3e467eca6d41a130724850d7",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-08.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-08.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-009",
+      "upload_index": 8,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-09.wav",
+      "source_sha256": "f44cb5c6eaf4d8dc86d0393452ac6fadc65d2ac75307829e39fab881beb1b0a4",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-09.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-09.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-010",
+      "upload_index": 9,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-10.wav",
+      "source_sha256": "fae2099060015100fb1f6c931eb9cb0f2526c554f5777406c05c9b1c5b44e4d4",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-10.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-10.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-011",
+      "upload_index": 10,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-11.wav",
+      "source_sha256": "427d0717efea866d910c0605401fedc1b2d0bf4c7c3da600e1f3c9dc652f09e4",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-11.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-11.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-012",
+      "upload_index": 11,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-12.wav",
+      "source_sha256": "7a7450b32efd55b617d08e6eb673e30e7d5dfb696404fa32b150f729b855b395",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-12.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-12.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-013",
+      "upload_index": 12,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-13.wav",
+      "source_sha256": "03f1a1448a39923125749c12726f43b950c912556855a67471fd267baf75585e",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-13.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-13.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-014",
+      "upload_index": 13,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-14.wav",
+      "source_sha256": "0e87b1d5bf62603929c577aea47d9062a24ebcf5f5442a7959347cc811159e5d",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-14.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-14.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-015",
+      "upload_index": 14,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-15.wav",
+      "source_sha256": "12a7e5e2b64134d9e787ca17f9a825a50313f9f35ba4a24003340f97db9bd6a9",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-15.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-15.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-016",
+      "upload_index": 15,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-16.wav",
+      "source_sha256": "9470d9c40509ad063bad32744a8adf8417e871901bd335d35d862f587c8ff89a",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-16.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-16.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-017",
+      "upload_index": 16,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-17.wav",
+      "source_sha256": "5857c859e556377292b6cb69e37fb271982aa08f0c84db3ebff049cbf27ac352",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-17.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-17.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-018",
+      "upload_index": 17,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-18.wav",
+      "source_sha256": "708e3c7765cb365fc58806d04b4c5d27449cf797f9a91f1a3217d60078b050d6",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-18.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-18.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-019",
+      "upload_index": 18,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-19.wav",
+      "source_sha256": "f6484e5dcb028fd2f6bd7c9cffbe41fde6cc9b65d22f09c84cc4de922b16716c",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-19.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-19.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    },
+    {
+      "track_id": "track-020",
+      "upload_index": 19,
+      "source_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-20.wav",
+      "source_sha256": "c51acc1f54f509bff6b48e236ef9cc4f6b78b75a5730e78710cab533127a9613",
+      "source_bytes": 1792088,
+      "source_header": {
+        "name": "synthetic-20.wav",
+        "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-20.wav",
+        "sample_rate_hz": 16000,
+        "channels": 2,
+        "duration_seconds": 14.0
+      }
+    }
+  ],
+  "instructions": {
+    "text": "",
+    "status": "none_requested"
+  },
+  "limits": {
+    "maximum_tracks": 20,
+    "maximum_target_seconds": 1200,
+    "maximum_source_seconds": 1200,
+    "maximum_instruction_characters": 8192
+  },
+  "request_sha256": "d0327e659bae6f5d2c2f53c225e865d7d0ce3b8982223d33c04ff55e72acd7a8"
+}

@@ -1,0 +1,28 @@
+{
+  "case_counts_unchanged": true,
+  "expected_base_cases": 1573,
+  "expected_ordinary_cases": 1464,
+  "literal_source_capture": {
+    "bytes": 79205,
+    "path": ".runtime/EARNED-ADMISSION-INTEGRATED-PINS.json",
+    "sha256": "80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234"
+  },
+  "new_auto": {
+    "bytes": 43882,
+    "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+  },
+  "new_permanent_test": {
+    "bytes": 8598,
+    "sha256": "0a8a8ed2c835e6cd4ed5fe3b27a7f252e62d0940b8ca355a1adb9dc4a417e0a9"
+  },
+  "only_production_delta": "src/djai/automatic_analysis.py",
+  "permanent_modules": 125,
+  "predecessor_freeze": {
+    "bytes": 55236,
+    "path": "development/ci-connected-pytest-root-successor/SOURCE-FREEZE.json",
+    "sha256": "ab2ef3349161cd630f383a7b1d31d9d7b71fc366255caf444750b1a845548130"
+  },
+  "runtime_ignored_receipts_required": false,
+  "source_modules": 114,
+  "status": "metadata_only_no_new_fixture_execution"
+}

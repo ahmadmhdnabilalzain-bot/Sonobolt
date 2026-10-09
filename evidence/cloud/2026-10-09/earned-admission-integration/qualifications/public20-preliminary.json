@@ -1,0 +1,210 @@
+{
+  "schema": "earned-public20-preliminary-literal-qualification-v1",
+  "status": "qualified_complete_public_cli_driver_receipts_detailed_export_pending",
+  "guard_id": "e5d8c77e75cf44739b5deeef831ee92f",
+  "evaluation_id": "293831218fba4ded8d9f99059fd45462",
+  "raw_files": {
+    "earned-public20-result.json": {
+      "path": ".runtime/cloud-reports/earned-public20-result.json",
+      "bytes": 15104,
+      "sha256": "7a71bcf34ecd0e90dc64d84db41529a9fec619954260af71f99c371f6a506af0"
+    },
+    "earned-public20-stdout.txt": {
+      "path": ".runtime/cloud-reports/earned-public20-stdout.txt",
+      "bytes": 107,
+      "sha256": "4ad806754c7b09fd40940fa34cde3930cd4adf0f84dd74ad12fb1b39d68545eb"
+    },
+    "earned-public20-stderr.txt": {
+      "path": ".runtime/cloud-reports/earned-public20-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "earned-public20-evaluation-results.json": {
+      "path": ".runtime/cloud-reports/earned-public20-evaluation-results.json",
+      "bytes": 92832,
+      "sha256": "74d3d1b8ec81e5869bf7948f61c84e9150207449baf217d2bf9f446eee23ca51"
+    },
+    "earned-public20-evaluation-worker-results.json": {
+      "path": ".runtime/cloud-reports/earned-public20-evaluation-worker-results.json",
+      "bytes": 92077,
+      "sha256": "fec8d398bb2a8087198b41dbc88c32761dac1ff6fd9bdda52eea83c13c7e98af"
+    },
+    "earned-public20-evaluation-protocol.json": {
+      "path": ".runtime/cloud-reports/earned-public20-evaluation-protocol.json",
+      "bytes": 36884,
+      "sha256": "2c066622eaec827413f2f22ba98dcfd683227b0b39cfc3995fd18e40fdbb81bc"
+    },
+    "earned-public20-evaluation-worker.log": {
+      "path": ".runtime/cloud-reports/earned-public20-evaluation-worker.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "source_capture": {
+    "path": ".runtime/EARNED-ADMISSION-INTEGRATED-PINS.json",
+    "bytes": 79205,
+    "sha256": "80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234"
+  },
+  "family_freeze": {
+    "path": "development/public-twenty-earned-admission-production-candidate/CURRENT-FREEZE.json",
+    "bytes": 48295,
+    "sha256": "6a416613563777ebbbfabd5a0376a139f2089d4afd954b5efb9e15d4b311760d"
+  },
+  "driver": {
+    "path": "development/public-twenty-earned-admission-production-candidate/verify_public_twenty.py",
+    "bytes": 30538,
+    "sha256": "f7552f80f1552cb851eeafcfcb04ad413cdbec70f162770bf17c06b9488aaf1a"
+  },
+  "original_protocol": {
+    "path": "development/public-twenty-earned-admission-production-candidate/ORIGINAL-PROTOCOL.json",
+    "bytes": 37015,
+    "sha256": "465f4fc194d1768858db06b9158ef477cde1fae13c223fad212c8e3f2b178721"
+  },
+  "associations": {
+    "guard_complete_zero_source_unchanged": true,
+    "guard_stdout_points_to_exact_evaluation": true,
+    "guard_stdio_hashes_exact": true,
+    "guard114_equals_current_capture": true,
+    "protocol115_current_code_and_archived_hashes_equal": true,
+    "original20_sources_hashes_order_and_geometry_retained": true,
+    "worker_summary_hash_and_cases_equal_parent": true,
+    "published_artifact_identity_count": 164,
+    "map_and_automatic_manifest_identity_associations": 20,
+    "shared_automatic_deadline_count": 1,
+    "family_rows_freshly_hash_checked": 263,
+    "capture_rows_freshly_hash_checked": 244,
+    "current_source_modules": 114,
+    "current_permanent_test_modules": 125
+  },
+  "single_case": {
+    "case": "20-source",
+    "public_command": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "-m",
+      "djai",
+      "create-mix",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-02.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-03.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-04.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-05.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-06.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-07.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-08.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-09.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-10.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-11.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-12.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-13.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-14.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-15.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-16.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-17.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-18.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-19.wav",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-20.wav",
+      "--duration",
+      "120.456",
+      "--output",
+      "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-293831218fba4ded8d9f99059fd45462/cli-cases/20-source"
+    ],
+    "status": "complete",
+    "requested_frames": 5312110,
+    "actual_frames": 5312110,
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "requested_duration_seconds": 120.456,
+    "actual_duration_seconds": 120.45600907029478,
+    "planned_sources": 20,
+    "prepared_sources": 20,
+    "gain_application_count": 1,
+    "output_reference": {
+      "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-293831218fba4ded8d9f99059fd45462/cli-cases/20-source/ui-job-70b1cf1715754691856f5a5d81bf9fb2/worker/mix-job-f9210953467945ccb38f1919895c1ce9/render/scheduled-set-b0c66eecac214085915e28d940c9c62e/mix.wav",
+      "sha256": "1cc4e188cc70175f92b9a8114b1a84e302bced3d24d887ddede5b85de270400f",
+      "bytes": 42496968
+    },
+    "manifest_reference": {
+      "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-293831218fba4ded8d9f99059fd45462/cli-cases/20-source/ui-job-70b1cf1715754691856f5a5d81bf9fb2/worker/mix-job-f9210953467945ccb38f1919895c1ce9/result.json",
+      "sha256": "91febca8f7ffc35c47595baecdfbec9663904991264b425e898fcbc74a087bbf",
+      "bytes": 426589
+    },
+    "controller_reference": {
+      "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-293831218fba4ded8d9f99059fd45462/cli-cases/20-source/ui-job-70b1cf1715754691856f5a5d81bf9fb2/controller-result.json",
+      "sha256": "d603ff589aead86fa80a89edeb658c11306f0af70faa781176dd8e9b3bad00b2",
+      "bytes": 56808
+    },
+    "launch_reference": {
+      "path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-293831218fba4ded8d9f99059fd45462/cli-cases/20-source/ui-job-70b1cf1715754691856f5a5d81bf9fb2/worker-launch.json",
+      "sha256": "858c378d9d8ae3abd87798b91c60e6759c517033ed0262552956683be7d3fd82",
+      "bytes": 58981
+    },
+    "sample_peak": 0.35892894864082336,
+    "minimum_one_second_or_final_partial_rms": 0.037197731912712154,
+    "synthetic_carrier_checks": 20,
+    "minimum_carrier_power_ratio": 1373766.287561757,
+    "source_carrier_oracle_scope": "Distinct known synthetic carrier in a dry output interval; not perceptual musical contribution.",
+    "automatic_branch_status_counts": {
+      "dedicated_voice": {
+        "deferred_budget": 13,
+        "complete": 7
+      },
+      "sound_candidates": {
+        "deferred_budget": 17,
+        "complete": 3
+      },
+      "lyrics": {
+        "dependency_unavailable": 17,
+        "complete": 3
+      },
+      "stems": {
+        "deferred_budget": 18,
+        "complete": 2
+      },
+      "sections": {
+        "dependency_unavailable": 18,
+        "complete": 2
+      },
+      "pitch": {
+        "deferred_budget": 4,
+        "complete": 16
+      },
+      "notes": {
+        "complete": 20
+      }
+    }
+  },
+  "resources": {
+    "outer_guard_limits": {
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 256
+    },
+    "outer_guard_elapsed_seconds": 307.7489144660012,
+    "outer_guard_peak_rss_mib": 1423.765625,
+    "driver_elapsed_seconds": 306.2850699190003,
+    "public_case_elapsed_seconds": 302.05178222999893,
+    "controller_resources": {
+      "elapsed_seconds": 300.38311143899955,
+      "peak_process_tree_rss_mib": 1254.0703125
+    }
+  },
+  "driver_cleanup": {
+    "observed_process_count": 231,
+    "alive_before_cleanup": [],
+    "remaining_observed_pids": [],
+    "errors": [],
+    "cleanup_complete": true,
+    "scope": "Observed matching PID/birth pairs only; unobserved descendants excluded."
+  },
+  "scope_limits": [
+    "This independent reader validates seven literal metadata records and the pinned actual driver assertions. Detailed saved controller/launch/planning/request/report receipts and artifact export have not yet been independently read here.",
+    "No audio or model assets were opened, decoded or numerically remeasured locally. Output source inclusion/frame/amplitude observations are bound actual driver evidence, not a second independent DSP execution.",
+    "Single20-source fixed synthetic fourteen-second inputs only; no natural music, vocal absence, bar/intro, artistic, model-accuracy or full-understanding qualification.",
+    "Optional branch unavailable/deferred states remain explicit. Installed model execution is not accuracy or universal runtime adequacy.",
+    "Cleanup covers only the231 observed matching PID/birth identities, not unobserved descendants.",
+    "Outer guard minimum-launch memory was256MiB, exactly as its literal receipt says; no1536MiB launch-floor claim.",
+    "Original Windows source capture remains literal; current local bytes are rechecked without claiming cloud physical inode identity."
+  ],
+  "retained_local_buffers_rechecked": 271
+}

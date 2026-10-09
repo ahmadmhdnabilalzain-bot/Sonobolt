@@ -1,0 +1,4 @@
+........................................................................ [ 92%]
+......                                                                   [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/earned-integrated-arabic-tests.xml -
+78 passed in 43.83s

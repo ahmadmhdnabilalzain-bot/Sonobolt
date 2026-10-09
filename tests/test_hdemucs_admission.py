@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT/'src/djai'
 SUBJECT = HERE
 ORIGINALS = HERE
-STEM_MINIMUM_POLICY_SECONDS = 10.
+STEM_MINIMUM_POLICY_SECONDS = 25.
 
 
 def identity(path):
@@ -71,7 +71,7 @@ def assert_original_budget(case):
     assert case.budget.reserve_render == 90. and case.budget.reserve_baseline == 10.
 
 
-def test_stem_declares_conservative_ten_second_admission_policy(case):
+def test_stem_declares_conservative_measured_admission_policy(case):
     sound = next(branch for branch in case.subject.BRANCHES if branch.name == 'stems')
     assert sound.minimum_startup_seconds == STEM_MINIMUM_POLICY_SECONDS
     assert sound.allocation_weight == 1. and sound.minimum_available_mib == 2048

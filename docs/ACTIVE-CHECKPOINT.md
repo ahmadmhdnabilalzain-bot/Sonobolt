@@ -2,7 +2,171 @@
 
 9 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
 
-## Current cloud continuation
+## Current authoritative continuation: 9 October 2026
+
+The full requested engine remains unfinished. The current bounded work is the
+selector observation repair, earned optional-work admission and exact-commit CI qualification. Do not promote
+software fixture passes to universal music understanding or expert DJ quality.
+
+Workspace: `C:/Users/Opera/Projects/DJAI`, outside OneDrive. Branch:
+`codex/generated-intro-paired-verification`. Previous published head was
+`244e6a230a08e81bb8258d24f2c6fea733f8d1cc`; its selected manual CI failed.
+Draft PR1 remains open and unmerged. Main was freshly verified unchanged at
+`524b1deeddbe176b20a175de13b7d55ca4b92c51`.
+
+### Live merge enforcement
+
+Main branch protection is enabled and read back from GitHub. It requires strict
+checks from GitHub Actions app15368, applies to administrators, requires a PR
+with zero human approvals, and disables force pushes and deletion. The required
+names are both base-platform checks, Repair candidates, Connected transport,
+CPU PyTorch, and **Verified integration**. There is no auto-merge setting.
+
+The new qualification implementation remains unpublished and unexecuted on
+GitHub. That missing required result currently blocks merging. Its acceptance
+must require the original selected run, exact proposed SHA, actual required job
+and step execution, artifact/source associations, and declared exclusions.
+Skipped required execution cannot qualify. Optional model/reference exclusions
+remain exclusions, never passed tests or model readiness.
+
+The initial protection request was rejected with HTTP422 because it supplied
+both contexts and checks. A separate compatibility payload removed only
+contexts, retained the six app-bound checks, and succeeded with API2022-11-28.
+The full readback is retained in `.runtime/github-main-protection-readback.json`.
+Do not replay the historical rejected payload.
+
+### Earlier selector integration and closed gates
+
+Both hosts have the exact reviewed `mix_job.py` replacement20646B/ccb7fa8c
+and permanent four-case test3902B/47571134. The other113 sources and124 tests
+were preserved. Fresh source membership is114 Python sources and125 tests;
+the244-row literal capture is79193B/863fbd21. Cloud byte checks use the copied
+Windows capture without claiming its physical observations occurred on Linux.
+
+| Gate | Actual outcome | Status |
+| --- | --- | --- |
+| Staged reviewed core plus explicit context-free A/B successor | 63 passes, zero other outcomes | Qualified pre-integration epoch |
+| Integrated full suite | 1615 passes, 5 declared skips, zero failures/errors | Independently qualified |
+| Actual effects | 27 passes, zero other outcomes | Independently qualified; covers the three full-suite effect skips |
+| Integrated focused regression | 63 passes, zero other outcomes | Canonical production core; independently qualified |
+| Current Arabic/stems fixtures | 78 passes, zero other outcomes | Independently qualified software boundary |
+| Initial current connected fixture | 122 passes, 6 failures | Preserved failure; incorrect sibling-directory constraint |
+| Corrected temporary-root controls | 5 passes, zero other outcomes | Independent qualification |
+| Corrected complete connected selection | 128 passes, zero other outcomes | Independently qualified; guard92513e7a and329-row postflight passed |
+| Initial merge controls | 14 passes, 1 failure | Preserved fixture-schema failure |
+| Corrected merge controls | 15 passes, zero other outcomes | Independent qualification; live verifier unchanged |
+| Qualification bootstrap controls | 9 passes, zero other outcomes | Independently qualified mocked discovery controls; no live run qualification |
+| Fresh original public20 export | Failed during analysis of track14 | Stem worker exceeded its11.0308s grant; planning and rendering were not reached |
+
+Full-suite skips are unavailable saved BasicPitch activations, unavailable
+original HTDEMUCS checkpoint, and three separately executed real effects.
+No language accuracy, vocal absence, musical eight-bar eligibility, or artistic
+quality follows from these software gates. Earlier fixture failures are not
+reclassified as passes. Original resource limits and serial numerical ownership
+remain in force.
+
+### Current failure and next steps
+
+The fresh public20 check in Codespace
+`djai-development-6v9g59vpxqjj25jg9` closed with failure under guard8d839052.
+The exact original driver/protocol used the259-row current source packet;
+postflight passed. Track14's optional HDEMUCS stem worker exceeded its11.0308s
+grant. Thirteen analyses completed, but planning and rendering were not reached.
+The outer guard closed after154.838s with762.043MiB sampled peak. Its failure
+record lacks successful-terminal source/stream proofs; the separate postflight
+does not replace those proofs. The driver recorded complete cleanup of86
+observed process identities. Literal diagnostic review independently qualified
+the failure; it does not establish a successful export.
+
+The bounded single-source HDEMUCS calibration subsequently completed under
+guard `dc48e6cbc0354624b89117d40cc3bcd0`. The genuine parent separation call
+took 15.485733715 seconds; the whole guarded run took 168.182701913 seconds,
+with 1131.578 MiB peak and unchanged sources. Its nine literal records and
+136 readiness identities were independently qualified. Applying the margin
+declared before observing the terminal measurements derives a 25-second
+candidate admission minimum. This one 14-second source does not establish a
+universal runtime bound or separation quality.
+
+The staged regression preserved a causal RED result: the original policy
+launched the controlled worker with the insufficient 11.030841906-second
+grant. The candidate then passed the same three cases under guard
+`fa768643480e4ee0b92b5b04d41cc9cf`, independently qualified with zero other
+outcomes and all 310 identities matching. It defers the insufficient grant
+and permits grants at or above its declared minimum.
+
+The two-file production integration subsequently completed on both hosts.
+All 239 original source/test files were archived; the other 113 source modules
+and 124 permanent test modules remained unchanged. The fresh 244-row capture
+is 79205 bytes / `80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234`.
+
+Fresh full-suite guard `d5ba4138ca0e4963a76c14a1e5dad6ec` passed 1615 cases
+with the same five declared skips. Actual-effects guard
+`9b4dc25d8c3e4af6af4813c51325bc60` passed all 27 cases, including the three
+real effects. Their literal records and current source associations were
+independently qualified in `.runtime/earned-integrated-full-effects-review/QUALIFIED.json`.
+
+The focused run passed 61 cases and skipped two gated actual render cases;
+those two cases subsequently passed in a separate explicitly enabled guard.
+This is combined coverage across separate runs, not one 63-pass run. The new
+Arabic fixture selection completed with 78 passes and zero other outcomes.
+Literal records and source associations for these three runs are independently
+qualified in `.runtime/earned-integrated-focused-arabic-review/QUALIFIED.json`.
+The connected selection completed with 126 passes and two explicitly gated
+metadata skips. The two unchanged cases subsequently passed in a separately
+enabled check. Independent qualification confirms all 128 distinct cases
+across those two executions; there was no single 128-pass local run. The
+282-row source preflight and postflight passed for both scopes.
+
+The original public20 replay completed under guard
+`e5d8c77e75cf44739b5deeef831ee92f`, with unchanged sources, elapsed
+307.748914466 seconds and peak 1423.765625 MiB. Evaluation
+`293831218fba4ded8d9f99059fd45462` verified exactly 5312110 stereo frames at
+44.1 kHz, all 20 planned/prepared sources, one final gain and all 20 carrier
+contributions. Cleanup covered 231 observed PID/birth identities, with no
+reported survivors or errors. The original 20 files, order, target and
+resource limits remained fixed. Eighteen stem analyses were deferred and two
+completed; section analysis reflects eighteen unavailable dependencies and
+two completed branches. These are synthetic execution checks, not broad music
+understanding or artistic acceptance.
+
+Seven driver/guard records were independently qualified. All 37 literal
+controller/core/automatic/stream records were then exported and imported
+without media or full analysis maps; the twenty automatic results match the
+original source and core closure byte pins. Independent detailed qualification
+completed: all 37 literal members, 27 original case-artifact pins, all twenty
+automatic results and 379 dependency references agree. The records remain
+explicitly partial with `full_music_understanding=false`. Repository evidence
+is preserved under `evidence/cloud/2026-10-09/earned-admission-integration`,
+including `qualifications/public20-final.json`. Exact-head GitHub CI remains
+pending and no merge is permitted.
+
+1. Preserve both failed and successful public20 records and complete their
+   detailed qualification. The earned admission repair is integrated with
+   unchanged shared resource caps and fatal worker failure handling.
+2. The finite qualification-bootstrap controls passed9/9 under guard7dd7e53b;
+   their literal review is qualified. The reviewed verification and bootstrap
+   workflows are installed after the public integration gate succeeded.
+3. Publish an explicit source/evidence allowlist on the existing branch, keeping
+   the PR draft and main unchanged. Run automatic and fully selected manual CI
+   at that exact successor commit.
+4. The new qualification workflow runs on a branch push and fails closed while
+   no successful selected manual run exists. Rerun that same push run after the
+   selected run succeeds; re-runs retain the original SHA/ref. This avoids the
+   new dispatch-only workflow's default-branch bootstrap dependency. Do not
+   relax the live verifier to accept its own unfinished CI run.
+5. No merge may occur until the exact required checks and fresh integration
+   verification are green. Continue the remaining music-understanding and
+   generated-intro qualification work after this bounded integration closes.
+
+No goal or automation was created. No background execution is claimed.
+Active/unpublished files, original media, models and runtime
+remain protected; no cleanup has been performed in this continuation.
+
+## Historical continuation notes
+
+The sections below preserve earlier recovery snapshots. Their running-job,
+publication, source-count and readiness statements describe their original
+epochs; the authoritative continuation above supersedes them.
 
 ### Latest continuation: admission integrated; fresh full suite verified; public20 retry next
 
