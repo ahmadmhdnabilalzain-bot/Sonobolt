@@ -43,6 +43,19 @@ acceptance remain unfinished. Controlled reference execution alone does not
 close those gates. Fresh public20 also exposed an individual analysis worker
 timeout requiring diagnosis within the existing whole-job budget.
 
+Later controlled adjacent-tempo work now has four distinct independently
+qualified executions: sixteen library cases, one library twenty-track case,
+six controller/worker cases and one controller/worker twenty-track case.
+The twenty-track sequence retains all supplied TEST tracks from 70 to 130 BPM,
+nineteen local blend tempos, thirty-nine prepared assets and the original
+whole-PCM/20 ms timing checks. These controlled passes remain separate from
+automatic natural-music eligibility and default customer activation.
+The fixed eight-case ARTBeaT timestamp assessment also retains a zero-agreement
+deception case and losses during some tempo changes. Robust music timing is
+therefore still an open prerequisite. The next bounded integration work is
+fresh exact-commit CI for the adjacent-set source and its evidence; nothing
+merges without fully green selected checks and independent verification.
+
 **Current implementation:** B00 is implemented; all B01–B16 gates remain partial. The CLI connects files-plus-duration requests to source-bound analysis, bounded regular-pulse planning, a global two-deck schedule and durable jobs through `create-mix`. Optional local lyrics, broad stems, instrument candidates, note/pitch candidates and dedicated streaming voice scores have separate implementations and local installation histories; cloud checkpoint availability is verified independently. Functional chorus recognition, general natural-language constraints, comprehensive autonomous technique/sequence choice, robust turntablism and an independently validated artistic judge remain unfinished. Actual cloud 2-/3-/20-source synthetic generation completed exact frames and all source-inclusion checks. At source `dd17461`, Linux base passed 1,216 with eight skips and Windows passed 1,218 with six skips; hidden native generation/export/cancellation/recovery passed on both. CPU PyTorch software passed 33 with one skip. Later richer automatic-analysis and effect execution gates passed 107 combined cases in the Codespace; shared whole-job analysis routing remains under development. These are technical gates, not real-music quality or comprehensive understanding. [PROGRESS.md](docs/PROGRESS.md) and [the connected build](docs/AUTONOMOUS-MIX-BUILD.md) remain the changing execution/evidence records.
 
 ## 1. Product outcome and constraints

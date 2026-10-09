@@ -1,0 +1,569 @@
+{
+  "asset0_to_asset34_mtime_span_seconds": 464.512982027,
+  "limits": "Native stderr times exclude Python proof, packing, hashing, I/O and scheduling; mtimes are observations, not a profiler.",
+  "native_elapsed_sum_seconds": 144.09196000000006,
+  "no_media_read": true,
+  "rows": [
+    {
+      "asset_mtime_ns": 1791534777455218385,
+      "asset_reference": {
+        "bytes": 328449,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-0.json",
+        "sha256": "a3249066158d812fdacb4bb6ce20ee6d10bb5ac6d3e77a538b722dd586fa638a"
+      },
+      "index": 0,
+      "reported_native_elapsed_seconds": 2.97374,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-6d407781f14c4621adbbaa10876d88aa/backend-stderr.txt",
+        "sha256": "e68b6c8ffefcb6b91221b73da0e20ac524dd483d9c38293b2500175dfe7d0085"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534796080217665,
+      "asset_reference": {
+        "bytes": 349084,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-1.json",
+        "sha256": "7cdf092a165294380012ac519f94a01ea58126898fab28032bdfcb3618285402"
+      },
+      "index": 1,
+      "reported_native_elapsed_seconds": 6.8199,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1305,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-88c6281af3e14d4485a7bf91b0b29606/backend-stderr.txt",
+        "sha256": "7dd45f984035455294e0be52798ad0d767e871050ae45ed8a4f352f978c6a1a6"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534808185217196,
+      "asset_reference": {
+        "bytes": 330295,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-2.json",
+        "sha256": "bccc43af9ac1fe664e4ac22b5a79b2eaf04cca352e7bbcb5bb7a53c4555b976b"
+      },
+      "index": 2,
+      "reported_native_elapsed_seconds": 3.74177,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-e4217a7d0f984796980f20eaab58d44c/backend-stderr.txt",
+        "sha256": "660205808b6a99751729a25dc06ea16513711f30b6f755ae1d7926446b264a94"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534826774216477,
+      "asset_reference": {
+        "bytes": 349106,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-3.json",
+        "sha256": "015402c2e81391a8167e5202401dd54c9d25be707da73a4f3892724991fffe63"
+      },
+      "index": 3,
+      "reported_native_elapsed_seconds": 6.59338,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1306,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-3fcbb5932ecb486ca39a8caa936b295e/backend-stderr.txt",
+        "sha256": "57a7fb6ab33fa80573af65d655ddbe6ae1f9fa8eb0613fdc0b23ec7007e24bc5"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534838441216026,
+      "asset_reference": {
+        "bytes": 330296,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-4.json",
+        "sha256": "059d7d43b7cb2dc93a26f83bbe3697eae01736c53e82131fac5ae37fd9547ac3"
+      },
+      "index": 4,
+      "reported_native_elapsed_seconds": 3.58567,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-d5948708510542d19cbaef310683dca5/backend-stderr.txt",
+        "sha256": "b3e520e19a64fb70120e99a4b34b7ef92e1fa894cbc329cd56b5189e997c6b81"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534856419215330,
+      "asset_reference": {
+        "bytes": 349104,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-5.json",
+        "sha256": "41c93a26cb5d0149b82d0dfec9641d217926aec210a33cd6d890540f4af9c6e2"
+      },
+      "index": 5,
+      "reported_native_elapsed_seconds": 6.39529,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1306,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-8b9b5193187c49d4ac88c16350ca163c/backend-stderr.txt",
+        "sha256": "d4d20489ae7dc370ce0ca30be4971cdda056af02a468bd62a1551cd2c601a3a8"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534868179214875,
+      "asset_reference": {
+        "bytes": 330288,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-6.json",
+        "sha256": "03182e0286581476455982fc41c45ef5e1d02a8f2b085ccb317af14121dfd921"
+      },
+      "index": 6,
+      "reported_native_elapsed_seconds": 3.48197,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-f7d8db85079b4e9cb378e3e7ffda0658/backend-stderr.txt",
+        "sha256": "c08e2dd4289c3a31d5c1e69d339633bf73609afaf41edd3bf54b5bc24abd90c3"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534885754214195,
+      "asset_reference": {
+        "bytes": 349102,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-7.json",
+        "sha256": "03107cd534eb9a02a670378e81dfd26bff9c27b843b90730b6a69e4287a832a5"
+      },
+      "index": 7,
+      "reported_native_elapsed_seconds": 6.24439,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1306,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-d5ac9876b14148aca80a9526e0408192/backend-stderr.txt",
+        "sha256": "602d69ec07285ee0475262cd568bed44935a9fa8d61705809d4b007aa887d2ba"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534897265213750,
+      "asset_reference": {
+        "bytes": 330295,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-8.json",
+        "sha256": "2b814452f96c84cc763731388852c276a1f686b2df983764f5bdbe4bc6501ea7"
+      },
+      "index": 8,
+      "reported_native_elapsed_seconds": 3.36015,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-31aed395b0064d1d8518f1f95acdbaf6/backend-stderr.txt",
+        "sha256": "ba7bf65c8d9d3a76f283b06c5480e336df2892c7687a71dbf2c1f7c8e47aae7e"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534914500213083,
+      "asset_reference": {
+        "bytes": 349096,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-9.json",
+        "sha256": "863c886b1e4ea15c7a27ce17930b4b53ff4796a5e3c795cf9af937373c979a81"
+      },
+      "index": 9,
+      "reported_native_elapsed_seconds": 5.93558,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1305,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-453db57deb43414db995a0d990a3cb1c/backend-stderr.txt",
+        "sha256": "564510aa81d357e8bf5d350435a7eaa1ae9b1ea50ca8b76a8b8b328b26d6df8a"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534925759212647,
+      "asset_reference": {
+        "bytes": 330291,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-10.json",
+        "sha256": "7eb43f4b7a78c387d164c26c871fd3bbeb5cbb9f3faae4e54545cffa9d35ca97"
+      },
+      "index": 10,
+      "reported_native_elapsed_seconds": 3.22444,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1304,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-e65db1f097fa481ab8f896fa5ebd35c7/backend-stderr.txt",
+        "sha256": "b615e932a596d24741221de15ba36ea1f54ee150580c29e47f3de5cc44df5b55"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534942524211998,
+      "asset_reference": {
+        "bytes": 349089,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-11.json",
+        "sha256": "d57460aa7c5f41489799f77ebcd169d93e092197a7adfc477ee1fa8ab2907fb3"
+      },
+      "index": 11,
+      "reported_native_elapsed_seconds": 5.75412,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-93a02f4b923e4e1384a552d3cb432c7e/backend-stderr.txt",
+        "sha256": "1399b8f8f51b769736c47f49b51dead2727b2fa8cf73cae18476d50192e49282"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534953773211563,
+      "asset_reference": {
+        "bytes": 330319,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-12.json",
+        "sha256": "136f26d0bb60b0ade33eb3c4b02163d28ea12c2f2cc4885c61169f7b8d9ef8d5"
+      },
+      "index": 12,
+      "reported_native_elapsed_seconds": 3.27783,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-6c5cb9064a5d45ba9f2ba050177eee48/backend-stderr.txt",
+        "sha256": "0288923e5e5e8da01f7ca5b678ebc41f581f2670a59459d9c32b7f246535d052"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534970061210933,
+      "asset_reference": {
+        "bytes": 349116,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-13.json",
+        "sha256": "92654c624573c65f4fc8b53621602f64e10699153d4778332f115d644226e0f1"
+      },
+      "index": 13,
+      "reported_native_elapsed_seconds": 5.64856,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-2d095826018c454f9d3a7f410ed0d807/backend-stderr.txt",
+        "sha256": "370fab96c3ecb61b642546fa198e1417c7427fecbc1e8c328fb8a29861a60062"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534981188210502,
+      "asset_reference": {
+        "bytes": 330344,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-14.json",
+        "sha256": "b3e33dfaecee7419f0cf99f4cbd016a6ececfb46b7e9163a020ae5aa9c879f73"
+      },
+      "index": 14,
+      "reported_native_elapsed_seconds": 3.03215,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-e5eb839eda964b179319312c69a16c34/backend-stderr.txt",
+        "sha256": "9b476bc7f30f2f62d6d43a3eb49b920a160e6ca2d0092df8e82a717732326822"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791534998074209849,
+      "asset_reference": {
+        "bytes": 349125,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-15.json",
+        "sha256": "9fbf540b43b986ca22802bb5605381d83c1d8daeb9802ccc59b13207eacb9121"
+      },
+      "index": 15,
+      "reported_native_elapsed_seconds": 5.3996,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1302,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-cb831a24a9654ed48b147f6281dbae77/backend-stderr.txt",
+        "sha256": "a4ac98f2e98ada7afaa3d6d1313686b151fefaaa13440397e2aaf4440dcbbac3"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535009031209425,
+      "asset_reference": {
+        "bytes": 330347,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-16.json",
+        "sha256": "28267908458cf1100974122941789fc0b0437ff0b847a43520cd1d6eb918d580"
+      },
+      "index": 16,
+      "reported_native_elapsed_seconds": 2.90007,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-d5c8beeab4194ed9bc6cd7f2ee069616/backend-stderr.txt",
+        "sha256": "57748ee3e7751eec74b4deeb4fd630a7640919925fc932e1a03b4af9c91be5c1"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535025339208794,
+      "asset_reference": {
+        "bytes": 349128,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-17.json",
+        "sha256": "ed1562d33daf12b16d64972d9e22e4d99b3ef12d7b2fb17bc242f74c4ae3a7ce"
+      },
+      "index": 17,
+      "reported_native_elapsed_seconds": 5.25741,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-5a7b620f104d453ab3ce358646d62b58/backend-stderr.txt",
+        "sha256": "a6cca18a2800ad641f1b49f362924ae82e8b3f8fda02af6a21ba311c5af8cd28"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535036161208375,
+      "asset_reference": {
+        "bytes": 330345,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-18.json",
+        "sha256": "daa2f0bfc74de6492e7da7bc6ac17b4c95c25dbadf8506c1590d7e78d07c3b1c"
+      },
+      "index": 18,
+      "reported_native_elapsed_seconds": 2.82286,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-e6f60ad1d89848f0b08ece3fc396646e/backend-stderr.txt",
+        "sha256": "af13cdcb6238a3e17947dbcf3ff918ac8c9285263a7481a43010b7350380381d"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535052255207753,
+      "asset_reference": {
+        "bytes": 349154,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-19.json",
+        "sha256": "bd058d61f006e310d436f222a2e2cde7742bc36a637029ae1d531ec38d9a6b55"
+      },
+      "index": 19,
+      "reported_native_elapsed_seconds": 4.94613,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-1a034ebd9620495aad2b4b2287ba2033/backend-stderr.txt",
+        "sha256": "7070f339a1ba1972336543f2ca5d6335602a91c24169483c6d9e6a91c83f42fa"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535063020207336,
+      "asset_reference": {
+        "bytes": 330355,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-20.json",
+        "sha256": "ba614dc5531020bdcf1192a752c4c227211e1a94dbac2d8b591fea62640b5f5e"
+      },
+      "index": 20,
+      "reported_native_elapsed_seconds": 2.72418,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-939ae9a799264847a3bb75b72642ff03/backend-stderr.txt",
+        "sha256": "69d1ce5510478bbd8a150e1532c57cfa54e5ef21998dc14ddd57c434772f5614"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535078892206722,
+      "asset_reference": {
+        "bytes": 349154,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-21.json",
+        "sha256": "b1eddbd2ba47f211533975f8be6488e02f1e34faf4eb66787cb94f91f356542b"
+      },
+      "index": 21,
+      "reported_native_elapsed_seconds": 4.8859,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1302,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-69aae2d566f24ba0a954a24049b9cb9e/backend-stderr.txt",
+        "sha256": "f5afda5e3e0421349c99bf9a4637ce904b1a3ae27c83851d9b45567ea321d75d"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535089515206311,
+      "asset_reference": {
+        "bytes": 330344,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-22.json",
+        "sha256": "7544b73c957b55b14b89d2bceebbade276db867b7f1544f1351df8161d68e38c"
+      },
+      "index": 22,
+      "reported_native_elapsed_seconds": 2.65501,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-811ee349d1cb49639f7394cbf6a01bda/backend-stderr.txt",
+        "sha256": "8b035a827216bb1369e130392fea51a5e889d587ebc54ba5cfbd93248d8ffd11"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535104848205718,
+      "asset_reference": {
+        "bytes": 349152,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-23.json",
+        "sha256": "abce5f167f6470b2f0eff0cadaa86ae9442e9bae58ddcc5db6edf04ff662b681"
+      },
+      "index": 23,
+      "reported_native_elapsed_seconds": 4.81217,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-93bc47e93abc410ca9d229fb1a967d25/backend-stderr.txt",
+        "sha256": "6cb76209943ae3497b7a6c940d8e0e2045a51695d67dccea514e7205b0ae5b81"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535115496205306,
+      "asset_reference": {
+        "bytes": 330343,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-24.json",
+        "sha256": "d9252f3f7d80ac62eac7922bc1509708efaf51c6b714b583526033a7491f47d1"
+      },
+      "index": 24,
+      "reported_native_elapsed_seconds": 2.61932,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-91a77c34be0e4d2ab28121f77b445fa4/backend-stderr.txt",
+        "sha256": "03656b34ef445dd9c69af2a41c3ed09f08e24760d51da9c4abddac132757d010"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535130725204716,
+      "asset_reference": {
+        "bytes": 349154,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-25.json",
+        "sha256": "a5f80c65f5e4c7b0ec306080322ba3217506555838f5303c40e3baad2f9d5d84"
+      },
+      "index": 25,
+      "reported_native_elapsed_seconds": 4.71656,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-66e92ec9615d4ecb9f655368dd6bd351/backend-stderr.txt",
+        "sha256": "dbfd81c7d3ea9d1204aa4ab01030f4147f891f10fec617c3860fe43439d629ad"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535141236204310,
+      "asset_reference": {
+        "bytes": 330340,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-26.json",
+        "sha256": "14035d9d4f1269a465e48291d9bc7736eb0f6aac0b6a038d5ec1e3c799183a1a"
+      },
+      "index": 26,
+      "reported_native_elapsed_seconds": 2.54157,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1306,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-65082c77a3bd460299bd4c37be00702e/backend-stderr.txt",
+        "sha256": "7dfe539209d6f2d426b7562aff1c3927160bc3b3cad53b9998695bd70be05b29"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535156199203731,
+      "asset_reference": {
+        "bytes": 349154,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-27.json",
+        "sha256": "82f972c137b54e2c8d020031533c59fcc4d48190db83223053e4a1b885ffa562"
+      },
+      "index": 27,
+      "reported_native_elapsed_seconds": 4.58217,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-820220ad872b4b6d9c98f6fdeceb3240/backend-stderr.txt",
+        "sha256": "267ca25fc6546f6ea5a52afe1179d79b297f63af0ae217d7c210d586f5888034"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535166739203323,
+      "asset_reference": {
+        "bytes": 330342,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-28.json",
+        "sha256": "345cc81d3a12172f0e58f61bbd541e142de3e3280c896ba28af9d1eb00b79cc8"
+      },
+      "index": 28,
+      "reported_native_elapsed_seconds": 2.52012,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-b8901390585247299729d162c8d3e730/backend-stderr.txt",
+        "sha256": "2e9b1b01a35affa48364f4c5f099f4ae37936ebc589117649df26ce25d810049"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535181488202752,
+      "asset_reference": {
+        "bytes": 349153,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-29.json",
+        "sha256": "6576713011182cd6ea5dbd4b0998b4c7eb62e632d7e05ae18718ad3cb830b1f1"
+      },
+      "index": 29,
+      "reported_native_elapsed_seconds": 4.39198,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-782629fe839f46e3865038a56d5c10b8/backend-stderr.txt",
+        "sha256": "df17b420885374b795774d5f172e3872c7de2ab38c7299c8f7ccb56bd6bedb79"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535192089202342,
+      "asset_reference": {
+        "bytes": 330345,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-30.json",
+        "sha256": "516095675e56cef8b510213e2ce9392e7dc95857ae854e28a0c84bdd49c2aebb"
+      },
+      "index": 30,
+      "reported_native_elapsed_seconds": 2.57852,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-b35502bb425846169347fb7346107df8/backend-stderr.txt",
+        "sha256": "30ef8f3acf63252101ae81991995e808c9b352715ad5ab1f5a4cd76f60d7a31a"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535206811201772,
+      "asset_reference": {
+        "bytes": 349154,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-31.json",
+        "sha256": "8351a70bd70fc0210536f7597303cbab2a761fad84d0ae2295d69edc2fef0925"
+      },
+      "index": 31,
+      "reported_native_elapsed_seconds": 4.40612,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-06d6c12913134b2893cd8cd1774d1ff6/backend-stderr.txt",
+        "sha256": "571fcae23dd17d73c4923853bd345c60c126852bcd773c8c986dc995aac54f46"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535217245201369,
+      "asset_reference": {
+        "bytes": 330342,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-32.json",
+        "sha256": "d8f00e4b0d7996543b208a78f8f592218d01c4c82cec5b185316bc1bf1e851cc"
+      },
+      "index": 32,
+      "reported_native_elapsed_seconds": 2.56361,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-0de348f7b46b461fa7a5d4bbfd7238d8/backend-stderr.txt",
+        "sha256": "cbb7afdc746f939919661c7e93207a0447340288dfb53f693077e8ce672191b1"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535231563200815,
+      "asset_reference": {
+        "bytes": 349152,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-33.json",
+        "sha256": "00d7b2fb4ef02aa2b201cc1d89f2f7e6b1db3611eb15ae67c915bbed1fdd1f47"
+      },
+      "index": 33,
+      "reported_native_elapsed_seconds": 4.23747,
+      "retained_dependency_count": 370,
+      "stderr_reference": {
+        "bytes": 1303,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-614fd7139a444fb9a44c2f46035ffabc/backend-stderr.txt",
+        "sha256": "4b44de857e4c89d34de15ebe00feb0a2e7b7711c7b9391375fe7f00be98ea79f"
+      }
+    },
+    {
+      "asset_mtime_ns": 1791535241968200412,
+      "asset_reference": {
+        "bytes": 330341,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/asset-34.json",
+        "sha256": "7419042d9c5fad9942de4a5ae3a7e990598bfa93c139754aa308c14a47caeeb2"
+      },
+      "index": 34,
+      "reported_native_elapsed_seconds": 2.46225,
+      "retained_dependency_count": 347,
+      "stderr_reference": {
+        "bytes": 1308,
+        "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-285/test_genuine_all_set_lifecycle0/worker/adjacent-set-bba3f421fca9477481b2f07bec9cbc9c/variable-event-dbb76bd5ebf2481f9379b8db5d19845a/backend-stderr.txt",
+        "sha256": "8a41b7dea0bb3be2dbaf9332b0af3bd1d9ee9479bf461ee6fe5591fead48417a"
+      }
+    }
+  ],
+  "schema": "closed-attempt-native-stderr-observation-v1"
+}

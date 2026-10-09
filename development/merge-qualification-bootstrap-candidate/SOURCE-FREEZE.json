@@ -1,0 +1,67 @@
+{
+  "external_count": 5,
+  "external_files": {
+    "development/merge-qualification-candidate/POLICY.json": {
+      "bytes": 29383,
+      "sha256": "6937ba67f1629f20d9c916d636e814b2a9498783d7ff04281a20701f9c3cca98"
+    },
+    "development/merge-qualification-candidate/SOURCE-FREEZE.json": {
+      "bytes": 4100,
+      "sha256": "99d6879bd87052bc7e01df309679ac511fb1e556fe67220f5f7540a44fbf9c63"
+    },
+    "development/merge-qualification-candidate/qualify-workflow.yml": {
+      "bytes": 1791,
+      "sha256": "7d66ad9862c49e38597c10b87d9b2563987de253e5f9bcf77823ec4f4d8bf2d9"
+    },
+    "development/merge-qualification-candidate/qualify.py": {
+      "bytes": 26781,
+      "sha256": "55aa1d84ec2ba78026c29248afe82d0a87acb669f0a04a7d203a705c37cbaf4c"
+    },
+    "development/merge-qualification-controls-successor/SOURCE-FREEZE.json": {
+      "bytes": 5196,
+      "sha256": "46d3b89b5084114b1f22f4b519c5ea8f8bd241c48762484fba45f3daddac6e97"
+    }
+  },
+  "files": {
+    "README.md": {
+      "bytes": 4468,
+      "sha256": "bf1685112aa74fb236bd7456c3a29e61ed3eabd4a38de979c75ee873f3b7f0b9"
+    },
+    "SOURCE-ORIGIN.json": {
+      "bytes": 725,
+      "sha256": "0ad3080217e2958668f7b292f310ee4322497180c86e64d5588de049c9aa2a6f"
+    },
+    "discover_and_qualify.py": {
+      "bytes": 10671,
+      "sha256": "c10336661d5fa849f9528f6ed6edbf492ff03d23306fafac7a9c5bd9a1ec3502"
+    },
+    "original-dispatch-only-workflow.yml.txt": {
+      "bytes": 1791,
+      "sha256": "7d66ad9862c49e38597c10b87d9b2563987de253e5f9bcf77823ec4f4d8bf2d9"
+    },
+    "original-qualifier20-source-freeze.json.txt": {
+      "bytes": 4100,
+      "sha256": "99d6879bd87052bc7e01df309679ac511fb1e556fe67220f5f7540a44fbf9c63"
+    },
+    "qualify-workflow.yml": {
+      "bytes": 1368,
+      "sha256": "28f354d733aef36fe022cf8d26dd1cebe422072ec3c7273447aac6a3ce889306"
+    },
+    "test_discovery_controls.py": {
+      "bytes": 2970,
+      "sha256": "5e3613519ae1c3712cb1904c011f6519693ad346d6a13052a4982b59c64a06a4"
+    }
+  },
+  "owned_count": 7,
+  "schema": "qualification-bootstrap-source-freeze-v1",
+  "static_checks": {
+    "api_mutations": false,
+    "ast_compile_only": true,
+    "control_cases": 9,
+    "imports_executed": false,
+    "tests_executed": false,
+    "workflow_changes": false
+  },
+  "status": "inactive_source_only_unexecuted_controls_and_live_bootstrap",
+  "total_count": 12
+}

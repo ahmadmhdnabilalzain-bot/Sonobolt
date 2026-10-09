@@ -11664,6 +11664,258 @@
       "sha256": "7877644f2788ba74f1a1fb16c7720df596d2979e6f3b2d2b108b48e292a13b88",
       "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\preserve_post_floor_customer_gates.py",
       "copy_kind": "explicitly_derived_manifest"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/predecessor-RECEIPTS.json",
+      "bytes": 847404,
+      "sha256": "7a866164edd8443e7c4b1e65a6d6125897b6fef51190a88cb3c6251108061d44",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\evidence\\cloud\\2026-10-07\\RECEIPTS.json",
+      "copy_kind": "literal_predecessor_registry_backup"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-admitted268-bridge-source-review/REVIEW.json",
+      "bytes": 3204,
+      "sha256": "a0e3587541d181a051928a6f9aceb77dc9b5d45347e83d14dd7f03bb16601747",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-admitted268-bridge-source-review\\REVIEW.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-bridge328-six-actual/QUALIFIED.json",
+      "bytes": 5910,
+      "sha256": "cae723cf74882c58995c51fd00129b4f91095dee7c8977915b78901bf06945b6",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-bridge328-six-actual\\QUALIFIED.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/result.json",
+      "bytes": 15321,
+      "sha256": "dcc2a33b195a043b074b23f2201662adb78508ce125b147ccfb6d0dd7bfdd63b",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-bridge328-six-actual\\guarded-e2b4fcec3a644335a64599769c489ff4\\result.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-bridge328-six-actual\\guarded-e2b4fcec3a644335a64599769c489ff4\\stderr.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/stdout.txt",
+      "bytes": 237,
+      "sha256": "5d729cb74c383b29f11aab41fd028196898de26e83d9a104dadc49ac620e1ed8",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-bridge328-six-actual\\guarded-e2b4fcec3a644335a64599769c489ff4\\stdout.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-bridge328-six-actual/tests.xml",
+      "bytes": 1503,
+      "sha256": "1078491315f29cd4d2eb45a44ca2c82108ff49652a55631c7b1a73886a23fb9d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-bridge328-six-actual\\tests.xml",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-composite/QUALIFIED-PREREQUISITE.json",
+      "bytes": 12293,
+      "sha256": "f2ff1993a122819c06185f4a1f92a295ac6c007b158f5ffc098e81d89791a820",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-composite\\QUALIFIED-PREREQUISITE.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-repair-source-review/REVIEW.json",
+      "bytes": 3156,
+      "sha256": "74a0cd4e9bef927b60ff972c7c1c3b94d34b510f8b157edf50a91e64f48eff3d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-repair-source-review\\REVIEW.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-scratch-selection.json",
+      "bytes": 15273,
+      "sha256": "282f96c84553f7583fc485810c9f4e76f0cfed33e289037ac730c49eefcd0897",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-scratch-selection.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-sixteen-actual/QUALIFIED.json",
+      "bytes": 7853,
+      "sha256": "525537a427088d1436c532423170fed7ee2392e0375239be3cfb1ce253decffc",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-sixteen-actual\\QUALIFIED.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/result.json",
+      "bytes": 17684,
+      "sha256": "28d335a79bbd2ca266fa5c89c613e579320d4dbc1dec85333ecb23a98efd5120",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-sixteen-actual\\guarded-ba114bc9829746a58555eb2a7e2e5ad8\\result.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-sixteen-actual\\guarded-ba114bc9829746a58555eb2a7e2e5ad8\\stderr.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stdout.txt",
+      "bytes": 235,
+      "sha256": "0dc3bfd5109cba5986b0ed52a77d55bb19c06351035ce08d627318a8a2983a48",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-sixteen-actual\\guarded-ba114bc9829746a58555eb2a7e2e5ad8\\stdout.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-sixteen-actual/tests.xml",
+      "bytes": 3259,
+      "sha256": "1909c4fdef7a171078e6f41787faf5effe7579ad991a93fac9def42b5faccd7e",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-sixteen-actual\\tests.xml",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-twenty-actual/QUALIFIED.json",
+      "bytes": 3116,
+      "sha256": "9dfb8ac224775b7b4b953767408884569ffeeb13c7db19fa08035841559f1960",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-twenty-actual\\QUALIFIED.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/result.json",
+      "bytes": 15380,
+      "sha256": "7e37a8b52d21079e9c32cacf240f8cd35ac23d96f1ce4e1672a140a839785f42",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-twenty-actual\\guarded-346a4f0adfd9470f8048a418d58a3dd8\\result.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-twenty-actual\\guarded-346a4f0adfd9470f8048a418d58a3dd8\\stderr.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stdout.txt",
+      "bytes": 233,
+      "sha256": "27de3a13c8af475993dbc557aeccfb15dde69c1473353b229f82892e382a0e3c",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-twenty-actual\\guarded-346a4f0adfd9470f8048a418d58a3dd8\\stdout.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-snapshot-twenty-actual/tests.xml",
+      "bytes": 457,
+      "sha256": "93e654c6852e5d9e754d96d48edaa3b2747f237314c0cb4b887e8b6b8b9e3936",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-snapshot-twenty-actual\\tests.xml",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-twenty340-actual/QUALIFIED.json",
+      "bytes": 5226,
+      "sha256": "0ca2b34379a3fe3133b2047a7ff6030849a7a7f34cd3c67e7a942fc69a267a9e",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-twenty340-actual\\QUALIFIED.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/result.json",
+      "bytes": 15374,
+      "sha256": "5571ec80ff698f1e62f2d7aee06ffa96a9ef23beb1f78aa4059790bd60fdc23d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-twenty340-actual\\guarded-1fb4c23e25a74161963f63f2a74e6366\\result.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-twenty340-actual\\guarded-1fb4c23e25a74161963f63f2a74e6366\\stderr.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/stdout.txt",
+      "bytes": 222,
+      "sha256": "1891f18714ee653e5f04da4501605f93e66504b7ce78d05c28145207edc6dd0d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-twenty340-actual\\guarded-1fb4c23e25a74161963f63f2a74e6366\\stdout.txt",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-set-twenty340-actual/tests.xml",
+      "bytes": 451,
+      "sha256": "ea1281d114885e9311ba21b829716a88b6eda34ace0055c6e8079157fbfb9af7",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-set-twenty340-actual\\tests.xml",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/adjacent-tempo-set-performance-diagnosis/REPORT.json",
+      "bytes": 10052,
+      "sha256": "588efda52a544d8a8318347267fe97afca090296a0e879d8a617662d53c558a7",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\adjacent-tempo-set-performance-diagnosis\\REPORT.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/cloud-reports/adjacent-set-single-twenty-native-time-observation.json",
+      "bytes": 31054,
+      "sha256": "38af937cdcbcd11413651680ed220cd6312728c49aefec22f2b9d3c5967dc5b0",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\cloud-reports\\adjacent-set-single-twenty-native-time-observation.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/literal/cloud-reports/adjacent-set-single-twenty-timing-observation.json",
+      "bytes": 53888,
+      "sha256": "96202877236d95d50c367bb9499681dcdbecaf95795423d24ede6540d2bc848d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\literal_metadata\\cloud-reports\\adjacent-set-single-twenty-timing-observation.json",
+      "copy_kind": "literal_original_metadata_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/source/library268.json",
+      "bytes": 58161,
+      "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-tempo-set-performance-candidate\\SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/source/bridge328.json",
+      "bytes": 68709,
+      "sha256": "554bc9636fca13e4a7622777711d10c2892f38e4200f344a72968ca644a46b3d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-tempo-set-performance-subprocess-candidate\\SOURCE-ADMITTED268-FREEZE.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/source/twenty340.json",
+      "bytes": 70556,
+      "sha256": "f99ad20535f045a024148210165fd27fab292702bf8df83dd099fa9afbdc4212",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-tempo-set-twenty-subprocess-candidate\\SOURCE-PROPOSAL.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/source/ci511.json",
+      "bytes": 101625,
+      "sha256": "2bdb48b0221d214fe90e1de188efb6811201f9738f2a3f62a4707875035f2a5d",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\SOURCE-FINALITY-SUCCESSOR-FREEZE.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/source/ci-publication-manifest.json",
+      "bytes": 199999,
+      "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-ci-admission-candidate\\PUBLICATION-MANIFEST.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/review/ci511.json",
+      "bytes": 3214,
+      "sha256": "11328f7c4fd76c868524ec224aad016d72f745faab1b63838d82d7fa05fed97e",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-ci-admission-source-review\\REVIEW.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/review/twenty340.json",
+      "bytes": 1831,
+      "sha256": "440243aab94e82ec9e8406ea9cdc9d15e5be7d15bd1fb0d6453ebfb7a38efac3",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-twenty-process-source-review\\REVIEW.json",
+      "copy_kind": "literal_source_or_independent_review_copy"
+    },
+    {
+      "tracked_path": "evidence/cloud/2026-10-09/adjacent-set/MANIFEST.json",
+      "bytes": 110974,
+      "sha256": "7297052d65358bc2e0ceb2cc4c20f8f8120ef4bc78d9a0427227b00a7cd3cf84",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-set-evidence-publication-candidate\\publish_evidence.py",
+      "copy_kind": "explicitly_derived_four_scope_manifest"
     }
   ],
   "genuine_authenticated_v3_structure_forward_first": {
@@ -15784,5 +16036,32 @@
     "fixed_passed": 10,
     "production_unchanged": true,
     "connected_planner_gate_pending": true
+  },
+  "adjacent_set_four_distinct_actual_scopes": {
+    "manifest": "evidence/cloud/2026-10-09/adjacent-set/MANIFEST.json",
+    "scopes": [
+      {
+        "scope": "library_sixteen",
+        "passed": 16,
+        "guard_id": "ba114bc9829746a58555eb2a7e2e5ad8"
+      },
+      {
+        "scope": "library_twenty",
+        "passed": 1,
+        "guard_id": "346a4f0adfd9470f8048a418d58a3dd8"
+      },
+      {
+        "scope": "process_six",
+        "passed": 6,
+        "guard_id": "e2b4fcec3a644335a64599769c489ff4"
+      },
+      {
+        "scope": "process_twenty",
+        "passed": 1,
+        "guard_id": "1fb4c23e25a74161963f63f2a74e6366"
+      }
+    ],
+    "fresh_ci_qualification": "pending_exact_commit_expanded_required_verification",
+    "automatic_or_natural_activation": false
   }
 }

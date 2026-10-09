@@ -1,0 +1,36 @@
+{
+  "audio_scope_counts": {
+    "library_sixteen": 16,
+    "library_twenty": 1,
+    "process_six": 6,
+    "process_twenty": 1
+  },
+  "bootstrap_function_AST_unchanged": true,
+  "claims_excluded": [
+    "Actual CI/build/software execution",
+    "Provider/musical/model/taste acceptance",
+    "Merge/main mutation"
+  ],
+  "discovery_fixture_change": "subject admits actual successor paths and hashes; all9 cases unchanged",
+  "discovery_test_functions_AST_unchanged": true,
+  "original_fifteen": "Selected original file and55aa subject in merge-qualification-controls-successor are byte-exact; copied own15 is historical, unselected.",
+  "qualifier_added_functions": [
+    "policy_software_command",
+    "committed_adjacent_packet",
+    "adjacent_checks"
+  ],
+  "qualifier_changed_functions": [
+    "sources_from_git",
+    "guard_checks",
+    "qualify"
+  ],
+  "schema": "source-only-adjacent-ci-adaptation-v1",
+  "software_counts": {
+    "development/adjacent-set-ci-admission-candidate/test_replay_controls.py": 10,
+    "development/adjacent-set-ci-qualification-candidate/test_adjacent_qualification_controls.py": 19,
+    "development/adjacent-set-ci-qualification-candidate/test_discovery_controls.py": 9,
+    "development/merge-qualification-controls-successor/test_qualifier_controls.py": 15
+  },
+  "status": "unexecuted",
+  "workflow_delta": "One additional source-software step in existing Repair; four separate matrix jobs. Qualify workflow changes only bootstrap path. Existing jobs/flags/steps/caps retained."
+}

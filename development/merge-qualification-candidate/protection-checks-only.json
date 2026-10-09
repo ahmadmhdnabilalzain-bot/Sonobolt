@@ -1,0 +1,37 @@
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [],
+    "checks": [
+      {
+        "context": "Base software (ubuntu-24.04)",
+        "app_id": 15368
+      },
+      {
+        "context": "Base software (windows-2022)",
+        "app_id": 15368
+      },
+      {
+        "context": "Repair candidates (manual)",
+        "app_id": 15368
+      },
+      {
+        "context": "Connected transport and timing candidates (manual)",
+        "app_id": 15368
+      },
+      {
+        "context": "CPU PyTorch software (manual)",
+        "app_id": 15368
+      },
+      {
+        "context": "Verified integration",
+        "app_id": 15368
+      }
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}

@@ -1,0 +1,122 @@
+{
+  "schema": "independently-qualified-pure-ci-controls-v1",
+  "status": "actual_pure_controls_passed",
+  "scope": "Separate pure software gate only. Not live GitHub integration qualification, music/DSP correctness or connected128 acceptance.",
+  "guard_id": "4b4fb1a290ef4c658963fe64fa97aa80",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=importlib",
+    "development/merge-qualification-controls-successor/test_qualifier_controls.py",
+    "--junitxml=.runtime/cloud-reports/merge-qualification-controls-successor-tests.xml"
+  ],
+  "cases": {
+    "collected": 15,
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "identities": [
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_selected_input_receipt_fails_closed[omitted_flag]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_selected_input_receipt_fails_closed[false_effects]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_selected_input_receipt_fails_closed[integer_boolean]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_selected_input_receipt_fails_closed[other_sha]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_selected_input_receipt_fails_closed[other_attempt]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_exact_input_receipt_control_retains_original_digest"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_actual_failed_244_run_cannot_be_reclassified_as_verified"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_skipped_required_step_is_not_success"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_missing_required_jobs_reject_before_artifact_download"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_source_parity_skip_is_rejected_even_when_job_success_is_possible"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_original_connected_failures_are_not_success"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_artifact_and_guard_authorities_fail_closed[zip_digest]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_artifact_and_guard_authorities_fail_closed[duplicate_leaf]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_artifact_and_guard_authorities_fail_closed[missing_guard_stream]"
+      },
+      {
+        "classname": "development.merge-qualification-controls-successor.test_qualifier_controls",
+        "name": "test_named_checkpoint_exclusion_is_reported_as_excluded_not_pass"
+      }
+    ]
+  },
+  "elapsed_seconds": 1.0089763489995676,
+  "xml_seconds": 0.12,
+  "peak_process_tree_rss_mib": 47.59765625,
+  "minimum_sampled_available_memory_mib": 14626.15234375,
+  "literal_files": {
+    ".runtime/cloud-reports/merge-qualification-controls-successor-result.json": {
+      "bytes": 15251,
+      "sha256": "f4eaa92e14f377cd1e05a03c70a7aca494ab94d549bfa12533785f5f8bace63b"
+    },
+    ".runtime/cloud-reports/merge-qualification-controls-successor-stdout.txt": {
+      "bytes": 219,
+      "sha256": "31a05250d3973c4a018d22a4a5fb08e34388dc076d20ac9389589322a11209e7"
+    },
+    ".runtime/cloud-reports/merge-qualification-controls-successor-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/merge-qualification-controls-successor-tests.xml": {
+      "bytes": 2959,
+      "sha256": "20e935c1374d6089f07839201a2572dde01e96e4a36d40563a2e2513da9a9017"
+    }
+  },
+  "source_freeze": {
+    "path": "development/merge-qualification-controls-successor/SOURCE-FREEZE.json",
+    "bytes": 5196,
+    "sha256": "46d3b89b5084114b1f22f4b519c5ea8f8bd241c48762484fba45f3daddac6e97"
+  },
+  "source114_at_launch_matches_current": true,
+  "original_source_final_assertion": true,
+  "original_stdio_digests_matched": true,
+  "parent_separate_frozen_source_checks": {
+    "preflight_mismatches": 0,
+    "postflight_mismatches": 0,
+    "identity_count": 28,
+    "authority": "Parent-reported cloud checks; original frozen rows independently verified locally here."
+  },
+  "local_tests_or_imports_performed": false
+}

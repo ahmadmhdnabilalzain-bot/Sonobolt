@@ -205,6 +205,19 @@ jobs:
           --import-mode=importlib --junitxml=verification/direct-publication-tests.xml
           development/spleeter-direct-diagnostic-candidate/test_publication_contract.py
           development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py
+      - name: Verify adjacent admission and qualification software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python
+          -B
+          -m
+          pytest
+          -q
+          --import-mode=importlib
+          --junitxml=verification/adjacent-ci-software-tests.xml
+          development/adjacent-set-ci-admission-candidate/test_replay_controls.py
+          development/adjacent-set-ci-qualification-candidate/test_adjacent_qualification_controls.py
+          development/adjacent-set-ci-qualification-candidate/test_discovery_controls.py
+          development/merge-qualification-controls-successor/test_qualifier_controls.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -496,6 +509,102 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  adjacent_sets:
+    name: Adjacent set (${{ matrix.scope }})
+    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [library_sixteen, library_twenty, process_six, process_twenty]
+    env:
+      ADJACENT_SCOPE: ${{ matrix.scope }}
+      ADJACENT_MANIFEST_SHA: 204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - name: Build proposed Debian12 native environment
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 \
+          --file development/adjacent-set-ci-admission-candidate/Dockerfile \
+          --tag djai-adjacent-native:ci development/adjacent-set-ci-admission-candidate
+          docker image inspect djai-adjacent-native:ci > verification/adjacent-image.json
+      - name: Start one continuous native proof namespace
+        shell: bash
+        run: |
+          docker create --platform linux/amd64 --name "djai-adjacent-$ADJACENT_SCOPE" \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp/djai-ci-home \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspaces/djai-engine" \
+            -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_REPOSITORY \
+            -e GITHUB_EVENT_NAME djai-adjacent-native:ci sleep infinity
+          docker start "djai-adjacent-$ADJACENT_SCOPE"
+          docker inspect "djai-adjacent-$ADJACENT_SCOPE" > verification/adjacent-container.json
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" mkdir /tmp/djai-ci-home
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" git config --global --add safe.directory /workspaces/djai-engine
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" python3 -m venv .venv
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip install --disable-pip-version-check -e '.[dev]'
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip freeze > verification/adjacent-installed.txt
+      - name: Admit exact adjacent scope and native backend
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/adjacent-set-ci-admission-candidate/prepare_ci.py \
+            --manifest-sha256 "$ADJACENT_MANIFEST_SHA" prepare \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" \
+            --output "verification/adjacent-$ADJACENT_SCOPE-admission.json"
+      - name: Execute admitted adjacent scope under original guard
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/adjacent-set-ci-qualification-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE"
+      - name: Associate actual adjacent guard and exact cases
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/adjacent-set-ci-qualification-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" --associate
+      - name: Stop original native proof namespace
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force "djai-adjacent-$ADJACENT_SCOPE"
+      - name: Preserve adjacent exact-scope metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adjacent-set-${{ matrix.scope }}
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
   staged:
     name: Unfinished staged software (manual)
     if: github.event_name == 'workflow_dispatch' && inputs.check_staged

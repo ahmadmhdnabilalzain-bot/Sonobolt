@@ -1,0 +1,71 @@
+{
+  "cleanup": "No cleanup executed by reviewer. Root owns future reviewed finite temporary-WAV allowlist; sources/models/runtime/media/JSON receipts remain protected.",
+  "failure_scope": "Final guard publication failure is directly reported by root. Individual pytest assertion/setup/error causes and completed counts are not established by these four literal files. No numerical success, timeout-duration or fullsource-terminal guard claim is made.",
+  "junit_xml_locally_available": false,
+  "literal_state_tmp_bytes": 0,
+  "literal_stderr_bytes": 0,
+  "literal_stdout_text": "........F.FEFEEE                                                         [100%]",
+  "prior_saved_pareto_qualification": {
+    "bytes": 21140,
+    "path": ".runtime/beat-unit-pareto-two-source-qualification/QUALIFIED.json",
+    "sha256": "0abc5866d02498bef02d5d6416415a143620e7cba9d7900dd85ef3c098370e10"
+  },
+  "raw_files": {
+    "result.json": {
+      "bytes": 17227,
+      "path": ".runtime/cloud-reports/guarded-f9eefac863d34ead98673ab066f3ea9d/result.json",
+      "sha256": "d08766c55e1840e25ec95888bc0ce873bd2772f2a8123a2738e4f18deb6567be"
+    },
+    "state.tmp": {
+      "bytes": 0,
+      "path": ".runtime/cloud-reports/guarded-f9eefac863d34ead98673ab066f3ea9d/state.tmp",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "path": ".runtime/cloud-reports/guarded-f9eefac863d34ead98673ab066f3ea9d/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.txt": {
+      "bytes": 79,
+      "path": ".runtime/cloud-reports/guarded-f9eefac863d34ead98673ab066f3ea9d/stdout.txt",
+      "sha256": "bd8f9e65034f757ff9a02c8d9b40233f62226089f9fd41b9041e2a46126157a2"
+    }
+  },
+  "raw_guard_status": "running_stale_nonterminal",
+  "raw_guard_terminal_returncode": null,
+  "root_observed_external_facts": {
+    "active_numerical_jobs": 0,
+    "all_four_literal_copies_closed_exit": 0,
+    "attribution": "Parent root actual PTY and cloud-host observation, not reconstructed from stale guard JSON",
+    "closed_exit_code": 1,
+    "cloud212_postflight_exit": 0,
+    "filesystem_capacity_report": "32G total / 0 available",
+    "guard_id": "f9eefac863d34ead98673ab066f3ea9d",
+    "session_id": 95150,
+    "terminal_publication_exception": "OSError errno28, no space left on device, while saving final guard result"
+  },
+  "schema": "adjacent-set-performance-disk-failure-metadata-review-v1",
+  "selection": {
+    "bytes": 13935,
+    "path": ".runtime/adjacent-set-performance-check-selection.json",
+    "sha256": "88c5217706b08a43f68abdc8eb6f2ad24e6c7e7040facfa2be359c86b753776c"
+  },
+  "source_freeze": {
+    "bytes": 41057,
+    "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-WIRE-SUCCESSOR-FREEZE.json",
+    "sha256": "97c3f45d832a0916c01c5ec35ffd8ffa22b2967a2ff603513fb2a800aad747c9"
+  },
+  "status": "closed_failed_attempt_terminal_guard_publication_unavailable",
+  "test_outcomes": {
+    "error_count": null,
+    "failure_count": null,
+    "pass_count": null,
+    "per_case_reach": null,
+    "progress_characters_not_case_verdicts": true,
+    "skip_count": null
+  },
+  "verification_method": "Stdlib hash/JSON only; no project imports, tests, media decoding, cloud actions or source mutations.",
+  "verified_launch_current_python_members": 114,
+  "verified_local_source_rows": 212
+}

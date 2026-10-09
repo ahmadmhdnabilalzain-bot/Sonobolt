@@ -1,0 +1,56 @@
+{
+  "causal_evidence": {
+    "bytes": 1218,
+    "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/WORKER-ERRORS.json",
+    "sha256": "f7180da084b9a2af386d0a69c99557b1e9544bee099fae37cf0447306b61df02"
+  },
+  "causal_scope": "Four saved failed pipeline records report Original all-set clock/assets changed. This source repair removes the demonstrated local-variable shadowing. The failed disk-full guard is still stale/nonterminal and supplies no test outcome counts.",
+  "excluded_claims": [
+    "Any actual17-case pass",
+    "Twenty-track runtime completion",
+    "Subprocess bridge admission",
+    "Automatic musical qualification"
+  ],
+  "freeze": {
+    "bytes": 58161,
+    "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+    "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18"
+  },
+  "hash_rows": 268,
+  "implementation_delta": "Only loop-local original renamed to asset_original_proofs, three changed lines and four Name uses. Reverse AST equals attempted212; original clock/assets snapshot and terminal comparison remain.",
+  "mismatches": [],
+  "renderer_closed212": {
+    "bytes": 10887,
+    "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/next_engine/render_set.py",
+    "sha256": "b53792c94c84efba91a1ff303fcb6c429ffd8354ef5f0ebbb0cae7fcfe12d94f"
+  },
+  "renderer_current": {
+    "bytes": 10939,
+    "path": "development/adjacent-tempo-set-performance-candidate/next_engine/render_set.py",
+    "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+  },
+  "schema": "adjacent-set-snapshot-repair-independent-source-review-v1",
+  "scope": "Read-only stdlib/hash/AST source review. No imports of project/model, no tests/DSP/media or cloud work.",
+  "scratch_filesystem_review": {
+    "conditions": [
+      "Verify each requested basetemp is nonexistent and direct before pytest invocation; preserve original files and source packets.",
+      "Seal separate runtime selection metadata rather than change268 command authority.",
+      "Disclose different filesystem; do not attribute any runtime improvement solely to source optimization."
+    ],
+    "proposal": "Two new distinct nonexistent direct /tmp/djai-performance-<uuid>-sixteen and -twenty basetemp paths, original16+1 selections and per-job600/3072/256/1536 unchanged.",
+    "source_contract": "Canonical from_launch binds absolute worker_root/output_root to launch.parent/worker; private pipeline retains actual original launch root, source and ancestor ownership. No requirement confines scratch to /workspaces."
+  },
+  "status": "CLEAR_source_setup_numerical_pending",
+  "test_buffers_unchanged": [
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 2412,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py",
+      "sha256": "6a9ff1c1c5ae22bdcce5b31a513c6d6696aa2e3de4414cc710a7b3f04b92f1e9"
+    }
+  ]
+}

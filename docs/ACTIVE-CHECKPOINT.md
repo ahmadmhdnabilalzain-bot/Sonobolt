@@ -4,6 +4,36 @@
 
 ## Current authoritative continuation: 9 October 2026
 
+### Latest continuation: adjacent-set publication and fixed ART assessment
+
+The current published branch head is
+`2b3efd9f0a09a75e29c41854027072441bc82820`. PR 1 is open, draft and
+unmerged, with no auto-merge request. The following older sections retain their
+original execution epochs. The full product objective remains active.
+
+The controlled adjacent-tempo library and controller/worker cases have four
+distinct independently qualified executions: 16, 1, 6 and 1 passed cases.
+Their metadata was published to `evidence/cloud/2026-10-09/adjacent-set`.
+The registry now has 1431 rows; the original 1395-row prefix and literal
+predecessor backup are verified. The new CI admission and qualification controls
+passed 53 cases with zero other outcomes and independent review. These results
+establish controlled software behavior, not natural musical eligibility or
+default customer activation.
+
+The fixed eight-case ARTBeaT assessment completed and received independent
+metadata qualification. All eight publisher timestamp references were
+supported under the predetermined 70 ms matching rule. Case 23 matched zero
+of 33 reference timestamps, with 34 predictions; its F1 is zero. Several tempo
+change cases also lost agreement. These negative results remain part of the
+record. Publisher timestamp agreement does not establish bars, phrases,
+held-out accuracy, Arabic performance or automatic intro eligibility.
+
+The next bounded work is installing the reviewed expanded CI workflows and
+publishing an explicitly reviewed source scope. That future commit needs all
+selected checks green and fresh independent verification for its exact SHA.
+Old green CI gives it no merge clearance. No merge is authorized or performed.
+No numerical job is currently running at this checkpoint.
+
 The full requested engine remains unfinished. The current bounded work is the
 selector observation repair, earned optional-work admission and exact-commit CI qualification. Do not promote
 software fixture passes to universal music understanding or expert DJ quality.

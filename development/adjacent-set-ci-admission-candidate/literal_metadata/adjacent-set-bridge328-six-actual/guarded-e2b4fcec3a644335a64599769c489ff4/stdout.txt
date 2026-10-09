@@ -1,0 +1,3 @@
+......                                                                   [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/adjacent-set-performance-subprocess-source268-tests.xml -
+6 passed in 244.12s (0:04:04)

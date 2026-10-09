@@ -1,0 +1,85 @@
+{
+  "case_identity_provenance": "Original qualified16+1, qualified6 and qualified1 test bodies remain untouched.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "schema": "adjacent-set-four-immutable-ci-selections-v1",
+  "scopes": {
+    "library_sixteen": {
+      "case_ids": [
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_three_continuous_tracks_have_two_local_tempos_and_one_middle_body",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_twenty_tracks_use_all_intermediates_and_refuse_120_seconds",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_input_order_is_distinct_from_explicit_full_compatible_path",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_far_pair_cannot_skip_required_middle_track_or_choose_alias",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_resealed_missing_track_and_forged_event_are_rejected",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_middle_protection_requires_original_body_and_full_fade_avoidance",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[crossing]",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[exact_touch]",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[3-75]",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_real_automatic_unknown_has_all_maps_and_no_playable_set",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_late_map_mutation_after_actual_all_set_pcm_retracts_owned_completion",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_second_reservation_collision_retracts_first_owned_leaf_only",
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_replaced_output_after_real_all_set_publication_is_preserved_and_not_accepted",
+        "development.adjacent-tempo-set-performance-candidate.test_decision_authority::test_resealed_event_cannot_replace_the_original_bound_decision",
+        "development.adjacent-tempo-set-performance-candidate.test_decision_authority::test_bound_decision_rejects_current_original_report_mutation",
+        "development.adjacent-tempo-set-performance-candidate.test_decision_authority::test_duplicate_original_contradiction_rejects_before_any_hash"
+      ],
+      "node_ids": [
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_three_continuous_tracks_have_two_local_tempos_and_one_middle_body",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_twenty_tracks_use_all_intermediates_and_refuse_120_seconds",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_input_order_is_distinct_from_explicit_full_compatible_path",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_far_pair_cannot_skip_required_middle_track_or_choose_alias",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_resealed_missing_track_and_forged_event_are_rejected",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_middle_protection_requires_original_body_and_full_fade_avoidance",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[crossing]",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[exact_touch]",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[3-75]",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_real_automatic_unknown_has_all_maps_and_no_playable_set",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_late_map_mutation_after_actual_all_set_pcm_retracts_owned_completion",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_second_reservation_collision_retracts_first_owned_leaf_only",
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_replaced_output_after_real_all_set_publication_is_preserved_and_not_accepted",
+        "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_resealed_event_cannot_replace_the_original_bound_decision",
+        "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_bound_decision_rejects_current_original_report_mutation",
+        "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_duplicate_original_contradiction_rejects_before_any_hash"
+      ]
+    },
+    "library_twenty": {
+      "case_ids": [
+        "development.adjacent-tempo-set-performance-candidate.test_set_connection::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[20-600]"
+      ],
+      "node_ids": [
+        "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[20-600]"
+      ]
+    },
+    "process_six": {
+      "case_ids": [
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_real_separate_controller_worker_persists_unknown_without_playable_output",
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_real_transport_carries_one_original_grant_and_nonzero_test_pcm",
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_cancel_terminates_actual_worker_before_acceptance",
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[canonical_map]",
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[replaced_output]",
+        "development.adjacent-tempo-set-performance-subprocess-candidate.test_set_subprocess::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[controller_request]"
+      ],
+      "node_ids": [
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_real_separate_controller_worker_persists_unknown_without_playable_output",
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_real_transport_carries_one_original_grant_and_nonzero_test_pcm",
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_cancel_terminates_actual_worker_before_acceptance",
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[canonical_map]",
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[replaced_output]",
+        "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py::test_parent_admission_rejects_late_changes_and_retracts_only_owned_output[controller_request]"
+      ]
+    },
+    "process_twenty": {
+      "case_ids": [
+        "development.adjacent-tempo-set-twenty-subprocess-candidate.test_twenty_subprocess::test_real_twenty_track_controller_worker_matches_original_whole_pcm"
+      ],
+      "node_ids": [
+        "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py::test_real_twenty_track_controller_worker_matches_original_whole_pcm"
+      ]
+    }
+  },
+  "status": "unexecuted_exact_commit_ci"
+}

@@ -1,0 +1,35 @@
+{
+  "files": [
+    {
+      "bytes": 12689,
+      "path": "development/generated-intro-nonzero-entry-candidate/intro_contract.py",
+      "role": "intro_contract",
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+    },
+    {
+      "bytes": 9909,
+      "path": "development/generated-intro-nonzero-entry-candidate/tempo_clock.py",
+      "role": "tempo_clock",
+      "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+    },
+    {
+      "bytes": 8294,
+      "path": "development/generated-intro-nonzero-entry-candidate/generated_intro.py",
+      "role": "generated_intro",
+      "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+    },
+    {
+      "bytes": 17773,
+      "path": "development/generated-intro-nonzero-entry-candidate/next_engine/clock_plan.py",
+      "role": "base_clock",
+      "sha256": "3cafeeca871e104d252f2c1d68cddd8d8c9b0b2d8f784f28b6c3bd8c80092dd2"
+    },
+    {
+      "bytes": 5404,
+      "path": "development/generated-intro-subprocess-candidate/authority.py",
+      "role": "authority",
+      "sha256": "3e51db04aaf6701699ad3a7f9a3d36aa711bf0c2cb8244f8c5f243df72d00555"
+    }
+  ],
+  "schema": "adjacent-set-v3-reuse-v1"
+}

@@ -1,0 +1,52 @@
+# Candidate only: install at .github/workflows/qualify-integration.yml after review.
+name: Qualify verified software integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      verification_run_id:
+        description: Completed selected Verify DJAI source manual run ID
+        required: true
+        type: string
+      expected_sha:
+        description: Exact commit SHA; must equal this qualification workflow SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  verified:
+    name: Verified integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Qualify exact selected run and original artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERIFY_RUN: ${{ inputs.verification_run_id }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          QUALIFICATION_SHA: ${{ github.sha }}
+        run: >-
+          python -B development/merge-qualification-candidate/qualify.py
+          --verification-run-id "$VERIFY_RUN" --expected-sha "$EXPECTED_SHA"
+          --qualification-sha "$QUALIFICATION_SHA"
+          --output verification/merge-qualification.json
+      - name: Preserve qualification outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-selected-integration-qualification
+          path: verification/merge-qualification.json
+          if-no-files-found: error
+          retention-days: 7

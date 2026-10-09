@@ -1,0 +1,11 @@
+{
+  "schema": "owned-generated-intro-policy-v1",
+  "purpose": "control_fixture_only",
+  "policy_id": "owned-generated-intro-control-v1",
+  "allowed_profile_schema": "owned-bar-phrase-control-v1",
+  "bar_count": 8,
+  "interval_convention": "half_open_complete_observed_bar_boundaries",
+  "require_independent_complete_phrase": true,
+  "allowed_meters": [{"numerator": 3, "denominator": 4}, {"numerator": 4, "denominator": 4}],
+  "qualification": "Independent owned composition ONLY; no learned/public model is activated by this policy."
+}

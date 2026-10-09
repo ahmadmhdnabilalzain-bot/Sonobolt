@@ -1,0 +1,705 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="33" skipped="0" tests="128" time="210.647" timestamp="2026-10-09T00:01:43.281690+00:00" hostname="runnervmmprz5"><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_known_fixture_passes_genuine_source_geometry_and_control_validator" time="0.639" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_strict_interior_passage_entry_and_exit_use_original_source_clock" time="0.120" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_annotation_edges_are_not_strict_interior_and_distances_stay_signed" time="0.121" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_unequal_playback_rates_map_potential_line_overlap_without_audibility_claim" time="0.147" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_line_overlap_is_clipped_to_short_actual_deck_overlap" time="0.121" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_no_observed_lines_means_unknown_coverage_not_no_vocals" time="0.120" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_zero_gain_covers_suppressed_overlap_beyond_the_ten_ms_ramp[track-001-line0-0.5]" time="0.122" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_zero_gain_covers_suppressed_overlap_beyond_the_ten_ms_ramp[track-002-line1-0.25]" time="0.130" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_cut_ramp_events_inside_line_are_distinct_from_passage_exit" time="0.122" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_echo_read_and_delayed_line_returns_are_not_reported_as_dry_cuts" time="0.127" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_scratch_reverse_trajectory_and_dry_duck_are_separate_observations" time="0.131" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_changed_frozen_prediction_cannot_be_scored_under_original_authority" time="0.152" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_reference_for_different_recording_cannot_be_scored" time="0.126" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_interval_observations" name="test_nonfinite_reference_interval_is_rejected" time="0.116" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_real_fixture_reaches_planner_selector_control_and_two_render_publications" time="1.352" /><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open" time="0.048"><failure message="AssertionError: assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">case = (&lt;module '_jam_transition_driver_test_one_shared_pair_is_frozen0' from '/home/runner/work/djai-engine/djai-engine/deve...7efe75b27240&gt;, {'after_analysis': None, 'after_publication': None, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_one_shared_pair_is_frozen0')
+
+    def test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open(case, tmp_path):
+        _, protocol, context, _, _, state = case
+        result = f.run(case, tmp_path)
+&gt;       assert result['status'] == 'complete_technical_diagnostic'
+E       AssertionError: assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:47: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions" time="0.048"><failure message="AssertionError: assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">case = (&lt;module '_jam_transition_driver_test_unavailable_optional_evid0' from '/home/runner/work/djai-engine/djai-engine/deve...7efe614fab60&gt;, {'after_analysis': None, 'after_publication': None, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unavailable_optional_evid0')
+
+    def test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions(case, tmp_path):
+        *_, state = case
+        result = f.run(case, tmp_path)
+&gt;       assert result['status'] == 'complete_technical_diagnostic'
+E       AssertionError: assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:75: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read" time="0.047"><failure message="AssertionError: assert ('failed' == 'unsupported'&#10;  &#10;  - unsupported&#10;  + failed)">case = (&lt;module '_jam_transition_driver_test_real_unsupported_clock_re0' from '/home/runner/work/djai-engine/djai-engine/deve...7efe614fb880&gt;, {'after_analysis': None, 'after_publication': None, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_real_unsupported_clock_re0')
+
+    def test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read(case, tmp_path):
+        _, protocol, _, _, _, state = case
+        state['unsupported'] = True
+        result = f.run(case, tmp_path)
+&gt;       assert result['status'] == 'unsupported' and result['evaluated_transitions'] == 0
+E       AssertionError: assert ('failed' == 'unsupported'
+E         
+E         - unsupported
+E         + failed)
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:91: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget" time="0.047"><failure message="AssertionError: assert ('failed' == 'incomplete'&#10;  &#10;  - incomplete&#10;  + failed)">case = (&lt;module '_jam_transition_driver_test_expired_original_deadline0' from '/home/runner/work/djai-engine/djai-engine/deve...get.&lt;locals&gt;.expire at 0x7efe61420fe0&gt;, 'after_publication': None, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_expired_original_deadline0')
+
+    def test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget(case, tmp_path):
+        _, _, context, _, _, state = case
+        def expire(_): state['clock'].now = 600.
+        state['after_analysis'] = expire
+        result = f.run(case, tmp_path)
+&gt;       assert result['status'] == 'incomplete' and result['evaluated_transitions'] == 0
+E       AssertionError: assert ('failed' == 'incomplete'
+E         
+E         - incomplete
+E         + failed)
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:103: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[frozen-prediction]" time="0.049"><failure message="AssertionError: assert ([] == ['frozen-prediction']&#10;  &#10;  Right contains one more item: 'frozen-prediction'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'frozen-prediction',&#10;  - ])">case = (&lt;module '_jam_transition_driver_test_reference_callback_cannot0' from '/home/runner/work/djai-engine/djai-engine/deve...callback_cannot_rebase_frozen_prediction_or_parsed_gold.&lt;locals&gt;.change at 0x7efe614fb560&gt;, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_reference_callback_cannot0')
+damage = 'frozen-prediction'
+
+    @pytest.mark.parametrize('damage', ['frozen-prediction', 'reference-buffer'])
+    def test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold(case, tmp_path, damage):
+        *_, state = case
+        reached = []
+        def change(reference):
+            reached.append(damage)
+            if damage == 'frozen-prediction':
+                target = tmp_path / 'diagnostic' / 'predictions' / 'baseline.json'
+                target.write_bytes(target.read_bytes() + b' ')
+            else:
+                reference['sources'][0]['lines'][0]['start_seconds'] += 1.
+        state['after_reference'] = change
+        result = f.run(case, tmp_path)
+&gt;       assert reached == [damage] and state['reference_open'] == 1
+E       AssertionError: assert ([] == ['frozen-prediction']
+E         
+E         Right contains one more item: 'frozen-prediction'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'frozen-prediction',
+E         - ])
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:123: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[reference-buffer]" time="0.047"><failure message="AssertionError: assert ([] == ['reference-buffer']&#10;  &#10;  Right contains one more item: 'reference-buffer'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'reference-buffer',&#10;  - ])">case = (&lt;module '_jam_transition_driver_test_reference_callback_cannot1' from '/home/runner/work/djai-engine/djai-engine/deve...callback_cannot_rebase_frozen_prediction_or_parsed_gold.&lt;locals&gt;.change at 0x7efe614fae80&gt;, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_reference_callback_cannot1')
+damage = 'reference-buffer'
+
+    @pytest.mark.parametrize('damage', ['frozen-prediction', 'reference-buffer'])
+    def test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold(case, tmp_path, damage):
+        *_, state = case
+        reached = []
+        def change(reference):
+            reached.append(damage)
+            if damage == 'frozen-prediction':
+                target = tmp_path / 'diagnostic' / 'predictions' / 'baseline.json'
+                target.write_bytes(target.read_bytes() + b' ')
+            else:
+                reference['sources'][0]['lines'][0]['start_seconds'] += 1.
+        state['after_reference'] = change
+        result = f.run(case, tmp_path)
+&gt;       assert reached == [damage] and state['reference_open'] == 1
+E       AssertionError: assert ([] == ['reference-buffer']
+E         
+E         Right contains one more item: 'reference-buffer'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'reference-buffer',
+E         - ])
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:123: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_second_render_cannot_change_earlier_retained_automatic_map" time="0.047"><failure message="AssertionError: assert ([] == ['earlier-map']&#10;  &#10;  Right contains one more item: 'earlier-map'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'earlier-map',&#10;  - ])">case = (&lt;module '_jam_transition_driver_test_second_render_cannot_chan0' from '/home/runner/work/djai-engine/djai-engine/deve...r': &lt;function test_second_render_cannot_change_earlier_retained_automatic_map.&lt;locals&gt;.change at 0x7efe75b26fc0&gt;, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_second_render_cannot_chan0')
+
+    def test_second_render_cannot_change_earlier_retained_automatic_map(case, tmp_path):
+        *_, state = case
+        reached = []
+        def change(_):
+            if len(state['render']) == 2:
+                manifest = Path(state['analysis'][0]['value']['processing']['automatic_manifest_path'])
+                target = manifest.parent / 'analysis.json'
+                target.write_bytes(target.read_bytes() + b' ')
+                reached.append('earlier-map')
+        state['after_render'] = change
+        result = f.run(case, tmp_path)
+&gt;       assert reached == ['earlier-map'] and len(state['render']) == 2
+E       AssertionError: assert ([] == ['earlier-map']
+E         
+E         Right contains one more item: 'earlier-map'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'earlier-map',
+E         - ])
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:140: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_terminal_writer_cannot_change_an_already_scored_first_render" time="0.047"><failure message="AssertionError: assert ([] == ['terminal']&#10;  &#10;  Right contains one more item: 'terminal'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'terminal',&#10;  - ])">case = (&lt;module '_jam_transition_driver_test_terminal_writer_cannot_ch0' from '/home/runner/work/djai-engine/djai-engine/deve...an_already_scored_first_render.&lt;locals&gt;.change at 0x7efe615907c0&gt;, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_terminal_writer_cannot_ch0')
+
+    def test_terminal_writer_cannot_change_an_already_scored_first_render(case, tmp_path):
+        *_, state = case
+        reached = []
+        def change(path, value):
+            reached.append('terminal')
+            target = Path(state['render'][0]['value']['path'])
+            target.write_bytes(target.read_bytes() + b' ')
+        state['after_publication'] = change
+        result = f.run(case, tmp_path)
+&gt;       assert reached == ['terminal'] and state['reference_open'] == 1
+E       AssertionError: assert ([] == ['terminal']
+E         
+E         Right contains one more item: 'terminal'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'terminal',
+E         - ])
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:154: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_connected_pair" name="test_terminal_deadline_failure_does_not_publish_completed_scores" time="0.049"><failure message="AssertionError: assert ([] == ['terminal']&#10;  &#10;  Right contains one more item: 'terminal'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'terminal',&#10;  - ])">case = (&lt;module '_jam_transition_driver_test_terminal_deadline_failure0' from '/home/runner/work/djai-engine/djai-engine/deve...s_not_publish_completed_scores.&lt;locals&gt;.expire at 0x7efe615900e0&gt;, 'after_reference': None, 'after_render': None, ...})
+tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_terminal_deadline_failure0')
+
+    def test_terminal_deadline_failure_does_not_publish_completed_scores(case, tmp_path):
+        *_, state = case
+        reached = []
+        def expire(path, value):
+            reached.append('terminal'); state['clock'].now = 600.
+        state['after_publication'] = expire
+        result = f.run(case, tmp_path)
+&gt;       assert reached == ['terminal'] and state['reference_open'] == 1
+E       AssertionError: assert ([] == ['terminal']
+E         
+E         Right contains one more item: 'terminal'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'terminal',
+E         - ])
+
+development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py:166: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_caller_clock_mutation_cannot_follow_the_last_authority_proof[terminal]" time="0.047"><failure message="AssertionError: assert 'terminal' in []">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_caller_clock_mutation_can0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe75b1bc10&gt;
+phase = 'terminal'
+
+    @pytest.mark.parametrize('phase', ['terminal', 'before-reference'])
+    def test_caller_clock_mutation_cannot_follow_the_last_authority_proof(tmp_path, monkeypatch, phase):
+        case, observations = clock_case(tmp_path, monkeypatch, damage=phase)
+        result = f.run(case, tmp_path)
+        state = case[-1]
+&gt;       assert phase in [row['phase'] for row in observations]
+E       AssertionError: assert 'terminal' in []
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:71: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_caller_clock_mutation_cannot_follow_the_last_authority_proof[before-reference]" time="0.047"><failure message="AssertionError: assert 'before-reference' in []">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_caller_clock_mutation_can1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe63537e50&gt;
+phase = 'before-reference'
+
+    @pytest.mark.parametrize('phase', ['terminal', 'before-reference'])
+    def test_caller_clock_mutation_cannot_follow_the_last_authority_proof(tmp_path, monkeypatch, phase):
+        case, observations = clock_case(tmp_path, monkeypatch, damage=phase)
+        result = f.run(case, tmp_path)
+        state = case[-1]
+&gt;       assert phase in [row['phase'] for row in observations]
+E       AssertionError: assert 'before-reference' in []
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:71: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_unchanged_boundary_clock_preserves_both_genuine_outputs_and_reference_order" time="0.047"><failure message="AssertionError: assert [] == ['before-refe...', 'terminal']&#10;  &#10;  Right contains 2 more items, first extra item: 'before-reference'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'before-reference',&#10;  -     'terminal',&#10;  - ]">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_boundary_clock_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe6141c590&gt;
+
+    def test_unchanged_boundary_clock_preserves_both_genuine_outputs_and_reference_order(tmp_path, monkeypatch):
+        case, observations = clock_case(tmp_path, monkeypatch)
+        result = f.run(case, tmp_path)
+&gt;       assert [row['phase'] for row in observations] == ['before-reference', 'terminal']
+E       AssertionError: assert [] == ['before-refe...', 'terminal']
+E         
+E         Right contains 2 more items, first extra item: 'before-reference'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'before-reference',
+E         -     'terminal',
+E         - ]
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:85: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_valid_absolute_600_second_context_survives_subtraction_rounding" time="0.049"><failure message="AssertionError: assert ('failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_valid_absolute_600_second0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe616aad90&gt;
+
+    def test_valid_absolute_600_second_context_survives_subtraction_rounding(tmp_path, monkeypatch):
+        case = f.connected(tmp_path, monkeypatch)
+        module, protocol, _, adapters, reader, state = case
+        from djai.mix_execution import ExecutionContext
+        started = 1514.177478542
+        deadline = 2114.1774785420002
+        assert deadline == started + 600 and deadline - started &gt; 600
+        state['clock'].now = started
+        context = ExecutionContext(started_monotonic=started, deadline_monotonic=deadline,
+            supervisor_guard=lambda: None, clock=state['clock'])
+        result = f.run((module, protocol, context, adapters, reader, state), tmp_path)
+&gt;       assert result['status'] == 'complete_technical_diagnostic' and result['evaluated_transitions'] == 1
+E       AssertionError: assert ('failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed)
+
+development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py:105: AssertionError</failure></testcase><testcase classname="development.jam-alt-transition-diagnostic-candidate.test_clock_admission" name="test_context_exceeding_original_absolute_600_seconds_is_rejected_before_work" time="0.008" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_actual_automatic_adapter_projects_before_customer_capture" time="21.010" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_admitted_synthetic_original_route_reaches_boundaries_control" time="21.698" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_actual_private_worker_serialization_reaches_actual_parent_reader" time="21.233" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[later-source]" time="8.145" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[render]" time="19.418" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_created_index_mutation_rejects_actual_customer_publication[complete]" time="19.920" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_parent_rejects_changed_created_link_after_worker_return" time="21.222" /><testcase classname="development.linked-product-producer-candidate.test_connected_producer" name="test_context_free_original_customer_default_remains_compatible" time="0.243" /><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_current_unqualified_v3_defers_before_any_isolated_launch[2]" time="0.255" /><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_current_unqualified_v3_defers_before_any_isolated_launch[20]" time="0.257" /><testcase classname="development.linked-product-producer-candidate.test_cold_admission" name="test_discovery_cost_cannot_reset_original_synthetic_startup_grant" time="0.332" /><testcase classname="development.linked-product-producer-candidate.test_metadata_transport" name="test_genuine_metadata_attachment_and_private_serialization_stays_lossless[2]" time="6.716" /><testcase classname="development.linked-product-producer-candidate.test_metadata_transport" name="test_genuine_metadata_attachment_and_private_serialization_stays_lossless[20]" time="38.615" /><testcase classname="development.linked-product-producer-candidate.test_transport_scope" name="test_original_unlinked_two_to_sixteen_mib_worker_result_keeps_parent_protocol" time="0.028" /><testcase classname="development.linked-product-producer-candidate.test_transport_scope" name="test_linked_oversize_transport_remains_fail_closed" time="0.014" /><testcase classname="development.linked-product-producer-candidate.test_transport_scope" name="test_unchanged_compact_worker_protocol_control" time="0.002" /><testcase classname="development.linked-product-producer-candidate.test_transport_scope" name="test_genuine_unlinked_core_combined_result_keeps_original_envelope" time="0.493" /><testcase classname="development.linked-product-producer-candidate.test_transport_scope" name="test_all_linked_complete_parent_requires_original_compact_graph" time="21.459" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_all_original_ordered_lines_map_without_text_or_blank_line_selection" time="0.010" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[nonfinite]" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_bound_publisher_buffer_semantics_reject_invalid_lines_or_duplicate_identity[duplicate-publisher-row]" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_publisher_mapping_must_match_original_source_identity_and_full_clock[source-sha]" time="0.008" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_publisher_mapping_must_match_original_source_identity_and_full_clock[full-source-duration]" time="0.008" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_original_raw_metadata_hash_cannot_be_rebased_to_changed_bytes" time="0.008" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_connected_original_jsonl_read_occurs_only_after_both_actual_frozen_predictions" time="0.054"><failure message="assert 0 == 2&#10; +  where 0 = len([])">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_connected_original_jsonl_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe53ad98d0&gt;
+
+    def test_connected_original_jsonl_read_occurs_only_after_both_actual_frozen_predictions(tmp_path, monkeypatch):
+        case, descriptor, _ = q.connected(tmp_path, monkeypatch)
+        result = q.f.run(case, tmp_path)
+        state = case[-1]
+&gt;       assert len(state['analysis']) == len(state['render']) == 2
+E       assert 0 == 2
+E        +  where 0 = len([])
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:85: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_terminal_change_retracts_scores_after_genuine_deferred_admission[raw-metadata]" time="0.052"><failure message="AssertionError: assert [] == ['raw-metadata']&#10;  &#10;  Right contains one more item: 'raw-metadata'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'raw-metadata',&#10;  - ]">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_terminal_change_retracts_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe560ce750&gt;
+damage = 'raw-metadata'
+
+    @pytest.mark.parametrize('damage', ['raw-metadata', 'parser-code'])
+    def test_terminal_change_retracts_scores_after_genuine_deferred_admission(tmp_path, monkeypatch, damage):
+        case, descriptor, private = q.connected(tmp_path, monkeypatch)
+        state = case[-1]
+        reached = []
+        def change(path, value):
+            assert state['raw_reads'] and len(state['render']) == 2
+            assert set(value['scores']) == {'baseline', 'candidate'}
+            assert value['reference_provenance']['metadata_reference'] == descriptor['metadata_reference']
+            target = Path(descriptor['metadata_reference']['path']) if damage == 'raw-metadata' else private / 'publisher_reference.py'
+            target.write_bytes(target.read_bytes() + b'\n')
+            reached.append(damage)
+        state['after_publication'] = change
+        result = q.f.run(case, tmp_path)
+&gt;       assert reached == [damage]
+E       AssertionError: assert [] == ['raw-metadata']
+E         
+E         Right contains one more item: 'raw-metadata'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'raw-metadata',
+E         - ]
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:111: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_terminal_change_retracts_scores_after_genuine_deferred_admission[parser-code]" time="0.055"><failure message="AssertionError: assert [] == ['parser-code']&#10;  &#10;  Right contains one more item: 'parser-code'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'parser-code',&#10;  - ]">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_terminal_change_retracts_1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5384ddd0&gt;
+damage = 'parser-code'
+
+    @pytest.mark.parametrize('damage', ['raw-metadata', 'parser-code'])
+    def test_terminal_change_retracts_scores_after_genuine_deferred_admission(tmp_path, monkeypatch, damage):
+        case, descriptor, private = q.connected(tmp_path, monkeypatch)
+        state = case[-1]
+        reached = []
+        def change(path, value):
+            assert state['raw_reads'] and len(state['render']) == 2
+            assert set(value['scores']) == {'baseline', 'candidate'}
+            assert value['reference_provenance']['metadata_reference'] == descriptor['metadata_reference']
+            target = Path(descriptor['metadata_reference']['path']) if damage == 'raw-metadata' else private / 'publisher_reference.py'
+            target.write_bytes(target.read_bytes() + b'\n')
+            reached.append(damage)
+        state['after_publication'] = change
+        result = q.f.run(case, tmp_path)
+&gt;       assert reached == [damage]
+E       AssertionError: assert [] == ['parser-code']
+E         
+E         Right contains one more item: 'parser-code'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'parser-code',
+E         - ]
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:111: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_publisher_reference" name="test_original_derived_json_reference_route_remains_compatible" time="0.050"><failure message="AssertionError: assert ('failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_original_derived_json_ref0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe53849e50&gt;
+
+    def test_original_derived_json_reference_route_remains_compatible(tmp_path, monkeypatch):
+        case, _, _ = q.connected(tmp_path, monkeypatch, legacy=True)
+        result = q.f.run(case, tmp_path)
+&gt;       assert result['status'] == 'complete_technical_diagnostic' and result['evaluated_transitions'] == 1
+E       AssertionError: assert ('failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed)
+
+development/jam-alt-publisher-reference-candidate/test_publisher_reference.py:119: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_published_quantization_keeps_both_clocks_original_lines_and_unknown_tail" time="0.011" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_close_duration_without_bound_same_source_preparation_is_not_admitted" time="0.008" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_material_one_second_shift_is_not_quantization_even_with_reissued_metadata" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_explicit_clock_authority_is_verified_even_when_report_durations_equal[other-source]" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_explicit_clock_authority_is_verified_even_when_report_durations_equal[retained-frame-count]" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_explicit_clock_authority_is_verified_even_when_report_durations_equal[stale-byte-identity]" time="0.009" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_connected_clock_evidence_is_deferred_and_actual_saved_report_rate_is_retained" time="0.055"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_connected_clock_evidence_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe4da0e310&gt;
+
+    def test_connected_clock_evidence_is_deferred_and_actual_saved_report_rate_is_retained(tmp_path, monkeypatch):
+        case, descriptor, path = connected_clock_case(tmp_path, monkeypatch)
+        result = q.f.run(case, tmp_path)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-publisher-reference-candidate/test_clock_quantization.py:144: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_quantization" name="test_terminal_clock_metadata_change_retracts_scores_after_two_genuine_renders" time="0.051"><failure message="AssertionError: assert [] == ['terminal-cl...adata-change']&#10;  &#10;  Right contains one more item: 'terminal-clock-metadata-change'&#10;  &#10;  Full diff:&#10;  + []&#10;  - [&#10;  -     'terminal-clock-metadata-change',&#10;  - ]">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_terminal_clock_metadata_c0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe53ad9210&gt;
+
+    def test_terminal_clock_metadata_change_retracts_scores_after_two_genuine_renders(tmp_path, monkeypatch):
+        case, descriptor, path = connected_clock_case(tmp_path, monkeypatch)
+        state = case[-1]
+        reached = []
+        def change(summary_path, value):
+            assert len(state['analysis']) == len(state['render']) == 2
+            assert set(value['scores']) == {'baseline', 'candidate'}
+            assert value['reference_provenance']['descriptor_sha256'] == q.f.digest(descriptor)
+            assert q.f.identity(path) == descriptor['clock_metadata_reference']
+            path.write_bytes(path.read_bytes() + b'\n')
+            reached.append('terminal-clock-metadata-change')
+        state['after_publication'] = change
+        result = q.f.run(case, tmp_path)
+&gt;       assert reached == ['terminal-clock-metadata-change']
+E       AssertionError: assert [] == ['terminal-cl...adata-change']
+E         
+E         Right contains one more item: 'terminal-clock-metadata-change'
+E         
+E         Full diff:
+E         + []
+E         - [
+E         -     'terminal-clock-metadata-change',
+E         - ]
+
+development/jam-alt-publisher-reference-candidate/test_clock_quantization.py:166: AssertionError</failure></testcase><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_difference_encoding" name="test_original_unrounded_subtraction_encoding_preserves_exact_source_frame_proof" time="0.011" /><testcase classname="development.jam-alt-publisher-reference-candidate.test_clock_difference_encoding" name="test_unrelated_nearby_recorded_difference_is_not_accepted_by_numeric_tolerance" time="0.009" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_frozen_authentic_protocol_matches_published_two_sources_and_four_metadata" time="0.000" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_admitted_fixed_physical_fixture_retains_all_authorities_and_deferred_descriptor" time="0.018" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_original_source_missing_or_wrong_bytes_rejected[missing]" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_original_source_missing_or_wrong_bytes_rejected[changed-size]" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_original_source_missing_or_wrong_bytes_rejected[same-size-byte-change]" time="0.011" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_provenance_and_original_notice_bytes_cannot_change[prepared.json]" time="0.012" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_provenance_and_original_notice_bytes_cannot_change[replacement-selection-frozen.json]" time="0.013" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_provenance_and_original_notice_bytes_cannot_change[original-song-data-LICENSE.txt]" time="0.012" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_frozen_protocol_cannot_rebase_revision_source_pin_or_pair_order[publisher_revision]" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_frozen_protocol_cannot_rebase_revision_source_pin_or_pair_order[raw-source-pin]" time="0.011" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_frozen_protocol_cannot_rebase_revision_source_pin_or_pair_order[source-order]" time="0.011" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_wrong_raw_reference_descriptor_rejected_before_any_gold_open" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_raw_reference_physical_preflight_rejects_missing_or_wrong_size[missing]" time="0.012" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_raw_reference_physical_preflight_rejects_missing_or_wrong_size[wrong-size]" time="0.012" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_same_size_corrupted_gold_stays_deferred_and_is_not_claimed_hash_verified" time="0.018" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_single_link_authorities_reject_actual_hardlink_alias[source]" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_single_link_authorities_reject_actual_hardlink_alias[raw-reference]" time="0.011" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_unlinked_source_cannot_escape_frozen_relative_project_path" time="0.009" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_code_authority_change_rejected_before_lazy_import" time="0.014" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_command_without_opt_in_never_admits_or_imports" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_launch_preflight_precedes_import_and_keeps_original_context_default_adapters" time="0.009" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_authentic_admission" name="test_rejected_preflight_never_imports_or_creates_output" time="0.010" /><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary[render-supervisor]" time="0.065"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe4f2c2b50&gt;
+target = 'render', timing = 'supervisor'
+
+    @pytest.mark.parametrize('target,timing', [
+        ('render', 'supervisor'),
+        ('prediction', 'final-clock'),
+        ('summary', 'supervisor'),
+        ('automatic-map', 'final-clock'),
+    ])
+    def test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary(tmp_path, monkeypatch, target, timing):
+        from djai.jobs import WorkerFatalError
+        launcher, protocol, context, state, observed = _connected(tmp_path, monkeypatch, target=target, timing=timing)
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call0/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call0/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary[prediction-final-clock]" time="0.062"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5b3f8210&gt;
+target = 'prediction', timing = 'final-clock'
+
+    @pytest.mark.parametrize('target,timing', [
+        ('render', 'supervisor'),
+        ('prediction', 'final-clock'),
+        ('summary', 'supervisor'),
+        ('automatic-map', 'final-clock'),
+    ])
+    def test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary(tmp_path, monkeypatch, target, timing):
+        from djai.jobs import WorkerFatalError
+        launcher, protocol, context, state, observed = _connected(tmp_path, monkeypatch, target=target, timing=timing)
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call1/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call1/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary[summary-supervisor]" time="0.062"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe595c7690&gt;
+target = 'summary', timing = 'supervisor'
+
+    @pytest.mark.parametrize('target,timing', [
+        ('render', 'supervisor'),
+        ('prediction', 'final-clock'),
+        ('summary', 'supervisor'),
+        ('automatic-map', 'final-clock'),
+    ])
+    def test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary(tmp_path, monkeypatch, target, timing):
+        from djai.jobs import WorkerFatalError
+        launcher, protocol, context, state, observed = _connected(tmp_path, monkeypatch, target=target, timing=timing)
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call2/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call2/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary[automatic-map-final-clock]" time="0.068"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5af74c50&gt;
+target = 'automatic-map', timing = 'final-clock'
+
+    @pytest.mark.parametrize('target,timing', [
+        ('render', 'supervisor'),
+        ('prediction', 'final-clock'),
+        ('summary', 'supervisor'),
+        ('automatic-map', 'final-clock'),
+    ])
+    def test_post_runner_launcher_callbacks_cannot_keep_complete_scores_or_summary(tmp_path, monkeypatch, target, timing):
+        from djai.jobs import WorkerFatalError
+        launcher, protocol, context, state, observed = _connected(tmp_path, monkeypatch, target=target, timing=timing)
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call3/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_post_runner_launcher_call3/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_unchanged_post_runner_callbacks_keep_genuine_complete_publication" time="0.063"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_post_runner_cal0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe567a6910&gt;
+
+    def test_unchanged_post_runner_callbacks_keep_genuine_complete_publication(tmp_path, monkeypatch):
+        launcher, _, context, state, observed = _connected(tmp_path, monkeypatch)
+&gt;       result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_post_runner_cal0/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_post_runner_cal0/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_terminal_publication" name="test_final_caller_clock_cost_counts_against_original_deadline_and_retracts_summary" time="0.065"><failure message="AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}&#10;assert 'failed' == 'complete_tec...al_diagnostic'&#10;  &#10;  - complete_technical_diagnostic&#10;  + failed">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_final_caller_clock_cost_c0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5c47b650&gt;
+
+    def test_final_caller_clock_cost_counts_against_original_deadline_and_retracts_summary(tmp_path, monkeypatch):
+        from types import SimpleNamespace
+        from djai.jobs import WorkerFatalError
+        elapsed = {'now': 0.}
+        launcher, _, context, state, observed = _connected(tmp_path, monkeypatch, clock_cost=elapsed)
+        # Private launcher timer boundary only: no global time mutation, no actual
+        # sleep. The 601-second advance occurs solely inside its last caller clock.
+        monkeypatch.setattr(launcher, 'time', SimpleNamespace(monotonic=lambda: elapsed['now']))
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:157: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_final_caller_clock_cost_c0/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_final_caller_clock_cost_c0/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+E       AssertionError: {'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py', 'type': 'ValueError'}
+E       assert 'failed' == 'complete_tec...al_diagnostic'
+E         
+E         - complete_technical_diagnostic
+E         + failed
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_external_context_leaf" name="test_external_retained_leaf_changed_by_last_dependency_clock_retracts_complete_summary" time="0.064"><failure message="AssertionError: {'type': 'ValueError', 'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py'}">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_external_retained_leaf_ch0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe615ae790&gt;
+
+    def test_external_retained_leaf_changed_by_last_dependency_clock_retracts_complete_summary(tmp_path, monkeypatch):
+        from djai.jobs import WorkerFatalError
+        launcher, context, state, observed, external, late = _external_case(tmp_path, monkeypatch, mutate=True)
+        try:
+&gt;           result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_external_context_leaf.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_external_retained_leaf_ch0/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_external_retained_leaf_ch0/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {'type': 'ValueError', 'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py'}
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-authentic-launcher-candidate.test_external_context_leaf" name="test_unchanged_external_retained_leaf_keeps_genuine_complete_summary" time="0.064"><failure message="AssertionError: {'type': 'ValueError', 'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py'}">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_external_retain0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe576fe390&gt;
+
+    def test_unchanged_external_retained_leaf_keeps_genuine_complete_summary(tmp_path, monkeypatch):
+        launcher, context, state, observed, external, late = _external_case(tmp_path, monkeypatch, mutate=False)
+&gt;       result = launcher.launch(tmp_path, tmp_path / 'diagnostic', execution_context=context)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+development/jam-alt-authentic-launcher-candidate/test_external_context_leaf.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_external_retain0/private-launcher.py:454: in launch
+    result = module.run_pair(deepcopy(original_admission['protocol']), output_root,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+p = {'allow_pair_substitution': False, 'duration_seconds': 60.0, 'limits': {'available_floor_mib': 256, 'memory_mib': 3072, 'seconds': 600}, 'maximum_renders': 2, ...}
+output_root = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_unchanged_external_retain0/diagnostic')
+
+    @staticmethod
+    def run_pair(p, output_root, *, execution_context, adapters=None, reference_reader=None):
+        assert p == protocol and execution_context is context
+        assert adapters is None and reference_reader is None, 'Launcher must pass defaults.'
+        result = driver.run_pair(p, output_root, execution_context=context,
+            adapters=fixture_adapters, reference_reader=reader)
+&gt;       assert result['status'] == 'complete_technical_diagnostic', result.get('error')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {'type': 'ValueError', 'message': 'Original diagnostic byte authority changed: /home/runner/work/djai-engine/djai-engine/src/djai/automatic_analysis.py'}
+
+development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py:97: AssertionError</failure></testcase><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_candidate_default_inventory_refreshes_only_three_genuine_publisher20_sources" time="0.001" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference" time="0.024" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_real_default_loader_imports_actual20_driver_parser_and_scorer_without_numeric_execution" time="0.037" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green]" time="0.012" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[pending_actual_publisher10_green_no_authentic_activation]" time="0.012" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[unknown]" time="0.012" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_wrong_upstream_bytes_are_rejected_before_default_module_return[driver_candidate.py]" time="0.013" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_wrong_upstream_bytes_are_rejected_before_default_module_return[publisher_reference.py]" time="0.013" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_wrong_upstream_bytes_are_rejected_before_default_module_return[scorer_candidate.py]" time="0.013" /><testcase classname="development.jam-alt-default-loader-candidate.test_default_loader" name="test_existing_prepared_clock_identity_cannot_be_rebased_to_changed_bytes" time="0.015" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_original_guard_generic_command_control" time="0.008" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_actual_supervisor_launch_transports_original_start_and_remaining_allowance" time="0.046" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[deadline_monotonic-660.0]" time="0.032" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[started_monotonic-61.0]" time="0.030" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[memory_mib-4096]" time="0.030" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[available_floor_mib-128]" time="0.030" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_pid-99999]" time="0.030" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_real_child_never_delegates_reset_future_or_foreign_owner_grant[supervisor_birth-6.5]" time="0.030" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_actual_launch_source_physical_and_command_authorities_fail_before_operation[source-bytes]" time="0.028" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_actual_launch_source_physical_and_command_authorities_fail_before_operation[grant-hardlink]" time="0.025" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_actual_launch_source_physical_and_command_authorities_fail_before_operation[foreign-command]" time="0.025" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_actual_launch_source_physical_and_command_authorities_fail_before_operation[output-escape]" time="0.026" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_grant_reference_contains_original_source_not_current_rebaseline" time="0.047" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_supervisor_child_grant" name="test_unrequested_child_command_is_not_a_grant_mode_alias" time="0.007" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_grant_inventory_size" name="test_original_native_launch_budget_admits_actual_primary_inventory" time="0.865" /><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_after_trusted_operation_never_accepts_late_corrupted_completion[render]" time="0.097"><failure message="assert (None is not None)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_after_trusted_opera0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5d97e010&gt;
+target = 'render'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+&gt;       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:136: AssertionError</failure></testcase><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_after_trusted_operation_never_accepts_late_corrupted_completion[prediction]" time="0.095"><failure message="assert (None is not None)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_after_trusted_opera1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5d949410&gt;
+target = 'prediction'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+&gt;       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:136: AssertionError</failure></testcase><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_after_trusted_operation_never_accepts_late_corrupted_completion[summary]" time="0.097"><failure message="assert (None is not None)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_after_trusted_opera2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5b4e0e50&gt;
+target = 'summary'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+&gt;       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:136: AssertionError</failure></testcase><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_after_trusted_operation_never_accepts_late_corrupted_completion[automatic-map]" time="0.095"><failure message="assert (None is not None)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_after_trusted_opera3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe5840c690&gt;
+target = 'automatic-map'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+&gt;       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:136: AssertionError</failure></testcase><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_after_trusted_operation_never_accepts_late_corrupted_completion[external]" time="0.096"><failure message="assert (None is not None)">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_after_trusted_opera4')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe4da1f9d0&gt;
+target = 'external'
+
+    @pytest.mark.parametrize('target',['render','prediction','summary','automatic-map','external'])
+    def test_child_after_trusted_operation_never_accepts_late_corrupted_completion(tmp_path,monkeypatch,target):
+        grant,state,observed=case(tmp_path,monkeypatch,target)
+        status=grant.run()
+&gt;       assert observed['returned'] is not None and len(state['analysis'])==len(state['render'])==2
+E       assert (None is not None)
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:136: AssertionError</failure></testcase><testcase classname="development.jam-alt-supervisor-grant-candidate.test_child_terminal_authority" name="test_child_no_mutation_control_retains_genuine_two_render_completion" time="0.095"><failure message="AssertionError: {'command': ['/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_no_mutation...its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}&#10;assert 1 == 0&#10; +  where 1 = run()&#10; +    where run = &lt;_original_child_grant_fixture_59f11b75663d44f798dfce33c7718f6d.Fixture object at 0x7efe4ee563d0&gt;.run">tmp_path = PosixPath('/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_no_mutation_control0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7efe567a61d0&gt;
+
+    def test_child_no_mutation_control_retains_genuine_two_render_completion(tmp_path,monkeypatch):
+        grant,state,observed=case(tmp_path,monkeypatch,None)
+&gt;       assert grant.run()==0,grant.output
+E       AssertionError: {'command': ['/home/runner/work/djai-engine/djai-engine/.runtime/temp/pytest-of-runner/pytest-0/test_child_no_mutation...its': {'available_floor_mib': 256, 'deadline_seconds': 600, 'minimum_launch_mib': 1536, 'process_tree_mib': 3072}, ...}
+E       assert 1 == 0
+E        +  where 1 = run()
+E        +    where run = &lt;_original_child_grant_fixture_59f11b75663d44f798dfce33c7718f6d.Fixture object at 0x7efe4ee563d0&gt;.run
+
+development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py:157: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,167 @@
+{
+  "composite_qualification": {
+    "bytes": 12293,
+    "path": ".runtime/adjacent-set-snapshot-composite/QUALIFIED-PREREQUISITE.json",
+    "sha256": "f2ff1993a122819c06185f4a1f92a295ac6c007b158f5ffc098e81d89791a820"
+  },
+  "policy": "Lossless original bytes only. Runtime prerequisite checker consumes original cloud paths; repository-relative aliases are retained source-preflight witnesses. No original record rewritten. Root must verify both physical occurrences before dispatch.",
+  "records": [
+    {
+      "local_and_transfer_alias": {
+        "bytes": 17684,
+        "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/result.json",
+        "sha256": "28d335a79bbd2ca266fa5c89c613e579320d4dbc1dec85333ecb23a98efd5120"
+      },
+      "original_cloud_reference": {
+        "bytes": 17684,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-ba114bc9829746a58555eb2a7e2e5ad8/result.json",
+        "sha256": "28d335a79bbd2ca266fa5c89c613e579320d4dbc1dec85333ecb23a98efd5120"
+      },
+      "role": "sixteen_controls/guard"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 0,
+        "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_cloud_reference": {
+        "bytes": 0,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "role": "sixteen_controls/stderr"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 235,
+        "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stdout.txt",
+        "sha256": "0dc3bfd5109cba5986b0ed52a77d55bb19c06351035ce08d627318a8a2983a48"
+      },
+      "original_cloud_reference": {
+        "bytes": 235,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stdout.txt",
+        "sha256": "0dc3bfd5109cba5986b0ed52a77d55bb19c06351035ce08d627318a8a2983a48"
+      },
+      "role": "sixteen_controls/stdout"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 3259,
+        "path": ".runtime/adjacent-set-snapshot-sixteen-actual/tests.xml",
+        "sha256": "1909c4fdef7a171078e6f41787faf5effe7579ad991a93fac9def42b5faccd7e"
+      },
+      "original_cloud_reference": {
+        "bytes": 3259,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/adjacent-tempo-set-snapshot-repair-sixteen-tests.xml",
+        "sha256": "1909c4fdef7a171078e6f41787faf5effe7579ad991a93fac9def42b5faccd7e"
+      },
+      "role": "sixteen_controls/xml"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 15380,
+        "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/result.json",
+        "sha256": "7e37a8b52d21079e9c32cacf240f8cd35ac23d96f1ce4e1672a140a839785f42"
+      },
+      "original_cloud_reference": {
+        "bytes": 15380,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-346a4f0adfd9470f8048a418d58a3dd8/result.json",
+        "sha256": "7e37a8b52d21079e9c32cacf240f8cd35ac23d96f1ce4e1672a140a839785f42"
+      },
+      "role": "twenty_track_pcm/guard"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 0,
+        "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "original_cloud_reference": {
+        "bytes": 0,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-346a4f0adfd9470f8048a418d58a3dd8/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "role": "twenty_track_pcm/stderr"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 233,
+        "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stdout.txt",
+        "sha256": "27de3a13c8af475993dbc557aeccfb15dde69c1473353b229f82892e382a0e3c"
+      },
+      "original_cloud_reference": {
+        "bytes": 233,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-346a4f0adfd9470f8048a418d58a3dd8/stdout.txt",
+        "sha256": "27de3a13c8af475993dbc557aeccfb15dde69c1473353b229f82892e382a0e3c"
+      },
+      "role": "twenty_track_pcm/stdout"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 457,
+        "path": ".runtime/adjacent-set-snapshot-twenty-actual/tests.xml",
+        "sha256": "93e654c6852e5d9e754d96d48edaa3b2747f237314c0cb4b887e8b6b8b9e3936"
+      },
+      "original_cloud_reference": {
+        "bytes": 457,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/adjacent-tempo-set-snapshot-repair-twenty-tests.xml",
+        "sha256": "93e654c6852e5d9e754d96d48edaa3b2747f237314c0cb4b887e8b6b8b9e3936"
+      },
+      "role": "twenty_track_pcm/xml"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 7853,
+        "path": ".runtime/adjacent-set-snapshot-sixteen-actual/QUALIFIED.json",
+        "sha256": "525537a427088d1436c532423170fed7ee2392e0375239be3cfb1ce253decffc"
+      },
+      "original_cloud_reference": {
+        "bytes": 7853,
+        "path": "/workspaces/djai-engine/.runtime/adjacent-set-snapshot-sixteen-actual/QUALIFIED.json",
+        "sha256": "525537a427088d1436c532423170fed7ee2392e0375239be3cfb1ce253decffc"
+      },
+      "role": "independent_metadata/0"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 3116,
+        "path": ".runtime/adjacent-set-snapshot-twenty-actual/QUALIFIED.json",
+        "sha256": "9dfb8ac224775b7b4b953767408884569ffeeb13c7db19fa08035841559f1960"
+      },
+      "original_cloud_reference": {
+        "bytes": 3116,
+        "path": "/workspaces/djai-engine/.runtime/adjacent-set-snapshot-twenty-actual/QUALIFIED.json",
+        "sha256": "9dfb8ac224775b7b4b953767408884569ffeeb13c7db19fa08035841559f1960"
+      },
+      "role": "independent_metadata/1"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 15273,
+        "path": ".runtime/adjacent-set-snapshot-scratch-selection.json",
+        "sha256": "282f96c84553f7583fc485810c9f4e76f0cfed33e289037ac730c49eefcd0897"
+      },
+      "original_cloud_reference": {
+        "bytes": 15273,
+        "path": "/workspaces/djai-engine/.runtime/adjacent-set-snapshot-scratch-selection.json",
+        "sha256": "282f96c84553f7583fc485810c9f4e76f0cfed33e289037ac730c49eefcd0897"
+      },
+      "role": "independent_metadata/2"
+    },
+    {
+      "local_and_transfer_alias": {
+        "bytes": 3156,
+        "path": ".runtime/adjacent-set-snapshot-repair-source-review/REVIEW.json",
+        "sha256": "74a0cd4e9bef927b60ff972c7c1c3b94d34b510f8b157edf50a91e64f48eff3d"
+      },
+      "original_cloud_reference": {
+        "bytes": 3156,
+        "path": "/workspaces/djai-engine/.runtime/adjacent-set-snapshot-repair-source-review/REVIEW.json",
+        "sha256": "74a0cd4e9bef927b60ff972c7c1c3b94d34b510f8b157edf50a91e64f48eff3d"
+      },
+      "role": "independent_metadata/3"
+    }
+  ],
+  "schema": "adjacent-set-source268-qualified-cloud-reference-aliases-v1"
+}
