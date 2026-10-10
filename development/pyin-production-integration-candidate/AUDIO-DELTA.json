@@ -1,0 +1,227 @@
+{
+  "schema": "pyin-private-production-audio-delta-v1",
+  "status": "held_private_source_only_integration_pending_full_join_and_actual_controls",
+  "ownership": "Only the seven listed private source/test files and this AUDIO-DELTA; Architecture owns automatic-analysis/controller closure and its controls; root owns source origin/freeze/commands/dependency release.",
+  "changes": [
+    {
+      "path": "src/djai/pyin_exact.py",
+      "delta": "Portable sysconfig purelib path plus exact tested distribution-version checks. The admitted, _floor_recurrence and viterbi_exact function ASTs including njit options are exactly the qualified409cd kernel. Source identity pins and original fallback remain exact."
+    },
+    {
+      "path": "src/djai/pyin_frontend.py",
+      "delta": "Stdlib-only import; exact original installed-file capture/verify API; preconstruction host/version selection; isolated original pyin/viterbi FunctionType clones and unchanged installed globals; honest original, fast, numeric-fallback and silence accounting. No marker environment, model download or global monkeypatch."
+    },
+    {
+      "path": "src/djai/pitch_tracking.py",
+      "delta": "One private optional pyin adapter seam with original default. Only adapter validation, silence notification and alternate call target added. Original estimator parameters, native/canonical clocks, windows, context ownership, output frames, profile bounds and silence threshold remain unchanged."
+    },
+    {
+      "path": "src/djai/pitch_worker.py",
+      "delta": "General pYIN alone supplies selected frontend, verifies generic full geometry, persists original installed source references and stable configuration before fingerprint, and reproves inputs before existing atomic publication. Yin/low-bass paths retain original frontend behavior."
+    },
+    {
+      "path": "tests/conftest.py and tests/test_pitch_connection.py",
+      "delta": "Root-authorized two-whole-epoch and strict canonical-mode admission added before combined freeze; test count and numerical/original12 assertions remain unchanged. Runtime now explicitly checks CPython as declared."
+    }
+  ],
+  "installed_reference_api": {
+    "capture": "capture_implementation_sources() returns exactly [librosa.sequence,librosa.core.pitch] originals, or [] only when the librosa distribution is absent.",
+    "verify": "verify_implementation_sources(rows) rechecks exact allowlisted purelib membership and the original full rows without rebaselining.",
+    "shape": {
+      "path": "absolute direct original file",
+      "bytes": "integer",
+      "sha256": "64 lowercase hexadecimal",
+      "physical": [
+        "dev",
+        "ino",
+        "mode",
+        "nlink",
+        "size",
+        "mtime_ns",
+        "ctime_ns"
+      ],
+      "parents": [
+        [
+          "absolute path",
+          "dev",
+          "ino",
+          "mode"
+        ]
+      ]
+    },
+    "fd_rule": "Descriptor comparisons omit only ctime for Windows; complete original path timestamps, physical identity, bytes and ancestry are retained before/after.",
+    "artifact_field": "recurrence_execution.implementation_sources",
+    "parent_role": "pitch_implementation; parent captures its own original rows before launch and compares exact wire records. These are implementation sources, never model_asset.",
+    "runtime_refs": "The two source bodies do not claim to contain the complete NumPy/Numba/LLVM binary dependency closure; root retains the existing runtime authority and verified versions."
+  },
+  "runtime_policy": {
+    "versions": {
+      "librosa": "0.11.0",
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "numba": "0.68.0",
+      "llvmlite": "0.50.0"
+    },
+    "private_eligible_hosts": "Linux/Windows x86_64 or amd64, CPython version tuple3.11 or3.12, exact versions. This enables private qualification only.",
+    "unadmitted": "Select original_librosa_pyin before private construction and record reasons; do not run then catch/retry a failed optimized frontend.",
+    "admitted_source_mismatch": "Fail closed; exact source bytes/origin differ, so no optimization or silently claimed parity.",
+    "numeric_outside_domain": "Unchanged qualified dispatcher invokes genuine pinned dense recurrence within the same remaining worker allowance.",
+    "activation": "None. Actual required Linux and Windows CI plus full joined caller evidence remain necessary. A Linux full176 result is not Windows qualification."
+  },
+  "controls": {
+    "strict12_original_function_bodies_AST_exact": [
+      "test_c1_ordinary_explicit_path_and_score",
+      "test_c2_fixed_random_exact_parity",
+      "test_c3_banded_with_finite_floor",
+      "test_c4_dense_transitions_and_interior_minimum",
+      "test_c5_equal_scores_choose_first_original_index",
+      "test_c6_floor_transition_can_win",
+      "test_c7_floor_argmax_occurs_after_rounded_addition",
+      "test_c8_one_frame_and_one_state",
+      "test_c9_extremes_subnormal_and_signed_zero",
+      "test_c10_noncontiguous_array_views",
+      "test_c11_outside_domain_uses_genuine_original_fallback",
+      "test_c12_original_pyin_frontend_isolated_exact_parity"
+    ],
+    "new8_connection_cases": [
+      "test_p1_original_source_records_reject_replacement_and_mutated_alias",
+      "test_p2_unadmitted_host_and_version_select_original_before_private",
+      "test_p3_tracker_default_and_private_have_identical_full_timeline",
+      "test_p4_genuine_worker_decode_outputs_equal_original_frontend",
+      "test_p5_low_bass_and_yin_keep_original_worker_routes",
+      "test_p6_generic_geometry_refuses_lost_hop_window_or_clock",
+      "test_p7_late_source_mutation_blocks_worker_publication",
+      "test_p8_real_private_worker_cli_preserves_cold_complete_input"
+    ],
+    "source_epoch": "Root SOURCE-ORIGIN.files maps private sources/tests and retained baseline copies. production_epochs and permanent_test_epochs each declare baseline/integrated {members,files}. Fixture selects exactly one complete JOINT current source+test epoch by membership and every byte before imports, retains original identities and proves them plus membership finally. No per-file union; unchanged125 tests may occur in both whole epochs. F1 successor also retains original direct ancestors and bounded descriptor-backed installed-source captures through teardown; no post-read identity adoption. Permanent test membership includes every tests/**/*.py, including helpers and conftest. Original candidate source/test memberships are also retained before imports and rechecked finally.",
+    "real_cli": "P8 in private mode assembles exact canonical dependencies plus held private sources in test-owned package. In canonical mode it explicitly proves the loaded canonical worker and invokes actual djai.pitch_worker from ROOT/src. Real process45s child bound is inside original outer600, a synthetic software connection rather than originalnatural44.908 grant or process-containment acceptance. No target-module monkeypatch.",
+    "controlled_cases": "P1 uses only synthetic installed-source stand-ins for physical replacement. P2 explicitly changes host/version metadata to prove original selection, then invokes genuine original pYIN. P4 controls only backend selection for genuine baseline/optimized worker comparison. P7 mutates original source after genuine fingerprint to prove refusal. No acquired recordings/labels.",
+    "canonical_mode": "DJAI_PYIN_CANONICAL=1 strictly requires integrated epoch; imports actual djai.pyin_exact/frontend/tracking/worker, proves canonical __file__ and equality of every six candidate sources with integrated canonical bytes; never deletes canonical sys.modules entries. Unset is explicit private mode; any other value fails. No silent mode fallback."
+  },
+  "provenance_and_gates": {
+    "old_epochs": "All original10/20/176/343 source/evidence remain unchanged; no previous Q is relabelled as this integration.",
+    "full176": "Parent reports original full-input completion; independent full-worker qualification was pending when this private implementation was requested. Root must bind actual earned Q before integration admission.",
+    "lineage": "Stable recurrence backend/source/version identity enters configuration before canonical fingerprint; dynamic counts and original physical references are separate. Parent/automatic closure integration must retain original full rows through final acceptance.",
+    "still_unearned": [
+      "New20 audio/control outcomes",
+      "Joined closure/control outcomes",
+      "Windows optimized runtime qualification",
+      "New natural-pair completion",
+      "Natural pitch accuracy",
+      "Mix acceptance",
+      "Canonical activation"
+    ]
+  },
+  "owned_files": [
+    {
+      "path": "development/pyin-production-integration-candidate/src/djai/pyin_exact.py",
+      "bytes": 5946,
+      "sha256": "68b426446d63ef374987a73937cc59338455b54d78b89fb5a4a9f99056dce292"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/src/djai/pyin_frontend.py",
+      "bytes": 11347,
+      "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/src/djai/pitch_tracking.py",
+      "bytes": 4010,
+      "sha256": "26b5b2c8aae73da6da0a192dc605c5abdb2fdb3f430235d1a50a578efdae5cf9"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/src/djai/pitch_worker.py",
+      "bytes": 5054,
+      "sha256": "9e0c183d0ee15efe775c665b7455660fc507a5362aa7f50b470ea6df7594fa71"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "bytes": 6091,
+      "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py",
+      "bytes": 8917,
+      "sha256": "4d40e0bdc17adeb6a2c4ef7fcf415652c13936216b5481b8e1f93cc09bf42cf6"
+    },
+    {
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py",
+      "bytes": 11621,
+      "sha256": "5bf8f95a7a180ea43444bbca4e34fb2d65ed6514c3742ac4ba190639a44416d1"
+    }
+  ],
+  "direct_predecessors": [
+    {
+      "path": "src/djai/pitch_worker.py",
+      "bytes": 3107,
+      "sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+    },
+    {
+      "path": "src/djai/pitch_tracking.py",
+      "bytes": 3711,
+      "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/exact_viterbi.py",
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/test_exact_viterbi.py",
+      "bytes": 10185,
+      "sha256": "e7da029fc7c477df92e05d95dfa36d411191030e4c7c3532329d2ae7f2001e3d"
+    },
+    {
+      "path": "development/pyin-exact-full-worker-candidate/pyin_full_runtime/private_frontend.py",
+      "bytes": 3729,
+      "sha256": "f4a832fe76dd5702ecf82cbb927baa7ea461544542e92c13b5a499e5dffd81e0"
+    },
+    {
+      "path": ".runtime/pyin-view12-actual/QUALIFIED.json",
+      "bytes": 8576,
+      "sha256": "dbd0daf4f674ca6ea862332c91e5d18d18a4b9431d8391315cd11b98f142f1c0"
+    },
+    {
+      "path": ".runtime/pyin-exact-production-integration-scope.json",
+      "bytes": 17746,
+      "sha256": "8d145e311ea9c51eaa1705b1627510e1d6ba781f4f7b11f8fbcd948f24f839e9"
+    }
+  ],
+  "validation": {
+    "python_files_AST_and_in_memory_compile_only": 7,
+    "kernel_algorithm_functions_AST_exact": 3,
+    "strict_original_test_function_bodies_AST_exact": 12,
+    "new_source_written_test_cases": 8,
+    "local_target_imports": false,
+    "local_tests_or_numerics": false,
+    "cloud_calls": false,
+    "canonical_edits": false
+  },
+  "fixture_F1_successor": {
+    "status": "held_source_only_unexecuted",
+    "preserved_predecessors": [
+      {
+        "path": ".runtime/frozen-unexecuted-pyin-audio-fixture-f1/conftest.py.txt",
+        "bytes": 4918,
+        "sha256": "20010613cbbb9e8791b4da10a6c8a7c5bc681aa504d2dddb2138f1ac1fac3ac5"
+      },
+      {
+        "path": ".runtime/frozen-unexecuted-pyin-audio-fixture-f1/AUDIO-DELTA.json",
+        "bytes": 11544,
+        "sha256": "339ace8c407c6b7c939806e67ca2fbf9f20b281baa218d8a02c863a6d986dea5"
+      }
+    ],
+    "defect": "Installed source read previously captured its stamp after reading, allowing same-byte replacement to become the retained original.",
+    "repair": "Use original _hold capture for both installed sources. _hold retains original leaf and full direct ancestor identities, enforces16MiB/regular/single-link and pre/post descriptor equality excluding only Windows FD ctime, reads once bounded, and retains full pathname ctime. Final teardown compares fresh proof with all original captured tuple fields without adoption.",
+    "exact_delta": "Only _hold, _members and subjects ASTs changed plus new _parents. Replacing these three functions with preserved originals and removing _parents reconstructs the entire4918-byte original exactly. F1 binds original installed descriptor/leaf/ancestors; F2 declares all permanent Python files; F3 retains complete private source/test membership. All numerical/test-function assertions and counts remain unchanged.",
+    "proofs": {
+      "literal_reverse_original": true,
+      "other_six_owned_source_test_buffers_unchanged": true,
+      "AST_compile_only": true,
+      "target_imports": false,
+      "tests": false,
+      "cloud": false
+    },
+    "F2_membership": "Permanent test epoch enumerates all tests/**/*.py, matching root and CI whole membership. Current original membership remains125; a future extra helper or conftest must invalidate the declared epoch.",
+    "F3_membership": "Capture sorted candidate/src/djai/*.py and candidate/tests/*.py memberships before private imports, use those exact captured lists for required pin coverage, and compare both lists at final teardown. Late extra private modules or controls cannot escape the original epoch."
+  }
+}

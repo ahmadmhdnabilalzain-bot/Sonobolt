@@ -346,6 +346,12 @@ def _bound_artifact(artifact, report, folder, selected, branch):
     if 'model' in selected and model != selected['model']:
         raise ValueError('Worker evidence uses a different selected local model.')
     _bound_linked_authorities(artifact, folder)
+    if branch.name == 'pitch' and 'recurrence_execution' in artifact:
+        from .pyin_frontend import verify_implementation_sources
+        execution = artifact['recurrence_execution']
+        if not isinstance(execution, dict) or not isinstance(execution.get('implementation_sources'), list):
+            raise ValueError('Pitch implementation authority is missing or malformed.')
+        verify_implementation_sources(execution['implementation_sources'])
 
 
 def _bound_linked_authorities(artifact, folder):
@@ -675,6 +681,8 @@ def capture_dependency_closure(report, *, source_path, owned_root):
             previous = dependencies.get(str(path))
             if previous and (previous['sha256'] != identity or previous['bytes'] != size):
                 raise ValueError('Contradictory automatic dependency identities.')
+            if previous and previous.get('role') == 'pitch_implementation':
+                raise ValueError('Original pitch implementation cannot be relabeled or recaptured.')
             dependencies[str(path)] = row
             if finite_json:
                 value = json.loads(payload.decode('utf-8'))
@@ -730,6 +738,16 @@ def capture_dependency_closure(report, *, source_path, owned_root):
             if linked is not None:
                 add(linked['path'], 'original_worker_'+name, linked['sha256'], True)
                 add(linked['status_path'], 'worker_journal_'+name, linked['status_sha256'], True)
+            if name == 'pitch' and 'recurrence_execution' in artifact:
+                from .pyin_frontend import verify_implementation_sources
+                originals = artifact['recurrence_execution']['implementation_sources']
+                verify_implementation_sources(originals)
+                for original in originals:
+                    add(original['path'], 'pitch_implementation', original['sha256'])
+                    if dependencies[original['path']]['bytes'] != original['bytes']:
+                        raise ValueError('Original installed pitch source size changed.')
+                    # Preserve the producer's original physical epoch, not an add() snapshot.
+                    dependencies[original['path']] = {**deepcopy(original), 'role': 'pitch_implementation'}
             for asset in selected.get('local_assets', []):
                 add(asset['path'], 'model_asset_'+name, asset['sha256'])
                 if dependencies[asset['path']]['bytes'] != asset['bytes']:
@@ -754,6 +772,7 @@ def verify_dependency_closure(closure):
                 or not isinstance(closure.get('dependencies'), list) or not closure['dependencies']):
             raise ValueError('Invalid automatic dependency closure.')
         seen = set()
+        pitch_sources = []
         for row in closure['dependencies']:
             path = Path(row['path'])
             if (not path.is_absolute() or path.is_symlink() or path.resolve() != path or not path.is_file()
@@ -761,5 +780,11 @@ def verify_dependency_closure(closure):
                     or path.stat().st_size != row['bytes'] or file_digest(path) != row['sha256']):
                 raise ValueError('Automatic dependency changed: '+str(path))
             seen.add(str(path))
+            if row.get('role') == 'pitch_implementation':
+                original = {key:value for key,value in row.items() if key != 'role'}
+                pitch_sources.append(original)
+        if pitch_sources:
+            from .pyin_frontend import verify_implementation_sources
+            verify_implementation_sources(pitch_sources)
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise WorkerIntegrityError('Automatic whole-job dependency changed: '+str(error)) from error

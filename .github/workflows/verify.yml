@@ -218,6 +218,12 @@ jobs:
           development/adjacent-set-ci-qualification-candidate/test_adjacent_qualification_controls.py
           development/adjacent-set-ci-qualification-candidate/test_discovery_controls.py
           development/merge-qualification-controls-successor/test_qualifier_controls.py
+      - name: Verify current pYIN CI admission software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B
+          -m pytest -q --import-mode=importlib
+          --junitxml=verification/pyin-current-ci-software-tests.xml
+          development/pyin-production-ci-candidate/test_current_gate_controls.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -414,6 +420,15 @@ jobs:
           --ignore=tests/test_veracity_activity_worker.py
           --deselect=tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback
           --deselect=tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor
+      - name: Verify exact pYIN production connection
+        env:
+          DJAI_PYIN_CANONICAL: '1'
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -m pytest -q
+          --import-mode=importlib --junitxml=verification/pyin-production-tests.xml
+          development/pyin-production-integration-candidate/tests/test_exact_viterbi.py
+          development/pyin-production-integration-candidate/tests/test_pitch_connection.py
+          development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py
       - name: Linux native display runtime
         if: success() && github.event_name == 'workflow_dispatch' && inputs.check_native && runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
@@ -521,7 +536,7 @@ jobs:
         scope: [library_sixteen, library_twenty, process_six, process_twenty]
     env:
       ADJACENT_SCOPE: ${{ matrix.scope }}
-      ADJACENT_MANIFEST_SHA: 204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907
+      ADJACENT_MANIFEST_SHA: 21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -572,7 +587,7 @@ jobs:
         shell: bash
         run: |
           docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
-            development/adjacent-set-ci-admission-candidate/prepare_ci.py \
+            development/pyin-production-ci-candidate/prepare_current_ci.py \
             --manifest-sha256 "$ADJACENT_MANIFEST_SHA" prepare \
             --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" \
             --output "verification/adjacent-$ADJACENT_SCOPE-admission.json"
@@ -580,13 +595,13 @@ jobs:
         shell: bash
         run: |
           docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
-            development/adjacent-set-ci-qualification-candidate/run_scope.py \
+            development/pyin-production-ci-candidate/run_scope.py \
             --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE"
       - name: Associate actual adjacent guard and exact cases
         shell: bash
         run: |
           docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
-            development/adjacent-set-ci-qualification-candidate/run_scope.py \
+            development/pyin-production-ci-candidate/run_scope.py \
             --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" --associate
       - name: Stop original native proof namespace
         if: always()

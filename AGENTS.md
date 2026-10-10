@@ -7,6 +7,7 @@
 - Preserve original audio; write each report to its own output directory. No API calls or audio uploads in the analysis path.
 - Coordinate parallel work with exclusive file ownership and a stable interface. Run fresh integrated verification after combining changes.
 - GitHub merges require fully green CI for the exact proposed commit and fresh required integration verification. Publish changes on a separate codex/ branch and PR; never push task changes directly to main or merge around failed, missing, or stale required checks. A unit-suite pass alone does not clear a failed customer workflow.
+- Independently review the exact change and its verification evidence before granting merge clearance. Recheck the PR head, applicable required checks and integration qualification immediately before any authorized merge; new commits invalidate earlier clearance. Keep auto-merge disabled while verification or review is incomplete.
 - Read PLAN.md for milestone scope. Record verified behavior and limitations in docs/PROGRESS.md.
 - Tests establish the behavior they exercise; synthetic audio tests do not establish broad musical quality.
 - Continue authorized work through routine milestones until the requested outcome is complete, the user pauses it, or a genuine execution/authorization blocker prevents useful work. Checkpoints are recovery records. Do not claim background work without an actual running job or automation.

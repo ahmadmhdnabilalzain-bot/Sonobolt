@@ -26,14 +26,56 @@ def save(path,value):
 
 @pytest.fixture(scope='module',autouse=True)
 def source_epoch():
-    origin=json.loads((HERE/'SOURCE-ORIGIN.json').read_bytes())
-    for row in origin['files']:
-        assert ref(ROOT/row['path'])=={**row,'path':str((ROOT/row['path']).resolve())}
-    members=sorted((ROOT/'src/djai').glob('*.py'));before={p:p.read_bytes() for p in members}
+    import stat
+    def original_stamp(path):
+        s=path.lstat()
+        assert path.resolve()==path and not path.is_symlink()
+        assert stat.S_ISREG(s.st_mode) and s.st_nlink==1
+        parents=[]
+        for parent in path.parents:
+            p=parent.lstat()
+            assert parent.resolve()==parent and not parent.is_symlink() and stat.S_ISDIR(p.st_mode)
+            parents.append((str(parent),p.st_dev,p.st_ino,p.st_mode))
+        return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns,tuple(parents))
+    origin_path=HERE/'CURRENT-SOURCE-ORIGIN.json'
+    origin_physical=original_stamp(origin_path);origin_body=origin_path.read_bytes()
+    assert original_stamp(origin_path)==origin_physical
+    origin=json.loads(origin_body)
+    assert origin['schema']=='adjacent-current-source-origin-v1'
+    assert origin['status']=='admitted_current_source_only' and origin['production_activation'] is False
+    files=origin['files'];assert type(files) is list
+    rows={};retained={}
+    for row in files:
+        assert type(row) is dict and set(row)=={'path','bytes','sha256'}
+        spelling=row['path'];assert type(spelling) is str and spelling
+        relative=Path(spelling)
+        assert not relative.is_absolute() and not relative.drive and '..' not in relative.parts
+        assert relative.as_posix()==spelling and spelling not in rows
+        path=ROOT/relative;physical=original_stamp(path);body=path.read_bytes()
+        assert type(row['bytes']) is int and len(body)==row['bytes']
+        assert hashlib.sha256(body).hexdigest()==row['sha256'] and original_stamp(path)==physical
+        rows[spelling]=row;retained[path]=(body,physical)
+    members=sorted((ROOT/'src/djai').glob('*.py'))
+    tests=sorted((ROOT/'tests').rglob('*.py'))
+    source_names=[p.relative_to(ROOT).as_posix() for p in members]
+    test_names=[p.relative_to(ROOT).as_posix() for p in tests]
+    assert len(members)==116 and source_names==origin['production_source_members']
+    assert len(tests)==125 and test_names==origin['permanent_test_members']
+    assert set(source_names+test_names+[Path(__file__).relative_to(ROOT).as_posix()])<=set(rows)
+    historical=origin['historical_origin_reference']
+    assert historical==rows[(HERE/'SOURCE-ORIGIN.json').relative_to(ROOT).as_posix()]
+    before={p:p.read_bytes() for p in members}
     own={p:p.read_bytes() for p in HERE.rglob('*') if p.is_file()}
+    for path,(body,physical) in retained.items():
+        assert path.read_bytes()==body and original_stamp(path)==physical
+    assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
     try:yield
     finally:
-        assert sorted((ROOT/'src/djai').glob('*.py'))==members
+        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==116
+        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==125
+        for path,(body,physical) in retained.items():
+            assert path.read_bytes()==body and original_stamp(path)==physical
+        assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
         assert all(p.read_bytes()==b for p,b in before.items())
         assert all(p.read_bytes()==b for p,b in own.items())
 

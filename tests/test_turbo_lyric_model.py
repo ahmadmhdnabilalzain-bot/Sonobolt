@@ -75,3 +75,63 @@ def test_install_preserves_known_good_and_manifest(tiny,monkeypatch):
     altered=dict(first);altered['revision']='changed'
     (root/'manifest.json').write_text(json.dumps(altered))
     with pytest.raises(ValueError,match='identity'):m.install_turbo_model()
+
+
+@pytest.fixture
+def complete_offline_assets(tmp_path,monkeypatch):
+    root=tmp_path/'complete-model';root.mkdir()
+    values={
+        'README.md':b'---\nlicense: mit\n---\n',
+        'config.json':json.dumps({'lang_ids':[0,1]}).encode(),
+        'preprocessor_config.json':json.dumps({'sampling_rate':16000,'feature_size':128,'hop_length':160,'n_fft':400}).encode(),
+        'tokenizer.json':json.dumps({'model':{'vocab':{'<|ar|>':0,'<|ja|>':1}}}).encode(),
+        'vocabulary.json':json.dumps(['<|ar|>','<|ja|>']).encode(),
+        'model.bin':b'known-complete-checkpoint',
+    }
+    assets={}
+    for name,data in values.items():
+        kind='lfs' if name=='model.bin' else 'git'
+        identity=hashlib.sha256(data).hexdigest() if kind=='lfs' else hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
+        assets[name]=(len(data),identity,kind)
+        (root/name).write_bytes(data)
+    monkeypatch.setattr(m,'MODEL_ROOT',root)
+    monkeypatch.setattr(m,'ASSETS',assets)
+    return root,values
+
+
+def test_complete_assets_low_disk_restore_offline(complete_offline_assets,monkeypatch):
+    root,values=complete_offline_assets
+    before={name:(root/name).stat().st_ino for name in values}
+    monkeypatch.setattr(m.shutil,'disk_usage',lambda p:type('Disk',(),{'free':4096})())
+    monkeypatch.setattr(m,'_download',lambda *a,**k:pytest.fail('offline restore attempted a download'))
+    monkeypatch.setattr(m.urllib.request,'urlopen',lambda *a,**k:pytest.fail('offline restore attempted network access'))
+    manifest=m.install_turbo_model()
+    assert manifest['repository']==m.REPOSITORY and manifest['revision']==m.REVISION
+    assert manifest['license']=='MIT'
+    assert manifest['semantics']['language_codes']==['ar','ja']
+    assert manifest['semantics']['language_token_count']==2
+    assert set(manifest['assets'])==set(values)
+    for name,data in values.items():
+        assert (root/name).read_bytes()==data
+        assert (root/name).stat().st_ino==before[name]
+        assert manifest['assets'][name]['sha256']==hashlib.sha256(data).hexdigest()
+    raw=(root/'manifest.json').read_bytes()
+    assert json.loads(raw)==manifest
+    assert m.installed_turbo_model()==manifest
+    assert m.install_turbo_model()==manifest
+    assert (root/'manifest.json').read_bytes()==raw
+    assert list(root.parent.glob('turbo*staging-*'))==[]
+
+
+def test_missing_assets_low_disk_refuses_before_network(complete_offline_assets,monkeypatch):
+    root,values=complete_offline_assets
+    (root/'model.bin').unlink()
+    before={p.name:(p.read_bytes(),p.stat().st_ino) for p in root.iterdir()}
+    monkeypatch.setattr(m.shutil,'disk_usage',lambda p:type('Disk',(),{'free':4*1024**3-1})())
+    monkeypatch.setattr(m,'_download',lambda *a,**k:pytest.fail('low disk reached a download'))
+    monkeypatch.setattr(m.urllib.request,'urlopen',lambda *a,**k:pytest.fail('low disk reached network access'))
+    with pytest.raises(ValueError,match='4GiB'):m.install_turbo_model()
+    assert {p.name:(p.read_bytes(),p.stat().st_ino) for p in root.iterdir()}==before
+    assert not (root/'manifest.json').exists()
+    assert not (root/'model.bin').exists()
+    assert list(root.parent.glob('turbo*staging-*'))==[]

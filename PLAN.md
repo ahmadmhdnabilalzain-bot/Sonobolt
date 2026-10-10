@@ -1,17 +1,39 @@
 # DJAI — consolidated scope and build plan
 
-**Revision 4 · 8 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
+**Revision 5 · 10 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
 
 ### Priority addition: generated instrumental intros and local tempo movement
 
-The user requires an incoming track without a usable instrumental intro to
-receive a derived eight-bar intro from a suitable rhythmic passage of that
-same track. Automatically generated accompaniment retains drums, bass and
+The 10 October clarification requires a prepared instrumental entry for every
+uploaded track, transitions lasting four through eight complete musical bars,
+and at most one track contributing vocals at any moment during a transition.
+The comparison reference is the user's original Aaliyah recording and its
+separate Intro Clean edit. These are reference media, not proof of an engine
+capability. [INSTRUMENTAL-INTRO-POLICY.md](docs/INSTRUMENTAL-INTRO-POLICY.md)
+defines the revised requirements and their verification boundaries.
+
+A track without a qualified usable instrumental intro must receive a derived
+eight-bar intro from a suitable rhythmic passage of that same track. A suitable
+existing instrumental opening may be verified and reused without adding a
+duplicate prefix. Preparation includes the first track; preparing an asset
+does not require playing every prepared asset in every set. Automatically
+generated accompaniment retains drums, bass and
 other instrumental stems, removes the vocal contribution, and precedes the
 chosen original-track entry. Eight bars require supported meter and phrase
 evidence; 32 beats is the declared 4/4 case, not a universal bar definition.
 Stem reconstruction/alignment and residual-vocal quality need separate checks.
 Unknown vocal evidence cannot qualify an instrumental passage by itself.
+
+The prepared intro and the transition window are separate: an eight-bar asset
+may support a four-bar or eight-bar blend, or another supported whole-bar count
+within that range. Neither seconds nor four estimated pulses establish bars.
+The entire transition, including any overlapping vocal effect returns, must
+respect the eight-bar maximum. The incoming vocal enters only once outgoing
+vocals and their audible tails have ended; backing voices, speech, humming and
+vocal samples count. Every advertised technique must respect this policy.
+Omitting the named vocal stem alone does not prove no vocal leakage in the
+remaining accompaniment. Required missing evidence remains a visible failure
+or unsupported outcome, never a claimed clean blend.
 
 During this blend, incoming bass starts reduced, rises while outgoing bass
 falls, and the outgoing full deck reaches silence by the handoff. For the

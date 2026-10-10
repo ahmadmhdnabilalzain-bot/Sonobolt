@@ -39,13 +39,49 @@ def read_pin(row):
 
 @pytest.fixture(scope='module',autouse=True)
 def admission():
-    origin_path=HERE/'SOURCE-ORIGIN.json';origin_body=origin_path.read_bytes();origin=json.loads(origin_body)
-    retained={}
-    for row in origin['files']:
-        body,physical=read_pin(row);retained[row['path']]=(row,body,physical)
-    members=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))
-    assert members==origin['production_source_members'] and len(members)==114
-    gate=json.loads((HERE/'PREREQUISITE.json').read_bytes())
+    import stat
+    def original_stamp(path):
+        s=path.lstat()
+        assert path.resolve()==path and not path.is_symlink()
+        assert stat.S_ISREG(s.st_mode) and s.st_nlink==1
+        parents=[]
+        for parent in path.parents:
+            p=parent.lstat()
+            assert parent.resolve()==parent and not parent.is_symlink() and stat.S_ISDIR(p.st_mode)
+            parents.append((str(parent),p.st_dev,p.st_ino,p.st_mode))
+        return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns,tuple(parents))
+    origin_path=HERE/'CURRENT-SOURCE-ORIGIN.json'
+    origin_physical=original_stamp(origin_path);origin_body=origin_path.read_bytes()
+    assert original_stamp(origin_path)==origin_physical
+    origin=json.loads(origin_body)
+    assert origin['schema']=='adjacent-current-source-origin-v1'
+    assert origin['status']=='admitted_current_source_only' and origin['production_activation'] is False
+    files=origin['files'];assert type(files) is list
+    rows={};retained={}
+    for row in files:
+        assert type(row) is dict and set(row)=={'path','bytes','sha256'}
+        spelling=row['path'];assert type(spelling) is str and spelling
+        relative=Path(spelling)
+        assert not relative.is_absolute() and not relative.drive and '..' not in relative.parts
+        assert relative.as_posix()==spelling and spelling not in rows
+        path=ROOT/relative;physical=original_stamp(path);body=path.read_bytes()
+        assert type(row['bytes']) is int and len(body)==row['bytes']
+        assert hashlib.sha256(body).hexdigest()==row['sha256'] and original_stamp(path)==physical
+        rows[spelling]=row;retained[path]=(body,physical)
+    members=sorted((ROOT/'src/djai').glob('*.py'))
+    tests=sorted((ROOT/'tests').rglob('*.py'))
+    source_names=[p.relative_to(ROOT).as_posix() for p in members]
+    test_names=[p.relative_to(ROOT).as_posix() for p in tests]
+    assert len(members)==116 and source_names==origin['production_source_members']
+    assert len(tests)==125 and test_names==origin['permanent_test_members']
+    assert set(source_names+test_names+[Path(__file__).relative_to(ROOT).as_posix()])<=set(rows)
+    historical=origin['historical_origin_reference']
+    assert historical==rows[(HERE/'SOURCE-ORIGIN.json').relative_to(ROOT).as_posix()]
+    prerequisite_path=HERE/'CURRENT-PREREQUISITE.json'
+    assert prerequisite_path.relative_to(ROOT).as_posix() in rows
+    gate=json.loads(retained[prerequisite_path][0])
+    # These unchanged qualification assertions describe the original 114-source runs.
+    # The complete current 116-source epoch is independently bound above and below.
     assert gate['status']=='qualified_library17_and_process6'
     qualified,_=read_pin(gate['actual_process_six']);six=json.loads(qualified)
     assert six['schema']=='adjacent-set-source268-bridge-six-actual-independent-qualification-v1'
@@ -64,12 +100,16 @@ def admission():
     assert all(library[k]==0 for k in ('failures','errors','skips','source_preflight_mismatches','source_postflight_mismatches'))
     assert [g['passed'] for g in library['case_groups']]==[16,1]
     assert all(g['limits']==gate['limits'] for g in library['case_groups'])
+    for path,(body,physical) in retained.items():
+        assert path.read_bytes()==body and original_stamp(path)==physical
+    assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
     try:yield gate
     finally:
-        assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))==members
-        for row,body,physical in retained.values():
-            assert (ROOT/row['path']).read_bytes()==body and stamp(ROOT/row['path'])==physical
-        assert origin_path.read_bytes()==origin_body
+        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==116
+        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==125
+        for path,(body,physical) in retained.items():
+            assert path.read_bytes()==body and original_stamp(path)==physical
+        assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
 
 
 @pytest.fixture(scope='module')
@@ -151,7 +191,7 @@ def test_real_twenty_track_controller_worker_matches_original_whole_pcm(helpers,
     assert execution['deadline_monotonic']==execution['started_monotonic']+600.
     assert launch['paths']==request['paths'] and launch['duration_seconds']==600.
     inventory=launch['execution']['implementation']['source_inventory']
-    assert len(inventory)==114 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))
+    assert len(inventory)==116 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))
     for row in inventory:assert helper.ref(row['path'])['sha256']==helper.ref(row['archive_path'])['sha256']==row['sha256']
     assert json.loads(Path(core['manifest_path']).read_bytes())==core
     assert core['automatic_eligibility']=='unsupported' and core['qualification']=='independently_composed_TEST_only'

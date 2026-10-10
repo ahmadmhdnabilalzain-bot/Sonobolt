@@ -111,16 +111,47 @@ def remove_connection_owners(value):
 
 
 def verify_origin():
-    origin,original=read(reference(HERE/'SOURCE-ORIGIN.json'))
+    """Admit one exact current epoch; old qualifications remain historical."""
+    origin,original=read(reference(HERE/'CURRENT-SOURCE-ORIGIN.json'))
     source=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))
-    if source!=origin['production_source_members'] or len(source)!=114:
-        raise ValueError('Original full production membership differs.')
-    rows=[original]
-    for row in origin['files']:
-        spelling=row['path']
-        if Path(spelling).is_absolute() or '..' in Path(spelling).parts:
-            raise ValueError('Source origin escaped repository.')
-        rows.append(prove({**row,'path':str(ROOT/spelling)}))
+    tests=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
+    if (origin.get('schema')!='adjacent-current-source-origin-v1'
+            or origin.get('status')!='admitted_current_source_only'
+            or origin.get('production_activation') is not False
+            or source!=origin.get('production_source_members') or len(source)!=116
+            or tests!=origin.get('permanent_test_members') or len(tests)!=125):
+        raise ValueError('Current full source/test membership differs.')
+    def relative_row(row):
+        if (type(row) is not dict or set(row)!={'path','bytes','sha256'}
+                or type(row['path']) is not str or type(row['bytes']) is not int
+                or row['bytes']<0 or type(row['sha256']) is not str
+                or len(row['sha256'])!=64 or any(c not in '0123456789abcdef' for c in row['sha256'])):
+            raise ValueError('Malformed current source identity.')
+        spelling=row['path'];path=Path(spelling)
+        if (not spelling or path.is_absolute() or path.drive or '..' in path.parts
+                or path.as_posix()!=spelling or '.' in path.parts):
+            raise ValueError('Current source origin escaped repository.')
+        return {**row,'path':str(ROOT/path)}
+    historical=relative_row(origin['historical_origin_reference'])
+    if historical['path']!=str(HERE/'SOURCE-ORIGIN.json'):
+        raise ValueError('Historical origin must remain the separate literal predecessor.')
+    rows=[original,prove(historical)]
+    files=origin.get('files')
+    if type(files) is not list:raise ValueError('Current origin requires an explicit file list.')
+    seen=set()
+    for row in files:
+        current=relative_row(row)
+        if row['path'] in seen:raise ValueError('Current origin repeats a source leaf.')
+        seen.add(row['path']);rows.append(prove(current))
+    required=set(source+tests)
+    required.update(p.relative_to(ROOT).as_posix() for p in
+        (Path(__file__),HERE/'connection.py',HERE/'CURRENT-LIBRARY-PINS.json',HERE/'PREREQUISITE.json'))
+    if not required<=seen:raise ValueError('Current origin omits source, test or bridge authority.')
+    # Every current original is retained, then re-proved without a new epoch.
+    verify(rows)
+    if (source!=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))
+            or tests!=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))):
+        raise ValueError('Current membership changed during admission.')
     return rows
 
 

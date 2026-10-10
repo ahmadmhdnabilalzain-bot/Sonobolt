@@ -14,7 +14,7 @@ _BOUND=None
 
 def load():
     global _MODULES,_BOUND
-    pins,proof=a.read(a.reference(a.HERE/'LIBRARY-PINS.json'))
+    pins,proof=a.read(a.reference(a.HERE/'CURRENT-LIBRARY-PINS.json'))
     for row in pins['files']:
         a.prove({**row,'path':str(a.ROOT/row['path'])})
     if _MODULES is None:
