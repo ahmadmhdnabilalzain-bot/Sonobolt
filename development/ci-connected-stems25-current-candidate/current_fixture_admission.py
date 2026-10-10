@@ -36,7 +36,7 @@ def identity(path):
 
 
 def verify_origin():
-    origin = json.loads((HERE / 'SOURCE-ORIGIN.json').read_bytes())
+    origin = json.loads((HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes())
     if origin.get('status') != 'fresh_integrated_source_admitted_software128_not_executed':
         raise ValueError('This successor awaits actual reviewed core integration and fresh source capture.')
     for name, row in origin['files'].items():
@@ -61,7 +61,7 @@ def prepare_current_fixture(tmp_path, monkeypatch, namespace):
     operation_root = owned_under_pytest(tmp_path)
     monkeypatch.setitem(namespace, 'CURRENT_FIXTURE_ROOT', CURRENT_FIXTURE_ROOT[0])
     family = namespace['CURRENT_FIXTURE_FAMILY']
-    current = (HERE / (family + '-SOURCE-PINS.json')).read_bytes()
+    current = (HERE / (family + '-CURRENT-SOURCE-PINS.json')).read_bytes()
     historical = (HERE / 'originals' / (family + '-SOURCE-PINS.json')).read_bytes()
     data = json.loads(current)
     for name, row in data['files'].items():

@@ -7,7 +7,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-ORIGIN_RAW = (HERE / 'SOURCE-ORIGIN.json').read_bytes()
+ORIGIN_RAW = (HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes()
 ORIGIN = json.loads(ORIGIN_RAW)
 REQUIRED = [
     'development/technique-integration-candidate/harness.py',
@@ -18,15 +18,15 @@ REQUIRED = [
 
 
 def verify():
-    if (HERE / 'SOURCE-ORIGIN.json').read_bytes() != ORIGIN_RAW:
+    if (HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes() != ORIGIN_RAW:
         raise ValueError('Original runtime source admission changed.')
     data = ORIGIN
     source = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'src/djai').rglob('*.py'))
     tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'tests').rglob('*.py'))
     if source != data['production_members'] or tests != data['permanent_test_members']:
         raise ValueError('Current source or permanent-test membership changed.')
-    if len(source) != 114 or len(tests) != 125:
-        raise ValueError('Current114/125 admission is not present.')
+    if len(source) != 116 or len(tests) != 125:
+        raise ValueError('Current116/125 admission is not present.')
     if data['required_fixture_leaves'] != REQUIRED or set(data['files']) != set([*source, *tests, *REQUIRED]):
         raise ValueError('Exact tracked runtime authority membership differs.')
     for name, expected in data['files'].items():

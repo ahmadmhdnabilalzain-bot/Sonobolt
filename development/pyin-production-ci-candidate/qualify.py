@@ -144,8 +144,28 @@ def sources_from_git(expected_sha):
             and isinstance(software.get('test_files'), list)
             and isinstance(software.get('source_origin_reference'), dict),
             'Final current CI controls source association is not sealed.')
+    fixtures = policy.get('current_fixture_source_admissions', {})
+    fixture_paths = [
+        'development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json',
+        'development/ci-arabic-stems25-current-candidate/conftest.py',
+        'development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json',
+        'development/ci-connected-stems25-current-candidate/current_admission_plugin.py',
+        'development/ci-connected-stems25-current-candidate/current_fixture_admission.py',
+        'development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json',
+        'development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json',
+        'development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json',
+        'development/ci-selector-stems25-current-candidate/conftest.py',
+    ]
+    require(set(fixtures) == {'status', 'references'}
+            and fixtures.get('status') == 'reviewed_exact_current_source'
+            and isinstance(fixtures.get('references'), list)
+            and all(isinstance(row, dict) and set(row) == {'path', 'bytes', 'sha256'}
+                    for row in fixtures['references'])
+            and [row['path'] for row in fixtures['references']] == fixture_paths,
+            'Exact current116 fixture publication is not sealed.')
     new_refs = (pyin['test_files'] + [pyin['source_origin_reference'], pyin['current_source_association_reference']]
-                + software['test_files'] + [software['source_origin_reference']])
+                + software['test_files'] + [software['source_origin_reference']]
+                + fixtures['references'])
     new_paths = [row['path'] for row in new_refs]
     require(len(set(new_paths)) == len(new_paths), 'Duplicate pYIN committed authorities.')
     for row in new_refs:

@@ -30,7 +30,7 @@ def actual_pytest_temporary_root(request, monkeypatch):
 def pytest_sessionstart(session):
     global _original_spec
     verify_origin()
-    origin = json.loads((HERE / 'SOURCE-ORIGIN.json').read_bytes())
+    origin = json.loads((HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes())
     targets = {
         (ROOT / 'development' / ('jam-alt-' + family + '-candidate') / 'harness.py').resolve():
             HERE / (family + '-harness.py')
@@ -60,7 +60,7 @@ def pytest_sessionfinish(session, exitstatus):
 def pytest_collection_modifyitems(session, config, items):
     # This opt-in is only the exact original128 scope, not a fuzzy directory
     # filter. Extra, omitted or deselected cases cannot silently qualify it.
-    origin = json.loads((HERE / 'SOURCE-ORIGIN.json').read_bytes())
+    origin = json.loads((HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes())
     actual = sorted(item.nodeid.replace('\\', '/') for item in items)
     if actual != sorted(origin['selected_nodeids']):
         raise ValueError('Explicit current connected128 node membership changed.')

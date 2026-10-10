@@ -4931,3 +4931,59 @@ It verifies the original 884 families plus the four new regressions, all
 reclassified.
 The current CI executor and expected Base selection are being rebound to this
 new source epoch; no workflow installation or GitHub merge has occurred.
+
+### Published current source and fresh CI admission failures
+
+Commit `0d85cb43811025c25a652d27e90c8fb9450e1176` publishes the reviewed
+64-file change on `codex/generated-intro-paired-verification`. PR 1 remains
+draft, open, with auto-merge disabled. The exact-head selected CI run
+`38017228956`, attempt 1, completed with seven selected jobs passing and two
+failing at source admission. Windows Base, Ubuntu Base, both library scopes,
+both process scopes and CPU passed. Connected and Repair refused stale
+fixture source records before their intended test collections. The two
+deliberately excluded jobs remain skipped. All nine original artifact archives
+are retained with server digest checks under `.runtime/ci-0d85-original-archives/`.
+This run gives no integration or merge clearance.
+
+The thirteen-target admission repair updates three fixture families and their
+existing qualification/bootstrap references. Independent source review checks
+all 374 pinned files and confirms unchanged test bodies, selected scopes,
+resource limits and workflow behavior. It is held for root installation and
+fresh exact-commit CI; source review does not establish passing CI.
+
+### Private analysis queue: failed outcomes and bounded repair
+
+The legacy private queue campaign qualified eight failures and two passes.
+The first proposed campaign qualified nine passes and one failure, with zero
+errors or skips. Q6 passed its ordinary fatal-error checks, then its foreign
+manifest scenario exposed an unconditional final journal save that replaced
+the original worker error with a provenance error. The later inode assertion
+was not reached. Original streams and both failed qualifications are retained.
+
+A separate successor preserves the original exception object and cause while
+recording secondary finalization failures. Without an active primary error,
+finalization failures still propagate. Independent source review confirms all
+ten complete test bodies and publication ownership checks remain unchanged.
+The successor is private and awaits its fresh ten-case cloud run. It has not
+been installed in the public engine and proves no natural two-track mix yet.
+
+The thirteen-target admission repair is now installed locally: eight original
+files backed up and five new CURRENT metadata files published exclusively.
+Receipt `.runtime/ci-current116-fixture-repair-installation-preparation/attempt-a2e9ffc8e2dc43a7a3528a4ea455f02f/INSTALLED.json`
+is 49,743 bytes, SHA-256
+`95f29290b188bfcc0fb80530ea79a5356c734ea61af6eace5f6887dc5dac2c10`.
+The installation performed source checks only; fresh published-head CI remains
+required.
+
+The private primary-error successor subsequently passed all ten cases, zero
+errors or skips. Guard `7f395b1e7e33459686a91bffc6089690` returned exit 0
+in 5.428680 seconds at 129.257813 MiB; pytest reported 4.41 seconds. Original
+metadata is retained in the successor's `actual-metadata.zip` (8,614 bytes,
+SHA-256 `39bca29d40a65d66e6af04a1c196a534778146bef59d90cc9d6c46564833c2b6`).
+The separate 272-file source postflight found zero differences. Independent
+actual-result qualification is `QUALIFIED.json` in that successor (13,401
+bytes, SHA-256 `d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2`).
+It verifies ten passes, the original fatal error and cause, and preservation
+of the foreign manifest. These controlled adapters do not
+execute real workers, models, PCM or render a mix. Canonical integration and
+natural pair acceptance remain separate work.

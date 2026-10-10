@@ -735,7 +735,7 @@
       "name": "test_child_no_mutation_control_retains_genuine_two_render_completion"
     }
   ],
-  "count_provenance": "Historical selected Base1573 (structure collection sentinel;1584 if all12 structure cases collect), plus four additive Turbo offline-restore cases gives1577 (or1588 with structure admitted). Full permanent source cases1620\u21921624; requires fresh exact-SHA platform collection/qualification. Exclusions and all other selected counts are unchanged.",
+  "count_provenance": "Historical selected Base1573 (structure collection sentinel;1584 if all12 structure cases collect), plus four additive Turbo offline-restore cases gives1577 (or1588 with structure admitted). Full permanent source cases1620→1624; requires fresh exact-SHA platform collection/qualification. Exclusions and all other selected counts are unchanged.",
   "cpu_excluded_skips": {
     "test_installed_original_checkpoint_loads_restricted_cpu": [
       "Explicitly installed original checkpoint unavailable"
@@ -769,7 +769,7 @@
     "source_origin_reference": {
       "bytes": 48519,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      "sha256": "ce825ea670e851a8e60ba98b553f7643d97011267f77a618ebdf26c87e01ae12"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -782,6 +782,56 @@
     "test_paths": [
       "development/pyin-production-ci-candidate/test_current_gate_controls.py"
     ]
+  },
+  "current_fixture_source_admissions": {
+    "references": [
+      {
+        "bytes": 55029,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "79447a422cc9116de90c90937d3410a27262a68120dc6955e50bc381b4a65417"
+      },
+      {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+      },
+      {
+        "bytes": 75309,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6c24506d37cc6cdb6a60543c3caaaef888fb4bed4dd13db5ca2aefd0f514bbe5"
+      },
+      {
+        "bytes": 2690,
+        "path": "development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+        "sha256": "548224bd9be3c456795ea458daec0621a5751496d3b4473e6c3e10c0440afbca"
+      },
+      {
+        "bytes": 5366,
+        "path": "development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+        "sha256": "b493291b44a1432bf2febbf40a7cd7bed77d31fead5b25f99ce3b8b179c42f27"
+      },
+      {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      {
+        "bytes": 46023,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e736a129d09389de97de50f1822d0083fc721825276b5b89c3cf5d331f7512dc"
+      },
+      {
+        "bytes": 2602,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+      }
+    ],
+    "status": "reviewed_exact_current_source"
   },
   "historical_adjacent_publication_manifest": {
     "bytes": 199999,

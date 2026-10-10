@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE))
 
 
 def verify_source_epoch():
-    data = json.loads((HERE / 'SOURCE-ORIGIN.json').read_bytes())
+    data = json.loads((HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes())
     actual = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'src/djai').rglob('*.py'))
     tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'tests').rglob('*.py'))
     if tests != data['permanent_test_members'] or len(tests) != 125:
