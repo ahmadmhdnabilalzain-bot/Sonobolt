@@ -9,8 +9,8 @@
       "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
     },
     "src/djai/automatic_analysis.py": {
-      "bytes": 45682,
-      "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      "bytes": 77008,
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
     },
     "src/djai/cache.py": {
       "bytes": 4677,

@@ -16,6 +16,11 @@
       "sha256": "ecd2d71606672ec8b8017032ac49c2bcb391500be4d151fe0df1c15733f08c79"
     },
     {
+      "bytes": 21564,
+      "path": "tests/test_analysis_obligation_queue.py",
+      "sha256": "c289e7fd98ae8fa75cefe68a592085b435b2a7c21fd6a5221ff604a2c1595d53"
+    },
+    {
       "bytes": 3900,
       "path": "tests/test_audio.py",
       "sha256": "61d2d186f0ee2777dbeb7b0bb6ddd1905e93b71d17c02578bccbf79197b90f8a"
@@ -276,9 +281,9 @@
       "sha256": "dad5a03c3b74b3e7822212efd6aba2be6fd106c92410dafad0f2da738a3c27a5"
     },
     {
-      "bytes": 14059,
+      "bytes": 14628,
       "path": "tests/test_mix_automatic_job.py",
-      "sha256": "e8cde0de8f5bf55faa2a151dacfeeb7dd9a87cf5d823b8fa51ad82176f03e617"
+      "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
     },
     {
       "bytes": 41859,
@@ -306,9 +311,9 @@
       "sha256": "4491ea9376f80d439b79cabde43297f0841eaad868ac9bcdfcd2b750e23dac08"
     },
     {
-      "bytes": 14666,
+      "bytes": 14739,
       "path": "tests/test_mix_job_integrity.py",
-      "sha256": "9f2e9fc9d2cedc614f4eeadc966a3c83c9bf13eb93d47408b04c34568ccbfe37"
+      "sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c"
     },
     {
       "bytes": 12301,
@@ -658,9 +663,9 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     {
-      "bytes": 45682,
+      "bytes": 77008,
       "path": "src/djai/automatic_analysis.py",
-      "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
     },
     {
       "bytes": 4010,
@@ -908,9 +913,9 @@
       "sha256": "5c9f8985cbd5676bda3e78c6206ab1fc2bdc37617219ca27ea8651bde64c608f"
     },
     {
-      "bytes": 20646,
+      "bytes": 21091,
       "path": "src/djai/mix_job.py",
-      "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+      "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
     },
     {
       "bytes": 1352,
@@ -1215,9 +1220,9 @@
   ],
   "pyin_control_files": [
     {
-      "bytes": 6091,
+      "bytes": 7244,
       "path": "development/pyin-production-integration-candidate/tests/conftest.py",
-      "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+      "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
     },
     {
       "bytes": 8917,
@@ -1230,13 +1235,18 @@
       "sha256": "5bf8f95a7a180ea43444bbca4e34fb2d65ed6514c3742ac4ba190639a44416d1"
     },
     {
-      "bytes": 21838,
+      "bytes": 23354,
       "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
-      "sha256": "5d9aa8e162ace3aff5d82e27d2e27014f3441b4480f32e6b935cf6124529296e"
+      "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
     }
   ],
   "schema": "pyin-production-current-source-association-v1",
   "scope": "Current byte admission only; private28 history is not new GitHub/canonical acceptance.",
+  "setup_current_source_association_reference": {
+    "bytes": 132606,
+    "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+  },
   "source_origin_reference": {
     "bytes": 128323,
     "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",

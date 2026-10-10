@@ -66,7 +66,7 @@ def source_epoch():
             or value.get('status')!='admitted_current_source_only'
             or value.get('production_activation') is not False
             or len(actual)!=116 or actual!=value['production_source_members']
-            or len(tests)!=125 or tests!=value['permanent_test_members']):
+            or len(tests)!=126 or tests!=value['permanent_test_members']):
         raise ValueError('Set current whole source/test membership changed.')
     rows=value['files'];seen=set();proofs=[origin]
     for r in rows:

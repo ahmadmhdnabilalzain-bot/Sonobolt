@@ -103,6 +103,7 @@ class JobIdentityTests(unittest.TestCase):
         dependency('contracts',validate_report=lambda report:None)
         dependency('engine',analyze=analyze)
         dependency('automatic_analysis',analyze_automatic=unexpected_automatic_analysis,
+                   analyze_automatic_pair=unexpected_automatic_analysis,
                    write_json=write_analysis_json)
         dependency('technique_selection',select_techniques=unexpected_technique_selection)
         dependency('performance_contract',SUPPORTED_SCHEMAS=SUPPORTED_SCHEMAS,

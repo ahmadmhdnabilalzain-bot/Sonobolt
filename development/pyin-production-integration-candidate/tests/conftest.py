@@ -58,11 +58,28 @@ def _members():
 
 @pytest.fixture(scope="module")
 def subjects():
-    origin_path = CANDIDATE / "SOURCE-ORIGIN.json"
-    origin_held = _hold(origin_path)
-    origin_raw = origin_held[2]
-    origin = json.loads(origin_raw)
-    held = [origin_held]
+    association_path = CANDIDATE / "CURRENT-SOURCE-ASSOCIATION.json"
+    association_held = _hold(association_path)
+    association = json.loads(association_held[2])
+    assert association["schema"] == "queue-current-pyin-canonical-admission-v1"
+    mode = os.environ.get("DJAI_PYIN_CANONICAL")
+    assert mode in (None, "1"), "No implicit fallback between control modes"
+    canonical = mode == "1"
+    historical_path = CANDIDATE / "SOURCE-ORIGIN.json"
+    historical_held = _hold(historical_path)
+    assert _matches(association["historical_private_origin"], historical_path, historical_held[2])
+    historical = json.loads(historical_held[2])
+    setup_names = {"development/pyin-production-integration-candidate/tests/conftest.py",
+                   "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"}
+    assert set(association["setup_files"]) == setup_names
+    if canonical:
+        origin = association
+        assert len(origin["production_epochs"]["integrated"]["members"]) == 116
+        assert len(origin["permanent_test_epochs"]["integrated"]["members"]) == 126
+    else:
+        # Only setup authority changes; whole historical private epochs stay literal.
+        origin = {**historical, "files": {**historical["files"], **association["setup_files"]}}
+    held = [association_held, historical_held]
     files = origin["files"]
     assert isinstance(files, dict)
     for name, row in files.items():
@@ -93,15 +110,14 @@ def subjects():
                        "test": sorted((CANDIDATE/"tests").glob("*.py"))}
     required = private_members["source"] + private_members["test"]
     assert all(p.relative_to(ROOT).as_posix() in files for p in required)
-    mode = os.environ.get("DJAI_PYIN_CANONICAL")
-    assert mode in (None, "1"), "No implicit fallback between control modes"
-    canonical = mode == "1"
     name = "djai" if canonical else "_pyin_production_connection_controls"
     if canonical:
         assert selected_epoch == "integrated"
         for path in (CANDIDATE/"src/djai").glob("*.py"):
             canonical_path = ROOT/"src/djai"/path.name
-            assert current[canonical_path.relative_to(ROOT).as_posix()][2] == path.read_bytes()
+            relative = canonical_path.relative_to(ROOT).as_posix()
+            assert _matches(origin["production_epochs"][selected_epoch]["files"][relative],
+                            canonical_path, current[relative][2])
     else:
         assert name not in sys.modules
         package = types.ModuleType(name)

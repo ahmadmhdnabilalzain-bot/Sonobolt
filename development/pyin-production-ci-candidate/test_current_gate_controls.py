@@ -40,9 +40,9 @@ def subject():
     origin = json.loads(origin_raw)
     assert origin['schema'] == 'pyin-production-ci-control-source-origin-v1'
     assert len(origin['production_source_members']) == 116
-    assert len(origin['permanent_test_members']) == 125
+    assert len(origin['permanent_test_members']) == 126
     assert len(set(origin['production_source_members'])) == 116
-    assert len(set(origin['permanent_test_members'])) == 125
+    assert len(set(origin['permanent_test_members'])) == 126
     rows = origin['files']
     assert isinstance(rows, list) and len({row['path'] for row in rows}) == len(rows)
     indexed = {row['path']: row for row in rows}
@@ -171,7 +171,7 @@ def current_packet_fixture(module, monkeypatch, tmp_path):
         local.write_bytes(raw)
         return {'path': path, 'bytes': len(raw), 'sha256': module.digest(raw)}
     code = [row('src/djai/mock_' + str(i) + '.py', ('current source ' + str(i)).encode()) for i in range(116)]
-    tests = [row('tests/test_mock_' + str(i) + '.py', ('permanent test ' + str(i)).encode()) for i in range(125)]
+    tests = [row('tests/test_mock_' + str(i) + '.py', ('permanent test ' + str(i)).encode()) for i in range(126)]
     code.sort(key=lambda x: x['path']); tests.sort(key=lambda x: x['path'])
     old_rows = [{'path': 'historical/file_' + str(i), 'bytes': 1, 'sha256': '1' * 64} for i in range(341)]
     literal = [{'path': 'literal/file_' + str(i), 'bytes': 1, 'sha256': '2' * 64} for i in range(22)]
@@ -184,7 +184,7 @@ def current_packet_fixture(module, monkeypatch, tmp_path):
               for scope, count in module.ADJACENT_SCOPES.items()}
     manifest = {'schema': 'pyin-current-source-adjacent-ci-publication-v1',
                 'status': 'reviewed_current_source_only_not_executed',
-                'current_closure_count': 241, 'current_closure': copy.deepcopy(code + tests),
+                'current_closure_count': 242, 'current_closure': copy.deepcopy(code + tests),
                 'code_files': code, 'test_files': tests, 'published_metadata': [], 'packet_files': [],
                 'production_members': [r['path'] for r in code], 'permanent_test_members': [r['path'] for r in tests],
                 'historical_manifest_reference': historical, 'historical_original_closure_count': 341,
@@ -192,7 +192,7 @@ def current_packet_fixture(module, monkeypatch, tmp_path):
                 'replay_targets': [], 'native_backend': old['native_backend'], 'scopes': scopes}
     ref = row('development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json', encoded(manifest))
     policy = {'adjacent_publication_manifest': ref, 'historical_adjacent_publication_manifest': historical,
-              'adjacent_current_shape': {'schema': manifest['schema'], 'current_closure_count': 241,
+              'adjacent_current_shape': {'schema': manifest['schema'], 'current_closure_count': 242,
                                          'code_files_count': 116}, 'adjacent_scopes': scopes}
     def mock_git(argv, **kwargs):
         assert argv[:2] == ['git', 'show'] and kwargs['cwd'] == tmp_path

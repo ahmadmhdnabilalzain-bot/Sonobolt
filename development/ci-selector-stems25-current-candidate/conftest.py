@@ -11,6 +11,7 @@ ORIGIN_RAW = (HERE / 'CURRENT-SOURCE-ORIGIN.json').read_bytes()
 ORIGIN = json.loads(ORIGIN_RAW)
 REQUIRED = [
     'development/technique-integration-candidate/harness.py',
+    'development/technique-integration-candidate/test_parent_publication.py',
     'development/automatic-technique-selection-candidate/test_selection.py',
     (HERE / 'test_public_selection.py').relative_to(ROOT).as_posix(),
     (HERE / 'conftest.py').relative_to(ROOT).as_posix(),
@@ -25,8 +26,8 @@ def verify():
     tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'tests').rglob('*.py'))
     if source != data['production_members'] or tests != data['permanent_test_members']:
         raise ValueError('Current source or permanent-test membership changed.')
-    if len(source) != 116 or len(tests) != 125:
-        raise ValueError('Current116/125 admission is not present.')
+    if len(source) != 116 or len(tests) != 126:
+        raise ValueError('Current116/126 admission is not present.')
     if data['required_fixture_leaves'] != REQUIRED or set(data['files']) != set([*source, *tests, *REQUIRED]):
         raise ValueError('Exact tracked runtime authority membership differs.')
     for name, expected in data['files'].items():

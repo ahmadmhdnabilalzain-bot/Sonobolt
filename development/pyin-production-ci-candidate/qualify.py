@@ -130,14 +130,15 @@ def sources_from_git(expected_sha):
     names = git('ls-tree', '-r', '--name-only', '-z', expected_sha, '--', 'src/djai', 'tests').decode().split('\0')
     source = sorted(n for n in names if n.startswith('src/djai/') and n.endswith('.py'))
     tests = sorted(n for n in names if n.startswith('tests/') and n.endswith('.py'))
-    require(len(source) == 116 and len(tests) == 125, 'Reviewed current116/125 source epoch differs.')
+    require(len(source) == 116 and len(tests) == 126, 'Reviewed current116/126 source epoch differs.')
     hashes = {}
     drivers = ['scripts/verify_native_mix.py', 'scripts/verify_autonomous_mix.py']
     policy = decode((HERE / 'POLICY.json').read_bytes())
     pyin = policy.get('pyin_production', {})
     require(pyin.get('status') == 'reviewed_exact_current_source' and isinstance(pyin.get('test_files'), list)
             and isinstance(pyin.get('source_origin_reference'), dict)
-            and isinstance(pyin.get('current_source_association_reference'), dict),
+            and isinstance(pyin.get('current_source_association_reference'), dict)
+            and isinstance(pyin.get('setup_current_source_association_reference'), dict),
             'Final pYIN source/test association is not sealed.')
     software = policy.get('current_ci_software_controls', {})
     require(software.get('status') == 'reviewed_exact_current_source'
@@ -163,7 +164,8 @@ def sources_from_git(expected_sha):
                     for row in fixtures['references'])
             and [row['path'] for row in fixtures['references']] == fixture_paths,
             'Exact current116 fixture publication is not sealed.')
-    new_refs = (pyin['test_files'] + [pyin['source_origin_reference'], pyin['current_source_association_reference']]
+    new_refs = (pyin['test_files'] + [pyin['source_origin_reference'], pyin['current_source_association_reference'],
+                                       pyin['setup_current_source_association_reference']]
                 + software['test_files'] + [software['source_origin_reference']]
                 + fixtures['references'])
     new_paths = [row['path'] for row in new_refs]
@@ -180,8 +182,32 @@ def sources_from_git(expected_sha):
             and association.get('status') == 'reviewed_current_source_only'
             and association.get('source_origin_reference') == pyin['source_origin_reference']
             and association.get('pyin_control_files') == pyin['test_files']
+            and association.get('setup_current_source_association_reference')
+                == pyin['setup_current_source_association_reference']
             and association.get('historical_adjacent_manifest_reference') == policy['historical_adjacent_publication_manifest'],
             'Explicit current pYIN source association differs.')
+    setup = decode(git('show', expected_sha + ':' + pyin['setup_current_source_association_reference']['path']))
+    historical_origin = decode(git('show', expected_sha + ':' + pyin['source_origin_reference']['path']))
+    setup_paths = {'development/pyin-production-integration-candidate/tests/conftest.py',
+                   'development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py'}
+    setup_rows = {row['path']: row for row in pyin['test_files'] if row['path'] in setup_paths}
+    require(setup.get('schema') == 'queue-current-pyin-canonical-admission-v1'
+            and setup.get('status') == 'prospective_projected_epoch_not_installed'
+            and setup.get('historical_private_origin') == pyin['source_origin_reference']
+            and len(setup_rows) == 2 and setup.get('setup_files') == setup_rows,
+            'Exact current canonical pYIN setup association differs.')
+    for epochs, declared_field, names in [('production_epochs', 'production_files', source),
+                                          ('permanent_test_epochs', 'permanent_test_files', tests)]:
+        value = setup.get(epochs)
+        require(isinstance(value, dict) and set(value) == {'baseline', 'integrated'}
+                and value.get('baseline') == historical_origin.get(epochs, {}).get('baseline'),
+                'Historical pYIN baseline epoch was reinterpreted.')
+        integrated = value.get('integrated', {})
+        expected = association.get(declared_field)
+        require(isinstance(expected, list) and len(expected) == len(names)
+                and integrated.get('members') == names
+                and integrated.get('files') == {row['path']: row for row in expected},
+                'Current pYIN setup omitted or replaced an integrated authority.')
     for field, names in [('production_files', source), ('permanent_test_files', tests)]:
         declared = association.get(field)
         require(isinstance(declared, list) and [row.get('path') for row in declared] == names,
@@ -536,7 +562,7 @@ def committed_adjacent_packet(expected_sha, policy, sources):
                        and row['path'].endswith('.py')) == production,
             'Current canonical production membership differs.')
     permanent = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'tests').rglob('*.py'))
-    require(manifest.get('permanent_test_members') == permanent and len(permanent) == 125
+    require(manifest.get('permanent_test_members') == permanent and len(permanent) == 126
             and sorted(row['path'] for row in manifest.get('test_files', [])) == permanent,
             'Full current permanent test membership differs.')
     current = {}
@@ -578,7 +604,7 @@ def adjacent_checks(members, sources, policy, scope, run, manifest):
     admission_raw = unique(members, 'adjacent-' + scope + '-admission.json')
     terminal_raw = unique(members, 'adjacent-' + scope + '-terminal.json')
     admission, terminal = decode(admission_raw), decode(terminal_raw)
-    require(terminal.get('source_epoch') == 'current116_source125_tests'
+    require(terminal.get('source_epoch') == 'current116_source126_tests'
             and terminal.get('historical_manifest') == policy['historical_adjacent_publication_manifest'],
             'Terminal current/historical source epoch association differs.')
     github = {'run_id': run['id'], 'run_attempt': run['run_attempt'],
@@ -591,7 +617,7 @@ def adjacent_checks(members, sources, policy, scope, run, manifest):
             and admission.get('head_sha') == run['head_sha'] and admission.get('limits') == LIMITS
             and admission.get('expected_cases') == required['case_ids']
             and admission.get('manifest') == policy['adjacent_publication_manifest']
-            and admission.get('source_epoch') == 'current116_source125_tests'
+            and admission.get('source_epoch') == 'current116_source126_tests'
             and admission.get('historical_manifest') == policy['historical_adjacent_publication_manifest'],
             'Adjacent admission is not this exact run/attempt/SHA/scope.')
     native = manifest['native_backend']

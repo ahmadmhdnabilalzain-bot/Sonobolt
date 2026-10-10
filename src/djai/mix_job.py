@@ -13,7 +13,7 @@ from .mix_instructions import parse_mix_instructions
 from .mix_request import prepare_mix_request
 from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
-from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+from .automatic_analysis import analyze_automatic, analyze_automatic_pair, write_json as write_analysis_json
 from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
 from .technique_selection import select_techniques
 
@@ -114,12 +114,20 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             return result
         stage('analyzing')
         reports = []
+        pair_reports = None
+        if execution_context is not None and len(request['tracks']) == 2:
+            execution_guard()
+            verify_sources(request)
+            pair_reports = analyze_automatic_pair([Path(t['source_path']) for t in request['tracks']],
+                output_root=folder/'analysis', budget=budget)
         for index, track in enumerate(request['tracks']):
             execution_guard()
             verify_sources(request)
             if execution_context is None:
                 report = analyze(Path(track['source_path']), rhythm_method='baseline', sound_tags=False,
                                  pitch=False, voice_activity=False, cache_root=folder/'cache')
+            elif pair_reports is not None:
+                report = pair_reports[index]
             else:
                 report = analyze_automatic(Path(track['source_path']), output_root=folder/'analysis',
                     budget=budget, remaining_tracks=len(request['tracks'])-index-1)

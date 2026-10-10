@@ -91,6 +91,15 @@ def automatic_boundary(monkeypatch):
     monkeypatch.setattr(module, 'analyze_automatic', automatic, raising=False)
     bridge = importlib.import_module('djai.automatic_analysis')
     monkeypatch.setattr(bridge, 'analyze_automatic', automatic)
+    # This lifecycle fixture controls analysis publications, not scheduling.
+    # The ten queue controls exercise the genuine pair implementation.
+    def pair(paths, *, output_root, budget):
+        assert len(paths) == 2
+        return [module.analyze_automatic(path, output_root=output_root, budget=budget,
+                                        remaining_tracks=len(paths)-index-1)
+                for index, path in enumerate(paths)]
+    monkeypatch.setattr(module, 'analyze_automatic_pair', pair)
+    monkeypatch.setattr(bridge, 'analyze_automatic_pair', pair)
     return module, calls, automatic_calls, published, now
 
 

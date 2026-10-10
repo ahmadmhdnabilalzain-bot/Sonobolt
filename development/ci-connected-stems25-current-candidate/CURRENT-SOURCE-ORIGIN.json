@@ -27,7 +27,7 @@
     },
     "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json": {
       "bytes": 3212,
-      "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
     },
     "development/ci-connected-stems25-current-candidate/publisher-reference-SOURCE-PINS.json": {
       "bytes": 3212,
@@ -43,7 +43,7 @@
     },
     "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json": {
       "bytes": 3212,
-      "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
     },
     "development/ci-connected-stems25-current-candidate/transition-diagnostic-SOURCE-PINS.json": {
       "bytes": 3212,
@@ -186,8 +186,8 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     "src/djai/automatic_analysis.py": {
-      "bytes": 45682,
-      "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      "bytes": 77008,
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
     },
     "src/djai/basic_pitch_model.py": {
       "bytes": 4010,
@@ -386,8 +386,8 @@
       "sha256": "5c9f8985cbd5676bda3e78c6206ab1fc2bdc37617219ca27ea8651bde64c608f"
     },
     "src/djai/mix_job.py": {
-      "bytes": 20646,
-      "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+      "bytes": 21091,
+      "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
     },
     "src/djai/mix_job_worker.py": {
       "bytes": 1352,
@@ -637,6 +637,10 @@
       "bytes": 1937,
       "sha256": "ecd2d71606672ec8b8017032ac49c2bcb391500be4d151fe0df1c15733f08c79"
     },
+    "tests/test_analysis_obligation_queue.py": {
+      "bytes": 21564,
+      "sha256": "c289e7fd98ae8fa75cefe68a592085b435b2a7c21fd6a5221ff604a2c1595d53"
+    },
     "tests/test_audio.py": {
       "bytes": 3900,
       "sha256": "61d2d186f0ee2777dbeb7b0bb6ddd1905e93b71d17c02578bccbf79197b90f8a"
@@ -846,8 +850,8 @@
       "sha256": "dad5a03c3b74b3e7822212efd6aba2be6fd106c92410dafad0f2da738a3c27a5"
     },
     "tests/test_mix_automatic_job.py": {
-      "bytes": 14059,
-      "sha256": "e8cde0de8f5bf55faa2a151dacfeeb7dd9a87cf5d823b8fa51ad82176f03e617"
+      "bytes": 14628,
+      "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
     },
     "tests/test_mix_controller.py": {
       "bytes": 41859,
@@ -870,8 +874,8 @@
       "sha256": "4491ea9376f80d439b79cabde43297f0841eaad868ac9bcdfcd2b750e23dac08"
     },
     "tests/test_mix_job_integrity.py": {
-      "bytes": 14666,
-      "sha256": "9f2e9fc9d2cedc614f4eeadc966a3c83c9bf13eb93d47408b04c34568ccbfe37"
+      "bytes": 14739,
+      "sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c"
     },
     "tests/test_mix_performance_contract.py": {
       "bytes": 12301,
@@ -1139,6 +1143,7 @@
   "permanent_test_members": [
     "tests/test_accepted_word_projection.py",
     "tests/test_activity_contract.py",
+    "tests/test_analysis_obligation_queue.py",
     "tests/test_audio.py",
     "tests/test_audio_text_similarity.py",
     "tests/test_automatic_analysis.py",
@@ -1382,7 +1387,7 @@
     "src/djai/worker_publication.py"
   ],
   "schema": "explicit-current-connected-software-source-origin-v1",
-  "scope": "Prospective exact current116/permanent125/explicit fixture leaves. Historical114 origin remains literal. No execution or acceptance claim.",
+  "scope": "Prospective exact current116/permanent126/explicit fixture leaves. Historical114 origin remains literal. No execution or acceptance claim.",
   "selected_nodeids": [
     "development/jam-alt-transition-diagnostic-candidate/test_interval_observations.py::test_known_fixture_passes_genuine_source_geometry_and_control_validator",
     "development/jam-alt-transition-diagnostic-candidate/test_interval_observations.py::test_strict_interior_passage_entry_and_exit_use_original_source_clock",

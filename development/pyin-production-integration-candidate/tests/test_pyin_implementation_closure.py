@@ -50,9 +50,26 @@ def _hold(path):
 
 @pytest.fixture(autouse=True)
 def source_epoch():
+    association_path=FOLDER/'CURRENT-SOURCE-ASSOCIATION.json'
+    association_raw,association_identity,association_physical,association_parents=_hold(association_path)
+    association=json.loads(association_raw)
+    assert association['schema']=='queue-current-pyin-canonical-admission-v1'
+    canonical_mode=os.environ.get('DJAI_PYIN_CANONICAL')
+    assert canonical_mode in (None,'1')
     origin_path=FOLDER/'SOURCE-ORIGIN.json'
     raw,identity,physical,parents=_hold(origin_path)
-    origin=json.loads(raw)
+    historical=json.loads(raw)
+    assert identity=={**association['historical_private_origin'],'path':str(origin_path)}
+    setup_names={'development/pyin-production-integration-candidate/tests/conftest.py',
+                 'development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py'}
+    assert set(association['setup_files'])==setup_names
+    if canonical_mode=='1':
+        origin=association
+        assert len(origin['production_epochs']['integrated']['members'])==116
+        assert len(origin['permanent_test_epochs']['integrated']['members'])==126
+    else:
+        # No historical subject or whole epoch is substituted in private mode.
+        origin={**historical,'files':{**historical['files'],**association['setup_files']}}
     source_members=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))
     test_members=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
     assert set(origin['production_epochs'])==set(origin['permanent_test_epochs'])=={'baseline','integrated'}
@@ -88,6 +105,7 @@ def source_epoch():
         for path,body,actual,stamp,chain in held:
             assert _hold(path)==(body,actual,stamp,chain)
         assert _hold(origin_path)==(raw,identity,physical,parents)
+        assert _hold(association_path)==(association_raw,association_identity,association_physical,association_parents)
         assert sorted(p.relative_to(ROOT).as_posix() for p in (FOLDER/'src/djai').glob('*.py'))==private_source_members
         assert sorted(p.relative_to(ROOT).as_posix() for p in (FOLDER/'tests').glob('*.py'))==private_test_members
         assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))==source_members
@@ -106,7 +124,10 @@ def subjects(monkeypatch,tmp_path,source_epoch):
         for module in (frontend,automatic,controller):
             name=module.__name__.split('.')[-1]+'.py'
             assert Path(module.__file__).resolve()==ROOT/'src/djai'/name
-            assert (ROOT/'src/djai'/name).read_bytes()==(FOLDER/'src/djai'/name).read_bytes()
+            # source_epoch already retains the entire current canonical epoch.
+            association=json.loads(_hold(FOLDER/'CURRENT-SOURCE-ASSOCIATION.json')[0])
+            expected=association['production_epochs']['integrated']['files']['src/djai/'+name]
+            assert _hold(ROOT/'src/djai'/name)[1]=={**expected,'path':str(ROOT/'src/djai'/name)}
     else:
         assert not before
         package=types.ModuleType(NAMESPACE)

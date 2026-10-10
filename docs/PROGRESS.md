@@ -4987,3 +4987,139 @@ It verifies ten passes, the original fatal error and cause, and preservation
 of the foreign manifest. These controlled adapters do not
 execute real workers, models, PCM or render a mix. Canonical integration and
 natural pair acceptance remain separate work.
+
+### Queue production integration and next source epoch
+
+Commit `d6c69c509ddfffb2f489e1305cbb704da0475671` publishes the thirteen
+CI admission targets and the preceding progress record. Its selected GitHub
+run `38019836027`, attempt 1, has four Adjacent failures before guard/test
+execution. Each rejects the same stale CONTROL-SOURCE-ORIGIN digest in the
+publication manifest. The original logs are retained under
+`.runtime/ci-d6c-adjacent-failed-originals/`. No numerical failure, test pass,
+integration clearance or merge is inferred from those refusals. The complete
+run and its remaining jobs still require final qualification.
+
+The queue is now installed in production source locally and on the existing
+cloud machine: `automatic_analysis.py`, `mix_job.py`, the new permanent ten-case
+queue test, and the lifecycle test's controlled pair fixture. Three original
+files are backed up; the new test was published exclusively. Production
+membership remains 116 and permanent test membership is now 126. Local
+installation receipt is 16,374 bytes, SHA-256
+`483abf1ea69ce731f85ec4daec17ed911dc51ac587acd596c7f9a8bf72645a48`;
+cloud receipt is 12,161 bytes, SHA-256
+`ab45455877d4add38282f1d7bdd44b8db5dc81ef21ba2f4bec6997cae6128c29`.
+Both are retained under the canonical installation attempt
+`87efdbb30e7e48cc83b86b74de558902`.
+
+The first canonical test invocation lacked the mandatory dispatcher self-pin
+arguments and refused in argument parsing before dispatch. The corrected
+invocation passed ten production queue cases, zero errors or skips, under
+guard `7cfc6aa21b874d87a3623703c598a97d`; pytest reported 16.64 seconds.
+Independent original-result qualification is pending. The unfiltered
+permanent suite has been dispatched under its separate one-use guard; its
+actual collection and outcome are not yet known. Neither test uses real
+inference or proves natural mix quality.
+
+The next CI association must bind this 116/126 epoch and a strict canonical
+pYIN setup successor, preserving the old private packet and all 28 assertions.
+It must also close the diagnosed stale publication row before another fresh
+published-head CI run. The PR remains draft and unmerged. The public prepared
+instrumental-entry integration still needs full-bar authority, calibrated
+residual-vocal quality and dry/wet-tail support; current estimated hypotheses
+do not satisfy those natural acceptance gates.
+
+### Canonical queue suite outcome and retained failure
+
+The unfiltered permanent suite has now finished under guard
+`906959d2b86e4913bd08483e05ccce80`: 1,634 cases, with 1,617 passes,
+12 failures and five existing skips. It returned exit 1 in 315.288866 seconds
+at 1,339.9375 MiB. All twelve failures occur in the integrity test setup:
+its controlled automatic-analysis module lacks the newly imported pair
+function. Those twelve test bodies did not reach their assertions. The proposed
+fixture correction aliases that symbol to the existing unexpected-call refusal;
+it changes no production implementation or test assertion. A fresh full-suite
+run remains required after installation.
+
+Original metadata for the canonical ten-case run and the failed full suite is
+retained in their separate `actual-metadata.zip` files under
+`.runtime/natural-analysis-queue-preparation/canonical-verification-preparation/`.
+The archives are respectively 10,655 bytes (SHA-256
+`6dc78e39c731a4e2a2364a89e23af9eb4d07e312d78f772c1ef29b9046450e51`)
+and 47,235 bytes (SHA-256
+`630d8ce8a3ba3ec8e1d3a2d3756989ddd431caf0e118166d52784afa7bed2750`).
+Each preserves the original result, streams, XML, cloud installation receipt
+and a separately attributed 296-file postflight with zero differences.
+Independent actual-result qualification is pending; neither archive is a
+success claim for the failed suite.
+
+The complete selected GitHub run `38019836027` finished with four successful
+and five failed selected jobs; two excluded jobs were skipped. All nine
+original server-digested artifact archives are retained. The four Adjacent
+jobs rejected the stale publication digest before tests. The Repair job also
+has two actual test failures: its direct controller fixture bypasses original
+pitch-authority capture. Both fixture and metadata corrections are being
+prepared while preserving the verification checks. Verified integration has
+not been dispatched, and the draft PR has not been merged.
+
+Both canonical original-result reviews are now complete. The ten-case
+qualification is 6,422 bytes, SHA-256
+`f50e527f81ea600322889f827e42319b0b831e7338f6f0cd225d1c51ba8305e5`.
+The failed full-suite qualification is 11,145 bytes, SHA-256
+`1adb328aba9d517323678c55ca0115615129faabcd0410354e8d61ca7ee4828f`.
+The latter confirms the ten queue cases also passed within the failed suite,
+preserves the five skip reasons and all twelve setup failures, and leaves
+missing producer fields absent. Both records retain their original source
+epoch; the fixture correction requires its own fresh verification.
+
+### Fresh complete suite after the fixture correction
+
+The single integrity fixture correction is installed locally and on the
+existing cloud machine. No production source changed in this correction.
+The fresh unfiltered suite under guard `3c17480b205943cca6055b6a52f38323`
+passed 1,629 cases, with zero failures or errors and the same five declared
+skips. All twelve previously blocked integrity tests and all ten canonical
+queue tests passed. The guard returned exit 0 in 256.890630 seconds at
+724.953125 MiB. Original metadata archive is 39,535 bytes, SHA-256
+`e87e3edd03924a358ad3de5453b2441fb093508222d542b258d28277c035fd5b`.
+Independent qualification is 8,578 bytes, SHA-256
+`c761f557c97d6af513ea732013d6f3a5debee642651d1a00bf79d3dab3a4f34b`,
+under the integrity-fixture verification preparation. It binds the complete
+current 296-file epoch and original guard, streams and XML; the separate cloud
+postflight found zero source differences. The preceding failed run remains
+retained unchanged.
+
+The strict canonical pYIN setup is also installed on both machines, preserving
+its original private source history and all 28 test assertions. A fresh
+28-case command under guard `9fd5e2ac6c544ea99f5f336ae061bd21` has returned
+exit 0; original-result collection and independent qualification are pending.
+These are software prerequisites. Natural pair execution, prepared-entry
+musical acceptance, fresh published-head CI and integration remain separate
+gates. The PR remains draft and unmerged.
+
+The remaining 27 CI admission and fixture targets are now installed locally.
+They retain the separately installed three pYIN setup files. The installation
+receipt is 123,046 bytes, SHA-256
+`f0120aa3becd1caf4ccfa064d05f503d4bc99e8de7d68e4c2604569d3f3f9f18`,
+under `.runtime/ci-current126-final-installation-preparation/attempt-00ca17782b954be687b5f7e9f3ae925a/`.
+Independent review of the complete 30-target proposal binds 116 production
+files, 126 permanent test files, 326 code files and a 523-file current closure,
+including the actual CONTROL-SOURCE-ORIGIN digest and genuine pitch-authority
+capture in the direct-controller fixture. The proposed slim Base collection
+is 1,587 cases, derived from the preceding original Base XML plus the ten new
+permanent tests. This is a prospective collection count; fresh GitHub outcomes
+have not yet been earned. Publication is restricted to the exact 36-file union
+of five canonical targets, thirty CI/setup targets and this progress document.
+
+The fresh canonical pYIN review is now complete: all 28 cases passed, with
+zero failures, errors or skips. Guard `9fd5e2ac6c544ea99f5f336ae061bd21`
+finished in 22.514940 seconds at 638.765625 MiB. The original six-member
+metadata archive is 11,098 bytes, SHA-256
+`22ec3db439f8e68eee0c6dfb829d56e3310eafa6d00aff02138346a3dec47778`.
+Independent qualification is 8,936 bytes, SHA-256
+`151e2154a094418264d35d1767af8572259883707430173d9823906810c58155`.
+It binds the strict current 116/126 source association, exact original
+command, all 28 case identities, original streams and unchanged production
+source. The separate 364-file cloud collection postflight found zero
+differences. This completes the software prerequisites for the separately
+bounded queued two-original diagnostic; it establishes no natural mixing
+quality or public prepared-entry activation.

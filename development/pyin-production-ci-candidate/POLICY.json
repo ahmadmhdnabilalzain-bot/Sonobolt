@@ -1,18 +1,18 @@
 {
   "adjacent_current_shape": {
-    "code_files_count": 325,
-    "current_closure_count": 520,
+    "code_files_count": 326,
+    "current_closure_count": 523,
     "literal_metadata_count": 22,
-    "permanent_test_count": 125,
+    "permanent_test_count": 126,
     "production_count": 116,
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 305737,
+    "bytes": 306980,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888"
+    "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
   },
-  "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current116/125 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
+  "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current116/126 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
     "library_sixteen": {
       "case_ids": [
@@ -215,7 +215,7 @@
     ]
   },
   "case_counts": {
-    "base": 1577,
+    "base": 1587,
     "candidates": 1464,
     "connected": 128,
     "cpu": 41,
@@ -735,7 +735,7 @@
       "name": "test_child_no_mutation_control_retains_genuine_two_render_completion"
     }
   ],
-  "count_provenance": "Historical selected Base1573 (structure collection sentinel;1584 if all12 structure cases collect), plus four additive Turbo offline-restore cases gives1577 (or1588 with structure admitted). Full permanent source cases1620→1624; requires fresh exact-SHA platform collection/qualification. Exclusions and all other selected counts are unchanged.",
+  "count_provenance": "Prospective slim Base1587 = actual old d6c1577 plus exactly10 new unparameterized queue controls. Optional full structure module changes the allowed count by11 to1598. Current full1634 actual had1617 passed12 setup failures5 skips; none credited as Base or futureCI acceptance. Canonical alias-only repair preserves all12 test bodies and case count; fresh full actual is separate.",
   "cpu_excluded_skips": {
     "test_installed_original_checkpoint_loads_restricted_cpu": [
       "Explicitly installed original checkpoint unavailable"
@@ -767,16 +767,16 @@
     "scope": "synthetic_current_CI_metadata_software_only_not_live_run_qualification",
     "skip_exclusions": {},
     "source_origin_reference": {
-      "bytes": 48519,
+      "bytes": 48946,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "ce825ea670e851a8e60ba98b553f7643d97011267f77a618ebdf26c87e01ae12"
+      "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
       {
         "bytes": 12726,
         "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
-        "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+        "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
       }
     ],
     "test_paths": [
@@ -786,19 +786,19 @@
   "current_fixture_source_admissions": {
     "references": [
       {
-        "bytes": 55029,
+        "bytes": 55237,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "79447a422cc9116de90c90937d3410a27262a68120dc6955e50bc381b4a65417"
+        "sha256": "ccce5bf490234ddd68b2d8b999065c3f47a1b335acf2e99cc6e11a180513f297"
       },
       {
         "bytes": 1366,
         "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
-        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
       },
       {
-        "bytes": 75309,
+        "bytes": 75517,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "6c24506d37cc6cdb6a60543c3caaaef888fb4bed4dd13db5ca2aefd0f514bbe5"
+        "sha256": "782db4931f2a30ca3aa4d6e5f595055cba51935d65e69661a3b2f1d2c5450be8"
       },
       {
         "bytes": 2690,
@@ -813,22 +813,22 @@
       {
         "bytes": 3212,
         "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
-        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
       },
       {
         "bytes": 3212,
         "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
-        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
       },
       {
-        "bytes": 46023,
+        "bytes": 46500,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "e736a129d09389de97de50f1822d0083fc721825276b5b89c3cf5d331f7512dc"
+        "sha256": "7e3239429060cb7910552565e571635a3b1267dd442eef59c38598621fb65997"
       },
       {
-        "bytes": 2602,
+        "bytes": 2680,
         "path": "development/ci-selector-stems25-current-candidate/conftest.py",
-        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+        "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
       }
     ],
     "status": "reviewed_exact_current_source"
@@ -838,7 +838,7 @@
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
     "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"
   },
-  "permanent_test_count": 125,
+  "permanent_test_count": 126,
   "pyin_production": {
     "case_ids": [
       "tests.test_exact_viterbi::test_c1_ordinary_explicit_path_and_score",
@@ -882,13 +882,18 @@
       "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
     ],
     "current_source_association_reference": {
-      "bytes": 40782,
+      "bytes": 41211,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "4ac18144bb5262f13b62e5207021648002a940e6373796553030735de1097d3c"
+      "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
     "scope": "exact_recurrence_connection_and_installed_implementation_closure_software_only",
+    "setup_current_source_association_reference": {
+      "bytes": 132606,
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
     "skip_exclusions": {},
     "source_origin_reference": {
       "bytes": 128323,
@@ -898,9 +903,9 @@
     "status": "reviewed_exact_current_source",
     "test_files": [
       {
-        "bytes": 6091,
+        "bytes": 7244,
         "path": "development/pyin-production-integration-candidate/tests/conftest.py",
-        "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
       },
       {
         "bytes": 8917,
@@ -913,9 +918,9 @@
         "sha256": "5bf8f95a7a180ea43444bbca4e34fb2d65ed6514c3742ac4ba190639a44416d1"
       },
       {
-        "bytes": 21838,
+        "bytes": 23354,
         "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
-        "sha256": "5d9aa8e162ace3aff5d82e27d2e27014f3441b4480f32e6b935cf6124529296e"
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
       }
     ],
     "test_paths": [

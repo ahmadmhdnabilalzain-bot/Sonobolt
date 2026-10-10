@@ -119,7 +119,7 @@ def verify_origin():
             or origin.get('status')!='admitted_current_source_only'
             or origin.get('production_activation') is not False
             or source!=origin.get('production_source_members') or len(source)!=116
-            or tests!=origin.get('permanent_test_members') or len(tests)!=125):
+            or tests!=origin.get('permanent_test_members') or len(tests)!=126):
         raise ValueError('Current full source/test membership differs.')
     def relative_row(row):
         if (type(row) is not dict or set(row)!={'path','bytes','sha256'}

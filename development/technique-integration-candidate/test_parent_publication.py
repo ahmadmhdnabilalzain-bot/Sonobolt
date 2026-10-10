@@ -5,6 +5,7 @@ success receipt. Process sampling/archive checks are explicitly outside this
 boundary fixture; existing lifecycle tests retain that separate authority.
 """
 from pathlib import Path
+import json
 
 import pytest
 
@@ -19,6 +20,11 @@ def parent_case(tmp_path, monkeypatch, *, count=2, profile='scratch'):
     controller = mix_controller.MixController(paths, duration_seconds=duration,
         instructions='keep upload order', output_root=tmp_path/'controller')
     controller._sources = [{'path': str(path), 'sha256': file_hash(path), 'size': path.stat().st_size} for path in paths]
+    # Genuine original installed-source capture; keep mandatory terminal proof active.
+    from djai.pyin_frontend import capture_implementation_sources
+    pitch_sources = capture_implementation_sources()
+    controller._pitch_implementation_authority = json.dumps(pitch_sources, sort_keys=True,
+        separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
     controller._started = 100.
     controller._clock = lambda: 100.
     monkeypatch.setattr(controller, '_guard', lambda: None)

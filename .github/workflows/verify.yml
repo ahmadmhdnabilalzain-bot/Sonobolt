@@ -536,7 +536,7 @@ jobs:
         scope: [library_sixteen, library_twenty, process_six, process_twenty]
     env:
       ADJACENT_SCOPE: ${{ matrix.scope }}
-      ADJACENT_MANIFEST_SHA: 21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888
+      ADJACENT_MANIFEST_SHA: 502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

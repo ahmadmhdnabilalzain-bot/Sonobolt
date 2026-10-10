@@ -60,7 +60,7 @@ def source_epoch():
     source_names=[p.relative_to(ROOT).as_posix() for p in members]
     test_names=[p.relative_to(ROOT).as_posix() for p in tests]
     assert len(members)==116 and source_names==origin['production_source_members']
-    assert len(tests)==125 and test_names==origin['permanent_test_members']
+    assert len(tests)==126 and test_names==origin['permanent_test_members']
     assert set(source_names+test_names+[Path(__file__).relative_to(ROOT).as_posix()])<=set(rows)
     historical=origin['historical_origin_reference']
     assert historical==rows[(HERE/'SOURCE-ORIGIN.json').relative_to(ROOT).as_posix()]
@@ -72,7 +72,7 @@ def source_epoch():
     try:yield
     finally:
         assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==116
-        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==125
+        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==126
         for path,(body,physical) in retained.items():
             assert path.read_bytes()==body and original_stamp(path)==physical
         assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
