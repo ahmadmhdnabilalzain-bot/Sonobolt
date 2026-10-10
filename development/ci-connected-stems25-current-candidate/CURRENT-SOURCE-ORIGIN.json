@@ -27,7 +27,7 @@
     },
     "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json": {
       "bytes": 3212,
-      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
     },
     "development/ci-connected-stems25-current-candidate/publisher-reference-SOURCE-PINS.json": {
       "bytes": 3212,
@@ -43,7 +43,7 @@
     },
     "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json": {
       "bytes": 3212,
-      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
     },
     "development/ci-connected-stems25-current-candidate/transition-diagnostic-SOURCE-PINS.json": {
       "bytes": 3212,
@@ -186,8 +186,8 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     "src/djai/automatic_analysis.py": {
-      "bytes": 77008,
-      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      "bytes": 85159,
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
     },
     "src/djai/basic_pitch_model.py": {
       "bytes": 4010,

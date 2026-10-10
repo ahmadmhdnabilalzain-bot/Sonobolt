@@ -5123,3 +5123,338 @@ source. The separate 364-file cloud collection postflight found zero
 differences. This completes the software prerequisites for the separately
 bounded queued two-original diagnostic; it establishes no natural mixing
 quality or public prepared-entry activation.
+
+### Queued natural-pair attempt and prepared-entry bass repair — 2026-10-10
+
+The original queued two-track diagnostic ended as a failure. Guard
+`bbbfc508e9674516876cabf5996c0e81` recorded 513.651 seconds and
+1,650.684 MiB. Thirteen branch workers completed once; the second track's
+notes worker received 3.040075 seconds and stopped after 3.164182 seconds
+with the original WorkerResourceError. The notes journal remains pending
+with one worker attempt, and both map-level outcomes remain failed.
+The summary records zero evaluated transitions, empty prediction references
+and empty scores. No mix or musical-quality acceptance was earned.
+
+The original metadata ZIP is 3,224,093 bytes, SHA-256
+`3ed9f90a9da292973fcfc28364d2da21601d677b506905bfb2eeba4fb82f1e10`.
+Independent failure qualification is `.runtime/queued318-pair-actual/FAILED-QUALIFIED.json`,
+19,035 bytes, SHA-256
+`f9262f77a156ccf42d1eee4dd28c278ac7c82aaa161c97ad87d5efc1e6de1a66`.
+The failed guard's omitted terminal source-inventory and stream-digest fields
+remain omitted. Separate collection-time source checks do not replace them.
+The inherited one-second notes startup floor is not a measured completion
+allowance; the precise internal stage of the failed worker is unobserved.
+The deadline and rendering reserve remain unchanged; no unchanged numerical
+retry is authorized by these results.
+
+Source review found a substantive defect in the inactive prepared-entry
+adapter: clean stereo reuse had placed its bass in the accompaniment pair,
+so the renderer's dedicated bass handoff could not act on it. The successor
+now packs actual aligned drums, bass and accompaniment channels, requires
+zero selected fixture vocal samples and checks clean stereo reconstruction.
+Its controls compare actual channels and measure incoming bass in final
+mixed PCM against the stretched bass channel, with fixed bands that must
+distinguish the required curve from linear fading. Independent source review
+cleared the 568-file successor and its original-cap nine-case operator.
+These controls have not run. This establishes neither natural vocal absence
+nor continuous/outgoing bass accuracy, public activation or musical quality.
+Earlier unexecuted drafts remain preserved.
+
+GitHub verification run `38023576119`, attempt 1, on
+`ccba761a9873da6a04a98e4c34831a05f66442c0` finished with seven selected jobs
+successful, one Linux public-request job failed, one repair job cancelled,
+and two explicitly excluded jobs skipped. All nine original metadata
+archives were retained with matching server digests and CRCs, totaling
+1,834,650 bytes. The observed public verifier error is a legacy
+`remaining_tracks` lookup against the new two-upload queue record. Its
+inactive successor must validate the actual queue contract; it must not
+invent legacy fields. Independent CI outcome review remains pending.
+There is no green-CI claim, verified-integration dispatch or merge clearance.
+
+Independent CI review is now sealed at
+`.runtime/ci-current126-publication-independent/CCBA-CI-FAILED-QUALIFIED.json`,
+57,492 bytes, SHA-256
+`c8af9f7aa0cb66798e6fbffb1f9aabf55d3fbb0043a9d96e21c951f19d2eab6a`.
+Each Base XML records 1,578 passed and nine skipped, and each canonical pYIN
+XML records 28 passed. CPU records 40 passed and one skipped; Connected
+records 128 passed; the four adjacent scopes record 16, one, six and one
+passed respectively. These results do not reclassify the failed Linux job
+or the cancelled Repair job. The Repair console contains partial failure
+markers without terminal candidate XML or complete tracebacks. Its uploaded
+four-case preceding portability RED is a separate original attempt.
+
+The real public two-source controller did record complete output and cleanup,
+18.208443 seconds and 659 MiB. The enclosing autonomous verification did not
+complete, and no public three- or twenty-source completion was retained.
+Independent source review cleared the inactive verifier successor, which
+requires genuine queue policy, collection size, ordered slots and terminal
+bounded counters for exactly two sources while retaining the sequential
+assertion for other source counts. Fresh public execution is still required.
+
+The cloud's 14 differing private dependency files were installed through the
+reviewed exact allowlist, preserving original backups before replacements.
+Its receipt is 48,430 bytes, SHA-256
+`7d1f7f16806f151d1f18d3171a7ee4da807b9e5f39a5825c2c977b0f78561013`.
+The missing-only source unpack then created 46 absent files, found 523
+identical files and performed no overwrite. Fresh cloud source/AST preflight
+checked all 568 rows without differences. The private nine waveform controls
+were dispatched under the original resource limits; their outcome remains
+pending. Installation and source checks are not numerical mixing acceptance.
+
+
+### Original private prepared-entry TEST9: qualified 8 PASS / 1 FAIL
+
+The original source568 run is preserved in `.runtime/prepared-entry568-original-test9/actual-metadata.zip`
+(1,128,586 bytes, SHA-256 `0b981f1413436ed506cfaff532d4e71be8cb83b42cc804b7b47f63b0f475bad9`).
+Independent `FAILED-QUALIFIED.json` (23,402 bytes, SHA-256 `3cdc0dee9423b5dd07e0c00aec108115c05aa4c8c715bdbd1fdb6c535ebecbad`)
+checks all nine case IDs, 131 metadata payloads/132 ZIP members, CRCs, source568/current116/126,
+three controllers and original guard `e05cafc9928d45869aadaff836f14873`.
+The failed guard took 208.712515847 seconds and peaked at 598.11328125 MiB under unchanged limits.
+Its missing terminal stream digests and source postinventory remain explicit omissions.
+
+P2[4] measured bass ratios 0.0605408642, 0.1561124531, 0.8437606612 and 0.9392414380.
+All are inside the recorded smoothstep bounds, which exclude the corresponding linear bands.
+P2[8] fails the old fixed-pulse4 presence check (0.0008869396358608951 requires >0.001),
+before reading, publishing or asserting the eight-bar ratio observations. No eight-bar ratio file exists.
+This is controlled TEST audio evidence only, with no natural-track, public activation or merge credit.
+
+The original collector refused four pytest `current` symlinks before publication. A distinct source-reviewed
+collector retained their original identities and literal direct sibling targets, excluded them from traversal,
+and successfully collected the original metadata. No numerical rerun or source568 mutation occurred.
+The prospective test correction samples `(bars, 2*bars, 3*bars)`, preserving the four-bar points and making
+the eight-bar presence points proportional; the fixed 0.001 presence and 0.015 ratio tolerances remain.
+No corrected eight-bar pass is yet earned.
+
+Separately, an inactive harness successor patches the new two-source entrypoint for the existing synthetic
+detector fixture. It preserves source order, shared budget, three-source behavior, renderers and assertions.
+This closes an observed fixture seam; it does not diagnose every failure in the cancelled CI Repair run.
+The inactive discovery-retention successor is source-reviewed for ten controls but has no execution,
+measured speedup, or natural-pair completion credit yet. Exact-head CI remains FAILED; no merge.
+
+
+### Proportional TEST9 successor: independently qualified 9 PASS
+
+Original source568 failure remains unchanged. The fresh source578 successor changes only the generic
+bass presence positions to `(bars, 2*bars, 3*bars)` plus source/admission metadata. All original presence
+thresholds, the fixed 0.015 ratio allowance, fixtures, preparation and renderer remain unchanged.
+Guard `f9a5aa92e803485781759fe2eadcb24d` completed in 209.323343176 seconds at 610.73046875 MiB,
+under original 600/3072/256/min1536 limits. Both original stream hashes and source116 postinventory
+are present and verified. Its 1,133,528-byte metadata ZIP (SHA `ae124176bf4fbced7fc882c31c82d01add5e20ae57e5c53e87b9f57b26ad5b1f`)
+contains 132 payloads and one manifest. Independent `.runtime/prepared-entry578-actual/QUALIFIED.json`
+is 15,769 bytes, SHA `ca7e74663f4347def189272edb07af3b28a355b7761ce91a997edb5afe2c07c2`.
+
+All nine exact cases passed. Both controlled positive controllers completed and cleaned up; unknown wet
+tail returned unsupported without a playable render and cleaned up. Four-bar ratios remain
+0.0605408642/0.1561124531/0.8437606612/0.9392414380. Eight-bar ratios are
+0.0639151381/0.1564530321/0.8437585966/0.9392797855. Both satisfy the saved smoothstep bounds,
+which are disjoint from the linear counterfactual bands. This earns finite controlled TEST evidence;
+it does not activate the public feature or establish natural accuracy, genre coverage or expert quality.
+
+### Discovery original-read reuse: actual ten controls PASS, still inactive
+
+Guard `296e46d8c70e41368ddc87145330e2eb` completed at 2.616234756 seconds / 55.16796875 MiB.
+The original ten IDs all passed without errors/skips; both recorded stream digests and source116 match.
+The metadata audit `.runtime/discovery-retention262-actual/QUALIFIED.json` is 9,498 bytes,
+SHA `cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96`. The source/test author
+audited this outcome, separately from independent source and operator peers. This proves the controlled
+identity, callback, clock and deadline behavior, with no speedup or natural-pair completion credit.
+
+### Current CI harness and public verifier corrections remain under verification
+
+The controlled pair fixture now calls the existing `mix_job.analyze_automatic` seam through its wrapper,
+preserving recurrence attachment and all original assertions. Local/cloud original backups and stages
+are retained. The selector admission was updated to exact116/126 plus five fixture leaves; cloud old
+114/125 `SOURCE-ORIGIN.json` remains historical. A fresh 42-case fail-fast diagnostic is running.
+
+The public 2/3/20 attempt `evaluation-a358d39d0dab456f99035f2f280858b4` failed after its two-source
+controller rendered and cleaned up. Its wrapper rejected `deadline-started == 600` because stored
+floating values subtract to 600.0000000000009. The exact controller writer form `deadline == started+600`
+is true; prospective correction has zero tolerance and no budget change. The original failed metadata
+was archived before any correction. Three/twenty-source acceptance remains unearned, as does fully green CI.
+
+### Fresh public deadline correction: two/three validated; twenty failed on disk capacity
+
+The zero-tolerance forward-addition verifier was installed locally and in the existing cloud workspace.
+Independent installation association is recorded in
+`.runtime/architecture-review-independent-20261010/PUBLIC-DEADLINE-INSTALLATION-ASSOCIATION.json`
+(2,420 bytes, SHA `cfa1f988d57a50ce00ed846ed02ecaa3756c4355a9c1785e4340bbb42606ad4f`).
+This changes the verifier only; all116 production bodies and126 permanent tests remain unchanged.
+
+Fresh `evaluation-eb3c8c426e7e4a9a804cb665e91b27e8` terminated FAILED after383.067253218 seconds,
+with1391.4140625 MiB peak process-tree memory. Observed226 processes cleaned up, with no remaining
+observed PIDs or cleanup errors. Worker case records show two-source and three-source COMPLETE
+with validation COMPLETE and returncode0. Twenty-source returned2/FAILED after13 analyses; its
+track14 BasicPitch canonical decode reports `No space left on device`. Workspace capacity was32GiB,
+approximately580KiB available; the existing `/tmp` volume had approximately108GiB available.
+This is an original failed full experiment, not a public2/3/20 pass or a music-quality result.
+
+Metadata-only intake retained364 eligible leaves plus a manifest in a4,523,997-byte ZIP,
+SHA `387931d017bb49b843ff33f021eb21c944fa7a0f3fa3f6dafbaba7dad33d0211`.
+Collection returned0; independent case/failure qualification is pending. Media/model bodies and
+frozen-code contents were not downloaded. The proposed capacity recovery preserves four exact
+terminal historical scratch trees in a verified cloud `/tmp` archive before retiring their workspace
+copies; no source/model/current evaluation root is in that allowlist. No cleanup pass is yet claimed.
+
+### Original selected42 failure and prospective parent fixture mirror
+
+The original diagnostic collected42 cases, failed its first case, and left41 unexecuted under
+`--maxfail=1`. Independent qualification is
+`.runtime/technique-current247-first-actual/FAILED-QUALIFIED.json` (4,616 bytes,
+SHA `6867f062ef71d6729f86906c615d86d4b962ac380b0550419261300d937e60bf`).
+The fixture captured immutable pitch implementation bytes but omitted their required state mirror.
+The narrow preserving successor adds that mirror with `setdefault`; it preserves genuine preexisting
+implementation fields and leaves the terminal verifier and all case assertions active. Fixture and
+current247 origin were installed locally/cloud after independent source/operator reviews.
+A fresh42 manifest preserves the original selections, flags, caps and fail-fast behavior; execution
+is waiting for capacity recovery. Neither the unexecuted41 cases nor fresh42 have pass credit.
+Exact-head CI remains failed and PR1 remains draft; no merge clearance.
+
+### Same-host TMP recovery: selected42 independently qualified
+
+The four-root cold archival attempt stopped during its process probe, before inventory, archive creation,
+or deletion: one same-user process cwd was protected. All original scratch roots remain; no protected
+access was bypassed. New verification outputs use the existing free `/tmp` volume through privately
+reviewed drivers. The guard changes only record/TEMP/TMP paths, and the public verifier changes only
+its evaluation folder. ROOT, source116/permanent126, customer CLI, resource caps and worker/assertion
+function ASTs remain unchanged. TMPDIR was explicitly set for the actual one-use launch.
+
+Guard `75a90c2c452f43d0bcbff1bd1f6adb62` returned0 at95.044250493 seconds and191.01953125 MiB.
+All42 literal selected case IDs passed, with no failure/error/skip. Both recorded stream hashes, source116
+postinventory, current247 and full116/126 associations were independently checked in
+`.runtime/tmp-volume-verification-independent/TECHNIQUE42-QUALIFIED.json` (16,334 bytes,
+SHA `04f4f83b450a490f02b6ede52391b50c57f845ab2bcabaa3cc43c825e117e0ff`). This is the selected
+synthetic/render and parent boundary selection; it does not establish complete Repair CI or natural
+music quality. Environment flags/TMPDIR remain root-attributed because the original guard does not
+record an environment snapshot.
+
+Original eb3 failure is independently qualified in
+`.runtime/public-eb3-metadata-independent/FAILED-QUALIFIED.json` (16,412 bytes,
+SHA `37acded12a974caf65c7aa579f9243bd6726fe9bcf8985b655c5635f7a073a78`):365 archive members,
+364 payloads and1,092 metadata edges, with all3 launch source declarations matched. Source14 failed
+at1.1133 seconds against37.0705 seconds allowance with explicit ENOSPC; it was not a timeout.
+The original overall experiment stays FAILED. Fresh private-output-relocated public2/3/20 evaluation
+`evaluation-88087d958a4a4b2492afd186a26d14d3` is now running with the same600/3072/256/min1536
+caps and unchanged canonical116. No fresh public, full CI, speedup or merge result is yet earned.
+
+### TMP public two/three/twenty: independently qualified controlled completion
+
+The private output-relocated run `evaluation-88087d958a4a4b2492afd186a26d14d3`
+finished COMPLETE in552.897696883 seconds at1379.34375 MiB peak. All three actual
+customer CLI cases returned0 and validated their requested output frame counts:
+534624 for two sources,807956 for three and5312110 for twenty. All supplied sources
+were planned/prepared;351 observed process identities were cleaned up. The original
+600/3072/256/min1536 limits and canonical116 source bodies remained unchanged.
+
+Independent `.runtime/public-88087-actual-independent/QUALIFIED.json` is38,224 bytes,
+SHA `4e9531579df6661d0cf0a378e9bfb72e8910ba6acc734b9c06603a9b72b3d07c`.
+It checks all513 metadata archive members,512 payloads and1,931 metadata edges,
+three launch inventories, actual CLI/worker streams, carriers, frames and cleanup.
+Both two- and three-source cases completed all seven analysis branches. Twenty-source
+coverage was notes20,pitch16,voice7,sound3,lyrics3,stems2 andsections2; remaining
+branches explicitly report budget deferral or unavailable dependency. Whole-set
+completion does not mean comprehensive analysis of every source.
+
+This controlled signal test verifies the existing technical customer path. It does
+not activate the prepared-instrumental policy, verify natural4-8-bar mixing,
+establish one-vocal musical quality, or qualify expert/Arabic/all-genre performance.
+Original failed runs remain failed. Fresh full Repair diagnosis and canonical
+analysis-performance integration remain pending; exact-head CI is still red and
+PR1 remains draft. No numerical job is running at this checkpoint.
+
+### Canonical discovery optimization installed; storage-limited full-suite result
+
+The discovery proof-reuse and retention-timing successor is installed in both the
+local and cloud canonical `src/djai/automatic_analysis.py`:85,159 bytes, SHA
+`2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114`.
+All other116-source/126-test members retain their preceding bytes. Original model
+FD/leaf/ancestor proofs, final full-byte checks and the original analysis deadline
+remain active. Six timing fields describe discovery/retention cost; their presence
+does not establish an improvement on natural recordings.
+
+All ten canonical optimization controls passed in2.216317516 seconds at53.15625 MiB.
+Independent `.runtime/discovery-canonical10-actual-independent/QUALIFIED.json`
+is13,089 bytes, SHA
+`e5cc1af706e852289ae366b3a5a24fa2b5cd68808927727871de064763238eb1`.
+It qualifies the actual canonical module path and complete source/test epoch.
+The previously qualified public2/3/20 run used the preceding77,008-byte source;
+it remains valid for its original scope and is not relabelled as this new epoch.
+
+The first full-suite launch used a root-added importlib mode and stopped at four
+sibling test-helper imports. That original failure is preserved. The successor
+used the project's normal import mode and all126 permanent files, without changing
+an assertion:1,602 passed,22 failed,5 errors and5 skipped in229.56 pytest seconds.
+Guard `40a5d22d6ec4420da5d6c6a0d42f4cee` returned1 in232.386087477 seconds,
+with723.15234375 MiB peak. All27 failure/error nodes contain actual ENOSPC errors:
+26 loop scratch allocations and one default cache creation on `/workspaces`.
+The run stays FAILED; passed cases do not establish full-suite or CI acceptance.
+Five explicit skipped cases also remain unverified. Raw result, streams and XML
+are retained as `.runtime/DISCOVERY-FULLSUITE-PREPEND-*`.
+
+The separate full Repair diagnostic stopped before collection because its Arabic
+candidate required a missing `CURRENT-SOURCE-ORIGIN.json` fixture. Its original
+494-file preflight did not include all JSON fixture dependencies. That failure is
+preserved, and a literal metadata intake table is prepared. The exact-head GitHub
+run remains red; PR1 stays draft with no merge clearance. A fresh strict pitch
+selection and bounded scratch-storage recovery are separate pending checks.
+
+The fresh strict canonical pitch selection subsequently completed28 PASS with
+zero failures, errors or skips, using unchanged tests, mandatory canonical mode
+and original resource caps. Guard `1ff27c1f12e243d68fe05a1c443cd349` recorded
+22.315270429 seconds and642.39453125 MiB. Independent qualification is
+`.runtime/discovery-current-pyin28-actual-independent/QUALIFIED.json`
+(10,669 bytes, SHA
+`b98538643101d941f8c5facc0d81b8bb86ec4e85c238184a3125d7252431b7bb`).
+Its launch116 matches the installed85,159-byte analysis source. The admission
+metadata edit retained the original132,606-byte file owner and size and kept its
+backup; the edit was serialized and non-atomic. Environment flags are attributed
+to the pinned dispatcher because the original guard records no environment field.
+This result does not substitute for full-suite, natural-pair or CI acceptance.
+
+The failed full-suite result is independently associated in
+`.runtime/discovery-fullsuite-prepend-actual-independent/FAILED-QUALIFIED.json`
+(80,091 bytes, SHA
+`d7ca513e6ccd09fe4131bd08e0e3afa51967235b6849023a454c93a94c788383`).
+All1,634 distinct cases, the five original skip reasons, recorded launch116 and
+the27 actual ENOSPC nodes were checked. A fresh byte-identical verification mirror
+on `/tmp` is being prepared with the existing small Basic Pitch model and required
+source fixtures so storage relocation does not silently reduce test coverage.
+
+That unchanged-body mirror subsequently passed1,629 cases with the same five
+explicit skips and zero failures/errors. All1,634 case identities and their order
+match the preserved failed run; all27 previously storage-blocked cases now pass.
+Guard `c052f8e04a4c43d88cd1b95984d41236` returned0 in238.491599058 seconds at
+719.5546875 MiB. The unchanged600/3072/256/min1536 limits, stream hashes,
+current116 launch rows and324-file intake were checked. Both real Basic Pitch
+tests and the ten queue controls passed, so relocation introduced no new skips.
+
+Independent `.runtime/discovery-fullsuite-mirror-actual-independent/QUALIFIED.json`
+is53,829 bytes, SHA
+`220610ef829034d143cca451d916b702540f328643e1c581cf3a32e23ea38a04`.
+It qualifies byte-identical mirror execution. Canonical-path discovery10 and
+strict28 remain separate results. Cloud owner and whole-byte publication proofs
+are explicitly producer-reported;323 nonmodel input bodies and all242 canonical
+source/test bodies were also held and rechecked locally. The five skipped cases,
+natural musical quality, Windows behavior and exact-head CI remain unverified.
+
+### Discovery controls connected to current CI — 2026-10-10
+
+The reviewed 23-file CI update is installed locally. Root installation returned
+zero and retained the 19 original files as backups; four destinations were new.
+Independent `.runtime/discovery-current-ci-local-install-actual-independent/QUALIFIED.json`
+is 77,218 bytes, SHA
+`9f3f03eaa9257a628266bb60ea55567351b37e618897df35066dad74ba68df45`.
+All 23 active bodies, 588 mapped rows and complete 116 production /126 test /53
+script inventory matched. The current publication closure has 534 rows and 330
+code files; historical 341-row closure, 22 literal metadata records and 35 replay
+targets retain their original roles.
+
+Both Linux and Windows Base jobs now require the ten canonical discovery controls.
+A separate ten-case qualifier gate checks the new CI evidence association. The
+existing metadata fixture assertion now expects its actual 242 files. Current
+strict pYIN metadata matches the independently qualified cloud association. These
+are installed software checks; fresh exact-head GitHub execution is pending.
+
+The independently reviewed publication intake contains 646 required files and an
+explicit 35-path staging list. No recordings, model weights or runtime outputs
+are part of that list. PR 1 remains draft; merging still requires fresh selected
+CI, required contexts and independently verified integration.

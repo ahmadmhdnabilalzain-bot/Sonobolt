@@ -224,6 +224,11 @@ jobs:
           -m pytest -q --import-mode=importlib
           --junitxml=verification/pyin-current-ci-software-tests.xml
           development/pyin-production-ci-candidate/test_current_gate_controls.py
+      - name: Verify discovery gate software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -m pytest -q
+          --import-mode=importlib --junitxml=verification/discovery-ci-software-tests.xml
+          development/pyin-production-ci-candidate/test_discovery_gate_controls.py
       - name: Preserve candidate outcomes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -429,6 +434,8 @@ jobs:
           development/pyin-production-integration-candidate/tests/test_exact_viterbi.py
           development/pyin-production-integration-candidate/tests/test_pitch_connection.py
           development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py
+      - name: Verify exact automatic discovery retention
+        run: python -B development/discovery-current-ci-candidate/prepare_epoch.py --run
       - name: Linux native display runtime
         if: success() && github.event_name == 'workflow_dispatch' && inputs.check_native && runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
@@ -448,6 +455,7 @@ jobs:
           name: base-verification-${{ matrix.os }}
           path: |
             verification/
+            .runtime/discovery-current-ci/CURRENT-EPOCH.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt
             .runtime/verification/guarded-*/stderr.txt
@@ -536,7 +544,7 @@ jobs:
         scope: [library_sixteen, library_twenty, process_six, process_twenty]
     env:
       ADJACENT_SCOPE: ${{ matrix.scope }}
-      ADJACENT_MANIFEST_SHA: 502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3
+      ADJACENT_MANIFEST_SHA: 43ee97ee7f4cd5659c19d8fef1e6000a21d8cd687882eb3ce1540059b7d17a84
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

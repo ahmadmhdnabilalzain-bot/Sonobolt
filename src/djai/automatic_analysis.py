@@ -5,6 +5,7 @@ This module shares its deadline, reserves rendering time, admits optional work
 serially and records incomplete coverage without changing model decision gates.
 """
 from copy import deepcopy
+from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
 import importlib
@@ -161,6 +162,39 @@ class SharedJobBudget:
         return max(0., remaining)*(weight/pending_branches)
 
 
+# Active only during the exact built-in initial discovery. Never populated from
+# selected JSON, adapter attributes, worker results, or caller-provided proofs.
+_DISCOVERY_CAPTURE = ContextVar('_djai_initial_discovery_capture', default=None)
+
+
+class _DiscoveryCapture:
+    def __init__(self, clock, deadline):
+        self.clock, self.deadline = clock, deadline
+        self.proofs = {}
+        self.costs = {'registry_seconds': 0., 'asset_capture_seconds': 0.}
+
+    def sample(self):
+        now = self.clock()
+        if isinstance(now, bool) or not isinstance(now, (int, float)) or not math.isfinite(now):
+            raise ProvenanceChanged('Original discovery clock returned invalid time.')
+        if now >= self.deadline:
+            raise BudgetExceeded('Analysis consumed the time reserved for rendering.')
+        return now
+
+    def charge(self, name, started):
+        elapsed = self.sample()-started
+        if elapsed < 0:
+            raise ProvenanceChanged('Original discovery clock moved backwards.')
+        self.costs[name] += elapsed
+
+    def read(self, path):
+        proof = _queue_file_identity(path)
+        if path in self.proofs and self.proofs[path] != proof:
+            raise ProvenanceChanged('Original discovery file changed between reads.')
+        self.proofs[path] = proof
+        return proof
+
+
 class LocalAdapters:
     """Explicit offline APIs only. No install function, fallback download or API.
 
@@ -177,12 +211,19 @@ class LocalAdapters:
 
     @staticmethod
     def _registry(module, name):
+        capture = _DISCOVERY_CAPTURE.get()
+        started = capture.sample() if capture is not None else None
         value = getattr(importlib.import_module(module), name)()
-        return deepcopy(value[1] if isinstance(value, tuple) else value)
+        result = deepcopy(value[1] if isinstance(value, tuple) else value)
+        if capture is not None:
+            capture.charge('registry_seconds', started)
+        return result
 
     @staticmethod
     def _local_assets(module_name, manifest):
         """Bind the known registry's physical files for a final callback-free pass."""
+        capture = _DISCOVERY_CAPTURE.get()
+        started = capture.sample() if capture is not None else None
         module = importlib.import_module(module_name)
         manifest_name = 'manifest.json'
         if module_name == 'djai.structure_model':
@@ -207,7 +248,7 @@ class LocalAdapters:
             asset = root/name
             if asset.is_symlink() or not asset.resolve().is_relative_to(root) or not asset.is_file():
                 raise ValueError('Selected model asset path is unavailable or outside its registry.')
-            sha = file_digest(asset)
+            sha = file_digest(asset) if capture is None else capture.read(asset)[2]
             if sha != expected['sha256']:
                 raise ValueError('Selected model asset identity changed after registry verification.')
             identities.append({'path': str(asset.resolve()), 'bytes': asset.stat().st_size, 'sha256': sha})
@@ -215,7 +256,7 @@ class LocalAdapters:
         if (saved_manifest.is_symlink() or not saved_manifest.is_file()
                 or saved_manifest.stat().st_size > 16*1024**2):
             raise ValueError('Selected model registry manifest is unavailable or too large.')
-        saved_sha = file_digest(saved_manifest)
+        saved_sha = file_digest(saved_manifest) if capture is None else capture.read(saved_manifest)[2]
         if module_name == 'djai.veracity_model':
             if saved_sha != module.AUDIT_SHA256:
                 raise ValueError('Selected model acquisition manifest identity changed.')
@@ -223,9 +264,13 @@ class LocalAdapters:
             raise ValueError('Selected model registry manifest changed after verification.')
         identities.append({'path': str(saved_manifest.resolve()), 'bytes': saved_manifest.stat().st_size,
                            'sha256': saved_sha})
+        if capture is not None:
+            capture.charge('asset_capture_seconds', started)
         return identities
 
     def discover(self, branch):
+        if _DISCOVERY_CAPTURE.get() is not None:
+            return _captured_discovery(self, branch)
         if branch.name == 'pitch':
             return {'selection': 'pyin', 'checkpoint_required': False}
         if branch.name == 'lyrics':
@@ -305,6 +350,67 @@ class LocalAdapters:
     def validate(self, report):
         from djai.contracts import validate_report
         validate_report(report)
+
+
+_ORIGINAL_LOCAL_ADAPTERS = LocalAdapters
+_ORIGINAL_DISCOVERY_METHODS = tuple(getattr(LocalAdapters, name)
+    for name in ('discover', '_registry', '_local_assets'))
+_ORIGINAL_REGISTRIES = tuple(sorted(LocalAdapters._registries.items()))
+
+
+def _builtin_discovery_eligible(adapters):
+    # Subclasses and overridden discovery methods keep their original behavior.
+    names = ('discover', '_registry', '_local_assets', '_registries')
+    return (type(adapters) is _ORIGINAL_LOCAL_ADAPTERS
+            and not any(name in vars(adapters) for name in names)
+            and tuple(getattr(type(adapters), name) for name in names[:3]) == _ORIGINAL_DISCOVERY_METHODS
+            and tuple(sorted(type(adapters)._registries.items())) == _ORIGINAL_REGISTRIES)
+
+
+def _captured_discovery(self, branch):
+    if branch.name == 'pitch':
+        return {'selection': 'pyin', 'checkpoint_required': False}
+    if branch.name == 'lyrics':
+        # Retain the current base default when installed. A larger model's
+        # name or installation alone is not evidence for a promotion.
+        for backend, module, name in (
+            ('base', 'djai.lyric_model', 'installed_lyric_model'),
+            ('small-int8', 'djai.fast_lyric_model', 'installed_fast_model'),
+            ('turbo-int8', 'djai.turbo_int8_model', 'installed_turbo_int8_model'),
+        ):
+            manifest = _ORIGINAL_DISCOVERY_METHODS[1](module, name)
+            if manifest is not None:
+                return {'selection': backend, 'model': manifest,
+                        'local_assets': _ORIGINAL_DISCOVERY_METHODS[2](module, manifest)}
+        return None
+    module, name = self._registries[branch.name]
+    manifest = _ORIGINAL_DISCOVERY_METHODS[1](module, name)
+    return None if manifest is None else {'selection': branch.name, 'model': manifest,
+                                         'local_assets': _ORIGINAL_DISCOVERY_METHODS[2](module, manifest)}
+
+
+def _initial_discovery(adapters, branch, capture):
+    if capture is None:
+        return deepcopy(adapters.discover(branch))
+    token = _DISCOVERY_CAPTURE.set(capture)
+    try:
+        return deepcopy(adapters.discover(branch))
+    finally:
+        _DISCOVERY_CAPTURE.reset(token)
+
+
+def _discovery_physical_continuity(path, original):
+    # No callbacks or content cache: verify the original complete leaf/ancestor
+    # snapshot captured by the streaming read. Later full-byte proofs remain.
+    try:
+        current = path.lstat()
+        fields = (current.st_dev, current.st_ino, current.st_mode, current.st_nlink,
+                  current.st_size, current.st_mtime_ns, current.st_ctime_ns)
+        if (fields != original[0] or path.is_symlink() or not path.is_file()
+                or path.resolve() != path or _queue_parents(path) != original[1]):
+            raise ProvenanceChanged('Original discovery physical authority changed.')
+    except OSError as error:
+        raise ProvenanceChanged('Original discovery physical authority became unavailable.') from error
 
 
 def _guard_resources(budget, adapters):
@@ -926,6 +1032,20 @@ class _AutomaticAnalysisSession:
         self.file_proofs.setdefault(path, proof)
         return proof
 
+    def retain_discovery(self, selected, capture):
+        assets = [] if selected is None else selected.get('local_assets', [])
+        expected_paths = [Path(asset['path']) for asset in assets]
+        if len(expected_paths) != len(set(expected_paths)) or set(expected_paths) != set(capture.proofs):
+            raise ProvenanceChanged('Original discovery proof membership differs.')
+        for asset, path in zip(assets, expected_paths):
+            original = capture.proofs[path]
+            _discovery_physical_continuity(path, original)
+            if original[0][4] != asset['bytes'] or original[2] != asset['sha256']:
+                raise ProvenanceChanged('Selected JSON differs from original discovery bytes.')
+            if path in self.file_proofs and self.file_proofs[path] != original:
+                raise ProvenanceChanged('Previously retained model authority changed.')
+            self.file_proofs.setdefault(path, original)
+
     def verify_final_semantics(self):
         """Callback-free comparison with saved originals after the last clock."""
         try:
@@ -1003,9 +1123,23 @@ class _AutomaticAnalysisSession:
             return False
         started = self.budget.clock()
         primary_error = None
+        capture = (_DiscoveryCapture(self.budget.clock, original_analysis_deadline)
+                   if _builtin_discovery_eligible(self.adapters) else None)
+        stage = ({'registry_seconds': None, 'asset_capture_seconds': None,
+                  'discovery_seconds': None, 'pregrant_seconds': None,
+                  'grant_to_artifact_retention_seconds': None, 'post_worker_seconds': None}
+                 if capture is not None else None)
+        worker_started = artifact_retained_at = None
         try:
-            selected = deepcopy(self.adapters.discover(branch))
-            if selected is not None:
+            selected = _initial_discovery(self.adapters, branch, capture)
+            if capture is not None:
+                stage.update(capture.costs)
+                stage['discovery_seconds'] = capture.sample()-started
+                # Last timing callback is before this original continuity proof.
+                if not _builtin_discovery_eligible(self.adapters):
+                    raise ProvenanceChanged('Built-in discovery changed during capture.')
+                self.retain_discovery(selected, capture)
+            elif selected is not None:
                 for asset in selected.get('local_assets', []):
                     self.retain_file(Path(asset['path']), asset)
             self.verify_source()
@@ -1028,8 +1162,16 @@ class _AutomaticAnalysisSession:
                 return False
             # Last observer has finished. Use the original collection boundary,
             # reserve every OTHER unfinished obligation, then sample time once.
-            allowance = max(0., original_analysis_deadline-self.budget.clock()-reserve_other)
+            grant_time = self.budget.clock()
+            allowance = max(0., original_analysis_deadline-grant_time-reserve_other)
             row['other_unfinished_startup_reserve_seconds'] = reserve_other
+            if capture is not None:
+                stage['pregrant_seconds'] = grant_time-started
+                if not _builtin_discovery_eligible(self.adapters):
+                    raise ProvenanceChanged('Built-in discovery changed after retention.')
+                # Resource/clock observers may have changed a captured asset.
+                for path, original_proof in capture.proofs.items():
+                    _discovery_physical_continuity(path, original_proof)
             if allowance < branch.minimum_startup_seconds:
                 row.update(status='deferred_budget', reason='Startup allowance unavailable after checkpoint verification.',
                            required_startup_allowance_seconds=branch.minimum_startup_seconds,
@@ -1037,6 +1179,7 @@ class _AutomaticAnalysisSession:
                 return False
             row['timeout_seconds'] = min(600., allowance)
             row['worker_attempts'] = 1
+            worker_started = grant_time if capture is not None else None
             artifact = self.adapters.execute(branch, self.path, self.folder, selected, self.outputs,
                                              row['timeout_seconds'], self.budget.memory_mib)
             self.retain_file(Path(artifact['result_path']))
@@ -1047,6 +1190,10 @@ class _AutomaticAnalysisSession:
             if branch.name == 'pitch' and 'recurrence_execution' in artifact:
                 for original in artifact['recurrence_execution']['implementation_sources']:
                     self.retain_file(Path(original['path']), original)
+            if capture is not None:
+                # Retain all returned originals before this observer-capable clock.
+                artifact_retained_at = capture.sample()
+                stage['grant_to_artifact_retention_seconds'] = artifact_retained_at-worker_started
             self.verify_source()
             _guard_resources(self.budget, self.adapters)
             before_launch()
@@ -1075,7 +1222,13 @@ class _AutomaticAnalysisSession:
             raise
         finally:
             try:
-                row['elapsed_seconds'] = row.get('elapsed_seconds', 0.)+max(0., self.budget.clock()-started)
+                finished = self.budget.clock()
+                row['elapsed_seconds'] = row.get('elapsed_seconds', 0.)+max(0., finished-started)
+                if stage is not None:
+                    if artifact_retained_at is not None:
+                        stage['post_worker_seconds'] = max(0., finished-artifact_retained_at)
+                    # One fixed-size record per finite admission, at most15.
+                    row.setdefault('discovery_stage_costs', []).append(stage)
                 self.save()
             except BaseException as finalization_error:
                 if primary_error is None:

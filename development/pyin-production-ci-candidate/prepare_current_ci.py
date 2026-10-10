@@ -235,8 +235,8 @@ def native_backend(expected):
     return proof, {'platform': 'Debian12-amd64', 'os_release': release, 'observations': records}
 
 
-CURRENT_CLOSURE_COUNT = 523  # Root fixes literal final count after source rows are held.
-CURRENT_CODE_FILES_COUNT = 326  # Pending exact current manifest; never dynamic acceptance.
+CURRENT_CLOSURE_COUNT = 534  # Root fixes literal final count after source rows are held.
+CURRENT_CODE_FILES_COUNT = 330  # Pending exact current manifest; never dynamic acceptance.
 HISTORICAL_MANIFEST = {
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
     "bytes": 199999, "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"}

@@ -14,12 +14,12 @@
       "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
     },
     "development/technique-integration-candidate/harness.py": {
-      "bytes": 8521,
-      "sha256": "9fb4fa70ae10f01db6a2af6c2e1769414bb23277643cfcf3ebdcb9ca31182192"
+      "bytes": 9203,
+      "sha256": "1a03ce04e199fb3559efbf0c943bb237b87896488792a34a3f58c9e5a919d606"
     },
     "development/technique-integration-candidate/test_parent_publication.py": {
-      "bytes": 5026,
-      "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+      "bytes": 5181,
+      "sha256": "02a148fd517043e1aead76230fb4a8adf54315022f5af98574f615f6821e0797"
     },
     "src/djai/__init__.py": {
       "bytes": 101,
@@ -42,8 +42,8 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     "src/djai/automatic_analysis.py": {
-      "bytes": 77008,
-      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      "bytes": 85159,
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
     },
     "src/djai/basic_pitch_model.py": {
       "bytes": 4010,

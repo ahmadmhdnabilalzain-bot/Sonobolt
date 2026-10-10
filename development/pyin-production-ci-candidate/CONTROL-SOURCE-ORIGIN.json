@@ -1,24 +1,39 @@
 {
   "files": [
     {
-      "bytes": 27527,
-      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+      "bytes": 48311,
+      "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+      "sha256": "38467df2f203add7fdf52fbbaa98b9fedd531b4100071d45adb179492b8bc2e7"
     },
     {
-      "bytes": 57916,
+      "bytes": 12935,
+      "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
+      "sha256": "195d83bbe23aad84afedf1a580537c71bcc4ed038fdcaf63e6d631e2a06126ec"
+    },
+    {
+      "bytes": 27026,
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "sha256": "49fa65da4cdce6e3b286270877b48e720c6baa79abd8a9f380753bcfba08d755"
+    },
+    {
+      "bytes": 65123,
       "path": "development/pyin-production-ci-candidate/qualify.py",
-      "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+      "sha256": "4fedb24e0260c3dad18928915b6812a80134d2a03d3bc7864165fbc00312ab56"
     },
     {
       "bytes": 12726,
       "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
-      "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+      "sha256": "44841532d32d3010d3af5fbbff921f9636963dd20086e4cb6ebb5f86684ffb80"
     },
     {
-      "bytes": 5026,
+      "bytes": 11087,
+      "path": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+      "sha256": "5cd03a868257dafe0b9a7fb9d9cac0e66b2ad43bfaf388d5bf597ddb4b3ecf7c"
+    },
+    {
+      "bytes": 5181,
       "path": "development/technique-integration-candidate/test_parent_publication.py",
-      "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+      "sha256": "02a148fd517043e1aead76230fb4a8adf54315022f5af98574f615f6821e0797"
     },
     {
       "bytes": 101,
@@ -46,9 +61,9 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     {
-      "bytes": 77008,
+      "bytes": 85159,
       "path": "src/djai/automatic_analysis.py",
-      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
     },
     {
       "bytes": 4010,

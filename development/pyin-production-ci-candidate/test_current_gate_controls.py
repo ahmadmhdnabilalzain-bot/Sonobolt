@@ -210,7 +210,7 @@ def reseal_packet(manifest, policy, save):
 def test_mock_current_full116_packet_preserves_historical341_separately(subject, monkeypatch, tmp_path):
     manifest, policy, sources, _ = current_packet_fixture(subject, monkeypatch, tmp_path)
     observed = subject.committed_adjacent_packet('a' * 40, policy, sources)
-    assert observed == manifest and len(observed['current_closure']) == 241
+    assert observed == manifest and len(observed['current_closure']) == 242
     assert len(observed['historical_original_closure']) == 341
 
 

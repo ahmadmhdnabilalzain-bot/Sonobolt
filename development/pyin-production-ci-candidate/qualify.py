@@ -34,15 +34,15 @@ FLAGS = {'check_candidates': True, 'check_native': True,
          'check_staged': False, 'check_container': False}
 JOBS = {
     'Base software (ubuntu-24.04)': ('base-verification-ubuntu-24.04', [
-        'Base dependency test gate', 'Verify exact pYIN production connection', 'Hidden native customer flow (Linux)',
+        'Base dependency test gate', 'Verify exact pYIN production connection', 'Verify exact automatic discovery retention', 'Hidden native customer flow (Linux)',
         'Actual synthetic public request path (Linux)']),
     'Base software (windows-2022)': ('base-verification-windows-2022', [
-        'Base dependency test gate', 'Verify exact pYIN production connection', 'Hidden native customer flow (Windows)']),
+        'Base dependency test gate', 'Verify exact pYIN production connection', 'Verify exact automatic discovery retention', 'Hidden native customer flow (Windows)']),
     'Repair candidates (manual)': ('repair-candidate-verification', [
         'Reproduce original receipt fixture failure', 'Verify repair candidates',
         'Verify direct publication and original stdout authority',
         'Verify adjacent admission and qualification software controls',
-        'Verify current pYIN CI admission software controls']),
+        'Verify current pYIN CI admission software controls', 'Verify discovery gate software controls']),
     'Connected transport and timing candidates (manual)': ('connected-candidate-verification', [
         'Verify connected producer, line timing and launcher']),
     'CPU PyTorch software (manual)': ('cpu-torch-verification', [
@@ -164,10 +164,20 @@ def sources_from_git(expected_sha):
                     for row in fixtures['references'])
             and [row['path'] for row in fixtures['references']] == fixture_paths,
             'Exact current116 fixture publication is not sealed.')
+    discovery = policy.get('automatic_discovery_production', {})
+    require(discovery.get('status') == 'reviewed_exact_current_source'
+            and discovery.get('expected_count') == 10 and discovery.get('skip_exclusions') == {}
+            and isinstance(discovery.get('references'), list)
+            and isinstance(discovery.get('template_reference'), dict),
+            'Final current discovery source association is not sealed.')
+    discovery_software = policy.get('automatic_discovery_ci_controls', {})
+    require(discovery_software.get('status') == 'reviewed_exact_current_source'
+            and isinstance(discovery_software.get('test_files'), list),
+            'Discovery qualifier controls association is not sealed.')
     new_refs = (pyin['test_files'] + [pyin['source_origin_reference'], pyin['current_source_association_reference'],
                                        pyin['setup_current_source_association_reference']]
                 + software['test_files'] + [software['source_origin_reference']]
-                + fixtures['references'])
+                + fixtures['references'] + discovery['references'] + discovery_software['test_files'])
     new_paths = [row['path'] for row in new_refs]
     require(len(set(new_paths)) == len(new_paths), 'Duplicate pYIN committed authorities.')
     for row in new_refs:
@@ -217,6 +227,36 @@ def sources_from_git(expected_sha):
             body = git('show', expected_sha + ':' + row['path'])
             require(len(body) == row['bytes'] and digest(body) == row['sha256'],
                     'Current source association is not the exact commit.')
+    freeze = decode(git('show', expected_sha + ':' + discovery['freeze_reference']['path']))
+    require(freeze.get('row_count') == len(freeze.get('owned_files', [])) + len(freeze.get('external_files', [])) == 7,
+            'Original seven-row discovery control freeze differs.')
+    replay = discovery['historical_replay']
+    require(replay['path'] == '.runtime/discovery-retention262-actual/QUALIFIED.json'
+            and replay['publication_path'] == 'development/discovery-current-ci-candidate/literal_metadata/discovery-retention262-QUALIFIED.json'
+            and {'path': replay['path'], 'bytes': replay['bytes'], 'sha256': replay['sha256']} in freeze['external_files'],
+            'Literal discovery history replay association differs.')
+    literal = git('show', expected_sha + ':' + replay['publication_path'])
+    require(len(literal) == replay['bytes'] and digest(literal) == replay['sha256'],
+            'Historical discovery qualification body changed.')
+    for row in freeze['owned_files'] + freeze['external_files']:
+        path = replay['publication_path'] if row['path'] == replay['path'] else row['path']
+        body = git('show', expected_sha + ':' + path)
+        require(len(body) == row['bytes'] and digest(body) == row['sha256'],
+                'Unchanged discovery control member differs.')
+    template = decode(git('show', expected_sha + ':' + discovery['template_reference']['path']))
+    require(template.get('schema') == 'discovery-retention-current-canonical-epoch-v1'
+            and template.get('status') == 'retained_current_canonical_epoch'
+            and template.get('row_count') == len(template.get('rows', [])) == 242
+            and template.get('production_source_members') == source
+            and template.get('permanent_test_members') == tests,
+            'Discovery complete committed canonical epoch differs.')
+    require([row.get('path') for row in template['rows']] == sorted(source + tests),
+            'Discovery source/test row membership differs.')
+    for row in template['rows']:
+        body = git('show', expected_sha + ':' + row['path'])
+        require(set(row) == {'path', 'bytes', 'sha256'}
+                and len(body) == row['bytes'] and digest(body) == row['sha256'],
+                'Discovery epoch is not the exact commit.')
     for name in [*source, *tests, *drivers,
                  'development/pyin-production-ci-candidate/qualify.py',
                  'development/pyin-production-ci-candidate/POLICY.json',
@@ -395,6 +435,47 @@ def pyin_production_checks(members, sources, policy):
             'qualification': 'New exact-commit canonical software scope; no music/accuracy assertion.'}
 
 
+def automatic_discovery_checks(members, sources, policy):
+    scope = policy.get('automatic_discovery_production', {})
+    expected = scope.get('case_ids')
+    require(scope.get('status') == 'reviewed_exact_current_source'
+            and scope.get('expected_count') == 10 and scope.get('skip_exclusions') == {}
+            and isinstance(expected, list) and len(expected) == len(set(expected)) == 10,
+            'Exact current discovery scope is not admitted.')
+    raw = unique(members, 'discovery-retention-tests.xml')
+    actual = [row.attrib.get('classname', '') + '::' + row.attrib.get('name', '') for row in cases(raw)]
+    require(len(actual) == len(set(actual)) == 10 and set(actual) == set(expected),
+            'Exact discovery case membership differs.')
+    observed = junit(raw, expected_count=10)
+    guard = guard_checks(members, sources, 'discovery-retention-tests.xml')
+    reference = scope['template_reference']
+    path = PurePosixPath(reference['path'])
+    require(not path.is_absolute() and '..' not in path.parts and chr(92) not in reference['path'],
+            'Unsafe discovery epoch template reference.')
+    template_raw = (ROOT / reference['path']).read_bytes()
+    require(len(template_raw) == reference['bytes'] and digest(template_raw) == reference['sha256'],
+            'Discovery current epoch template differs.')
+    epoch_choices = [raw for name, raw in members.items()
+                     if name.replace(chr(92), '/').endswith('/discovery-current-ci/CURRENT-EPOCH.json')]
+    require(len(epoch_choices) == 1, 'Missing or ambiguous original discovery epoch.')
+    epoch_raw = epoch_choices[0]
+    require(epoch_raw == template_raw, 'Original discovery epoch does not equal committed full current template.')
+    epoch = decode(epoch_raw)
+    require(epoch.get('schema') == 'discovery-retention-current-canonical-epoch-v1'
+            and epoch.get('status') == 'retained_current_canonical_epoch'
+            and epoch.get('row_count') == len(epoch.get('rows', [])) == 242
+            and len(set(epoch.get('production_source_members', []))) == 116
+            and len(set(epoch.get('permanent_test_members', []))) == 126,
+            'Complete original discovery epoch required.')
+    rows = {row['path']: row for row in epoch['rows']}
+    require(len(rows) == 242 and set(rows) == set(epoch['production_source_members'] + epoch['permanent_test_members'])
+            and {path: rows[path]['sha256'] for path in epoch['production_source_members']}
+                == {path: sha for path, sha in sources.items() if path.startswith('src/djai/')},
+            'Discovery current source authority differs.')
+    return {'tests': observed, 'guard': guard, 'case_ids': actual,
+            'epoch_sha256': digest(epoch_raw), 'qualification': 'Canonical software controls only.'}
+
+
 def current_ci_software_checks(members, sources, policy):
     """Additional synthetic software scope; historical53 retain their original subjects."""
     scope = policy.get('current_ci_software_controls', {})
@@ -410,6 +491,24 @@ def current_ci_software_checks(members, sources, policy):
             'Current CI software case membership differs.')
     return {'tests': junit(raw, expected_count=10),
             'guard': guard_checks(members, sources, 'pyin-current-ci-software-tests.xml'),
+            'case_ids': actual, 'qualification': 'Synthetic software controls, not live GitHub evidence.'}
+
+
+def discovery_ci_software_checks(members, sources, policy):
+    """Additional synthetic software scope; historical53 retain their original subjects."""
+    scope = policy.get('automatic_discovery_ci_controls', {})
+    expected = scope.get('case_ids')
+    require(scope.get('status') == 'reviewed_exact_current_source'
+            and scope.get('expected_count') == 10 and scope.get('skip_exclusions') == {}
+            and isinstance(expected, list) and len(expected) == len(set(expected)) == 10
+            and all(isinstance(key, str) and key.count('::') == 1 for key in expected),
+            'Final current CI software scope is not admitted.')
+    raw = unique(members, 'discovery-ci-software-tests.xml')
+    actual = [row.attrib.get('classname', '') + '::' + row.attrib.get('name', '') for row in cases(raw)]
+    require(len(actual) == len(set(actual)) == 10 and set(actual) == set(expected),
+            'Current CI software case membership differs.')
+    return {'tests': junit(raw, expected_count=10),
+            'guard': guard_checks(members, sources, 'discovery-ci-software-tests.xml'),
             'case_ids': actual, 'qualification': 'Synthetic software controls, not live GitHub evidence.'}
 
 
@@ -449,6 +548,13 @@ def guard_checks(members, sources, marker):
         require(scope.get('status') == 'reviewed_exact_current_source'
                 and command[1:] == scope.get('child_command_suffix'),
                 'Current CI software guard command selection differs.')
+    elif marker in ('discovery-retention-tests.xml', 'discovery-ci-software-tests.xml'):
+        policy = decode((HERE / 'POLICY.json').read_bytes())
+        key = 'automatic_discovery_production' if marker == 'discovery-retention-tests.xml' else 'automatic_discovery_ci_controls'
+        scope = policy.get(key, {})
+        require(scope.get('status') == 'reviewed_exact_current_source'
+                and command[1:] == scope.get('child_command_suffix'),
+                'Exact discovery guard command selection differs.')
     elif marker == 'test_publication_contract.py':
         require('-s' in command and 'development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py' in command,
                 'Direct publication guard did not exercise original stdout authority.')
@@ -785,6 +891,7 @@ def qualify(api, run_id, expected_sha, sources, policy):
                                   exclusions=policy['base_excluded_skips'],
                                   expected_count=policy['case_counts']['base'])
             item['pyin_production'] = pyin_production_checks(members, sources, policy)
+            item['automatic_discovery'] = automatic_discovery_checks(members, sources, policy)
             item['native'] = pipeline_checks(members, sources)
             item['native_guard'] = guard_checks(members, sources, 'scripts/verify_native_mix.py')
             if 'ubuntu' in name:
@@ -804,6 +911,7 @@ def qualify(api, run_id, expected_sha, sources, policy):
             item['adjacent_software_controls'] = junit(software_xml, expected_count=len(expected_software))
             item['adjacent_software_guard'] = guard_checks(members, sources, 'adjacent-ci-software-tests.xml')
             item['current_ci_software_controls'] = current_ci_software_checks(members, sources, policy)
+            item['automatic_discovery_ci_controls'] = discovery_ci_software_checks(members, sources, policy)
             red = cases(unique(members, 'receipt-portability-original.xml'))
             require(len(red) == 4 and sum(r.find('failure') is not None for r in red) == 3
                     and not any(r.find('error') is not None or r.find('skipped') is not None for r in red),

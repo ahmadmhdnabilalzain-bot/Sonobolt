@@ -157,7 +157,7 @@ def cleanup_owned(process, remembered):
 
 def automatic_execution_evidence(manifest, case, case_root, artifact_identities):
     """Check actual launch/controller/map fields; do not invent context flags."""
-    from djai.automatic_analysis import POLICY, BRANCHES
+    from djai.automatic_analysis import POLICY, BRANCHES, PAIR_QUEUE_POLICY
 
     def receipt(path):
         value, identity = read_receipt(path)
@@ -182,7 +182,7 @@ def automatic_execution_evidence(manifest, case, case_root, artifact_identities)
     assert launch['duration_seconds'] == case['duration_seconds'] and launch['instructions'] is None
     execution = launch['execution']
     assert execution['memory_mib'] == 3072 and execution['available_floor_mib'] == 256
-    assert execution['deadline_monotonic']-execution['started_monotonic'] == 600
+    assert execution['deadline_monotonic'] == execution['started_monotonic']+600
     assert execution['worker_root'] == launch['output_root'] == str(controller_path.parent/'worker')
     assert [item['path'] for item in execution['source_identities']] == case['sources']
     for source in execution['source_identities']:
@@ -216,7 +216,18 @@ def automatic_execution_evidence(manifest, case, case_root, artifact_identities)
         assert record['network_used'] is False and record['full_music_understanding'] is False
         assert record['limits']['deadline_monotonic'] == execution['deadline_monotonic']
         assert record['limits']['memory_mib'] == 3072 and record['limits']['available_floor_mib'] == 256
-        assert record['limits']['remaining_tracks'] == len(tracks)-index-1
+        if len(tracks) == 2:
+            assert record['scheduling_policy'] == PAIR_QUEUE_POLICY
+            assert record['limits']['collection_size'] == 2
+            assert record['upload_slot'] == index
+            assert all(branch['queue_terminal'] is True
+                       and type(branch['admission_attempts']) is int
+                       and 0 <= branch['admission_attempts'] <= 2*len(BRANCHES)+1
+                       and type(branch['worker_attempts']) is int
+                       and branch['worker_attempts'] in (0, 1)
+                       for branch in record['branches'])
+        else:
+            assert record['limits']['remaining_tracks'] == len(tracks)-index-1
         assert record['limits']['hard_preemption'] == 'enclosing_supervisor_required'
         assert record['branches'] == processing['automatic_branches']
         assert [branch['name'] for branch in record['branches']] == [branch.name for branch in BRANCHES]

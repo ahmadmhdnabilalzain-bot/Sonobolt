@@ -101,6 +101,17 @@ def make_case(tmp_path, monkeypatch, *, profile='scratch', count=2, real_rendere
         calls['published'].append(original)
         return report
 
+    def automatic_pair(pair_paths, *, output_root, budget):
+        # Controlled contract fixture only: this does not run or simulate the
+        # production obligation queue. Keep the supplied maps, original source
+        # order and one shared budget used by the existing fixture assertions.
+        assert len(pair_paths) == 2
+        assert [Path(path) for path in pair_paths] == paths
+        return [mix_job.analyze_automatic(path, output_root=output_root, budget=budget,
+                          remaining_tracks=len(pair_paths)-index-1)
+                for index, path in enumerate(pair_paths)]
+
+    monkeypatch.setattr(mix_job, 'analyze_automatic_pair', automatic_pair)
     monkeypatch.setattr(mix_job, 'analyze_automatic', automatic)
     monkeypatch.setattr(mix_job, 'analyze', lambda path, **kwargs: deepcopy(reports[paths.index(Path(path))]))
     real = scheduled_render.render_scheduled_plan

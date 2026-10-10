@@ -25,6 +25,8 @@ def parent_case(tmp_path, monkeypatch, *, count=2, profile='scratch'):
     pitch_sources = capture_implementation_sources()
     controller._pitch_implementation_authority = json.dumps(pitch_sources, sort_keys=True,
         separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
+    controller._state.setdefault('implementation', {})['pitch_implementation_sources'] = (
+        json.loads(controller._pitch_implementation_authority))
     controller._started = 100.
     controller._clock = lambda: 100.
     monkeypatch.setattr(controller, '_guard', lambda: None)

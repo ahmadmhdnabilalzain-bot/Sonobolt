@@ -318,7 +318,7 @@
     {
       "bytes": 68937,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+      "sha256": "7f9da6b3b1b5fdedd354fab78a69872239b01afb9a5eea09b8b7097abe5e00f6"
     },
     {
       "bytes": 3124,
@@ -828,7 +828,7 @@
     {
       "bytes": 96701,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+      "sha256": "7ee76ec8cd913abe52c192e3beaec8ec734b94bb9369f4c11e34296f3ba0cee8"
     },
     {
       "bytes": 23535,
@@ -1176,9 +1176,9 @@
       "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
     },
     {
-      "bytes": 77008,
+      "bytes": 85159,
       "path": "src/djai/automatic_analysis.py",
-      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
     },
     {
       "bytes": 4010,
