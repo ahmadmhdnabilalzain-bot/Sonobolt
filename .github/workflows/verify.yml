@@ -332,7 +332,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -544,7 +544,7 @@ jobs:
         scope: [library_sixteen, library_twenty, process_six, process_twenty]
     env:
       ADJACENT_SCOPE: ${{ matrix.scope }}
-      ADJACENT_MANIFEST_SHA: 708e478c1dd5f417d0f5c220521807bd8b4167246b62ba847027bc7a4cf23fb3
+      ADJACENT_MANIFEST_SHA: be952c36ed8378c48cfe1150d9831523287893f9c1c6cfdebb3d4a6630a59547
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

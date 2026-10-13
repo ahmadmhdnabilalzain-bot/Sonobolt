@@ -705,6 +705,28 @@ def test_typed_diagnostic_reports_rederive_words_without_claiming_model_qualific
     assert result['lead_vocal_identification_qualified'] is False
 
 
+def test_older_caption_normalizer_replays_only_identical_word_projection(tmp_path, monkeypatch):
+    source, root, result, _, _ = typed_vocal_reports(tmp_path, monkeypatch)
+    projection = result['transcription']['lexical_projection']
+    projection['policy']['normalization'] = 'NFKC casefold, combining-mark removal, boundary punctuation stripping'
+    original = json.dumps(result, ensure_ascii=False)
+    module().verify_vocal_entry_evidence_publication(result, root, source)
+    assert json.dumps(result, ensure_ascii=False) == original
+
+
+@pytest.mark.parametrize('damage', ['unknown_policy', 'changed_words'])
+def test_caption_policy_replay_cannot_change_any_classification(tmp_path, monkeypatch, damage):
+    source, root, result, _, _ = typed_vocal_reports(tmp_path, monkeypatch)
+    projection = result['transcription']['lexical_projection']
+    projection['policy']['normalization'] = 'NFKC casefold, combining-mark removal, boundary punctuation stripping'
+    if damage == 'unknown_policy':
+        projection['policy']['normalization'] = 'arbitrary replacement policy'
+    else:
+        projection['words'][0]['text'] = 'replacement'
+    with pytest.raises(ValueError, match='caption exclusions'):
+        module().verify_vocal_entry_evidence_publication(result, root, source)
+
+
 @pytest.mark.parametrize('damage', ['invented_word','altered_score','invented_voice_interval',
                                     'missing_canonical','wrong_model','wrong_native_origin',
                                     'altered_accepted_projection','foreign_canonical_pcm'])

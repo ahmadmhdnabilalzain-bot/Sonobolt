@@ -599,8 +599,19 @@ def _vocal_report_projection(result, owned_root, source_path):
             or transcription.get('coverage_end_frame') != end or transcription.get('words') != projected):
         raise ValueError('Vocal-entry selector intervals/words differ from the typed real report projection.')
     from .intro_selection import lexical_word_projection
-    if transcription.get('lexical_projection') != lexical_word_projection(projected):
-        raise ValueError('Vocal-entry caption exclusions differ from the preserved original decoder words.')
+    expected_projection = lexical_word_projection(projected)
+    actual_projection = transcription.get('lexical_projection')
+    if actual_projection != expected_projection:
+        # Reuse an observed older producer only when the narrower normalizer
+        # preserves every retained word and exclusion. Never rewrite receipts.
+        replay = json.loads(json.dumps(actual_projection))
+        legacy_normalization = 'NFKC casefold, combining-mark removal, boundary punctuation stripping'
+        if (not isinstance(replay, dict) or not isinstance(replay.get('policy'), dict)
+                or replay['policy'].get('normalization') != legacy_normalization):
+            raise ValueError('Vocal-entry caption exclusions differ from the preserved original decoder words.')
+        replay['policy']['normalization'] = expected_projection['policy']['normalization']
+        if replay != expected_projection:
+            raise ValueError('Vocal-entry caption exclusions differ from the preserved original decoder words.')
     _verify(dependencies)
     return exports
 

@@ -390,8 +390,8 @@
       "sha256": "87294bc83074116d21b6a4c656963000b612a1a63ce4d0cc9052600bffd89020"
     },
     "src/djai/intro_preparation.py": {
-      "bytes": 54463,
-      "sha256": "9a0bffdbb8f7a78b35cd8e1177625710eb0bf829d03481edd2385392ad7402f2"
+      "bytes": 55300,
+      "sha256": "f2d8bbb1081646a945cbc537414fe9125596efb1ded60c664c9208d36e5625f1"
     },
     "src/djai/intro_rhythm_worker.py": {
       "bytes": 3846,
@@ -878,8 +878,8 @@
       "sha256": "fe3e0292545f4ec9cef69002baa6917c31ab7545a642b5f706344152021daa3b"
     },
     "tests/test_intro_preparation.py": {
-      "bytes": 43854,
-      "sha256": "137ac1e0ee067a025027f8325e19fbbf86d8e96fe45e9b987632254007eb8ed9"
+      "bytes": 45168,
+      "sha256": "664002bbf33e7a683cf6e559140e63dac6f9c51a109c793b5bfe9596caf3947b"
     },
     "tests/test_intro_rhythm_worker.py": {
       "bytes": 4652,

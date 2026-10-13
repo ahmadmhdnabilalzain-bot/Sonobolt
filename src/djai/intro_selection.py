@@ -168,7 +168,7 @@ def _caption_text(text):
         return None
     normalized = unicodedata.normalize('NFKC', text).casefold().strip()
     normalized = ''.join(character for character in normalized
-                         if unicodedata.category(character) not in ('Mn', 'Cf'))
+                         if unicodedata.category(character) != 'Cf')
     return normalized.strip(' [](){}<>♪♫.,!?:;_-—。،؛؟').strip()
 
 
@@ -191,7 +191,7 @@ def lexical_word_projection(words):
     return {'words': kept, 'excluded': excluded,
             'policy': {'kind': 'exact_known_whole_segment_annotation',
                        'captions': sorted(_NON_LYRICAL_CAPTIONS),
-                       'normalization': 'NFKC casefold, combining-mark removal, boundary punctuation stripping',
+                       'normalization': 'NFKC casefold, format-mark removal, boundary punctuation stripping',
                        'unknown_words_retained': True,
                        'raw_words_preserved': True,
                        'limitations': ['A literal caption token can also be sung; this narrow textual rule is not acoustic proof.',

@@ -10,7 +10,7 @@
   "adjacent_publication_manifest": {
     "bytes": 315446,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "708e478c1dd5f417d0f5c220521807bd8b4167246b62ba847027bc7a4cf23fb3"
+    "sha256": "be952c36ed8378c48cfe1150d9831523287893f9c1c6cfdebb3d4a6630a59547"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/131 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -251,7 +251,7 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "ba3aab4b963c31961a090927a85a70eace0c511036d44f15201291f39aae8072"
+        "sha256": "b45d449aff2df968adf58229f41cad2a070ff5a022d905cfb6f7f9b87aa7e2f2"
       },
       {
         "bytes": 2030,
@@ -271,7 +271,7 @@
       {
         "bytes": 50305,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "377609a2682b93a9f42280206d54711b68408d76457141577261bc892efb72f0"
+        "sha256": "e5d5f54846ed18b50c9028028b76285543bc7f3e3019e4eda62c13920860140f"
       },
       {
         "bytes": 9498,
@@ -295,7 +295,7 @@
     "template_reference": {
       "bytes": 50305,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "377609a2682b93a9f42280206d54711b68408d76457141577261bc892efb72f0"
+      "sha256": "e5d5f54846ed18b50c9028028b76285543bc7f3e3019e4eda62c13920860140f"
     }
   },
   "base_excluded_skips": {
@@ -345,7 +345,7 @@
     ]
   },
   "case_counts": {
-    "base": 1847,
+    "base": 1850,
     "candidates": 1464,
     "connected": 128,
     "cpu": 41,
@@ -865,7 +865,7 @@
       "name": "test_child_no_mutation_control_retains_genuine_two_render_completion"
     }
   ],
-  "count_provenance": "Prospective current121/131 slim CIBase1847 = actual e0cf390 Linux/WindowsJUnit1844 plus exactly3 new nonparameterized ranked-donor headroom controls. Localmodel-free exactworkflowcollection1858 includes11 additional optional structure-import cases; it is not CI execution evidence. Prior e0cf390 1failed1831passed12skipped is retained as failed, not current acceptance. Fresh exact-head CI remains required; skip policies unchanged.",
+  "count_provenance": "Prospective current121/131 slim CIBase1850 = actual failed e0cf390 Linux/WindowsJUnit1844 plus exactly3 new nonparameterized ranked-donor controls and3 registered caption-projection compatibility controls. Local optional structure-import collection can add11 cases and is not CI execution evidence. Old CI failures remain failures. Fresh exact-head CI is mandatory; skip policies unchanged.",
   "cpu_excluded_skips": {
     "test_installed_original_checkpoint_loads_restricted_cpu": [
       "Explicitly installed original checkpoint unavailable"
@@ -899,7 +899,7 @@
     "source_origin_reference": {
       "bytes": 51599,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "2cd1b4a9a710630435ff9656b273c3da93a87fbdf12120453e7473371c7b4379"
+      "sha256": "92baa378b859b2efd75820580b9c8ac5b82bf774f8d10af055673c448c6fb989"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -918,7 +918,7 @@
       {
         "bytes": 57364,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "f1d811742a8ca05a135a5b13417798a994d2e3b034b5ca0bc5d9af4bd7f0c6d2"
+        "sha256": "32cb8045704760f474282b2ee23378a6317a65ad41d69a2df5a5b3ec750874a2"
       },
       {
         "bytes": 1366,
@@ -928,7 +928,7 @@
       {
         "bytes": 77644,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "b7eb5459dc60169e1b240739a398130c7333c15f7196ab2b19a787ab9841593e"
+        "sha256": "b10901e8cde6fa228aa79204678154385be56f0873fc42c238a263c316c678d2"
       },
       {
         "bytes": 2690,
@@ -953,7 +953,7 @@
       {
         "bytes": 48627,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "f096d32e984e95ecf9fbe766d9f31c9284bfdb4d79d60fb1def34d18bb82f0b7"
+        "sha256": "34ce55d4b08233bc540ee0544b5156f79d665d7e063bd68a90505dac68f762b8"
       },
       {
         "bytes": 2680,
@@ -1014,7 +1014,7 @@
     "current_source_association_reference": {
       "bytes": 42895,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "219a8795a29f128c67a5c396faba15f584a7e860886f5749a9cd1c103696d88b"
+      "sha256": "dfd4909366859d75600aa9c68dee9fc4cec0bc2ab0f1632985a1d0237cb97893"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
@@ -1022,7 +1022,7 @@
     "setup_current_source_association_reference": {
       "bytes": 135206,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "d3ad183750e7dff1ac3f4fae85404c5cc4b1a099f55f3589a4a40be1c743f59a"
+      "sha256": "17b03b1296a55494f8f9a0ef5dd3c69bfe526a38ba9c1d77abe064108dd9e5af"
     },
     "skip_exclusions": {},
     "source_origin_reference": {
