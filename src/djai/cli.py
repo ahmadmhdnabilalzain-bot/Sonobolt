@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
     create_mix_parser.add_argument('--instructions',
                                    help='Optional musical instructions; unsupported requests return a recorded result')
     create_mix_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
+    intro_parser = commands.add_parser('prepare-intro', help='Prepare eight estimated instrumental bars with an aligned original-song handoff')
+    intro_parser.add_argument('audio', type=Path)
+    intro_parser.add_argument('--separation', type=Path, help='Reuse a source-bound aligned separation.json')
+    intro_parser.add_argument('--grid', type=Path, help='Reuse a source-bound estimated beat/downbeat grid')
+    intro_parser.add_argument('--vocal-evidence', type=Path, help='Reuse source-bound corroborated singing and word timing')
+    intro_parser.add_argument('--language', help='Optional installed transcription-model language code')
+    intro_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
     voice_parser = commands.add_parser('voice-activity', help='Experimental dedicated voice scores; not verified instrument/voice labels')
     voice_parser.add_argument('audio', type=Path)
     voice_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
@@ -204,6 +211,13 @@ def main(argv: list[str] | None = None) -> int:
                                         output_root=args.output)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result['status'] == 'complete' else 2
+        if args.command == 'prepare-intro':
+            from .intro_preparation import prepare_intro
+            result = prepare_intro(args.audio, args.output, separation_path=args.separation,
+                                   grid_path=args.grid, vocal_evidence_path=args.vocal_evidence,
+                                   language=args.language)
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0 if result.get('preparation_status') == 'prepared_experimental' else 2
         if args.command == 'voice-activity':
             from .jobs import run_worker
             result = run_worker(args.audio, args.output, module='djai.veracity_activity_worker',

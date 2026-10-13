@@ -190,7 +190,8 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 'djai.structure_worker': 'structure.json', 'djai.beat_frontend_worker': 'beat-frontends.json',
                 'djai.clap_worker': 'similarity.json', 'djai.lyrics_policy_diagnostic_worker': 'lyrics-policy-diagnostic.json',
                 'djai.turbo_probe_worker': 'turbo-probe.json', 'djai.veracity_probe_worker': 'veracity-probe.json',
-                'djai.veracity_activity_worker': 'voice-activity.json'}
+                'djai.veracity_activity_worker': 'voice-activity.json', 'djai.intro_worker': 'intro.json',
+                'djai.intro_rhythm_worker': 'intro-rhythm.json'}
     if _isolated is not None:
         if (not isinstance(_isolated,dict) or _isolated.get('policy') != 'direct-installed-spleeter-v1'
                 or module != 'djai.spleeter_worker' or result_name != 'separation.json'):
@@ -275,6 +276,13 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 raise WorkerIntegrityError('Worker request changed during inference/publication.')
             if result_hash is not None and file_hash(result_path) != result_hash:
                 raise WorkerIntegrityError('Worker result changed during cleanup/publication.')
+            if result_hash is not None and module == 'djai.intro_worker':
+                from .intro_preparation import (verify_intro_publication,
+                                                verify_vocal_entry_evidence_publication)
+                if job.get('mode') == 'vocal_evidence':
+                    verify_vocal_entry_evidence_publication(result, destination, path)
+                else:
+                    verify_intro_publication(result, destination/'prepared', path)
             if terminal_status_hash is not None:
                 terminal, current = _read_bound(status_path)
                 if current != terminal_status_hash or terminal != status:
@@ -341,7 +349,9 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                     detail = str(error.get('error', detail))[:2000]
                 raise WorkerFatalError('Unclassified inference worker failure: '+detail)
         result, raw_result_hash = _read_bound(result_path)
-        if result.get('source_sha256') != identity or result.get('status') != 'complete':
+        allowed_status = ('estimated' if module == 'djai.intro_worker'
+                          and job.get('mode') == 'vocal_evidence' else 'complete')
+        if result.get('source_sha256') != identity or result.get('status') != allowed_status:
             raise WorkerIntegrityError('Worker returned incomplete or mismatched results.')
         if _isolated is not None:
             try:
@@ -431,8 +441,11 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
         if destination.resolve() != destination:
             raise OSError('Cannot retract result through a changed publication directory.')
         result_path.unlink(missing_ok=True)
+        if module == 'djai.intro_worker':
+            from .intro_preparation import revoke_intro_publication
+            revoke_intro_publication(destination/'prepared', str(primary))
         status['invalid_result_cleanup_complete'] = True
-    except OSError as error:
+    except (OSError, ValueError) as error:
         status['invalid_result_cleanup_complete'] = False
         secondary.append({'stage': 'invalid_result_cleanup', 'type': type(error).__name__, 'message': str(error)[:2000]})
     status.update(status='cancelled' if isinstance(primary, KeyboardInterrupt) else 'failed',

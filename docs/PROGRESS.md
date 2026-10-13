@@ -5458,3 +5458,1307 @@ The independently reviewed publication intake contains 646 required files and an
 explicit 35-path staging list. No recordings, model weights or runtime outputs
 are part of that list. PR 1 remains draft; merging still requires fresh selected
 CI, required contexts and independently verified integration.
+
+### Published software verification and fresh prerequisite recovery
+
+Commit `799b02783963bfb45860f9eb19f8088c885f9ec9` contains exactly the reviewed
+35 files. Independent committed-file review found all 646 required files exact,
+with no recordings, model weights or runtime files added. Selected workflow run
+`38037876634` completed successfully: all nine selected jobs passed; the two
+unselected jobs were explicitly skipped. Original nine archives total 4,118,101
+bytes, and every API digest matches the retained bytes.
+
+Independent `.runtime/ci799b-actual-independent/REVIEW.json` is 69,264 bytes,
+SHA `cab094d9df324d93884a79c9681fc4150bce1c45c697bb7bc5040e4d86d90e8c`.
+It associates the exact jobs, input authority, guard/XML records, both Base
+discovery10 and strict28 gates, Repair qualifier controls, real native checks,
+and Linux public two-/three-/twenty-input completion. The manual exact-head
+integration run `38038773490` passed. The initial push integration attempt
+predated the selected run and failed; after the dependency completed, push run
+`38037858376` attempt 2 passed. Its failed attempt 1 and original artifact remain
+retained separately. No merge occurred, and older cancelled push checks remain
+visible in the PR rollup.
+
+The natural-pair dispatcher then stopped before reserving an attempt because
+historical TMP prerequisites were missing. A read-only 590-row cloud inventory
+found 330 exact matches, 260 missing rows and zero mismatches. All 242 current
+source/test files were exact; the missing set was 242 old mirror bodies plus 18
+prerequisite metadata records. No natural guard or audio processing started.
+
+The same three software gates subsequently ran in fresh TMP roots with their
+original limits and case selections. Fresh fullsuite guard
+`d669972800cc4e7eb6bc0172bd1dea88` returned zero: 1,629 passes, zero failures or
+errors, and the same five skips, in 296.285848964 seconds at 717.71484375 MiB.
+Independent fresh fullmirror qualification is 54,093 bytes, SHA
+`c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c`.
+Fresh canonical discovery10 passed in 2.214514 seconds at 53.06640625 MiB;
+its independent qualification is 10,406 bytes, SHA
+`175596414f1acb2bb18cfdbac29724aab952ff6f0c3a5709ac5b9ab836687b2f`.
+Fresh strict pYIN28 passed in 21.511623177 seconds at 639.1171875 MiB;
+its independent qualification is 13,924 bytes, SHA
+`a889a466eeaf5a04be970be8de5646e5130403b4be4e8ed257ae1dbde73649d8`.
+These fresh records support a new bounded natural-pair admission. The old TMP
+paths were not reconstructed, and their historical outcomes were not relabelled.
+Natural completion, analysis speedup, complete-bar instrumental transitions,
+dry/wet vocal exclusivity and professional musical quality remain unverified.
+
+### 2026-10-10 — fresh594 natural pilot failed; cloud evidence retention blocked
+
+- Root invoked only the independently reviewed corrected 20-file intake: unpacker 9913 bytes / `6e62af62e66c9994137ab98c2ed854d0208a66fe097a38ed48328fb704541a8b`. Metadata unpack returned 0, 20 exact members, receipt 17884 bytes / `fb59b2d86b415d9348616c53bfffbba40ba6df625b58cdbe6c97c89fd4781b3a`. The preserved unexecuted 590-row assertion draft received no passing credit.
+- Root's single fresh numerical dispatch (session19706) closed with exit1. Original guard `4af6d5604484426ba8b6bc4c97053b0a` is retained locally at `.runtime/jamalt-discovery-fresh594-actual/result.json`: 15695 bytes / `f9432889b50aa0b37e0e0b1db97bc9e0e34058bd60a7f8b55c7df92512c4972b`, producer status failed, child return2, elapsed513.2057856119995 seconds, peak process-tree1446.65234375 MiB. The exact detailed failure cause remains unknown; the old notes-budget failure must not be substituted.
+- The reviewed metadata collector returned0 and reported incomplete summary / 60 metadata leaves / 3450283-byte ZIP SHA `e3615640676ba8dff8a653652fe9e84c5a0206b754b647615322bde9eb9b821b`. Download session63930 then failed because the original ZIP was absent. A separate read-only native check (session21859, remote ls exit2) found that ZIP, original guard result, collector source and fresh family source-freeze all absent. Disappearance cause is unproven. No reconstructed archive, branch counts, six stage timings, rendering, scoring, natural qualification or speedup credit is reported.
+- Storage inspection found TMP110 GiB available, workspace only664 KiB available and var/tmp on the full root overlay. Codespace remained Available. This is a second observed loss of TMP evidence. No new numerical run or unchanged pilot retry was launched after the failure.
+- Prepared-public candidate remains inactive: final356-row source freeze104190 bytes / `38012486ac6eb8efbffc52ed2eeb334424691acd3d9958e7cd6025c597205419`; seven-control source/setup review6714 bytes / `5c14a1b295a39284eb6e1a7f7de45a7fd3e532c50d2ed53d7c7e9a37a8c931e6`. The genuine automatic_analysis fixture alias was corrected before execution. All seven test ASTs and16 proposed modules were preserved. No seven-control test, proposed controller integration or natural-provider activation has occurred.
+- All three parallel review agents subsequently reported execution usage-limit errors. The account-status tool separately reported ordinary usage allowed; this journal does not claim all account execution is blocked or give a reliable reset time. Existing exact-head799b selected-nine and integration successes remain scoped software evidence; no merge occurred.
+- Root numerical count is0; the requested engine outcome remains incomplete. `.runtime/jamalt-discovery-fresh594-actual/ROOT-OUTCOME-AND-BLOCKERS.json` and the backed-up execution checkpoint retain the exact surviving outcome. Next action: establish stable permitted cloud output/evidence storage, then finish the reviewed bounded seven-control dispatch and genuine meter/residual-voice experiments. No background numerical job is claimed.
+
+### 2026-10-10 — seven prepared-public controls verified; connected natural work continues
+
+Independent review agents resumed successfully. Root retained metadata through the original SSH connection rather than fetching it later. This addresses that retrieval window; it does not establish persistence across cloud restarts. The separately reviewed Git duplicate cleanup remains unexecuted.
+
+The reviewed streaming operator is 18,506 bytes, SHA `9392d54fbd90d1297a0642e22f043db2e2a4b80cdd4be24281a74eef8fcc64d4`. Root session41485 closed0. Original guard `59388576138144119c9853b1d3230b95` completed0 with unchanged source inventory, elapsed118.20106490099988 seconds, peak process-tree402.87109375 MiB and minimum sampled available memory14318.24609375 MiB. All seven exact cases passed, with no failures, errors or skips. The four retained bass observation records contain16 measurements satisfying their frozen smoothstep bounds.
+
+Original metadata ZIP is13,575 bytes, SHA `51cc55a4662d6e873e44dc160a80e80e0f437d68e54651e8e93d45f1ad47ad77`; all13 members, original record identities and unique matching stream footer were verified. Independent `.runtime/prepared-public7-stream-independent/actual/REVIEW.json` is34,180 bytes, SHA `8fd4fbada12741761abde682388b8293c915834369c9e42fa1677b9f47d9243b`. Root's initial retention helper failed on a metadata key after retaining the exact original ZIP; its preserved successor rechecked those bytes and used the producer's literal `peak_process_tree_rss_mib` key. This local helper correction did not repeat cloud tests or change producer records.
+
+The four product controls exercise genuine mixing dependencies with controlled audio and evidence; the three lifecycle controls use controlled observations. They do not prove a connected controller/worker prepared request, natural stem quality, musical bar detection, wet-tail occupancy, artistry or universal coverage. The16-module proposed package remains inactive. Further source inspection found that its `complete_TEST_set` result cannot currently cross the unchanged public worker/controller status contract; an actual-route regression and bounded successor are being prepared. Natural observation work is implementing the genuine installed beat and residual-voice workers while preserving uncalibrated scores and meter/timing uncertainty. No new source publication or merge occurred; the earlier exact-head799b CI results retain their original scope.
+
+Root's separately reviewed read-only branch-input probe (session40701) closed0. All171 literal references matched: zero missing and zero mismatches; total observed bytes1,275,158,493; elapsed102.0094565899999 seconds. Sixteen original JSON leaves were retained in the same connection. Original ZIP is1,152,519 bytes, SHA `b465e1dcf585128c689e9193d04d5eefb80f65e819da0c756896495734b0090b`, at `.runtime/natural-branch-inputs-probe-actual-282922150556441899ae2d1d7733d272/ORIGINAL-METADATA.zip`. This proves each leaf before and after its own read, not collective launch admission. The original queued318 pair remains failed: its complete vocal/stem branches are usable diagnostic inputs, but no combined final map or closure was invented. The historical77,008-byte analysis body is retained separately from current85,159-byte code.
+
+The measured content-read cost identified a prospective deadline problem in the inactive natural observer: repeating complete large-file hashes at every callback would consume the original600-second budget. A narrow proof-reuse successor is being prepared. It must preserve original file and ancestor identities, size, modification/change times, direct paths and semantics at intervening checks, then rehash original bytes before terminal publication. Source changes or replaced owners must still refuse. No runtime speedup or completed natural observation is claimed from this proposal.
+
+### 2026-10-10 — genuine prepared controller regression exposed
+
+The one-case private connected regression reached the genuine worker and
+produced the original `complete_TEST_set` core result with a 75-second FLOAT
+stereo render (3,307,500 frames at 44,100 Hz). The worker returned 2 and the
+unchanged parent rejected that final status with its original invalid-result
+error. JUnit retained exactly one assertion failure at the expected status
+boundary; cleanup was recorded as verified. The original guard remains failed:
+83.913467732 seconds, 789.89453125 MiB peak, return 1. Root retention verified
+the original 20-member metadata ZIP, 118,437 bytes,
+`3d5b753fd9a539d1bf02e88259714db96e3c53551b673c14832c1ad5758be519`.
+Independent intended-failure qualification is pending. This is an observed
+contract defect, not a successful controller gate or natural-music acceptance.
+An initial SSH command used a relative interpreter outside the project and
+failed before dispatcher invocation; its original logs are preserved separately.
+The actual run used the absolute project interpreter without changing the test.
+
+The independent RED qualification is now closed at `.runtime/connected-prepared-red-actual-independent/RED-QUALIFIED.json` (30,890 bytes, `9e841bb4cddac89cbed3bda4e333c2df60d9b09daf696189533408884c20dff5`). It verifies the exact intended failure and original source/process associations. The remaining assertions after the failed status comparison were unreached and receive no passing credit.
+
+### 2026-10-10 — natural opening observations completed
+
+The separate natural diagnostic completed under its original single guard:
+77.069007084 seconds, 819.76953125 MiB peak, return 0. Its eight input-proof
+regressions passed without failures, errors or skips before all four real
+worker observations completed (beat/downbeat and accompaniment voice for each
+of the two songs). It repeated no original separation and performed no render.
+Original metadata is retained in
+`.runtime/natural-entry-stream-actual-72ab8e077f6d4928a26783a0658a1e49`:
+29-member ZIP, 215,708 bytes,
+`6055e752c3a9d2e51f3d4b778b62f5f5b22d83cadbae34178454cf5c5105d9cf`.
+Independent actual qualification is pending; the old failed customer runs
+remain failed. This timing describes this diagnostic only and proves no
+whole-analysis speedup or completed customer workflow.
+
+The fixed opening observations contain 56/72 detected pulses and 14/18
+predicted downbeats. Conditional planning retained eight grouping/bar families,
+30 entry hypotheses and 40 counted downbeat alternatives, with no selected
+candidate or render authorization. Accompaniment raw scores exceeded the
+uncalibrated 0.51 diagnostic threshold over approximately 7.071/4.957 seconds
+of display bins; these are score observations, not measured vocal duration or
+certified leakage. Meter truth, full-track dry/wet ownership, residual detector
+calibration, Arabic singing coverage and expert musical quality remain open.
+
+### 2026-10-10 — private connected status contract repaired and exercised
+
+The source-isolated controller/worker successor completed the unchanged positive
+three-source 75-second case and four malformed-scope refusal cases: five passed,
+zero failed, errors or skips. The genuine worker returned 0, the parent/public
+result retained `complete_TEST_set`, and cleanup was verified. Original guard:
+103.237570048 seconds, 791.36328125 MiB peak, return 0. Original 20-member ZIP:
+122,655 bytes,
+`4bbacc77dfcabe14765963d72b635610a6879bef9cfaed11e7018ce6b019bc7a`,
+retained under `.runtime/connected-prepared-green-stream-actual-bec4d7d8c9f24839bf6cb51b622b0991`.
+Independent actual qualification is pending. The repair validates the private
+saved TEST request, maps, clock, component and render receipts, WAV header and
+original execution authority rather than allowing a status string alone.
+Canonical source is unchanged; this gate establishes a controlled connected
+route, not natural instrumental eligibility, customer activation or DJ artistry.
+The next identified whole-bar gap is that the private set planner allows only
+4 or 8 bars, while the requirement permits every whole-bar count from 4 to 8.
+
+Independent actual review is closed for both latest runs: natural diagnostic
+qualification is 32,303 bytes,
+`187dcd7665a4b4addc88bd07e47332acb63dc6417a8ecc8b40a7b114141dac39`,
+and connected GREEN qualification is 31,772 bytes,
+`40806f837c57e1b8f4075e506221985f3a9dd5fdd80a5af29ebc9f506b0ac7f7`.
+They retain the stated diagnostic/private TEST scope. All eight natural opening
+planning families produced zero candidates under the existing tempo policy;
+the cause is being inspected before any further natural selection attempt.
+Next source preparation covers five/six/seven whole-bar transitions, existing
+GuitarSet annotation-based bar assessment, and fixed residual-vocal calibration
+controls with existing natural vocal and instrumental references. The latter
+is not all-language or independently held-out accuracy evidence by itself.
+
+
+## Full-source bar assessment and whole-bar range regression
+
+The GuitarSet original-source assessment completed under the unchanged 600-second,
+3072-MiB, CPU2 diagnostic guard: five arithmetic controls and two genuine
+BeatThis workers completed, in 52.484650803 seconds with 623.1953125 MiB peak
+process-tree RSS. Both complete 22.3244-second source editions and their original
+predictions were sealed before parsing the JAMS timing references. The original
+20-member metadata ZIP is 47,359 bytes, SHA-256
+93fbf52c62460f9cea05e7fb32d634239496cf82792398caf55c6f1f5f3a60cc;
+independent qualification is .runtime/guitarset-eight-bar-actual-independent/QUALIFIED.json,
+85,891 bytes, SHA-256
+b42b46e78d6c4d97da231f03db0f813ed35a0888685593ef963c685b79f4dd2.
+
+The musical gate failed: zero of four complete eight-cycle reference windows
+passed for each recording. Beat matches were 35/48 and 40/48; downbeat matches
+were 6/12 and 9/12 at the fixed 70-ms tolerance. These same-composition GuitarSet
+recordings overlap model training. This is development evidence, not held-out
+accuracy, independent phrase truth, intro eligibility or a software failure.
+The first launch failed before dispatch because the temporary cwd helper was
+missing; its original exit1 is retained separately from the restored-helper run.
+
+The five/six/seven-bar composed regression produced the intended three failures
+at the unchanged first status assertion, line77: each original result retained
+three completed analyses/maps and ValueError: Mix requires four or eight original
+full bars. The original guard failed1 in 43.810043643 seconds at 351.69921875 MiB.
+There were zero final mix renders; subsequent PCM/bass/voice assertions were
+unreached. Independent RED qualification is
+.runtime/prepared-whole-bars-red-actual-independent/RED-QUALIFIED.json,
+5,292 bytes, SHA-256
+5a08ab531592523b5813f4debca6f1a678ce68f5382ec555640fa7cb327b648b.
+The minimal two-admission range successor is prepared but has not run. Full
+eight-bar prepared-asset requirements remain unchanged. No canonical activation,
+new Git publication, CI result, merge clearance or readiness increase is earned.
+
+
+### Whole-bar range successor independently verified
+
+The unchanged three composed cases now pass for5/6/7 bars under the original
+600-second/3072-MiB/CPU2 guard:108.553223741 seconds and459.68359375 MiB peak
+process-tree RSS. Each produced a genuine75-second stereo mix and retained all
+three full eight-bar prepared assets. Exact rational beat/end clocks, three
+reached PCM records and six bass records with24 disjoint smoothstep measurements
+passed. The source delta remains only two exact-integer4..8 admissions and their
+messages; all other bodies and original test oracles remain unchanged.
+
+Independent qualification is
+.runtime/prepared-whole-bars-green-actual-independent/QUALIFIED.json,
+10665 bytes, SHA-256
+13095938e1eb5ea4c2fe40afd83eabde6ea0c67fcc47f940124ca4bff3aa6255.
+Original27-member ZIP62484 bytes:
+29b9bd9d7aa1f77dbdb40084f8271bbc7121a58394f85f4f8d1c5f7627b68c57.
+This remains controlled TEST evidence; no natural bar/phrase/vocal/tail
+qualification, canonical activation, new CI or merge clearance is claimed.
+
+The fixed six residual-observation recipes completed six genuine workers under
+22.325455515 seconds/442.38671875 MiB after exact missing protocol metadata
+restoration. Original34-member ZIP221507 bytes:
+8a031a5b6b2a3e384e116e7fcb3928fefe7a791bcf175e96fb3e7c3b49a05ec1.
+Independent actual qualification remains pending. The prior missing-path launch
+failed before its guard, and the first header probe failed in Python stdlib wave;
+all originals remain separate. The full307 external inventory probe found306
+matching and exactly one missing metadata file, with zero changed rows; only the
+210624-byte exact local protocol was restored. This creates a fresh physical
+file; no historical physical continuity is inferred. All three media hashes
+matched, and actual worker admission rechecked their headers and owners.
+
+
+### Six residual observations independently qualified
+
+Qualification is .runtime/residual-six-actual-independent/QUALIFIED.json,
+67437 bytes, SHA-256
+6960267c609f4a97d17020e940dda7e0e0b3a3a2921253588e25a52f48cc3c8.
+All six genuine workers completed, zero failed/deferred/unattempted. The original
+34-member archive,312 source rows,116 per-worker implementation references,21
+model assets,recipe seal/common gain,requests/artifacts/cleanup,561 score centers
+and unchanged smoothing/threshold were joined. This was not a pytest run.
+Smoothed maxima C1..C6 were .032227,.991523,.990281,.979490,.986235,.951344;
+counts above .51 were0,481,383,121,160,162 of561. They are scores and bin
+coverage, not calibrated probabilities or voiced duration. Known quiet singing
+and Arabic speech affected these fixed clips; no frame labels, certified
+instrumental absence,Arabic singing,held-out or universal claim follows.
+
+The damage control keeps voice coefficient .1 while guitar coefficient1 becomes
+.5: accompaniment error ratio rises .0100 to .2602 while the detector maximum
+also rises. Therefore detector-score optimization alone cannot qualify an intro.
+The next bounded diagnostic will assess existing separation and accompaniment
+damage jointly on the original sealed singing/speech recipes.
+
+
+### Variable-clock setup failure retained
+
+The current-source original two-track30-second trial failed its first complete
+status assertion at line274, before backend/render/phase/tempo verification.
+Original guard:9.447291716 seconds,264.25 MiB,exit1; controller reports worker1
+and verified cleanup. Its CLI stdout is empty, causing a secondary controller
+JSONDecodeError. Original145-member ZIP795732 bytes:
+35c3cb96ce3d074c31685ce5f772b73e3fcbce9f7a0f813e40d88068babf9c77.
+Independent failed qualification:5537 bytes, SHA-256
+97bd07cc5654c9530220d46cd5c52aa3a039d8c19c3af774a624b98ef5ac56f1.
+
+A separately captured current1537-byte worker stderr,
+17437c1b3bdfad83ffeb16e29bd005ed872e6a9c8dfb31a2ad25ea2e9064788c,
+corroborates the TMP-relative frozen-solver lookup refusal. Its fresh stable
+fields are verified; historical owner continuity is not independently proved.
+The first supplementary read compared access time and failed its full-stat
+comparison; the successor checks only original stable fields. The source
+loader scans ancestors for the canonical src tree, which the private TMP root
+does not contain. A separately preserved loader-root successor binds the exact
+canonical solver path while retaining6311/fb309 solver bytes, descriptor and
+ancestry checks. No solver, backend,clock fit,marker,pitch or88-frame oracle is
+changed. The old97.612-frame phase failure remains unresolved; this startup
+failure supplies no new phase outcome. The next operator retains the original
+worker stderr within its bounded same-connection archive.
+
+### Combined controller/range verification and joint separation measurements
+
+The single private source tree passed all eight original connected/range cases:
+one complete parent-worker-core mix, four receipt refusal controls, and three
+5/6/7-bar renders. Independent qualification:
+.runtime/prepared-connected-range-actual-independent/QUALIFIED.json,
+9437 bytes / e683cd919d9ad69f3ab7800e472dd93548ab2aba44318337b4ea1e6f3b9d0bd1.
+Original guard: 206.334975276 seconds, 790.94921875 MiB, exit0; literal archive
+38 members. This closes the specified private TEST integration, with original
+bass/PCM/clock checks reached. It does not activate natural-song eligibility.
+
+The two original saved constructed mixtures completed actual HDemucs separation
+and residual voice observation: exactly two separation and two detector calls,
+no new mixture generation or final mix rendering. Original guard:
+72.569732134 seconds, 1144.265625 MiB, exit0. Metadata ZIP125926 bytes /
+585181811b3b0ff733be841a3a1e3b353e57ace562fbadb85b0d0e7f9eedf7f3,
+retained under .runtime/constructed-separation-stream-actual-73e1bea75cf2457787f7890612cff9e9.
+Independent result qualification remains pending at this record.
+
+For equal-RMS singing, full-window accompaniment error ratio was0.02153196,
+versus1.00000000 unchanged-mixture error; the identifiable zero-lag vocal
+component energy ratio was0.00060106. For quiet Arabic speech, error was
+0.00512158 versus0.01000000 unchanged-mixture error; vocal-component ratio was
+0.16179953. These ratios quantify only this constructed reference and its
+identifiable linear component. Nonlinear residuals remain; the metric does not
+certify vocal absence, all-language singing or finished intro quality. Smoothed
+detector maxima fell to0.03237/0.03432, illustrating why that score alone cannot
+establish absence or damage quality.
+
+The corrected variable-clock archive order passed setup but the original case
+then failed source association before worker construction/render:
+grid_admission.py54 rejects the changed loader module against its original
+publication qualification. Independent failed qualification:
+.runtime/natural-variable-clock-loader-actual-independent/FAILED-QUALIFIED.json,
+5556 bytes / 482ebe12bbbc9cf0b328c71b87986ddd12b15e4e5c46dff69e68fa2ada38abf7.
+Original guard2.410809831 seconds,171.97265625 MiB,exit1; ten-member metadata
+ZIP14573/c3cbc98626a77e1a18585da8db63f63e6a03a047f4ce7cb6cd729b43fa06560e.
+Six original input markers passed; no transformed waveform phase or tempo-return
+check was reached. The original source association is preserved while an explicit
+loader-only derivation is prepared. The previous97.612-frame failure remains
+unresolved. No canonical source activation, Git publication or merge occurred.
+
+The two-case separation metadata has now been independently qualified:
+.runtime/constructed-separation-actual-independent/QUALIFIED.json,
+88154/09a5017e838b6a7f3bf463ef2d56aa7fc80174784afdcbbae326221b4e3ea301.
+Exact28 archive leaves,27 original records,four completed workers and their
+cleanup,source and model joins were verified. Original producer waveform
+measurements and their arithmetic summaries were checked separately; no second
+waveform experiment or universal absence claim follows.
+
+The original saved-natural-entry preparation completed four unchanged controls
+and two actual six-channel drums/bass/other assets from existing source stems.
+Guard128.413356307 seconds,134.5625 MiB,exit0; original11-member ZIP29672 /
+c2ef4457de9859ff16bd3ae8131bf091df78f6b35d795f7cad8a16cb79016f89.
+Retained under .runtime/natural-saved-entry-stream-actual-c6a00a7979ea4a86afc032b0dbab7a70.
+No model/separation was repeated and no final mix was rendered. The assets span
+eight observed downbeat cycles, not independently verified bars. The unchanged
+planner selected no candidate; meter, native mapping, residual voice and wet-tail
+eligibility remain unearned. Independent actual qualification is pending.
+
+### Natural coordinate mapping and failed rhythm decoder retained
+
+The original saved-entry preparation is independently qualified at
+.runtime/natural-saved-entry-actual-independent/QUALIFIED.json,
+15036/334341e7cb8ef9c289caf8d7435168d00f69f84fa0da00bb0d7cb1c5450c7b92:
+four controls passed and two actual six-channel assets were prepared, without
+new model/separation/render calls. Both remain conditional observed-cycle assets.
+
+Two full original MP3 decodes matched their retained separation canonical PCM
+sample for sample:9,550,086 and10,303,225 stereo44100 frames,zero differing values.
+The eighteen saved entry boundaries therefore have exact decoded-native origin0,
+scale1 coordinates for these original sources and decoder. This does not establish
+container timestamp mapping, beat/meter truth or vocal absence. Independent actual
+qualification: .runtime/natural-native-canonical-map-independent/ACTUAL-QUALIFIED.json,
+18057/c9123be516f0e796445bfc96d01f7f1f0a3165489f0b7856707182be93e72388.
+Guard12.672982327 seconds,259.75 MiB,exit0. No new audio files/models were created.
+
+A fixed joint pulse/bar-phase decoder completed five controls and two saved-logit
+decodes, but primary predictions still passed0/8 original whole-bar windows and
+both beat/downbeat scores regressed from the minimal baseline. Reference-passing
+alternatives exist but were not selected using reference truth. Independent Q:
+.runtime/natural-observation-joint-decoder-actual-independent/QUALIFIED.json,
+12443/0890bb1e2ac58a6d020420c129476fd53b1e5c26e61fee368ecc9c79ad00ba18.
+Guard22.311979534 seconds,50.12890625 MiB,exit0; no inference/audio/render calls.
+This decoder is excluded from customer activation; no musical improvement claimed.
+
+The current variable worker completed two transformed decks and a30-second render,
+but its controller refused a native pitch proof schema join before original
+waveform assertions. Original guard187.053978108 seconds,1412.7734375 MiB,exit1.
+Independent failed Q6989/f2c29c61109aaa0c6d36fea2f0c79a997bba0cfe03186d3349a23e77d616f15e.
+The native proof has seven physical fields with separate root-first ancestors;
+the private verifier expects eight with embedded leaf-first ancestors. A lossless
+strict adapter is source-reviewed, with seven unexecuted regression controls.
+Fresh original-owner probe matched both prepared WAVs,their JSONs andclock JSON;
+owned failure cleanup removed the finalmix andcoremanifest. Those missing originals
+will not be reconstructed or counted as current acceptance. Waveform measurements
+will reuse only the surviving decks without repeating models.
+
+The explicit prepared-refusal regression confirmed a second connected defect:
+unsupported from_reports drops refuse_playable_output and enters ordinary planning.
+Original two-case RED has one intended failure atline75,one default-control pass,
+zero renders/model calls; guard14.674113635 seconds,354.14453125 MiB,exit1.
+Independent RED Q28499/dfb7ad67455576b7b238e00d01d86d281d4f75c55915d9777bcb71086d3d382c.
+The minimal flag-propagation fix is in progress. No canonical activation or merge
+has occurred; readiness remains unearned.
+
+### Original waveform continuation and explicit-refusal correction
+
+The native-to-private file-proof adapter passed seven unchanged regression
+controls. Independent actual qualification is retained at
+`.runtime/natural-variable-clock-transport-schema-actual-independent/QUALIFIED.json`
+(5,501 bytes, SHA-256
+`2fd0a1b6ffea5e56844321088a3bb285c84e5ada102fd537a20983df4aca6e04`).
+The original ten-member metadata ZIP is 11,584 bytes,
+`7baba259d6335857461788209a78220568ff272f595d6f07e805554fa9a9b258`.
+This checks the lossless record conversion and refusal of changed files or
+ancestry; it does not establish waveform or controller acceptance.
+
+A separate continuation measured the two surviving original prepared WAVs,
+without new models or renders. Its original case passed all ten recorded
+waveform checks. Shared-pulse offsets were 62, 59 and 61 frames against the
+unchanged 882-frame bound. Maximum approach/return marker errors were 25.4041
+and 40.6122 frames against 88; interval errors were 26.9739 and 28.1406 against
+176. Both ramp counterfactual gaps exceeded 176 frames, and measured tones were
+440/660 Hz within the unchanged 2-Hz pitch bound. Source-author metadata review
+is retained at `.runtime/variable-prepared-waveform-continuation-actual-review/QUALIFIED.json`
+(6,209 bytes, `4f842f015bee544e34171e13971fb499447247ef56ee18da55d62fb1b670e38b`).
+Independent review remains pending. The previous controller case remains failed;
+its deleted final master is not recreated or credited. A fresh complete
+controller/worker run is being prepared to verify that missing integration.
+
+The minimal explicit-refusal fix passed both original regression cases through
+genuine `create_mix` analysis and policy handling. Explicit refusal reached no
+ordinary planner; the absent-flag default retained its previous behavior.
+The original eighteen-member metadata ZIP is 23,280 bytes,
+`c111615094897beeff6e4d73315fe15bf7305a2ce19ce832cc72fef759ab199e`,
+under `.runtime/prepared-refusal-green-stream-actual-1008f549289f4e13ba1ab5f0c5f5225a`.
+Independent qualification and the combined ten-case integration remain pending.
+Neither private change has been activated in canonical production source.
+
+Fresh GitHub inspection still shows PR1 open and draft at
+`799b02783963bfb45860f9eb19f8088c885f9ec9`, with auto-merge disabled. Successful
+base/integration runs coexist with historical cancelled/skipped entries; this
+record does not grant merge clearance. No merge occurred.
+
+### Fresh complete tempo route and combined prepared-entry regression
+
+The fresh complete controller/worker tempo run passed all eight selected cases,
+including the unchanged original waveform case and seven file-proof controls.
+Independent qualification is retained at
+`.runtime/natural-variable-clock-connected-eight-actual-independent/QUALIFIED.json`
+(30,462 bytes, `7ad4606c773d9b693479a1cd832e1b7efa5d75fe96374a20908d0c40cc3f6697`).
+The genuine route completed fourteen analysis branches, prepared both decks and
+published a new exact 30-second stereo master. Cleanup was verified. Original
+phase, approach/return, pitch, master and native-tail assertions were reached;
+the earlier failed controller run remains failed. Guard 215.97197417 seconds,
+1,392.7578125 MiB; original 220-member ZIP 2,869,981 bytes,
+`267d45b50725902831d9ded5e5f21cbac6a4c1271bdc532d7846d3c3763d7c7a`.
+This is the composed 90/92-BPM pair, not natural musical accuracy or customer
+acceptance. Word coverage, meter, phrase and instantaneous tempo continuity
+retain their original unknown status.
+
+The combined private prepared-entry integration passed all ten unchanged cases:
+one genuine controller result, four receipt-refusal controls, three full-entry
+five/six/seven-bar blend controls and two explicit-refusal/default controls.
+Guard 222.835657507 seconds, 796.46875 MiB, exit zero. The literal original ZIP
+contains 42 members and 41 producer records: 181,401 bytes,
+`a02b4e66399805768bbc60cafb711a4a94a8109f4d6e936c060d4806c8fd9bda`.
+Independent actual qualification remains pending at this record.
+
+The refusal correction is independently qualified at
+`.runtime/prepared-refusal-propagation-green-independent/ACTUAL-QUALIFIED.json`
+(10,480 bytes, `4b69444dffa99b82e3fc2fa32e4d49c0c3c5be692ff0b9417e99f320414348e9`).
+The original prepared-waveform continuation also has an independent metadata
+review at `.runtime/variable-prepared-waveform-continuation-independent/ACTUAL-REVIEW.json`
+(3,123 bytes, `3b3819c6e9e65065a29baba017b6b502d6a3016ae5df9c7cd15853ed31b54c78`).
+
+A fixture-free 128-module source projection has independent boundary review,
+but remains inactive. Its natural default explicitly refuses playable output
+until bar, instrumental-residual and vocal-tail authority qualifies. That is
+a safety integration proposal, not a positive natural-mixing implementation.
+Full prospective canonical regression and a distinct natural evidence route
+remain required. The published decoder comparison will use the same retained
+native logits; older small0/GTZAN results are not credited to current final0.
+
+### Prospective production regression and current rhythm prerequisites
+
+The combined ten-case private integration now has independent qualification at
+`.runtime/prepared-connected-range-refusal-actual-independent/QUALIFIED.json`
+(9,577 bytes, SHA-256
+`e5d01381f166e3310646f610525f0dc0cc70a417047a2c55c1014e5bcc90afdf`).
+Its TEST-purpose renders remain separate from natural production admission.
+
+The fixture-free 128-module projection was exercised in an isolated cloud copy.
+The full suite retained all 1,634 original cases and added one genuine public
+refusal case. Literal outcomes: 1,594 passed, 26 failed, 10 setup errors and the
+same five skips. The new public controller/worker case passed: two genuine
+analyses, explicit unsupported result, worker exit two, verified cleanup and
+zero playable outputs. The original guard failed; this is not a green suite.
+Twenty-two old positive-path failures reached the deliberately changed refusal
+behavior; ten setup errors assume 116 modules, and four launch fixtures fail
+before their intended worker assertions. Their original failures are retained
+for explicit contract migration and fresh verification, without xfail or a
+policy bypass. Canonical source remains unchanged and the projection is inactive.
+
+Original metadata is retained under
+`.runtime/canonical128-full-regression-stream-actual-6d742fe2d9f04bb89aeb8c1eb2b7b40d`.
+The original 23-member ZIP is 228,715 bytes,
+`7a9539a9194e36c8b8a68befb7e25c8afbb89e6fc78cc272f0b650ced650efee`.
+Independent failure qualification is retained at
+`.runtime/canonical128-full-regression-actual-independent/FAILED-QUALIFIED.json`
+(47,478 bytes, `3f9574b691444f6cd84b54ec44aa528e21ae078c86f1613d16a039c14edbc7bc`).
+The guard used 241.071463 seconds and 1,222.875 MiB. Passing explicit refusal
+does not establish positive natural mixing or full product readiness.
+
+The official minimal and DBN postprocessors were also compared on the same two
+complete native-logit arrays, with no new model call or reference-selected
+decoder. All five arithmetic controls passed; both methods matched zero of
+eight complete development windows. Independent actual qualification is at
+`.runtime/official-native-logit-comparison-actual-independent/QUALIFIED.json`
+(9,049 bytes, `0529b54ccddc4f4e360e218962d8c897abd6f59123dd62710437af2e0aca66ec`).
+This does not establish a rhythm improvement or a meter-qualified intro.
+
+The first current-final0 GTZAN feature comparison stopped before its guard or
+model calls because the cloud manifest was missing. A fresh read-only exact-file
+probe subsequently found all 24 declared files missing, zero mismatched files,
+434,176 bytes free on the workspace disk and 107,301,470,208 bytes free in TMP.
+The successful probe is retained under
+`.runtime/gtzan-current-admission-cwd-successor-c514b9c041c044b2b763f1df54db0ddd`;
+an earlier wrong-cwd assertion is preserved separately. The recovery uses only
+the 3,863,311 bytes of existing licensed local feature/annotation/metadata files,
+a fresh exclusive TMP owner and explicit source associations. No raw recording,
+model download, new paid resource, or Git publication of those assets is involved.
+The recovery subsequently completed: all 24 unchanged files were admitted to
+the fresh TMP owner, with no array decoding or model call during copying.
+Its receipt is under
+`.runtime/gtzan-exact24-tmp-copy-actual-083863cd9eb4433db5a6cef5059f1eb7`.
+
+The current-final0 comparison then completed ten feature inference calls with
+one existing model load and both fixed official postprocessors. All five
+software controls passed. Minimal matched 20 of 51 complete annotated
+position-cycle windows; DBN matched 40 of 51. All ten recording-level beat and
+downbeat metrics were retained, including failures and the pop reference with
+zero complete eight-cycle windows. No decoder was selected per recording from
+the reference, and predictions were sealed before annotation timing was read.
+Guard: 59.713279315 seconds, 633.22265625 MiB, exit zero.
+Original ten-member metadata ZIP: 292,922 bytes,
+`27171a88466782ac1e5398a2ca2e5ac8c7e24de4dff69d713a2aba7ae5565595`,
+under `.runtime/gtzan-final0-tmp-feature-stream-actual-083863cd9eb4433db5a6cef5059f1eb7`.
+Independent qualification is retained at
+`.runtime/gtzan-final0-feature-actual-independent/QUALIFIED.json`
+(25,623 bytes, `086a443af8edbd3d183f31841492bbdb6d9698784288b1b7ba2952cb494666f0`).
+This is feature-only
+development evidence: native audio headers/frontends, explicit meter/beat units,
+new-recording generalization, vocal quality and finished natural mixes remain
+unqualified. These results do not enable production entry eligibility.
+
+### Reviewed fixture migration and fresh full-suite completion
+
+A separate source-reviewed fixture migration preserves all original test
+assertions. Four controlled fixtures now admit complete recursive source
+inventories and use the already supported absent-refusal-flag technical branch
+to exercise their original planner, rendering and tamper-detection assertions.
+The queue-only q9 fixture retains its controlled report-validator boundary and
+adds actual source byte lengths. Production observation and the new genuine
+public default-refusal case remain unchanged. This is explicit technical test
+isolation, not positive natural product coverage.
+
+The fresh isolated suite completed with 1,630 passes, zero failures, zero errors
+and the same five skips, across 1,635 cases. The genuine default-refusal test
+passed. Guard: 271.419604211 seconds, 1,223.234375 MiB, exit zero. Original
+23-member ZIP: 212,858 bytes,
+`cd3f0b9a6b502559459d42a34bcea29e39fc9830bd4c59266a1c20d2bef3a4dd`,
+under `.runtime/canonical128-fixture-full-regression-stream-actual-ed7257a855794c47833902fc69339908`.
+Independent actual qualification is retained at
+`.runtime/canonical128-fixture-full-regression-actual-independent/QUALIFIED.json`
+(19,340 bytes, `4ce51a6dd2a400ed5f3e8a3b51d213d8715af94db5789ec279fd87255cd3be25`).
+Both genuine automatic-analysis records remain partial: pitch/notes completed,
+other learned branches were unavailable. The failed predecessor, original
+tests and original production epoch remain preserved.
+
+No production source has been installed from this result and no GitHub merge
+clearance is granted. CI consumers, durable public-refusal test integration,
+positive natural contracts, musical/vocal accuracy and complete-set acceptance
+remain required. A separately reviewed five-control natural-contract packet is
+was executed; its initial scope is coordinate diagnostics and honest refusal,
+not a positive natural mix. The operator failed during metadata collection
+because pytest's `current` directory symlink duplicated a single manifest in
+its glob. A separate read-only current-owner probe found two aliases and one
+direct manifest, and read the original guard's complete/exit-zero result and
+five passing cases (10.451877717 seconds, 345.796875 MiB). Full original
+collection/source joins and independent qualification remain pending; no test
+or model replay is planned for this collection-only defect.
+
+A clean isolated Git worktree was created at
+`C:\Users\Opera\Projects\DJAI-prepared-production-review`, branch
+`codex/prepared-entry-production-integration`, from the observed 799b commit.
+It preserves the authority checkout's dirty documentation and untracked work.
+This worktree is a review/integration location, not an activated engine or
+verified GitHub commit. Mandatory genuine public/native positive CI gates will
+retain their completion requirements; refusal tests cannot substitute for them.
+
+The exact 21-file review installation then completed with exit zero. Independent
+actual review matched all 308 isolated source/test/script bodies (128/127/53),
+all 295 original authority bodies, 21 installation owners/journals and eight
+rollback originals. The review worktree has eight modified tracked files and
+13 new files, an empty index and unchanged base HEAD. Both checkouts passed
+`git diff --check`. The receipt is
+`.runtime/canonical128-isolated-installation-actual-review/QUALIFIED.json`
+(2,694 bytes, SHA-256
+`6f1709530d8a21eaea8e9c959fdcd48c48514168413ce0b0aa4a823ac78fedf0`).
+This verifies a local review installation, not source activation, new GitHub
+CI or natural-song acceptance.
+
+The metadata-only natural-five continuation's first SSH attempt returned one
+before invoking its collector because an earlier temporary CWD wrapper was
+absent. The failed capture remains under
+`.runtime/natural-five-continuation-stream-actual-498721749b5847358158255d8bfe3993`.
+Recovery uses a fresh reviewed launcher and separate capture; no guard, model,
+test or render replay is needed. The 128-source CI association proposal remains
+inactive while the natural execution/shared-kernel source union is prepared,
+so verification is not repeated against a soon-obsolete source epoch.
+
+The fresh CWD launch reached the metadata collector, but its first original
+temporary leaf was absent. A read-only existence check also found the older
+candidate directory, guard record and GTZAN temporary input directory absent;
+the ROOT final0 checkpoint remained present. Recovery is closed without a
+numerical replay or recreated terminal. Independent review of the earlier
+local probe verified seven transported original text bodies, ordered JUnit
+five-pass/no-other outcomes, the unsupported core result and symlink duplication.
+These qualify the probe transport only. The complete original 452-file
+run/source/output association is **unqualified**. The bounded closure record is
+`.runtime/natural-contract-five-collection-recovery/PROBE-TRANSPORT-RECOVERY-CLOSED.json`
+(5,868 bytes, SHA-256
+`0a35bf3c93333351f0b0c1f77dc854da0535b965c6610b578597fe61062b7b41`).
+
+An inactive pulse-lattice consistency observer now has an independent source
+peer. It checks full ordered pulse correspondence at the original 70 ms bound,
+including extra, missing and ambiguous events, between two fixed decoders of
+the same logits. Twelve prospective controls are declared but unexecuted.
+Shared-model agreement never grants meter, bars, confidence calibration,
+instrumental eligibility or rendering. The natural producer/shared-kernel
+candidate will incorporate this as a possible veto; no production module was
+activated by the source review.
+
+### 2026-10-13 — connected dependency failure retained and repair prepared
+
+The original 17-case pulse/connected run is now independently qualified as
+**14 PASS, 3 FAIL, 0 ERROR, 0 SKIP**. Each 5/6/7-bar positive completed three
+analyses, then failed during planning with `Original intro dependency changed.`
+No mix was published. The original guard failed with return code 1 after
+70.148330394 seconds and peak RSS 407.046875 MiB. The retained metadata archive
+has 34 members, 33 original records, and SHA-256
+`73e774872d44c0a415d764ec034ce411755cc168a30d8871cb772e0512719f6f`.
+The independent receipt is
+`.runtime/pulse-natural-seventeen-actual-independent/QUALIFIED-FAILED.json`
+(9,527 bytes, SHA-256
+`337c069b2a6822d84661d29392791009c05cbd95596526d7bee861ef6d4913f3`).
+
+Source inspection found that the natural compiler passed JSON-loaded physical
+proof lists directly to the tuple-based verifier. A narrow inactive repair
+reuses the existing lossless `unique_original_proofs` helper before component
+verification and final proof verification. It retains the original strict
+verifier, hashes, physical owner values and original connected controls.
+Twelve prospective controls cover serialization, same-byte owner replacement,
+every recorded file/ancestor field, and contradictory duplicate proofs. The
+repair is also composed with the held automatic-order compiler; independent
+source review is clear, but runtime verification is pending.
+
+A separate reviewed full-source PCM normalizer produces stereo 44.1 kHz FLOAT
+WAV without a duration cutoff, padding or trimming. Nineteen prospective
+decoder/wrapper controls cover formats, mono/resampling, original grants,
+callback substitution, result/source mutation and cleanup. These controls have
+not executed. Decoder coordinates explicitly do not establish musical phase,
+bars or original-to-analysis alignment. Six automatic-order controls and one
+shuffled-upload rendered control are also source-reviewed and unexecuted.
+
+The next coherent guarded candidate combines those components, the unchanged
+failed connected positives and the reviewed learned-analysis/producer controls.
+It remains separate from canonical production source. The application catalogue
+has no qualified natural-music methods. Real-song instrumental/vocal safety,
+reliable chorus instructions, broad multilingual accuracy, independent musical
+quality, integrated native/public acceptance and exact-commit CI remain open.
+No new commit, publication, activation, merge or cleanup is credited here.
+
+The subsequent coherent 110-case execution completed as **106 PASS, 4 FAIL,
+0 ERROR, 0 SKIP**. All twelve original-proof controls, nineteen decoder/wrapper
+controls, six pure ordering controls and sixty-nine learned/producer controls
+passed. Six generated decoder cases each produced the full 88,200 stereo
+44.1 kHz frames. This does not qualify musical phase or ordinary-song mixing.
+The four mix-generation cases reached a later planning failure:
+`Original prepared-set semantic authority changed.` They published no master
+or PCM observations. Source inspection shows an internal map-reference addition
+to an already sealed compiled contract. A separate execution view is being
+prepared; the original snapshots and mutation guards must remain strict.
+
+The independent actual receipt is
+`.runtime/prepared-mix-connected-union-independent/QUALIFIED-FAILED.json`
+(13,918 bytes, SHA-256
+`a9c50c37bb4f861a70754e3e7691e5480f83179813f09318b4cbca619e833c83`).
+The original guard returned 1 after 79.177741055 seconds with peak RSS
+409.1875 MiB. Its 600-second, 3,072 MiB and two-thread limits were unchanged.
+All 453 original source rows were joined to the retained run, whose original
+archive SHA-256 is
+`2ed1870fe9790c7f01cab26bed0a2422bf632e47ec8f4f69e9efa5d8323639d7`.
+The PR was freshly observed open/draft at `799b0278`, with auto-merge disabled.
+No complete engine, customer acceptance or new CI clearance is claimed.
+
+The corrected compiled-to-execution handoff was then exercised in eleven
+focused cases: **7 PASS, 4 FAIL, 0 ERROR, 0 SKIP**. All seven reached snapshot
+and owner controls passed. The four unchanged mix cases reported a new error,
+`AttributeError: 'function' object has no attribute '_verify_assets'`.
+The renderer import resolved the package's exported function instead of its
+submodule. A narrow inactive repair now binds the existing submodule explicitly;
+every class/function body and the public function export remain unchanged.
+Four unchanged mix cases are queued for another guarded verification.
+
+The independent eleven-case receipt is
+`.runtime/prepared-mix-connected-union-independent/RENDER-ELEVEN-QUALIFIED-FAILED.json`
+(12,390 bytes, SHA-256
+`3eed27336096354b261633152ee42cf1fd6df7f024f55b7cfd5d5a748a2d94d2`).
+Its original guard failed after 145.524691441 seconds at 408.05078125 MiB peak
+RSS. The seven passes do not reclassify the four failed mixes or establish
+finished-output acceptance. The next full regression remains undispatched.
+
+### 13 October: real three-song second-chorus demonstration
+
+The user's immediate scope is one playable three-song proof, with generated
+eight-bar instrumental intros and four-to-eight-bar switches after each second
+chorus. Broader regression and publication packets remain preserved and deferred.
+
+Three ordinary Josh Woodward vocal recordings were downloaded from the artist's
+site under CC BY 4.0: Rebound, Already There and The Vagabond. Original copies,
+hashes, source URLs and probes are retained outside OneDrive in
+`.runtime/three-song-second-chorus-demo/ACQUISITION.json`. No premade instrumental
+or DJ edit is an input. Artist information is independent evaluation material,
+not engine cue timestamps.
+
+All twelve actual model stages completed with guard exit zero: one genuine
+HDEMUCS separation, canonical-waveform Beat This analysis, All-In-One fold0
+structure analysis and actual vocal-stem Turbo INT8 transcription per track.
+Each retained the 600-second, 3072-MiB and CPU2 bounds. The closed evidence ZIP
+is `EVIDENCE-SNAPSHOT4.zip` (2,559,137 bytes; SHA-256
+`419dc4408435b2c532db799982092d7d5e10e082883ed0e9bb081a29859c2e89`).
+This proves execution on these recordings, not general model accuracy.
+
+The structure model missed Already There's second chorus. A separate
+experimental resolver now corroborates functional candidates with genuine
+timestamped vocal recurrence and preserves the disagreement. Its actual
+media-bound cue publication passed independent JSON review. Protected source
+endpoints are 108.90, 128.34 and 163.31 seconds, with native-tempo estimates
+128.0, 132.0495 and 128.0 BPM. No caller cue time or reference lyric is accepted.
+The inferred labels, meter, phase and word timing remain estimates.
+
+The first render attempt failed before writing audio: the wrapper incorrectly
+required RubberBand's help command to return zero. The installed 3.1.2 binary
+returns zero for version and two for help, with the expected native capabilities;
+the publisher's CLI source confirms the help convention. The failed 0.402-second
+guard remains retained. A narrow wrapper correction and fresh render are pending.
+No production activation, engine-ready claim, Git publication or merge occurred.
+
+The version/help return convention was corrected in the isolated epoch3
+renderer without changing native transform return-zero requirements. Fresh
+actual render guard `cb8e9dfd0825479fabdba8a70f540e0a` completed with exit zero
+in 139.2749 seconds at 185.75 MiB peak RSS. It produced 20,055,146 stereo
+44.1-kHz frames (454.765215 seconds), three full-song native intro edits and
+transition clips. All six native timemap executions returned zero, with exact
+frame counts and no tail correction. The final WAV true peak was -1.1 dBFS.
+Independent actual render review is retained in
+`.runtime/three-song-second-chorus-demo/analysis_driver/review/ACTUAL-RENDER-QUALIFIED.json`.
+
+Six 320-kbps MP3 listening exports encoded and decoded completely without
+reported errors. Three actual complete-prefix CNN6 checks completed with low
+vocal scores; all intro ASR windows were skipped by the existing low-evidence
+gate. No intro Whisper inference or vocal-absence proof is claimed. The
+executed QA report incorrectly named a model manifest as its component
+manifest due to variable shadowing; its correct original pack manifest is
+recovered explicitly in the independent QA clarification receipt. Original
+reports remain untouched. A future-source variable-rename fix passed seven
+metadata controls without repeating model work.
+
+The main FLOAT WAV and six MP3s are now delivered at
+`C:\Users\Opera\Projects\DJAI\demo-output\three-song-second-chorus`.
+The local WAV matches its original 160,441,256 bytes and SHA-256
+`0fa3136f12fa3ee62cd50da7099d24593aaddf0494378fb4868385e6b31a5525`;
+independent local RIFF and all export-hash checks passed. The full mix has
+four-bar overlaps at 2:05.59–2:12.97 and 4:29.51–4:36.90. A listening guide,
+local HTML player, attribution and machine-readable timing summary accompany
+the files. The optional local HTTP preview server was blocked by automatic
+approval review and was not started. No numerical or build job remains active.
+
+This closes the requested experimental audio delivery. Production activation,
+perceptual smoothness, precise executed musical phase, pitch preservation and
+residual-vocal absence remain unverified. The broader regression/publication
+work stays deferred; no GitHub commit, push or merge occurred.
+
+## 2026-10-13 — Right Now single-song intro delivery
+
+User-authorized processing of the supplied `Right Now (Na Na Na).mp3` completed on the existing cloud machine; the original laptop MP3 remains unchanged. Reused the coherent142 HDEMUCS/learned-rhythm worker boundary and unchanged `select_window`, `pack`, `modified_track` and native PCM kernels through standalone task operators under `.runtime/right-now-intro-20261013/`; no production source integration, installation or Git publication.
+
+The actual estimated eight-bar source window is 76.46–90.36 seconds (13.9 seconds). Drums/bass/other form the intro; vocals are excluded. The complete native-tempo edit is 254.36448979591836 seconds. Post-handoff original sample comparison passed with zero maximum error; original pickup remains under the declared handoff gain envelope. Actual complete-intro CNN6 maximum vocal score was 0.029236821457743645 with zero positive intervals; no intro ASR was executed and residual-vocal absence remains unknown.
+
+Four genuine guarded executions completed return0: separation, rhythm, native render and classifier/export. Two earlier task-wrapper failures are retained: empty package source fed to a nonempty proof contract, and a JSON list/tuple representation mismatch in persisted-owner admission; both occurred before their audio operation. They remain failures, with six focused metadata regression checks exercising the repaired controls. Two MP3 encoders and complete decoders returned0 without error diagnostics. All51 listening archive members and final metadata members passed original hash checks; both local WAV headers/frames and all four local audio export hashes passed. Delivery is `demo-output/right-now-intro/` with two WAVs, two320kbps MP3s, receipts and direct local listening page.
+
+Final evidence archive SHA256: `18d3d1df113722acb3a2884b92170f6064eadb1725c94f1844f67b53279eb667`. Perceptual smoothness, precise musical phase, complete vocal absence and full engine/CI readiness are unverified. No model job remains active and no commit, push or merge occurred.
+
+## 2026-10-13 — Right Now energetic remake v2 delivered
+
+The user rejected the280ms intro handoff and clarified that preparation must produce an energetic remake with kick AND bass through weak sections. The user also selected incoming entry in the final4–8bars of the outgoing second chorus, completing that chorus, with restrained incoming melodic mids/highs and complementary bass exchange. Requirements are recorded in `docs/DJ-REMAKE-ENERGY-POLICY.md` and PLAN.md; the revised two-song scheduling policy is not claimed as executed by this single-song delivery.
+
+Actual v2 retains the eight-bar13.9s generated intro, applies approximately mid−6dB/high−3dB to instrumental melodic/percussion content while retaining lowband and the bass stem, and replaces the pickup-sized musical handoff with four locally supported predicted bars at output15.28–22.26s (source1.66–8.64s,6.98s). Real separated drum attacks provide kick-focused support on predicted beats. Real own-song bass phrases are selected by per-beat bass/harmonic chroma comparison, retimed by the unchanged native component kernel and balanced to a bounded measured target. Independent complementary ownership retains strong native lows and permits support to re-enter weak sections.
+
+Support runs across the source through239.96s with a final bar release; full original source frame coverage and original ending retained. Main duration remains254.36448979591836s. All138actual native donor transforms completed return0 with exact target frame counts and zero tail correction. Final full render guard completed0 in197.982765949s, peak2547MiB under the existing3072MiB/600s/CPU2guard. Final classifier/export guard completed0 in25.321553184s. Four MP3 encoders and full decoders returned0 without error diagnostics. WAV truepeak−1.1dBFS, integrated−14.5LUFS; one global attenuation0.9278974901.
+
+Measured median25–260Hz RMS over the first30source seconds is3.7627813074times v1; this is frequency-band amplitude evidence, not a musical-quality score. Selected bass RMS/target median1.0, minimum0.7993462705. Harmonic comparison score median0.7608841198, minimum0.6462139820, uncalibrated. Ending identity comparison maximum error4.6552780728e−10. Prepared-intro CNN6 maximum vocal score0.0268454086; no ASR executed and residual voice remains unknown.
+
+Standalone sources under `.runtime/right-now-intro-v2-20261013/` remain experimental and unpublished; original production source unchanged. Provisional opening-only renders are preserved separately and were superseded by the complete full-track deliverable. Eleven focused signal/receipt tests pass. All71listening archive members, all732final metadata members and seven local audio files match original hashes. Local WAV clocks: main11217474frames, intro612990frames, preview3528000frames, FLOAT32stereo44100Hz. Delivery: `demo-output/right-now-energy-remake-v2/` with main/intro/80s preview, previous-opening comparison and A/B page.
+
+Final evidence archive SHA256:`465d1d7ef6b5d4bf7ad738255213c60c9d257f67a41d18738d47e619cd820b18`. Perceived smoothness, chord suitability, exact executed musical pitch/phase, residual vocal absence, unseen-song generalization and full engine/CI readiness remain unverified. No commit, push, merge or new model/service installation occurred. Original MP3 and v1 delivery unchanged.
+
+## 2026-10-13 — Right Now neutral intro and continuous kick v3 delivered
+
+The user rejected the v2 audition: changing melodic material between the two
+four-bar halves and inadequate kick audibility remained unacceptable. That v2
+delivery was structural execution evidence, not musical acceptance. The user's
+quiet instrumental selection, identical four-bar repetition, final-bar cue and
+persistent kick requirements apply to every supported song. They are recorded
+in `docs/DJ-REMAKE-ENERGY-POLICY.md`; neutral intros do not remove harmonic,
+groove, phrasing or vocal-ownership compatibility requirements.
+
+The fresh v3 experiment rebuilt the cleared cloud temporary workspace from the
+verified original source packet, using existing models. Five supervised guards
+completed return0: separation 158.901530s, rhythm 38.016621s, base preparation
+14.471361s, full v3 render 192.383027s, classifier/export 29.954700s. Bounds remain
+600 seconds, 3072 MiB and CPU2. Peak full-render process-tree RSS was
+1629.492188 MiB. All 138 native bass donor transforms completed return0 with
+exact target frame counts and zero tail correction.
+
+The user's preferred quieter second four-bar donor spans source83.40–90.36s.
+Its 6.96s groove repeats exactly twice, forming a 13.92s intro. OTHER and vocal
+stems are omitted; percussion mids/highs are restrained. A separate synthesized
+snare roll and sweep begin at12.18s, confined to the final bar. An explicit
+synthesized kick with low body and short high-frequency attack is added after
+intro EQ. It remains on through the original opening, handoff and ending;
+native low drums are reduced and bass briefly ducks at kick attacks. This is
+a disclosed generated fallback, not certified separated kick. The full edit
+has11218356 float32 stereo44100Hz frames, duration254.384490s.
+
+Independent review directly read local PCM: both306936-frame base halves are
+sample-identical; the prepared intro equals the base before frame537138;
+all585 declared kick pulses have first50ms peaks above the0.28 floor, minimum
+0.50700110197. These checks establish component coverage, not kick audibility
+in the complete mix or exact musical correctness of the predicted schedule.
+Prepared-intro CNN6 maximum vocal score was0.02281056345. No ASR was executed;
+residual voice remains unknown.
+
+Delivery: `demo-output/right-now-neutral-intro-v3/`, including full remake,
+13.92s intro,80s opening, repeated base, isolated kick, prior-v2 comparison,
+HTML listening page and receipts. Five new320kbps MP3 encodes and six full
+MP3 decodes completed return0 without error diagnostics. All68 listening ZIP
+members and eleven local audio file identities passed checks; all five WAV
+headers and recorded frame counts passed. Closed evidence ZIP has715 manifest
+payloads plus two metadata members: all717 members were verified locally,
+including five complete guards. Archive SHA256:
+`ddf604fa973299c55921316a1c643d480f5c1ba8ceb81578226416f53ad9079e`.
+
+Experimental sources and tests remain under
+`.runtime/right-now-intro-v3-20261013/`; production source was not changed.
+Eight waveform/selection tests and three export-owner tests pass. Independent
+local review and exact evidence retention return0. Original uploaded MP3,
+prior-v1 and prior-v2 audio remain unchanged. No commit, push or merge occurred.
+Subjective listening acceptance, exact musical phase, chord suitability,
+residual vocal absence, unseen-song generalization, connected production
+execution and full regression/CI readiness remain unverified.
+
+## 2026-10-13 — Right Now original-kick groove v4 delivered
+
+The user accepted v3's structure and rejected its synthesized kick and regular
+beat placement. Actual v3 inserted a new kick on every predicted beat, filling
+gaps and extrapolating the tail. Beat anchors are not source kick-hit positions.
+The general policy now requires the recording's own kick material and groove;
+no silent synthesized fallback or independent quarter-note kick fill.
+
+V4 retains the same quieter four-bar donor83.40–90.36s, repeated exactly twice,
+and the final-bar snare/sweep. Original drum PCM supplies the intro rhythm.
+Kick-focused extraction preserves25–130Hz source body and transient-gated
+higher source attack. It generates no new kick samples and does not move its
+source hits. Other percussion bleed remains possible; perfect isolation is
+not claimed. Fifteen lowbody candidate events occur in the donor, versus
+sixteen v3 beat-grid insertions; several are205–227ms from the old grid.
+These candidates are heuristic drum detections, not certified semantic kick labels.
+
+Native body drums are preserved on their original sample clock. Twelve weak
+intervals receive the same source groove through native whole-groove transforms,
+with source/target maps and unchanged internal offbeat pattern. Existing138
+bass transforms are reused with their original proofs. Six native-attack
+collision windows use10ms smooth suppression fades. A weak22.54–24.30s source
+span has a missing predicted anchor: a same-song source bar is mapped through
+two endpoints at neighboring cadence, with meter/phase explicitly unqualified.
+No quarter-note kick pattern is fabricated to repair that missing evidence.
+
+Final render guard `c39fc5161ff44efebcc5d26242b8df20` completed return0 in
+51.678254s, peak1490.859375MiB. Final export guard
+`2be501457f7446009ace1b9b70dfdfb4` completed return0 in29.961980s,
+peak356.023438MiB. Existing600s/3072MiB/CPU2 limits were preserved. Six MP3
+encodes and seven full decodes returned0 with no error diagnostics.
+Prepared-intro CNN6 maximum vocal score0.027108958; no ASR executed.
+
+Two wrapper failures remain retained: an initial render passed a string into a
+Path-only hash helper; initial export omitted physical owner metadata from an
+audio row. The export repair recovers the original retained owner and rejects
+changed/missing/duplicate owners; it does not invent a current owner or weaken
+the physical ownership check. The earlier completed render is also preserved;
+it was superseded after actual review found hard collision cuts.
+
+Delivery is `demo-output/right-now-original-kick-v4/`: six WAV/MP3 pairs,
+previous-v3 opening comparison, two unscaled source donor examples, receipts
+and local comparison player. Full WAV11218356 FLOAT32 stereo44100Hz frames,
+duration254.384490s, measured truepeak−1.2dBFS. Independent direct PCM review
+verified all15audio identities, eight WAV headers, seven MP3 first frames,
+sample-identical306936-frame intro/kick halves, and cue confinement from12.18s.
+The source-kick groove equals its retained donor PCM after declared gain with
+zero maximum sample error. The80s preview equals the full WAV slice exactly.
+
+All57 listening archive members and175 closed evidence members passed hashes.
+Evidence ZIP SHA256:
+`0e9358aa4ff17156185184646705f06fa3c83c2c031d15c328434a11e887bc7c`.
+Nineteen focused source-copy, syncopation, extraction, suppression and physical
+owner regression tests pass after expected red runs. The broader1634-test
+checkout regression was stopped at its600s guard deadline after980 observed
+outcomes including34 failure markers; it is incomplete and failing, not green.
+Failure-name inference and bounded reproduction evidence are retained under
+`.runtime/right-now-intro-v4-20261013/regression-audit/`.
+Fresh collection returned1634 tests, exit0; all thirteen displayed progress
+percentages agree with that order. Inference names30 failures in
+`tests/test_mix_controller.py` and four in `tests/test_mix_execution.py`.
+The first inferred node is
+`test_mix_controller.py::test_complete_cli_job_checks_output_and_records_provenance`.
+Two exact-node launches, including a90s bounded headroom wait, were refused
+before a test child started because1536MiB launch headroom was unavailable.
+No failure trace/root cause was recovered; inferred names are not direct
+reproduction, and the remaining654 test outcomes are unknown. Guard limits
+were not weakened. Production source hashes still match the initial launch.
+
+Experimental sources remain under `.runtime/right-now-intro-v4-20261013/`.
+Production source was not changed; no commit, push or merge occurred. Uploaded
+original and all earlier audio deliveries remain unchanged. Listening acceptance,
+perfect kick isolation, exact mapped weak-span phase, residual voice,
+unseen-song generalization, connected activation and full regression/CI readiness
+remain unverified. Mathematical source identity does not certify perceived quality.
+
+## 2026-10-13 — Intro mandatory, original body default; v5 delivered
+
+The user accepted the v4 intro, rejected its post-intro kick timing/balance and
+then clarified that body remakes are case-by-case. Constant kick/bass support
+must not override musical identity. The latest policy supersedes blanket body
+reinforcement: until a trustworthy audio reviewer is qualified, prepare the
+intro and preserve the original song afterward. PLAN.md and
+`docs/DJ-REMAKE-ENERGY-POLICY.md` record this general rule. Contextual two-deck
+tempo/EQ transitions remain separately authorized; they are not body remakes.
+
+Independent actual PCM diagnosis found v4 followed noisy per-beat anchors
+with local stretch ratios0.864–1.095; executing a map closely does not prove
+musical phase. Its28ms attack gate clipped source upper attack/shoulder energy.
+Master gain was only−0.650dB, not a blanket15dB attenuation. Residual full-mix
+measurements were not isolated-vocal measurements. These findings and the
+deferred optional correction are retained under
+`.runtime/right-now-intro-v5-20261013/`; no new body remix was executed.
+
+The original-preserving export copies the accepted13.92s v4 intro unchanged,
+then appends the complete original decoded song, including its opening and
+ending. No post-intro added drums, bass, EQ, gain changes or tempo warps.
+Actual guard `4cc86dc975804fb5b2c1358829428e16` completed return0 in23.911295s,
+peak466.886719MiB under unchanged600s/3072MiB/CPU2 bounds. Full WAV11230704
+FLOAT32 stereo44100Hz frames,254.664490s. Intro613872frames;
+original10616832frames. Native measured truepeak−5.0dBFS; no remastering gain.
+Adjacent boundary sample jump0.0010212632 is amplitude evidence, not an
+auditory smoothness verdict. Two new320kbps MP3 encodes and three complete
+decodes returned0 without error diagnostics. The accepted intro MP3 is copied
+byte-for-byte, not re-encoded.
+
+Delivery: `demo-output/right-now-intro-original-v5/`, with full version,80s
+preview, unchanged accepted intro, small canonical verification reference,
+receipts and local player. All20 archive members and seven audio identities
+were verified locally. Archive SHA256:
+`7a5707fc11f39db34bc0ebb0f1190436413d6049bf3f7e42346e32b81105b388`.
+Independent saved PCM review checked the entire accepted intro, preview and
+original body. The first second matches the retained canonical reference;
+10604484 source frames from0.28s onward also match the separately retained
+v1 original-body WAV exactly. Whole original-body float32 PCM SHA256:
+`ac79d6c58e8a21dac50f54641c55788a5cdb1dc10af97aa1501acf6183b60893`.
+Three original-preserving assembly regressions pass after expected red runs.
+
+Gemini audio input, NVIDIA Music Flamingo and Qwen3-Omni were researched as
+possible audio reviewers from official sources. None was connected, called or
+benchmarked on this recording; no third-party audio upload, new model install
+or API charge occurred. Fluent critique cannot qualify a DJ judge. Test blind
+good/bad controls before allowing automatic per-song production decisions.
+
+Production source was not changed; no commit, push or merge occurred. Original
+user MP3 and previous deliveries remain unchanged. The broader checkout
+regression remains failing/incomplete from the retained v4 run; it was not
+rerun for this isolated audio/policy change. Perceived junction smoothness,
+true musical phase, residual intro voice, qualified per-song judgment and
+connected production readiness remain unverified.
+
+### 2026-10-13: cue-aligned intro v6 and visual junction inspection
+
+The v5 serial append put source startup after the eight-bar intro. Independent
+saved-waveform inspection found approximately194.6ms near-silence after the
+join and a source startup event around0.8s. A first supported local four-bar
+candidate at1.66s is corroborated by recurring tonal stem events approximately
+two bars apart. It remains an estimated musical-entry candidate.
+
+The isolated v6 assembly puts original0–1.66s under the final intro bar, beginning
+at output12.26s; source1.66s maps exactly to output13.92s, bar nine. The intro
+base fades during final bar12.18–13.92s while the separate cue effect remains.
+First seven intro bars remain sample-identical. All original PCM from the cue
+onward is unchanged; no added post-cue kick, bass, EQ, gain or tempo warp.
+
+Guard `f82a4473e65a4387b4e396a0c899f1d6` completed return0 in23.715709s,
+peak488.070313MiB under600s/3072MiB/CPU2 bounds. Measured truepeak−5.0dBFS,
+integrated−14.2LUFS. Full WAV11157498 FLOAT32 stereo44100Hz frames,
+253.004490s. Three new320kbps MP3 encodes and three complete decodes returned0
+with empty error diagnostics. Archive21 members verified against all manifest
+hashes; archive SHA256:
+`c014be1c0db63dd2ac79b3ee78edb93a49dc1046f46abf247ee268ac3761c520`.
+
+Delivery: `demo-output/right-now-cue-aligned-v6/`, full version,80s preview,
+prepared intro and receipt. `waveform.html`/`WAVEFORM-DATA.json` contain5200
+actual waveform-envelope bins across v5, v6 and original source. Estimated
+bar grid, final-bar band, pickup/cue markers and zoom/pan/seek controls are
+provided. This is a local junction diagnostic, not a DAW editor or certified
+whole-song beat grid. Browser rendered appearance and playback were not
+verified: the available in-app browser rejects local file URLs; no server
+workaround was attempted. Codex local-file opening returned queued.
+
+Five cue-assembly tests pass, including exact source entry placement, startup
+overlap, long preroll bounds and preserved post-cue PCM. Original uploaded MP3
+hash remains `f43885a16204e153bcd95b6f83f98bbb61eb4f52a3f6b20d52964a5705fb7227`.
+No production source mutation, commit, push or merge. Wider regression remains
+failing/incomplete as recorded above. Musical bar-one certainty, perceived
+smoothness and generalization across recordings remain unverified.
+
+Independent `boundary-review/DELIVERY-REVIEW.json` passed six audio SHA/size
+checks and three WAV headers. Entire post-cue tail matches both v5's original
+PCM and the separately retained v1 original tail exactly. First seven bars
+also match the accepted v4 intro; preview/prepared intro match full-output
+prefixes. Old14.0–14.1s near-silence changed from−94.97 to−27.54dBFS RMS.
+Final-bar13.8–13.9s remains a quieter source/fade valley at−34.60dBFS; this
+fix does not establish perceptual level continuity. Cue adjacent sample jump
+0.003223 versus original0.002202 is an amplitude measurement only.
+
+Waveform generator check exited0:5200 measured PCM peak/RMS bins, three local
+audio targets, actual original/cue mapping identity checks, JavaScript syntax
+and11 inert control tests (zoom/pan/range/seek/offset/player ownership). This
+tests code behavior without rendering a browser. Final scoped local verifier
+exited0: five assembly tests, independent saved-PCM review, six Python AST
+parses, local/remote operator hash identity, explicit changed-document whitespace
+and `git diff --check`. Receipts are retained under the v6 runtime directory.
+
+### 2026-10-13: live audio-reviewer pilot, qualification failed
+
+New isolated source under `development/audio-reviewer-pilot-20261013/` adds
+hash-verified opaque audio stimuli, Gemini REST review/token counting, strict
+response validation, budget/accounting and a one-shot Windows-DPAPI credential
+entry helper. This does not activate a production analyzer worker or optional
+body editing. The user authorized Gemini processing of this recording andUSD1
+pilot use. Credentials and all generated evidence remain outside Git.
+
+The first generation was refused HTTP402 after a successful1831-token count.
+Browser billing showed zero prepaid balance and aUSD5 minimum top-up. The user
+addedUSD5; no purchase was submitted by the agent. Explicit recovery preserves
+the refused attempt/reservation and drops the weaker duplication comparison,
+so five successful reviews plus one refusal stay within six generation attempts.
+There were twelve HTTP attempts including six token counts. Conservative
+reservations totalUSD0.340992; successful-response usage estimateUSD0.02364,
+not an invoice and not proof of the refused request's billing.
+
+Actual reviewer result: Gemini3.8 Flash preferred v6 in both natural A/B orders,
+but detected0 of2 executed synthetic controls. It called the250ms gap pair and
+12dB, one-second dip pair identical despite independent submitted-PCM verification.
+One natural report claimed complete silence at12.2–13.6s; actual v5 submitted
+audio there measured−17.42dBFS RMS,−6.54dBFS peak and99.989% nonzero samples.
+Current-edit diagnostic energy/timing comments remain uncertain hypotheses.
+Reviewer is not qualified and earns no automatic editing authority.
+
+Focused pilot55 tests passed after test-first score/recovery repairs. Relevant
+existing audit/evaluation33 tests passed. Whole-engine guard
+`538b34ca9d6b4394a0a87b6ee5ebbb95` refused launch below1536MiB available headroom:
+zero test processes started, no full-suite pass. No full CI, professional audio
+judgment, whole-song/cross-song transfer or musical acceptance is claimed.
+No production source changes, commit, push or merge. Original audio and prior
+deliveries are unchanged. Report/raw results are retained at
+`.runtime/audio-reviewer-pilot-20261013/REPORT.md` and its `live/` directory.
+
+### 2026-10-13: single-clip and steady-groove reviewer diagnostics
+
+The authorized successor adds isolated source under
+`development/audio-reviewer-single-clip-20261013/`: a single actual-audio request
+client, strict report admission, PCM measurement grounding, frozen junction and
+steady-groove diagnostics, and receipt-pinned conservative budget reconciliation.
+It does not activate a production worker, alter normal analysis or authorize
+post-intro body editing. Source tests exercise mechanics, not expert judgment.
+
+Both Gemini3.8 Flash and Gemini3.1 Pro Preview failed the single-clip junction
+screen: each localized0/2 controls under the frozen category/boundary rules.
+Because the unchanged junction is naturally sparse, a separate physical-change
+screen used the steady instrumental intro. Flash detected0/2; Pro detected1/2,
+but Pro also claimed a gap on the unchanged negative control. Both fail admission.
+The credited Pro gap spans3.5–4.5s versus actual4.0–4.25s and only meets the broad
+predeclared0.5s tolerance. Base4–5s measured−18.61dBFS RMS; this rules out complete
+digital silence but mixed amplitude alone cannot certify an isolated drum's
+activity. Grounding annotations remain measurements, not musical verdicts.
+
+Independent scoring, saved PCM, executed-source hashes and usage review reproduces
+the results in `.runtime/audio-reviewer-groove-20261013/independent-audit.json`.
+Across the three diagnostic stages17 responses completed. Estimated successful
+usage totalsUSD0.05607075. Higher-rate token accounting plus slack and the full
+refused-request reservation yieldsUSD0.28352775; the final run's unchanged
+maximum-reservation ledger remainsUSD0.84599475. Both are belowUSD1 and neither
+is a provider invoice. Earlier refusal and all failed screens remain retained.
+
+Fresh integrated scoped verification:151 tests passed, exit0, comprising118
+diagnostic tests and33 existing render-audit/evaluation tests. Whole-engine guard
+`97abf8cdba954bacbe5bc58c2bd7a058` refused launch below1536MiB available headroom:
+exit1, no child test process. No full-suite/CI or merge clearance is established.
+
+`docs/AUDIO-REVIEWER-QUALIFICATION.md` defines the unresolved physical, expert
+reference, natural DJ judgment, correction and production gates. Music Flamingo
+was inspected but excluded by its academic-only license. Hosted Qwen audio is
+accessible in principle, but new credentials/transfer authorization and its
+professional-use terms are unresolved; no new account, upload or model install
+occurred. There are no independent professional labels for these natural edits.
+The professional target remains open; repeated opinions cannot close it.
+
+No new audio was rendered, and the original song/prior deliverables remain
+unchanged. No production source mutation, commit, push or merge occurred.
+
+Subsequent user-supplied candidates Cyanite and Music.ai were checked against
+official module documentation. Music.ai documents kick/drum stems, beat maps,
+song sections and a RoEx multitrack mixer. Direct RoEx Tonn documents mix analysis
+and comparison for tonal balance, dynamics, loudness and stereo properties;
+this is a concrete technical-review candidate beyond free-form model comments.
+Cyanite supplies musical tags and segment information, but its documented
+SegmentationV1 boundaries do not supply semantic chorus labels. These are
+candidate capabilities, not installed or tested DJAI behavior. No new-provider
+upload, account, purchase or credential was created. Qualification contract
+records the bounded next comparison and the remaining musical-judgment limits.
+
+### 2026-10-13: connected automatic intro and independent saved-audio audit
+
+Added the public `prepare-intro` CLI and supervised preparation/rhythm workers.
+They connect existing installed models to bounded donor selection, repeated
+four-bar source groove, final-bar source-derived fill, cue-aligned pickup and
+FLOAT32 source-body preservation. No API is called in this local workflow.
+
+The first actual Right Now run selected a 97.32-second cue: rejected because it
+confused donor timing eligibility with source entry. The repaired selector uses
+an independent early meter-supported sequence and refuses late entry. The
+corrected actual run selected the estimated cue at1.66s, generated13.92s of intro,
+and independently verified original-decode/canonical identity and saved body
+identity. Independent actual-WAV review passed construction contracts. Musical
+cue truth, voice absence, audible smoothness and professional judgment remain
+unqualified; a numerical seam measurement is not artistic acceptance.
+
+Independent source review also found and closed reused-canonical/source binding
+and post-worker inner-receipt revocation gaps. Failures remain retained. Current
+usage and limits are in `docs/INTRO-PREPARATION.md`; expert-knowledge gaps are in
+`docs/INTRO-KNOWLEDGE-AUDIT.md`.
+
+A separate RoEx client and durable bounded pilot runner exist under
+`development/roex-reviewer-20261013`. The user submitted the account application
+and approved at most100freecredits/no purchase for this recording and controls.
+The runner reserves at most five10-credit analyses before any network operation,
+retains failed/unknown reservations and does not retry. Live approval, key,
+credit balance, authentication/schema compatibility and reviewer qualification
+remain unresolved. No live RoEx recording upload or analysis occurred.
+
+This entry does not grant CI or merge clearance. Final scoped/full-suite outcomes
+and local returned-artifact checks are recorded with the run evidence.
+
+
+### 2026-10-14: Mamma Mia and first-vocal-phrase handoff
+
+Public intro preparation now targets an estimated first vocal phrase bar.
+Near-boundary vocal pickups are preserved instead of choosing a whole earlier
+bar, shifting the word or dropping the pickup. Mamma Mia's corrected local
+output has a13.96s intro, estimated source cue15.32s and878frames of retained
+pickup (about19.91ms). Independent actual-WAV and source-timeline mapping checks
+passed; post-cue original PCM is unchanged. Source model labels remain estimates.
+
+Latest local integrated scope:194passed,exit0,41.59s (intro, queue admission,
+independent audit and RoEx offline tests). Before the final pickup correction,
+full guarded native Linux source snapshots passed1720tests/5skips and then
+1736tests/5skips. These historical passes are retained with their exact source
+freezes and do not clear the latest selector's full-suite/CI gate. The first
+full run's1709passes/5skips/10admission-errors remains retained. Latest full
+Windows/Linux CI and professional musical acceptance are unverified. No commit,
+push or merge occurred.
+
+Both existing cloud machines were explicitly stopped and verifiedShutdown
+before the original bounded run ended. All required audio/stems and check
+receipts were returned and hash-checked. RoEx still awaits provider account
+approval; no live recording upload, purchase or API analysis occurred.
+
+## Mamma Mia melody, level and production revision — 14 October 2026
+
+Delivered locally to `demo-output/mamma-mia-smooth-levels-final-20261014/`.
+The eight-bar intro remains 615,636 frames / 13.96 s; source phrase cue remains
+675,612 frames / 15.32 s. The broad OTHER stem admits accompaniment over
+57,550 frames / 1.305 s, protecting the final 19,184 frames / 0.435 s. The
+final bar includes restrained source-drum filtered lift and texture roll.
+No generic kick was added to the body, and post-cue decoded PCM is identical
+to the original. The original recording and previous outputs are retained.
+
+Loudness matching uses real FFmpeg EBU scans and a single +3.3 dB intro gain.
+Intro phrase: -21.8 to -18.5 LUFS; source reference: -18.5 LUFS. Local continuous
+handoff differences: +0.2 LU momentary and -0.2 LU short-term. Full WAV and
+320 kbps MP3: -16.9 LUFS integrated, -4.7 dBTP. Engineering gates require
+complete source scanning, valid nearby observations, at most 3 LU boundary
+differences and saved-output true peak no higher than -1.1 dBTP. No limiting
+or compression was silently applied to force admission.
+
+Independent review found and closed three concrete measurement defects:
+late output peaks beyond the previous source-duration limit, quiet finite M/S
+observations being discarded, and distant readings substituting for absent
+local handoff evidence. The regression suite retains these refusal cases.
+Existing identity/publication fixtures were converted from DC signals to
+audible aligned stems; negative assertions and thresholds were preserved.
+
+Fresh checks after the final source correction:
+
+- Relevant integrated pytest suite: **245 passed in 86.29 s, exit 0**.
+  Receipt: `.runtime/intro-build-20261014/final-integrated.xml`.
+- Final supervised preparation succeeded; independent saved-WAV review:
+  **technical_contract_passed**. Encoded MP3 true-peak audit: **passed**.
+  Receipts: `mamma-final-result.json`, `final-v2-saved-audio-audit.json` and
+  `final-v2-mp3-export-audit.json` in the same runtime folder.
+- Independent source review and sparse coverage regressions: **2 passed,
+  exit 0**. Detailed manual: 29 decision rules with all five required fields.
+
+Detailed production/mixing/mastering specification:
+[PRODUCTION-KNOWLEDGE.md](PRODUCTION-KNOWLEDGE.md). Its source map distinguishes
+implemented technical gates from proposed and unqualified decisions. It is
+not model training or evidence of professional taste. Whole-repository latest
+CI, semantic vocal accuracy, instrumental purity, cross-genre perceptual
+acceptance and the requested complete three-song mix remain unverified. Full
+suite admission is still constrained by the preserved host RAM guard. Local
+HTML links are file-checked; browser rendering is unverified. No new cloud/API
+spend, upload, commit, push or merge occurred in this revision.
+
+## El Haraka de delivered — 14 October 2026
+
+User-authorized one-song cloud processing reused the existing machine/models
+within a one-hour / US$1 compute boundary. Persistent workspace capacity was
+zero, so the guarded run used the verified temporary volume (about109 GiB
+free). Source recordings and every returned artifact remain outside Git.
+
+Output: `demo-output/el-haraka-intro-20261014/El Haraka de - smooth eight bar intro.mp3`.
+The eight-bar intro is19.56s; it joins the estimated source vocal bar at9.82s.
+Detected vocal activity begins0.98s into that bar and retains its source timing.
+The same four-bar source groove repeats twice, with gradual OTHER admission,
+source-drum transition cues, and an independently checked original post-cue
+body. Intro/reference passage loudness is-18.1/-18.1 LUFS; final M/S differences
+are+3.0/+2.0 LU. Whole WAV loudness is-14.3 LUFS, true peak-1.6 dBTP; encoded
+MP3 true peak is-1.5 dBTP. No original body kick, EQ, gain or timing edit occurred.
+
+The first source grid and the drum-only retry were refused. The source grid
+had85 observed anchors,70 on one four-beat phase. A tested fallback retained
+those70 actual observations, rejected15 conflicting extras, preserved all290
+beat frames, and kept missing-anchor gaps. Existing0.03 donor timing checks
+then admitted34 windows. The original supported-grid branch is unchanged.
+
+The next rendering attempts were also refused: the full-bar groove fade into
+sparse source preroll produced a6.9LU M /3.5LU S jump. The final review now
+tries at most9 actual rendered candidates with bounded fade lengths and
+0/+1.5/+3dB final-beat gain. The accepted candidate used a quarter-beat
+6,725-frame /0.1525s ending fade and+3dB confined to the final donor beat.
+The3LU handoff and-1.1dBTP ceilings were never relaxed. The Mamma reference
+remains exactly sample-identical under the new first-passing-candidate path.
+
+Verification receipts in `.runtime/el-haraka-intro-20261014/`:
+
+- Latest full guarded native Linux snapshot: **1,807 passed,8 skipped,zero
+  failures/errors; exit0**,262.076s pytest /264.644s guarded. Receipt:
+  `full-tests-current.xml`, `full-current-guard/`,
+  `current-full-verified-FREEZE.json`. All source/test bytes match the local
+  current freeze. Peak process-tree RSS780.71MiB; minimum free RAM14,075.51MiB.
+- Skips: three optional Basic Pitch model/activation checks, one original
+  HTDemucs checkpoint check, three opt-in actual echo/cut/scratch checks and
+  one audited Veracity source-operation comparison. These are not passed gates.
+- Focused final adapter/quarter-beat cases: **3 passed,38 deselected; exit0**.
+- Independent saved-WAV audit, local canonical/original decode comparison,
+  source/output hashes, actual encoded-MP3 measurements and delivery checks:
+  **passed**. Receipts: `final-local-result.json`, `final-validation.json`,
+  and the output folder's independent/export/delivery JSON files.
+- Initial integration245passes/10population-errors is retained. The new phase
+  tests were moved into the existing preparation test file, preserving exact
+  test membership and all cases; the next integration passed255tests. Two
+  subsequent full snapshots passed before the final quarter-beat variant;
+  they remain historical, separate receipts.
+- Quarter-beat regression was checked against the preserved pre-quarter
+  helper, which rejected the same feasible case; the current helper admits
+  it with unchanged M/S/peak limits. An earlier fixture demanding a lift
+  beyond the bounded control was corrected; its failed receipt is retained.
+
+Detailed rules are recorded in INTRO-PREPARATION.md and
+PRODUCTION-KNOWLEDGE.md. Technical checks do not establish bar/word semantics,
+instrumental purity or professional taste. Latest GitHub CI and native Windows
+full-suite acceptance remain unverified. Browser rendering is unverified;
+saved HTML links and actual audio/level data are checked. No commit, push or
+merge occurred. Cloud closure is recorded separately in CLOUD-CLOSED.json
+after live shutdown verification; no invoice-cost claim is made.
+
+## El Haraka target acceptance withdrawn — 14 October 2026
+
+The user rejects the delivered intro's sound quality and reports vocals at
+least four bars late, possibly eight. This supersedes any interpretation of
+the delivery as a successful musical milestone. The earlier software passes
+and numeric audio receipts are retained for their actual limited contracts.
+The audio remains unchanged; `demo-output/el-haraka-intro-20261014/review-status.json`
+records source/output-bound rejection. Exact first-lyric timing is unverified.
+
+The earlier10.8s "vocal onset" was only separated-stem amplitude activity.
+It must not explain away the user's observed delay. The workflow has no active
+qualified semantic first-lyric or professional musical acceptance gate. Its
+fixed0.08 OTHER gain attenuates broad accompaniment21.94dB; local same-donor
+measurements show5.90dB lower1–5kHz energy relative to total energy. MP3 and WAV
+closely agree in the measured excerpt, so encoding does not explain that tonal
+change. Separation artifacts and the exact perceived defect remain unqualified.
+
+The evidence-based diagnosis and corrective acceptance are retained in
+`.runtime/el-haraka-rejection-20261014/DIAGNOSIS.md` and `diagnosis.json`.
+No new production change, audio remake, API request, model installation or
+cloud restart occurred in this audit. The Mamma case remains user-accepted;
+expert judgment and cross-song transfer have not been achieved.
+
+## 14 October 2026 — rejected El Haraka correction and publication
+
+The delivered El Haraka intro was rejected by the user for altered sound quality and late singing. Technical loudness and PCM checks did not establish musical acceptance. The prior RMS vocal-stem event is withdrawn as an asserted vocal cue.
+
+The current correction requires independent source-bound Veracity singing activity and actual original-script Whisper word timestamps. RMS is retained as a diagnostic only. Both models remain unqualified for professional listening or lead-vocal identification. The supervised worker preserves original/canonical identities, native timing, model assets and owned evidence exports. No API or model installation is involved.
+
+The intro processor now defaults to restrained_midband_v2: original drum/bass timing, the same four-bar phrase repeated twice, preserved low/high accompaniment texture and bounded adaptive midband reduction. The legacy broad-gain recipe remains an explicit replay option. Its accepted Mamma Mia construction can be reproduced; that does not qualify this new processing policy on other songs.
+
+Recent intro source and tests had not been published to GitHub: PR1 still pointed to799b027 on inspection. Publication includes an explicit25-file source/test/document allowlist and the required source-population fixture. Audio, models, ignored runtime receipts and unrelated unfinished candidate packets remain outside this commit. No merge clearance is granted. Fresh cloud inference, focused/full tests and exact-head CI are still required for this new change.

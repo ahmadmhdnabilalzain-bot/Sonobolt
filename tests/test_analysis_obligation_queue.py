@@ -3,8 +3,10 @@
 The permanent fixture imports genuine canonical automatic_analysis and points
 the genuine create_mix source control at canonical mix_job. Controlled adapters
 replace expensive computation; all ten qualified case bodies remain unchanged.
-The original source-only release and root guard bind the exact116/126 epoch;
-this fixture retains original current files before imports and reproves them.
+The original source-only release retains its exact116/126 epoch. This current
+membership successor names that baseline and five intro source/test additions
+explicitly; it does not extend historical receipts. The fixture and every
+current Python source/test file are retained before imports and reproved.
 """
 from copy import deepcopy
 import hashlib
@@ -64,10 +66,24 @@ def subject(monkeypatch):
     mode = 'proposed'
     source_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py'))
     test_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
-    assert len(source_members) == 116 and len(test_members) == 126
+    population_hold = _hold(ROOT/'tests/fixtures/queue-source-population.json')
+    assert hashlib.sha256(population_hold[2]).hexdigest() == '3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3'
+    population = json.loads(population_hold[2])
+    assert population['schema'] == 'djai.queue-source-population.v2'
+    assert population['baseline_commit'] == '799b02783963bfb45860f9eb19f8088c885f9ec9'
+    base_sources = [row['path'] for row in population['baseline_source_members']]
+    base_tests = [row['path'] for row in population['baseline_test_members']]
+    assert len(base_sources) == len(set(base_sources)) == 116
+    assert len(base_tests) == len(set(base_tests)) == 126
+    expected_sources = base_sources + population['added_source_members']
+    expected_tests = base_tests + population['added_test_members']
+    assert len(expected_sources) == len(set(expected_sources)) == 121
+    assert len(expected_tests) == len(set(expected_tests)) == 131
+    assert source_members == sorted(expected_sources)
+    assert test_members == sorted(expected_tests)
     own = ROOT/'tests/test_analysis_obligation_queue.py'
     assert Path(__file__).resolve() == own
-    held = [_hold(ROOT/name) for name in source_members+test_members]
+    held = [population_hold] + [_hold(ROOT/name) for name in source_members+test_members]
     automatic = ROOT/'src/djai/automatic_analysis.py'
     caller = ROOT/'src/djai/mix_job.py'
     module = importlib.import_module('djai.automatic_analysis')

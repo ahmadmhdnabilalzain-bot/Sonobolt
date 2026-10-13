@@ -1,0 +1,637 @@
+"""Actual evidence-to-WAV preparation and public command; no model or API."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+
+def module():
+    spec = importlib.util.find_spec('djai.intro_preparation')
+    assert spec is not None, 'Reusable intro preparation workflow is missing'
+    from djai import intro_preparation
+    return intro_preparation
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def packet(tmp_path):
+    rate, frames = 8000, 260000
+    drums = np.zeros((frames, 2), dtype=np.float32)
+    # Uneven original groove, never a fabricated beat train in the renderer.
+    for bar in range(16):
+        for offset in (100, 6100, 10500):
+            start = 4000 + bar * 16000 + offset
+            if start + 40 < frames:
+                drums[start:start+40] = .2
+    time = np.arange(frames) / rate
+    # Audible periodic stems make loudness checks meaningful; DC fixtures do
+    # not exercise a measurable musical passage under the EBU gating policy.
+    bass = np.column_stack((.08 * np.sin(2 * np.pi * 80 * time),) * 2).astype(np.float32)
+    other_wave = np.column_stack((np.sin(2 * np.pi * 600 * time),) * 2).astype(np.float32)
+    other = np.float32(.045) * other_wave
+    other[132000:196000] = np.float32(.001) * other_wave[132000:196000]
+    vocals = np.zeros_like(drums)
+    vocals[10000:17000] = np.column_stack((.025 * np.sin(2 * np.pi * 1000 * time[10000:17000]),) * 2)
+    original = drums + bass + other + vocals
+    source = tmp_path / 'original.wav'
+    sf.write(source, original, rate, subtype='FLOAT')
+    stems = []
+    for name, audio in [('drums', drums), ('bass', bass), ('other', other), ('vocals', vocals)]:
+        path = tmp_path / (name+'.wav')
+        sf.write(path, audio, rate, subtype='FLOAT')
+        stems.append({'name': name, 'path': str(path), 'sha256': digest(path),
+                      'frames': frames, 'channels': 2, 'sample_rate_hz': rate,
+                      'time_origin_seconds': 0, 'normalization_applied': False})
+    record = {'status': 'complete', 'source_sha256': digest(source),
+              'canonical_path': str(source), 'canonical_sha256': digest(source),
+              'canonical_frames': frames, 'stems': stems}
+    separation = tmp_path/'separation.json'
+    separation.write_text(json.dumps(record))
+    grid = {'source_sha256': digest(source), 'status': 'estimated',
+            'sample_rate_hz': rate, 'beats_per_bar': 4,
+            'beat_frames': list(range(4000, 260001, 4000)),
+            'downbeat_indices': list(range(0, 65, 4))}
+    timing = tmp_path/'grid.json'
+    timing.write_text(json.dumps(grid))
+    evidence = {'status': 'estimated', 'evidence_kind': 'corroborated_vocal_phrase',
+                'source_sha256': digest(source), 'canonical_sha256': digest(source),
+                'vocals_sha256': stems[-1]['sha256'], 'sample_rate_hz': rate,
+                'frames': frames, 'time_origin_seconds': 0,
+                'method': 'Synthetic independent voice and original-script word timing fixture',
+                'intervals': [{'start_frame': 10000, 'end_frame': 17000}],
+                'transcription': {'method': 'Synthetic timestamp fixture', 'coverage_start_frame': 0,
+                                  'coverage_end_frame': frames, 'words': [
+                                      {'start_frame': 10000, 'end_frame': 13000, 'text': 'Ù…Ø±Ø­Ø¨Ø§', 'score': .8},
+                                      {'start_frame': 13000, 'end_frame': 17000, 'text': 'Ø¨ÙƒÙ…', 'score': .8}]},
+                'dependencies_sha256': {str(source): digest(source),
+                                        str(tmp_path/'vocals.wav'): stems[-1]['sha256']}}
+    (tmp_path/'vocal-entry.json').write_text(json.dumps(evidence), encoding='utf-8')
+    return source, separation, timing, record
+
+
+def test_real_workflow_writes_eight_bars_and_unchanged_body(tmp_path):
+    source, separation, grid, _ = packet(tmp_path)
+    before = digest(source)
+    destination = tmp_path/'new-output'
+    result = module().prepare_from_evidence(source, separation, grid, destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    assert result['status'] == 'complete'
+    assert result['preparation_status'] == 'prepared_experimental'
+    assert result['cue_output_frame'] == 128000
+    assert result['cue_source_frame'] == 4000
+    assert result['professional_qualified'] is False
+    edited, rate = sf.read(result['audio']['full'], dtype='float32', always_2d=True)
+    original, _ = sf.read(source, dtype='float32', always_2d=True)
+    assert rate == 8000 and len(edited) == 384000
+    np.testing.assert_array_equal(edited[128000:], original[4000:])
+    assert digest(source) == before
+    assert Path(result['audio']['intro']).is_file()
+    assert result['selection']['source_start_frame'] == 132000
+    assert result['verification']['body_float32_pcm_identity'] is True
+
+
+@pytest.mark.parametrize('damage', ['wrong_source', 'changed_stem', 'offset_stem', 'normalized_stem', 'wrong_grid'])
+def test_mismatched_inputs_cannot_publish_audio(tmp_path, damage):
+    source, separation, grid, record = packet(tmp_path)
+    if damage == 'wrong_source': record['source_sha256'] = 'a'*64
+    if damage == 'changed_stem': Path(record['stems'][0]['path']).write_bytes(b'changed')
+    if damage == 'offset_stem': record['stems'][1]['time_origin_seconds'] = .1
+    if damage == 'normalized_stem': record['stems'][1]['normalization_applied'] = True
+    if damage == 'wrong_grid':
+        r=json.loads(grid.read_text());r['source_sha256']='b'*64;grid.write_text(json.dumps(r))
+    separation.write_text(json.dumps(record))
+    destination = tmp_path/'must-not-publish'
+    with pytest.raises(ValueError):
+        module().prepare_from_evidence(source, separation, grid, destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    assert not list(destination.glob('*.wav'))
+
+
+def test_missing_downbeats_returns_visible_unsupported_without_audio(tmp_path):
+    source, separation, grid, _ = packet(tmp_path)
+    r=json.loads(grid.read_text());r.pop('downbeat_indices');grid.write_text(json.dumps(r))
+    destination=tmp_path/'unsupported'
+    result=module().prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    assert result['preparation_status']=='unsupported'
+    assert result['professional_qualified'] is False
+    assert not list(destination.glob('*.wav'))
+
+
+def test_grid_adapter_does_not_invent_downbeats(tmp_path):
+    source, _, _, _=packet(tmp_path)
+    report={'source':{'sha256':digest(source)},'analysis':{'rhythm':{
+        'status':'estimated','beats_seconds':[.5+i*.5 for i in range(65)]}}}
+    result=module().grid_from_report(report,8000)
+    assert result['status']=='unsupported'
+
+
+def test_grid_adapter_preserves_estimated_downbeat_phase(tmp_path):
+    source, _, _, _=packet(tmp_path)
+    report={'source':{'sha256':digest(source)},'analysis':{'rhythm':{
+        'status':'estimated','beats_seconds':[.5+i*.5 for i in range(65)],
+        'downbeats_seconds':[.5+i*2 for i in range(17)]}}}
+    result=module().grid_from_report(report,8000)
+    assert result['status']=='estimated' and result['beats_per_bar']==4
+    assert result['beat_frames'][0]==4000
+    assert result['downbeat_indices']==list(range(0,65,4))
+
+
+def test_public_command_runs_actual_supervised_audio_flow(tmp_path, capsys):
+    module()
+    from djai.cli import main
+    source,separation,grid,_=packet(tmp_path)
+    before=digest(source)
+    code=main(['prepare-intro',str(source),'--separation',str(separation),
+               '--grid',str(grid),'--vocal-evidence',str(tmp_path/'vocal-entry.json'),'--output',str(tmp_path/'public-output')])
+    assert code==0
+    result=json.loads(capsys.readouterr().out)
+    assert result['preparation_status']=='prepared_experimental'
+    assert result['supervision']['cleanup_complete'] is True
+    assert Path(result['audio']['full']).is_file()
+    assert digest(source)==before
+
+
+def test_existing_destination_is_preserved(tmp_path):
+    source,separation,grid,_=packet(tmp_path)
+    destination=tmp_path/'already-there';destination.mkdir()
+    marker=destination/'keep.txt';marker.write_text('retain')
+    with pytest.raises(FileExistsError):
+        module().prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    assert marker.read_text()=='retain'
+
+
+def test_terminal_input_change_cannot_leave_success_receipt(tmp_path, monkeypatch):
+    source,separation,grid,record=packet(tmp_path)
+    owner=module();real_verify=owner._verify;calls=0
+    def verify(dependencies):
+        nonlocal calls
+        calls+=1
+        if calls==3:
+            Path(record['stems'][0]['path']).write_bytes(b'terminal source mutation')
+        return real_verify(dependencies)
+    monkeypatch.setattr(owner,'_verify',verify)
+    destination=tmp_path/'terminal-failure'
+    with pytest.raises(ValueError):
+        owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    receipt=destination/'intro.json'
+    assert not receipt.exists() or json.loads(receipt.read_text())['status']!='complete'
+
+
+@pytest.mark.parametrize('damage',['modified_audio','escaped_audio','changed_input'])
+def test_terminal_publication_guard_checks_audio_and_dependencies(tmp_path,damage):
+    source,separation,grid,record=packet(tmp_path)
+    owner=module();destination=tmp_path/'closure'
+    result=owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    verify=getattr(owner,'verify_intro_publication',None)
+    assert callable(verify),'Missing terminal intro publication verification'
+    if damage=='modified_audio': Path(result['audio']['intro']).write_bytes(b'changed export')
+    if damage=='escaped_audio': result['audio']['full']=str(source)
+    if damage=='changed_input': Path(record['stems'][1]['path']).write_bytes(b'changed input')
+    with pytest.raises(ValueError): verify(result,destination,source)
+
+
+def test_automatic_preflight_checks_both_models_before_separating(tmp_path,monkeypatch):
+    import psutil
+    from types import SimpleNamespace
+    from djai import models,stem_model,separation
+    source,_,_,_=packet(tmp_path)
+    monkeypatch.setattr(psutil,'virtual_memory',lambda:SimpleNamespace(available=3*1024**3))
+    monkeypatch.setattr(models,'installed_model',lambda:None)
+    monkeypatch.setattr(stem_model,'installed_stem_model',lambda:(Path('unused'),{}))
+    def prohibited(*args,**kwargs): raise AssertionError('Separation ran before rhythm model preflight')
+    monkeypatch.setattr(separation,'separate',prohibited)
+    with pytest.raises(ValueError,match='rhythm model'):
+        module().prepare_intro(source,tmp_path/'no-work')
+    assert not (tmp_path/'no-work').exists()
+
+def test_foreign_canonical_cannot_claim_original_body_identity(tmp_path):
+    source,separation,grid,record=packet(tmp_path)
+    foreign=tmp_path/'foreign.wav'
+    sf.write(foreign,np.zeros((record['canonical_frames'],2),dtype=np.float32),8000,subtype='FLOAT')
+    record.update(canonical_path=str(foreign),canonical_sha256=digest(foreign))
+    separation.write_text(json.dumps(record))
+    with pytest.raises(ValueError,match='Canonical PCM does not match'):
+        module().prepare_from_evidence(source,separation,grid,tmp_path/'foreign-output')
+
+
+def test_revocation_replaces_inner_success_without_removing_audio(tmp_path):
+    source,separation,grid,_=packet(tmp_path)
+    owner=module();destination=tmp_path/'revoke'
+    result=owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    revoke=getattr(owner,'revoke_intro_publication',None)
+    assert callable(revoke),'Missing owned intro revocation'
+    revoke(destination,'terminal verification failed')
+    assert json.loads((destination/'intro.json').read_text())['status']=='failed'
+    assert Path(result['audio']['full']).is_file()
+
+
+@pytest.mark.parametrize('damage', ['source', 'canonical', 'vocal_stem', 'clock', 'dependency'])
+def test_independent_vocal_entry_evidence_cannot_bind_foreign_audio(tmp_path, damage):
+    source, separation, grid, _ = packet(tmp_path)
+    evidence_path = tmp_path/'vocal-entry.json'
+    evidence = json.loads(evidence_path.read_text())
+    if damage == 'source': evidence['source_sha256'] = '0'*64
+    if damage == 'canonical': evidence['canonical_sha256'] = '1'*64
+    if damage == 'vocal_stem': evidence['vocals_sha256'] = '2'*64
+    if damage == 'clock': evidence['time_origin_seconds'] = .1
+    if damage == 'dependency': evidence['dependencies_sha256'][str(source)] = '3'*64
+    evidence_path.write_text(json.dumps(evidence), encoding='utf-8')
+    destination = tmp_path/'foreign-voice-output'
+    with pytest.raises(ValueError, match='vocal-entry'):
+        module().prepare_from_evidence(source, separation, grid, destination,
+                                       vocal_evidence_path=evidence_path)
+    assert not destination.exists()
+
+
+def test_absent_independent_vocal_entry_is_unsupported_without_audio(tmp_path):
+    source, separation, grid, _ = packet(tmp_path)
+    destination = tmp_path/'rms-is-not-word-timing'
+    result = module().prepare_from_evidence(source, separation, grid, destination)
+    assert result['preparation_status'] == 'unsupported'
+    assert not list(destination.glob('*.wav'))
+
+
+@pytest.mark.parametrize('damage', ['changed_export', 'foreign_export', 'changed_source'])
+def test_vocal_entry_supervisor_rechecks_owned_exports(tmp_path, damage):
+    source, _, _, _ = packet(tmp_path)
+    root = tmp_path/'analysis-job'; root.mkdir()
+    export = root/'voice.json'; export.write_text('{}')
+    result = {'evidence_kind':'corroborated_vocal_phrase', 'status':'estimated',
+              'professional_qualified':False, 'source_sha256':digest(source),
+              'dependencies_sha256':{str(source):digest(source)},
+              'evidence_exports_sha256':{str(export):digest(export)}}
+    module().verify_vocal_entry_evidence_publication(result, root, source)
+    if damage == 'changed_export': export.write_text('{"changed":true}')
+    if damage == 'foreign_export': result['evidence_exports_sha256'] = {str(source):digest(source)}
+    if damage == 'changed_source': source.write_bytes(b'changed source')
+    with pytest.raises(ValueError):
+        module().verify_vocal_entry_evidence_publication(result, root, source)
+
+
+def level_tone(amplitude, *, seconds=4., rate=8000):
+    t = np.arange(round(seconds * rate)) / rate
+    tone = (amplitude * np.sin(2 * np.pi * 1000 * t)).astype(np.float32)
+    return np.column_stack((tone, tone))
+
+
+def measured_levels(tmp_path, name, pcm, rate=8000):
+    # An independent real FFmpeg EBU scanner; no RMS-to-LUFS approximation.
+    from djai.quality import loudness
+    path = tmp_path / (name + '.wav')
+    sf.write(path, pcm, rate, subtype='FLOAT')
+    return loudness(path, len(pcm) / rate)
+
+
+def test_intro_level_match_uses_real_ebu_loudness_without_changing_body(tmp_path):
+    api = module()
+    base, reference = level_tone(.05), level_tone(.1)
+    effect = level_tone(.002)
+    effect[:24000] = 0.
+    before = [a.copy() for a in (base, effect, reference)]
+    matched_base, matched_effect, report = api.match_intro_levels(base, effect, reference, 8000)
+    # Scan the unchanged first phrase separately from the final-bar effect.
+    intro_levels = measured_levels(tmp_path, 'matched-first-phrase', matched_base[:16000])
+    reference_levels = measured_levels(tmp_path, 'reference', reference)
+    assert intro_levels['status'] == reference_levels['status'] == 'measured'
+    assert abs(intro_levels['integrated_lufs'] - reference_levels['integrated_lufs']) <= .3
+    assert matched_base.shape == base.shape and matched_effect.shape == effect.shape
+    assert matched_base.dtype == matched_effect.dtype == np.float32
+    assert all(np.array_equal(a, b) for a, b in zip(before, (base, effect, reference)))
+    # A single scalar must retain relative stem/effect levels and frame locations.
+    base_gain = float(matched_base[2, 0] / base[2, 0])
+    effect_gain = float(matched_effect[24002, 0] / effect[24002, 0])
+    assert base_gain == pytest.approx(effect_gain, rel=1e-6)
+    assert np.array_equal(matched_effect[:24000], effect[:24000])
+    assert report['status'] == 'matched'
+    assert report['requested_gain_db'] == pytest.approx(6.02, abs=.2)
+    assert report['applied_gain_db'] == pytest.approx(6.02, abs=.2)
+    assert abs(report['matched_reference_delta_lu']) <= .3
+    assert report['true_peak_ceiling_dbfs'] == -1.15
+
+
+@pytest.mark.parametrize('unavailable', ['silent', 'sub_400ms'])
+def test_intro_level_match_refuses_unmeasurable_reference(unavailable):
+    api = module()
+    base = level_tone(.05)
+    effect = np.zeros_like(base)
+    reference = np.zeros_like(base) if unavailable == 'silent' else level_tone(.1, seconds=.3)
+    before = [a.copy() for a in (base, effect, reference)]
+    with pytest.raises(ValueError):
+        api.match_intro_levels(base, effect, reference, 8000)
+    assert all(np.array_equal(a, b) for a, b in zip(before, (base, effect, reference)))
+
+
+def test_intro_level_match_refuses_infeasible_peak_headroom(tmp_path):
+    api = module()
+    base = level_tone(.02)
+    base[16000] = .95
+    effect = np.zeros_like(base)
+    reference = level_tone(.2)
+    before = [a.copy() for a in (base, effect, reference)]
+    # Both inputs are measurable, but equal loudness would raise the isolated
+    # transient above the agreed ceiling. Refusal is preferable to hidden clipping.
+    assert measured_levels(tmp_path, 'crest-base', base)['status'] == 'measured'
+    assert measured_levels(tmp_path, 'crest-reference', reference)['status'] == 'measured'
+    with pytest.raises(ValueError):
+        api.match_intro_levels(base, effect, reference, 8000)
+    assert all(np.array_equal(a, b) for a, b in zip(before, (base, effect, reference)))
+
+def test_handoff_meter_rejects_large_real_loudness_step(tmp_path):
+    api=module();rate=8000
+    before=level_tone(.025,seconds=4);after=level_tone(.125,seconds=4)
+    p=tmp_path/'bad-loudness-step.wav';sf.write(p,np.concatenate((before,after)),rate,subtype='FLOAT')
+    checker=getattr(api,'audit_intro_handoff',None)
+    assert callable(checker),'Missing continuous handoff-level gate'
+    report=checker(p,4*rate)
+    assert report['status']=='failed'
+    assert report['momentary_delta_lu']>12
+    assert report['short_term_delta_lu']>12
+    assert report['professional_qualified'] is False
+
+
+def test_handoff_meter_accepts_small_real_loudness_step(tmp_path):
+    api=module();rate=8000
+    before=level_tone(.1,seconds=4);after=level_tone(.1*10**(1/20),seconds=4)
+    p=tmp_path/'small-loudness-step.wav';sf.write(p,np.concatenate((before,after)),rate,subtype='FLOAT')
+    checker=getattr(api,'audit_intro_handoff',None)
+    assert callable(checker),'Missing continuous handoff-level gate'
+    report=checker(p,4*rate)
+    assert report['status']=='passed_engineering_policy'
+    assert report['momentary_delta_lu']==pytest.approx(1,abs=.3)
+    assert report['short_term_delta_lu']==pytest.approx(1,abs=.3)
+    assert report['maximum_boundary_delta_lu']==3.
+
+
+@pytest.mark.parametrize('times', [(3.9, 8.), (3., 4.5, 7.1)])
+def test_handoff_meter_refuses_distant_observations(tmp_path, monkeypatch, times):
+    # This tests evidence coverage only; actual FFmpeg loudness steps are tested above.
+    from djai import quality
+    path = tmp_path / 'sparse-meter.wav'
+    sf.write(path, level_tone(.1, seconds=12), 8000, subtype='FLOAT')
+    frames = [{'time_seconds': t, 'momentary_lufs': -20.,
+               'short_term_lufs': -20.} for t in times]
+    monkeypatch.setattr(quality, 'temporal_loudness',
+                        lambda *args: {'status': 'measured', 'frames': frames})
+    report = module().audit_intro_handoff(path, 4 * 8000)
+    assert report['status'] == 'failed'
+    assert 'unavailable' in report['reason']
+
+
+"""Observed-anchor pruning contracts; no fabricated musical bar evidence."""
+from copy import deepcopy
+from collections import Counter
+
+import pytest
+
+from djai.intro_preparation import grid_from_report
+
+
+def report_for(positions):
+    beats = [.31 + .5 * index for index in range(max(positions) + 9)]
+    return {'source': {'sha256': 'c' * 64}, 'analysis': {'rhythm': {
+        'status': 'estimated', 'beats_seconds': beats,
+        'downbeats_seconds': [beats[index] for index in positions],
+    }}}
+
+
+def assert_fallback_fixture(positions, meter=4):
+    intervals = [b - a for a, b in zip(positions, positions[1:])]
+    dominant, count = Counter(intervals).most_common(1)[0]
+    assert dominant == meter
+    assert count / len(intervals) < .8, 'Fixture must exercise the new fallback, not the established branch.'
+
+
+@pytest.mark.parametrize('phase', [0, 1, 3])
+def test_phase_pruning_retains_only_observed_consensus_anchors_and_source_clock(phase):
+    retained = [phase + index for index in range(0, 80, 4)]
+    rejected = [phase + index for index in (10, 30, 50)]
+    observed = sorted(retained + rejected)
+    assert_fallback_fixture(observed)
+    report = report_for(observed)
+    original = deepcopy(report)
+    result = grid_from_report(report, 8000)
+    assert result['status'] == 'estimated'
+    assert result['beats_per_bar'] == 4
+    assert result['downbeat_indices'] == retained
+    assert set(result['downbeat_indices']).issubset(observed)
+    assert result['beat_frames'] == [round(time * 8000) for time in report['analysis']['rhythm']['beats_seconds']]
+    assert result['beat_frames'][0] == 2480
+    assert result['time_origin_seconds'] == 0
+    assert result['source_sha256'] == 'c' * 64
+    assert result['meter_qualified'] is False
+    pruning = result['phase_pruning']
+    assert pruning['retained_indices'] == retained
+    assert pruning['rejected_indices'] == rejected
+    assert pruning['observed_phase_support_fraction'] == pytest.approx(len(retained) / len(observed))
+    assert pruning['policy_support_fraction'] == .8
+    assert report == original
+
+
+def test_exact_eighty_percent_observed_phase_support_is_eligible_without_lowering_policy():
+    retained = list(range(0, 80, 4))
+    rejected = [2, 18, 34, 50, 66]
+    observed = sorted(retained + rejected)
+    assert_fallback_fixture(observed)
+    result = grid_from_report(report_for(observed), 8000)
+    assert result['status'] == 'estimated'
+    assert result['downbeat_indices'] == retained
+    assert result['phase_pruning']['rejected_indices'] == rejected
+    assert result['phase_pruning']['observed_phase_support_fraction'] == .8
+    assert result['phase_pruning']['policy_support_fraction'] == .8
+
+
+def test_observed_phase_support_below_eighty_percent_is_refused():
+    observed = sorted(list(range(0, 80, 4)) + [2, 14, 26, 38, 50, 62])
+    assert_fallback_fixture(observed)
+    assert 20 / len(observed) < .8
+    assert grid_from_report(report_for(observed), 8000)['status'] == 'unsupported'
+
+
+def test_ambiguous_observed_phases_do_not_authorize_choosing_one():
+    phase_zero = list(range(0, 40, 4))
+    phase_two = list(range(42, 82, 4))
+    observed = sorted(phase_zero + phase_two + [9, 17, 25, 51, 59, 67])
+    assert_fallback_fixture(observed)
+    counts = Counter(index % 4 for index in observed)
+    assert max(counts.values()) / len(observed) < .8
+    result = grid_from_report(report_for(observed), 8000)
+    assert result['status'] == 'unsupported'
+    assert 'downbeat_indices' not in result
+
+
+def test_pruning_without_five_consecutive_regular_observed_anchors_is_refused():
+    # Retained spacing support is exactly .8, but neither run reaches five
+    # anchors. Missing index12 must never be synthesized to make a four-bar run.
+    observed = [0, 2, 4, 8, 16, 20, 24]
+    assert_fallback_fixture(observed)
+    assert 6 / len(observed) >= .8
+    retained = [0, 4, 8, 16, 20, 24]
+    assert Counter(b - a for a, b in zip(retained, retained[1:]))[4] / 5 == .8
+    result = grid_from_report(report_for(observed), 8000)
+    assert result['status'] == 'unsupported'
+    assert 'downbeat_indices' not in result
+
+
+def test_phase_consensus_and_one_regular_run_cannot_override_low_retained_spacing_support():
+    observed = [0, 4, 8, 12, 16, 20, 28, 36, 44, 52]
+    assert_fallback_fixture(observed)
+    assert len({index % 4 for index in observed}) == 1
+    assert observed[:5] == [0, 4, 8, 12, 16]
+    # Agreement on phase alone does not supply the many missing observed bars.
+    assert grid_from_report(report_for(observed), 8000)['status'] == 'unsupported'
+
+
+def test_existing_supported_adapter_branch_keeps_every_observed_anchor_without_pruning():
+    observed = list(range(0, 65, 4))
+    report = report_for(observed)
+    result = grid_from_report(report, 8000)
+    assert result['status'] == 'estimated'
+    assert result['downbeat_indices'] == observed
+    assert result['method'] == 'dominant spacing between estimated downbeats on the reported beat grid'
+    assert 'phase_pruning' not in result
+    assert result['beat_frames'] == [round(time * 8000) for time in report['analysis']['rhythm']['beats_seconds']]
+
+
+def test_existing_supported_branch_does_not_acquire_fallback_contiguous_run_requirement():
+    # The requested repair is a fallback; established .8 spacing behavior stays
+    # unchanged even when it would not satisfy the fallback's new run condition.
+    observed = [0, 4, 8, 16, 20, 24]
+    result = grid_from_report(report_for(observed), 8000)
+    assert result['status'] == 'estimated'
+    assert result['downbeat_indices'] == observed
+    assert 'phase_pruning' not in result
+
+
+def test_prefix_level_review_repairs_real_quiet_preroll_dip_with_bounded_late_fade(tmp_path):
+    from djai.intro_audio import assemble_prefix
+    api = module()
+    base = level_tone(.1, seconds=8)
+    effect = np.zeros_like(base)
+    preroll = level_tone(.005, seconds=2)
+    reference = level_tone(.1, seconds=4)
+    originals = [value.copy() for value in (base, effect, preroll, reference)]
+    baseline, _ = assemble_prefix(base, effect, preroll, 6 * 8000)
+    path = tmp_path / 'quiet-preroll-baseline.wav'
+    sf.write(path, np.concatenate((baseline, reference)), 8000, subtype='FLOAT')
+    failed = api.audit_intro_handoff(path, len(baseline))
+    assert failed['status'] == 'failed'
+    assert failed['momentary_delta_lu'] > 3
+    helper = getattr(api, 'prepare_prefix_with_level_review', None)
+    assert callable(helper), 'Missing bounded rendered-prefix level review.'
+    prefix, junction = helper(base, effect, preroll, 8000, 6 * 8000, 4, reference)
+    assert prefix.shape == base.shape and prefix.dtype == np.float32
+    assert np.array_equal(prefix[:6 * 8000], base[:6 * 8000])
+    review = junction['level_review']
+    assert review['status'] == 'passed_engineering_policy'
+    assert review['accepted_base_fade_frames'] in (4000, 2000)
+    assert 2 <= len(review['attempts']) <= 3
+    edited = tmp_path / 'quiet-preroll-reviewed.wav'
+    sf.write(edited, np.concatenate((prefix, reference)), 8000, subtype='FLOAT')
+    fresh = api.audit_intro_handoff(edited, len(prefix))
+    assert fresh['status'] == 'passed_engineering_policy'
+    assert abs(fresh['momentary_delta_lu']) <= 3
+    assert abs(fresh['short_term_delta_lu']) <= 3
+    assert fresh['meter']['summary']['true_peak_dbfs'] <= -1.1
+    assert all(np.array_equal(old, value) for old, value in zip(originals, (base, effect, preroll, reference)))
+
+
+def test_prefix_level_review_can_use_quarter_beat_lift_for_a_quieter_tail(tmp_path):
+    api = module()
+    base = level_tone(.1, seconds=8)
+    base[-8000:] *= np.float32(.55)
+    effect = np.zeros_like(base)
+    preroll = level_tone(.005, seconds=2)
+    reference = level_tone(.1, seconds=4)
+    originals = [value.copy() for value in (base, effect, preroll, reference)]
+    prefix, junction = api.prepare_prefix_with_level_review(base, effect, preroll, 8000,
+                                                            48000, 4, reference)
+    review = junction['level_review']
+    assert review['accepted_base_fade_frames'] == 1000
+    assert 0 < review['accepted_final_beat_gain_db'] <= 3
+    assert len(review['attempts']) <= 9
+    path = tmp_path/'quarter-beat-handoff.wav'
+    sf.write(path, np.concatenate((prefix, reference)), 8000, subtype='FLOAT')
+    actual = api.audit_intro_handoff(path, len(prefix))
+    assert actual['status'] == 'passed_engineering_policy'
+    assert abs(actual['momentary_delta_lu']) <= 3
+    assert abs(actual['short_term_delta_lu']) <= 3
+    assert actual['meter']['summary']['true_peak_dbfs'] <= -1.1
+    assert all(np.array_equal(old, value) for old, value in zip(originals, (base, effect, preroll, reference)))
+
+
+def test_prefix_level_review_keeps_original_full_bar_candidate_pcm_when_it_passes():
+    from djai.intro_audio import assemble_prefix
+    api = module()
+    base = level_tone(.1, seconds=8)
+    effect = np.zeros_like(base)
+    fade = np.cos(np.linspace(0, np.pi / 2, 16000))[:, None]
+    preroll = (level_tone(.1, seconds=2).astype(np.float64) * (1 - fade)).astype(np.float32)
+    reference = level_tone(.1, seconds=4)
+    expected, _ = assemble_prefix(base, effect, preroll, 6 * 8000)
+    helper = getattr(api, 'prepare_prefix_with_level_review', None)
+    assert callable(helper), 'Missing bounded rendered-prefix level review.'
+    prefix, junction = helper(base, effect, preroll, 8000, 6 * 8000, 4, reference)
+    assert np.array_equal(prefix, expected)
+    assert junction['level_review']['status'] == 'passed_engineering_policy'
+    assert junction['level_review']['accepted_base_fade_frames'] == 16000
+    assert len(junction['level_review']['attempts']) == 1
+
+
+def test_prefix_level_review_refuses_all_candidates_without_changing_source_inputs():
+    api = module()
+    base = level_tone(.0001, seconds=8)
+    effect = np.zeros_like(base)
+    preroll = level_tone(.0001, seconds=2)
+    reference = level_tone(.1, seconds=4)
+    originals = [value.copy() for value in (base, effect, preroll, reference)]
+    helper = getattr(api, 'prepare_prefix_with_level_review', None)
+    assert callable(helper), 'Missing bounded rendered-prefix level review.'
+    with pytest.raises(ValueError):
+        helper(base, effect, preroll, 8000, 6 * 8000, 4, reference)
+    assert all(np.array_equal(old, value) for old, value in zip(originals, (base, effect, preroll, reference)))
+
+
+def test_prefix_level_review_uses_bounded_final_beat_lift_for_naturally_quieter_donor_tail(tmp_path):
+    from djai.intro_audio import assemble_prefix
+    api = module()
+    rate = 8000
+    base = level_tone(.1, seconds=8)
+    base[-rate:] *= np.float32(.7)
+    effect = np.zeros_like(base)
+    preroll = level_tone(.005, seconds=2)
+    reference = level_tone(.1, seconds=4)
+    originals = [value.copy() for value in (base, effect, preroll, reference)]
+    # Each unlifted timing alternative must independently fail the unchanged
+    # local level rule. The remedy cannot be a relaxed acceptance threshold.
+    for fade_frames in (16000, 4000, 2000):
+        unlifted, _ = assemble_prefix(base, effect, preroll, 6 * rate,
+                                      base_fade_frames=fade_frames)
+        path = tmp_path / ('unlifted-' + str(fade_frames) + '.wav')
+        sf.write(path, np.concatenate((unlifted, reference)), rate, subtype='FLOAT')
+        report = api.audit_intro_handoff(path, len(unlifted))
+        assert report['status'] == 'failed'
+        assert report['momentary_delta_lu'] > 3
+        assert report['meter']['summary']['true_peak_dbfs'] <= -1.1
+
+    prefix, junction = api.prepare_prefix_with_level_review(base, effect, preroll, rate,
+                                                            6 * rate, 4, reference)
+    review = junction['level_review']
+    assert review['status'] == 'passed_engineering_policy'
+    assert 0 < review['accepted_final_beat_gain_db'] <= 3
+    assert 4 <= len(review['attempts']) <= 9
+    unlifted, _ = assemble_prefix(base, effect, preroll, 6 * rate,
+                                  base_fade_frames=review['accepted_base_fade_frames'])
+    assert np.array_equal(prefix[:len(base) - 4000], unlifted[:len(base) - 4000])
+    assert prefix.shape == base.shape and prefix.dtype == np.float32
+    path = tmp_path / 'bounded-final-beat-lift.wav'
+    sf.write(path, np.concatenate((prefix, reference)), rate, subtype='FLOAT')
+    fresh = api.audit_intro_handoff(path, len(prefix))
+    assert fresh['status'] == 'passed_engineering_policy'
+    assert abs(fresh['momentary_delta_lu']) <= 3
+    assert abs(fresh['short_term_delta_lu']) <= 3
+    assert fresh['meter']['summary']['true_peak_dbfs'] <= -1.1
+    assert all(np.array_equal(old, value) for old, value in zip(originals, (base, effect, preroll, reference)))

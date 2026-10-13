@@ -1,0 +1,372 @@
+"""Source phrase proposals from measured stems and an explicitly estimated grid.
+
+The returned score is a ranking heuristic, not a probability or listening verdict.
+Excluding a vocal stem later cannot establish absence of residual vocals.
+"""
+from contextlib import ExitStack
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+from .cache import file_hash
+
+
+def _unsupported(reason):
+    return {'status': 'unsupported', 'reason': reason, 'grid_status': 'estimated',
+            'voice_absence_established': False, 'professional_qualified': False}
+
+
+def _integer(value):
+    return type(value) is int
+
+
+def _grid_windows(grid, frames, rate):
+    if not isinstance(grid, dict) or grid.get('status') != 'estimated':
+        raise ValueError('An explicitly estimated rhythm grid is required.')
+    meter = grid.get('beats_per_bar')
+    if not _integer(meter) or not 2 <= meter <= 7:
+        raise ValueError('A supported declared meter of 2 through 7 is required.')
+    if not _integer(grid.get('sample_rate_hz')) or grid['sample_rate_hz'] != rate:
+        raise ValueError('Grid and stem sample rates disagree.')
+    if grid.get('time_origin_seconds', 0) != 0 or isinstance(grid.get('time_origin_seconds'), bool):
+        raise ValueError('Grid must use the unchanged source time origin.')
+    beats, downbeats = grid.get('beat_frames'), grid.get('downbeat_indices')
+    if (not isinstance(beats, list) or not 2 <= len(beats) <= 100000
+            or any(not _integer(v) or not 0 <= v <= frames for v in beats)
+            or any(a >= b for a, b in zip(beats, beats[1:]))):
+        raise ValueError('Contained increasing integer source beat frames are required.')
+    if (not isinstance(downbeats, list) or len(downbeats) < 5
+            or any(not _integer(v) or not 0 <= v < len(beats) for v in downbeats)
+            or any(a >= b for a, b in zip(downbeats, downbeats[1:]))):
+        raise ValueError('Increasing source downbeat positions are required.')
+    windows = []
+    for ordinal in range(len(downbeats) - 4):
+        indices = downbeats[ordinal:ordinal + 5]
+        if indices != list(range(indices[0], indices[0] + 4 * meter + 1, meter)):
+            continue
+        anchors = np.asarray(beats[indices[0]:indices[-1] + 1], dtype=np.float64)
+        spans = np.diff(anchors)
+        period = float(np.mean(spans))
+        cv = float(np.std(spans) / period)
+        residual = float(np.max(np.abs(anchors - np.linspace(anchors[0], anchors[-1], len(anchors)))) / period)
+        if cv > .03 or residual > .03:
+            continue
+        first, last = beats[indices[0]], beats[indices[-1]]
+        windows.append({'source_start_frame': first, 'source_end_frame': last,
+                        'bar_offsets_frames': [beats[index] - first for index in indices],
+                        'beat_interval_cv': cv, 'maximum_affine_residual_beats': residual})
+    return windows, meter
+
+
+def _opening_cue(grid, meter, rate):
+    """Locate an estimated opening bar independently of donor-loop stability.
+
+    A short pickup may precede the regular meter. Entry is bounded to the
+    first two estimated bars and 30 seconds, so missing early rhythm evidence
+    cannot turn a late donor into permission to discard minutes of the song.
+    Timing jitter is retained here; strict repetition stability belongs to the
+    donor selector, not to this structural opening hypothesis.
+    """
+    beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
+    period = float(np.median(np.diff(beats[:2 * meter + 1])))
+    opening_limit = min(round(2 * meter * period), 30 * rate)
+    for ordinal in range(len(downbeats) - 4):
+        indices = downbeats[ordinal:ordinal + 5]
+        if indices != list(range(indices[0], indices[0] + 4 * meter + 1, meter)):
+            continue
+        if indices[0] > 2 * meter or beats[indices[0]] > opening_limit:
+            raise ValueError('Supported opening cue is too late; source material will not be skipped.')
+        return {'status': 'estimated', 'source_beat_index': indices[0],
+                'source_frame': beats[indices[0]],
+                'supporting_downbeat_indices': indices, 'opening_limit_frames': opening_limit,
+                'method': 'earliest regular meter-spaced opening sequence, independent of donor jitter',
+                'limitations': ['Source bar-one position remains a model hypothesis.',
+                                'Local timestamp jitter is not repaired or treated as a stable donor clock.']}
+    raise ValueError('No supported opening cue; source material will not be skipped.')
+
+
+def _vocal_activity(reader, rate):
+    """A sustained separated-stem energy onset, explicitly not voice verification."""
+    window = max(1, round(rate * .05))
+    minimum = max(1, round(rate * .15))
+    reader.seek(0)
+    strongest = 0.
+    while reader.tell() < reader.frames:
+        samples = reader.read(window, dtype='float64', always_2d=True)
+        strongest = max(strongest, float(np.sqrt(np.mean(samples * samples))))
+    threshold = max(10 ** (-45 / 20), .2 * strongest)
+    if strongest < threshold:
+        raise ValueError('No sustained vocal-stem activity supports a first-vocal cue.')
+    reader.seek(0)
+    onset = None
+    while reader.tell() < reader.frames:
+        first = reader.tell()
+        samples = reader.read(window, dtype='float64', always_2d=True)
+        energy = float(np.sqrt(np.mean(samples * samples)))
+        if energy < threshold:
+            onset = None
+            continue
+        active = np.flatnonzero(np.max(np.abs(samples), axis=1) >= threshold)
+        if not len(active):
+            onset = None
+            continue
+        if onset is None:
+            onset = first + int(active[0])
+        last = first + int(active[-1]) + 1
+        if last - onset >= minimum:
+            return {'onset_frame': onset, 'status': 'estimated',
+                    'evidence_kind': 'separated_vocals_activity_heuristic',
+                    'method': 'sustained separated-stem 50ms RMS activity, with source-amplitude onset refinement',
+                    'threshold_rms': threshold, 'strongest_window_rms': strongest,
+                    'minimum_sustained_frames': minimum, 'window_frames': window,
+                    'limitations': ['Stem activity can be percussion leakage or other separation artifacts.',
+                                    'Quiet or breathy early singing may fall below the activity threshold.',
+                                    'Amplitude onset is not a verified word, phrase or vocal onset.']}
+    raise ValueError('No sustained vocal-stem activity supports a first-vocal cue.')
+
+
+def _bound_voice_activity(evidence, path, frames, rate):
+    if (not isinstance(evidence, dict) or evidence.get('status') != 'estimated'
+            or not _integer(evidence.get('frames')) or evidence['frames'] != frames
+            or not _integer(evidence.get('sample_rate_hz')) or evidence['sample_rate_hz'] != rate
+            or evidence.get('time_origin_seconds', 0) != 0
+            or isinstance(evidence.get('time_origin_seconds'), bool)
+            or evidence.get('vocals_sha256') != file_hash(path)
+            or not isinstance(evidence.get('method'), str) or not evidence['method'].strip()):
+        raise ValueError('Independent vocal activity does not bind this unchanged stem timeline.')
+    intervals = evidence.get('intervals')
+    if not isinstance(intervals, list) or not 1 <= len(intervals) <= 100000:
+        raise ValueError('Independent vocal activity requires positive contained intervals.')
+    last = -1
+    for interval in intervals:
+        if not isinstance(interval, dict):
+            raise ValueError('Independent vocal activity intervals are invalid.')
+        first, end = interval.get('start_frame'), interval.get('end_frame')
+        if (not _integer(first) or not _integer(end) or not 0 <= first < end <= frames
+                or first < last):
+            raise ValueError('Independent vocal activity intervals must be ordered and contained.')
+        last = end
+    return {'onset_frame': intervals[0]['start_frame'], 'status': 'estimated',
+            'evidence_kind': 'bound_independent_voice_activity', 'method': evidence['method'],
+            'vocals_sha256': evidence['vocals_sha256'], 'intervals': intervals,
+            'limitations': ['Independent activity estimates and their source association are supplied by the caller.',
+                            'Their voice accuracy and onset timing are not established by this selector.']}
+
+
+def _bound_vocal_phrase(evidence, path, frames, rate):
+    """Cross-check estimated words against an independent sustained voice timeline.
+
+    This contract makes acoustic stem amplitude insufficient to choose an entry.
+    It does not qualify either model, identify the lead singer, or certify that
+    earlier quiet singing was absent. The pipeline must additionally validate
+    both underlying reports against the unchanged original/canonical source.
+    """
+    if not isinstance(evidence, dict) or evidence.get('evidence_kind') != 'corroborated_vocal_phrase':
+        raise ValueError('A source-bound corroborated vocal phrase with independent voice and word timing is required.')
+    activity = _bound_voice_activity(evidence, path, frames, rate)
+    transcription = evidence.get('transcription')
+    if (not isinstance(transcription, dict)
+            or not isinstance(transcription.get('method'), str) or not transcription['method'].strip()
+            or not _integer(transcription.get('coverage_start_frame'))
+            or transcription['coverage_start_frame'] != 0
+            or not _integer(transcription.get('coverage_end_frame'))
+            or not 0 < transcription['coverage_end_frame'] <= frames):
+        raise ValueError('Word evidence must cover the unchanged source opening on its native frame clock.')
+    words = transcription.get('words')
+    if not isinstance(words, list) or not 1 <= len(words) <= 10000:
+        raise ValueError('Positive bounded original-script word evidence is required; activity alone is insufficient.')
+    previous = -1
+    for word in words:
+        if not isinstance(word, dict):
+            raise ValueError('Word evidence must contain mappings.')
+        first, end, score = word.get('start_frame'), word.get('end_frame'), word.get('score')
+        if (not _integer(first) or not _integer(end)
+                or not 0 <= first < end <= transcription['coverage_end_frame']
+                or first < previous or not isinstance(word.get('text'), str)
+                or not word['text'].strip() or len(word['text']) > 8192
+                or isinstance(score, bool) or not isinstance(score, (int, float))
+                or not np.isfinite(score) or not 0 <= score <= 1):
+            raise ValueError('Word text, score and ordered contained source-frame timing are invalid.')
+        previous = end
+    sustained = [interval for interval in activity['intervals']
+                 if interval['end_frame'] - interval['start_frame'] >= round(.15 * rate)]
+    if not sustained:
+        raise ValueError('No independent sustained voice interval corroborates the first word.')
+    voice, word = sustained[0], words[0]
+    if not (voice['start_frame'] < word['end_frame'] and word['start_frame'] < voice['end_frame']):
+        raise ValueError('Earliest sustained voice and earliest recognized word do not overlap; first vocal phrase is unsupported.')
+    disagreement = abs(voice['start_frame'] - word['start_frame'])
+    bound = round(.75 * rate)
+    if disagreement > bound:
+        raise ValueError('Independent voice and word onset estimates disagree beyond the bounded timing tolerance.')
+    return {'status': 'estimated', 'onset_frame': word['start_frame'],
+            'evidence_kind': 'corroborated_vocal_phrase',
+            'onset_basis': 'corroborated_word_timestamp', 'method': evidence['method'],
+            'vocals_sha256': evidence['vocals_sha256'],
+            'first_word': word, 'corroborating_voice_interval': voice,
+            'transcription_method': transcription['method'],
+            'transcription_coverage_frames': [0, transcription['coverage_end_frame']],
+            'onset_disagreement_frames': disagreement,
+            'onset_disagreement_bound_frames': bound,
+            'onset_disagreement_bound_kind': 'engineering_tolerance_not_certified_model_error',
+            'minimum_sustained_voice_frames': round(.15 * rate),
+            'lead_phrase_established': False,
+            'limitations': ['Two model estimates agree temporally; agreement is not professional listening qualification.',
+                            'Word scores are uncalibrated and are not a probability of correct lyrics or cue timing.',
+                            'Lead lyrics, adlibs and background singing are not differentiated by this contract.',
+                            'No absence of earlier quiet or unrecognized singing is established.']}
+
+
+def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy):
+    activity = _bound_vocal_phrase(evidence, path, reader.frames, rate)
+    beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
+    onset = activity['onset_frame']
+    preceding = [index for index in downbeats if beats[index] <= onset]
+    if not preceding:
+        raise ValueError('No counted bar precedes the estimated vocal onset; vocal pickup cannot enter the instrumental intro.')
+    index = preceding[-1]
+    supported = []
+    for ordinal in range(len(downbeats) - 4):
+        sequence = downbeats[ordinal:ordinal + 5]
+        if sequence == list(range(sequence[0], sequence[0] + 4 * meter + 1, meter)):
+            supported.append(sequence)
+    supporting = next((sequence for sequence in supported if index in sequence), None)
+    if (supporting is None or index + meter not in downbeats
+            or not beats[index] <= onset < beats[index + meter]):
+        raise ValueError('No supported complete bar precedes and contains the estimated vocal onset.')
+    # A near-boundary onset may be a phrase pickup or detector/grid timing
+    # error. This is a bounded arrangement hypothesis, not a probability or
+    # certified error interval. Preserve the source pickup; never quantize,
+    # chop or move its first word onto the selected downbeat.
+    pickup_bound = round(rate * .07)  # Arrangement tolerance; not certified ASR/grid error.
+    next_index = index + meter
+    next_support = next((sequence for sequence in supported if next_index in sequence), None)
+    if (pickup_policy == 'preserve_bounded_pickup'
+            and 0 < beats[next_index] - onset <= pickup_bound
+            and next_support is not None and next_index + meter in downbeats):
+        index = next_index
+        supporting = next_support
+    start = beats[index]
+    previous = beats[index - meter] if index - meter in downbeats else 0
+    pickup = max(0, start - onset)
+    return {'status': 'estimated', 'source_beat_index': index, 'source_frame': start,
+            'supporting_downbeat_indices': supporting, 'vocal_onset_frame': onset,
+            'onset_within_body_bar_frames': onset - start,
+            'estimated_output_vocal_onset_relative_cue_frames': onset - start,
+            'vocal_pickup_frames': pickup, 'pickup_policy': pickup_policy,
+            'pickup_bound_frames': pickup_bound,
+            'pickup_bound_kind': 'engineering_window_not_probability_or_certified_timing_error',
+            'requires_outgoing_vocals_ended_before_pickup': pickup > 0,
+            'body_bar_end_frame': beats[index + meter],
+            'preroll_source_start_frame': previous,
+            'evidence_kind': activity['evidence_kind'], 'vocal_activity': activity,
+            'onset_basis': activity['onset_basis'],
+            'lead_phrase_established': activity['lead_phrase_established'],
+            'method': ('bounded following phrase-bar hypothesis with unchanged source vocal pickup'
+                       if pickup else 'supported source bar containing earliest corroborated word timestamp; source timing remains unchanged'),
+            'limitations': ['First vocal bar and vocal onset remain estimates, not certified musical labels.',
+                            'A bounded pickup is retained in original pre-roll beneath the final intro bar; it is not removed or shifted.',
+                            'Future mixes must end outgoing vocals and their effects before incoming pickup activity.',
+                            'The 70ms boundary is an engineering hypothesis requiring independent voice and grid qualification.',
+                            'Agreement of voice and word estimates does not establish absence of quieter or earlier unrecognized singing.']}
+
+
+def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vocal_evidence=None,
+                 vocal_pickup_policy='preserve_bounded_pickup') -> dict:
+    """Propose a four-bar donor for repetition as an eight-bar intro.
+
+    PCM is read in bounded chunks. At most 128 timing-eligible windows are
+    measured, sampled evenly across a longer recording; at most three admitted
+    candidates are retained. The original musical downbeat remains an estimate.
+    """
+    names = ('drums', 'bass', 'other', 'vocals')
+    vocal_activity_diagnostic = None
+    try:
+        if cue_policy not in ('opening', 'first_vocal'):
+            raise ValueError('Cue policy must be opening or first_vocal.')
+        if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar'):
+            raise ValueError('Vocal pickup policy must preserve_bounded_pickup or containing_bar.')
+        if not isinstance(stems, dict) or set(stems) != set(names):
+            raise ValueError('All four aligned source stems are required.')
+        paths = {name: Path(stems[name]).resolve(strict=True) for name in names}
+        identities = {(path.stat().st_dev, path.stat().st_ino) for path in paths.values()}
+        if len(identities) != 4:
+            raise ValueError('Different stem names must have distinct source files.')
+        with ExitStack() as stack:
+            readers = {name: stack.enter_context(sf.SoundFile(paths[name])) for name in names}
+            original = readers['drums']
+            rate, frames = original.samplerate, original.frames
+            if frames <= 0 or not 8000 <= rate <= 192000:
+                raise ValueError('A nonempty supported source clock is required.')
+            for reader in readers.values():
+                if ((reader.samplerate, reader.frames, reader.channels) != (rate, frames, 2)
+                        or reader.format not in ('WAV', 'WAVEX')):
+                    raise ValueError('Stem WAV headers must share stereo source rate and frame count.')
+                # Validate excluded vocals too; no missing file or NaN is silence evidence.
+                for block in reader.blocks(blocksize=16384, dtype='float64', always_2d=True):
+                    if not np.isfinite(block).all():
+                        raise ValueError('Source stems must contain finite PCM.')
+            windows, meter = _grid_windows(grid, frames, rate)
+            if not windows:
+                raise ValueError('No complete stable four-bar source window is supported.')
+            if cue_policy == 'first_vocal' and vocal_evidence is None:
+                try:
+                    vocal_activity_diagnostic = _vocal_activity(readers['vocals'], rate)
+                except ValueError as diagnostic_error:
+                    vocal_activity_diagnostic = {'status': 'unsupported', 'reason': str(diagnostic_error),
+                        'evidence_kind': 'separated_vocals_activity_heuristic'}
+            cue_selection = (_opening_cue(grid, meter, rate) if cue_policy == 'opening'
+                             else _first_vocal_cue(grid, meter, rate, readers['vocals'],
+                                                   paths['vocals'], vocal_evidence, vocal_pickup_policy))
+            cue = cue_selection['source_frame']
+            available = len(windows)
+            if available > 128:
+                indices = np.linspace(0, available - 1, 128, dtype=int)
+                windows = [windows[int(index)] for index in indices]
+            measured = []
+            for window in windows:
+                metrics = {}
+                for name in names:
+                    reader = readers[name]
+                    reader.seek(window['source_start_frame'])
+                    remaining = window['source_end_frame'] - window['source_start_frame']
+                    energy, count = 0., 0
+                    while remaining:
+                        block = reader.read(min(16384, remaining), dtype='float64', always_2d=True)
+                        if not len(block) or not np.isfinite(block).all():
+                            raise ValueError('Source phrase PCM is incomplete or nonfinite.')
+                        energy += float(np.sum(block * block))
+                        count += block.size
+                        remaining -= len(block)
+                    metrics[name + '_rms'] = float(np.sqrt(energy / count))
+                rhythm = float(np.hypot(metrics['drums_rms'], metrics['bass_rms']))
+                metrics['melody_to_rhythm_ratio'] = metrics['other_rms'] / max(rhythm, 1e-160)
+                metrics['source_vocal_to_rhythm_ratio'] = metrics['vocals_rms'] / max(rhythm, 1e-160)
+                measured.append({**window, 'metrics': metrics})
+            strongest = max(row['metrics']['drums_rms'] for row in measured)
+            admitted = [row for row in measured if row['metrics']['drums_rms'] > 10 ** (-45 / 20)
+                        and row['metrics']['drums_rms'] >= .25 * strongest]
+            if not admitted:
+                raise ValueError('No measured donor retains sufficient actual drum energy.')
+            admitted.sort(key=lambda row: (row['metrics']['melody_to_rhythm_ratio'],
+                                          row['metrics']['source_vocal_to_rhythm_ratio'],
+                                          row['source_start_frame']))
+            return {'status': 'selected', **admitted[0], 'cue_source_frame': cue,
+                    'cue_selection': cue_selection, 'cue_policy': cue_policy,
+                    'beats_per_bar': meter, 'sample_rate_hz': rate,
+                    'candidate_count': len(measured), 'available_candidate_count': available,
+                    'search_truncated': available > 128, 'candidates': admitted[:3],
+                    'grid_status': 'estimated', 'voice_absence_established': False,
+                    'professional_qualified': False,
+                    'method': 'low other-stem RMS relative to rhythmic stems; tied donors prefer lower measured source-vocal workload',
+                    'limitations': ['Predicted meter, downbeat and cue are estimates.',
+                                    'Other-stem RMS is a melody proxy, not perceptual melody prominence.',
+                                    'Source vocal RMS tie-break is separation workload evidence, not residual-voice or artifact certification.',
+                                    'Vocal-stem omission does not establish absence of voice leakage.',
+                                    'Drum eligibility is relative to measured windows; longer searches are sampled.']}
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError) as error:
+        result = _unsupported(str(error))
+        if vocal_activity_diagnostic is not None:
+            result['vocal_activity_diagnostic'] = vocal_activity_diagnostic
+        return result
