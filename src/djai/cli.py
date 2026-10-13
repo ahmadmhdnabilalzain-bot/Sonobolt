@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     intro_parser.add_argument('--grid', type=Path, help='Reuse a source-bound estimated beat/downbeat grid')
     intro_parser.add_argument('--vocal-evidence', type=Path, help='Reuse source-bound corroborated singing and word timing')
     intro_parser.add_argument('--language', help='Optional installed transcription-model language code')
+    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening'], default='first_vocal',
+                              help='First vocal entry by default; opening is a diagnostic rendering policy')
     intro_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
     voice_parser = commands.add_parser('voice-activity', help='Experimental dedicated voice scores; not verified instrument/voice labels')
     voice_parser.add_argument('audio', type=Path)
@@ -215,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
             from .intro_preparation import prepare_intro
             result = prepare_intro(args.audio, args.output, separation_path=args.separation,
                                    grid_path=args.grid, vocal_evidence_path=args.vocal_evidence,
-                                   language=args.language)
+                                   language=args.language, cue_policy=args.cue_policy)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result.get('preparation_status') == 'prepared_experimental' else 2
         if args.command == 'voice-activity':

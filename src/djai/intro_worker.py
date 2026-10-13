@@ -125,6 +125,7 @@ def vocal_entry_work(job):
             detected, hypotheses, language_diagnostics = language_metadata(metadata)
             windows.append({'start_seconds': offset/16000, 'end_seconds': (offset+len(audio))/16000,
                             'segments': accepted, 'diagnostics': diagnostics,
+                            'decoded_segments': projected, 'detected_language': detected,
                             'language_hypotheses': hypotheses, 'language_diagnostics': language_diagnostics,
                             'decoder_output_counts': counts})
             for segment in accepted:
@@ -132,7 +133,8 @@ def vocal_entry_work(job):
                     first, last = round(word['start_seconds']*info.samplerate), round(word['end_seconds']*info.samplerate)
                     if 0 <= first < last <= coverage_end_frame and word['text'].strip():
                         words.append({'start_frame': first, 'end_frame': last, 'text': word['text'],
-                                      'score': word['score'], 'language': detected['code']})
+                                      'score': word['score'], 'language': detected['code'],
+                                      'segment_text': segment['text']})
             offset += len(audio)
             atomic_json(destination/'worker-progress.json', {'processed_seconds': offset/16000,
                                                            'coverage_seconds': coverage_seconds})
@@ -149,10 +151,22 @@ def vocal_entry_work(job):
         path = (voice_model_root/name).resolve(strict=True)
         dependencies[str(path)] = file_hash(path)
     transcript_path = destination/'word-timing.json'
-    atomic_json(transcript_path, {'source_sha256': job['source_sha256'], 'backend': backend,
+    atomic_json(transcript_path, {'status': 'complete', 'evidence_kind': 'word_timing',
+                                 'source_sha256': job['source_sha256'], 'backend': backend,
+                                 'time_origin_seconds': 0, 'source_timeline': voice['source_timeline'],
+                                 'canonical': {'path': str(decoded), 'sha256': decoded_hash,
+                                               'frames': decoded_info.frames,
+                                               'sample_rate_hz': 16000, 'channels': 1},
+                                 'configuration': {'window_seconds': 30, 'maximum_coverage_seconds': 120,
+                                                   'task': 'transcribe', 'word_timestamps': True,
+                                                   'temperature': 0, 'beam_size': 3,
+                                                   'condition_on_previous_text': False, 'vad_filter': False,
+                                                   'prompt': None, 'device': 'cpu', 'compute_type': 'int8'},
                                  'model': lyric_manifest, 'windows': windows,
                                  'coverage_seconds': coverage_seconds, 'language': language})
     voice_path = voice_folder/'voice-activity.json'
+    from .intro_selection import lexical_word_projection
+    lexical_projection = lexical_word_projection(words)
     result = {'status': 'estimated', 'evidence_kind': 'corroborated_vocal_phrase',
               'source_sha256': job['source_sha256'], 'canonical_sha256': file_hash(canonical),
               'vocals_sha256': file_hash(stems['vocals']), 'sample_rate_hz': info.samplerate,
@@ -160,8 +174,11 @@ def vocal_entry_work(job):
               'method': 'independent Veracity singing activity plus original-script Whisper word timestamps',
               'intervals': intervals, 'transcription': {
                   'method': 'installed '+backend+' CPU INT8; unprompted original-script transcription',
-                  'coverage_start_frame': 0, 'coverage_end_frame': coverage_end_frame, 'words': words},
+                  'coverage_start_frame': 0, 'coverage_end_frame': coverage_end_frame, 'words': words,
+                  'lexical_projection': lexical_projection},
               'models': {'voice': voice_manifest, 'words': lyric_manifest},
+              'reports': {'voice': {'path': str(voice_path), 'sha256': file_hash(voice_path)},
+                          'words': {'path': str(transcript_path), 'sha256': file_hash(transcript_path)}},
               'dependencies_sha256': dependencies,
               'evidence_exports_sha256': {str(path): file_hash(path) for path in
                                           (voice_path, transcript_path, decoded, Path(voice['canonical']['path']))},

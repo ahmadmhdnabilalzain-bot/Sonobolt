@@ -386,62 +386,212 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
     raise ValueError('No bounded groove fade passes the local loudness and peak policies.')
 
 
+def _rebind_vocal_evidence(value, mapping):
+    if isinstance(value, dict):
+        return {mapping.get(key, key): _rebind_vocal_evidence(item, mapping) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_rebind_vocal_evidence(item, mapping) for item in value]
+    return mapping.get(value, value) if isinstance(value, str) else value
+
+
+def _verify_mono_source_decode(source, canonical, rate):
+    from .audio import decode_file
+    with tempfile.TemporaryDirectory(prefix='djai-vocal-source-check-') as folder:
+        decoded = Path(folder)/'source.wav'
+        decode_file(source, decoded, sample_rate=rate, channels=1)
+        with sf.SoundFile(decoded) as expected, sf.SoundFile(canonical) as actual:
+            if (expected.frames, expected.samplerate, expected.channels) != (actual.frames, actual.samplerate, actual.channels):
+                raise ValueError('Vocal-entry canonical differs from the original source decode.')
+            while True:
+                left, right = (reader.read(16384, dtype='float32', always_2d=True) for reader in (expected, actual))
+                if not np.array_equal(left, right) or not np.isfinite(left).all():
+                    raise ValueError('Vocal-entry canonical PCM differs from the original source decode.')
+                if not len(left):
+                    break
+
+
+def _vocal_report_projection(result, owned_root, source_path):
+    """Validate typed acoustic/decoder reports, then rederive every selector row."""
+    from .intro_worker import voice_intervals, installed_vocal_entry_models
+    from .lyrics_worker import inspect_decoded_segments
+    source = Path(source_path).resolve(strict=True)
+    root = Path(owned_root).absolute()
+    if root.resolve(strict=True) != root:
+        raise ValueError('Vocal-entry evidence owner became an alias.')
+    dependencies = result.get('dependencies_sha256')
+    exports = result.get('evidence_exports_sha256')
+    reports = result.get('reports')
+    if (result.get('evidence_kind') != 'corroborated_vocal_phrase'
+            or result.get('status') != 'estimated'
+            or result.get('professional_qualified') is not False
+            or result.get('lead_vocal_identification_qualified') is not False
+            or not isinstance(dependencies, dict)
+            or dependencies.get(str(source)) != result.get('source_sha256')
+            or not isinstance(exports, dict) or not isinstance(reports, dict)
+            or set(reports) != {'voice', 'words'}):
+        raise ValueError('Vocal-entry evidence lacks typed model reports and unchanged source authority.')
+    _verify(dependencies)
+    for name in ('voice', 'words'):
+        record = reports[name]
+        if not isinstance(record, dict) or set(record) != {'path', 'sha256'}:
+            raise ValueError('Vocal-entry typed report association is invalid.')
+        path = Path(record['path']).absolute()
+        if root not in path.parents or path.resolve(strict=True) != path or exports.get(str(path)) != record['sha256']:
+            raise ValueError('Vocal-entry typed report escaped its owned evidence exports.')
+        if file_hash(path) != record['sha256']:
+            raise ValueError('Vocal-entry typed report changed.')
+    voice, words = (_rebind_vocal_evidence(_read(reports[name]['path']), result.get('_report_path_rebindings', {})) for name in ('voice', 'words'))
+    rate, frames = result.get('sample_rate_hz'), result.get('frames')
+    if (type(rate) is not int or not 8000 <= rate <= 192000
+            or type(frames) is not int or frames <= 0 or result.get('time_origin_seconds') != 0
+            or type(result.get('time_origin_seconds')) not in (int, float)):
+        raise ValueError('Vocal-entry native frame geometry/origin is invalid.')
+    native = voice.get('source_timeline')
+    if (voice.get('status') != 'complete' or voice.get('evidence_kind') != 'dedicated_voice_activity'
+            or voice.get('source_sha256') != result['source_sha256']
+            or not isinstance(native, dict) or native.get('time_origin_seconds', 0) != 0
+            or type(native.get('frames')) is not int or native['frames'] <= 0
+            or type(native.get('sample_rate_hz')) is not int
+            or abs(native['frames']/native['sample_rate_hz']-frames/rate) > .02
+            or words.get('status') != 'complete' or words.get('evidence_kind') != 'word_timing'
+            or words.get('source_sha256') != result['source_sha256']
+            or words.get('source_timeline') != native or words.get('time_origin_seconds') != 0):
+        raise ValueError('Vocal-entry voice/word reports do not share the unchanged source clock.')
+    installed_voice, installed_words, _, _, backend = installed_vocal_entry_models()
+    if (result.get('models') != {'voice': installed_voice, 'words': installed_words}
+            or voice.get('model') != installed_voice or words.get('model') != installed_words
+            or words.get('backend') != backend):
+        raise ValueError('Vocal-entry reports do not identify the installed pinned models.')
+    expected_exports = {str(Path(reports[name]['path']).absolute()) for name in ('voice', 'words')}
+    for name, report_rate in ((voice, 22050), (words, 16000)):
+        canonical = name.get('canonical')
+        if not isinstance(canonical, dict):
+            raise ValueError('Vocal-entry report lacks its actual canonical decode.')
+        path = Path(canonical.get('path', '')).absolute()
+        if root not in path.parents or path.resolve(strict=True) != path:
+            raise ValueError('Vocal-entry canonical escaped its owned directory.')
+        header = sf.info(path)
+        if ((header.samplerate, header.channels, header.frames) !=
+                (report_rate, 1, canonical.get('frames'))
+                or canonical.get('sample_rate_hz') != report_rate or canonical.get('channels') != 1
+                or abs(header.duration-frames/rate) > .02
+                or exports.get(str(path)) != canonical.get('sha256')):
+            raise ValueError('Vocal-entry canonical geometry/hash does not match the source clock.')
+        expected_exports.add(str(path))
+        _verify_mono_source_decode(source, path, report_rate)
+    if set(exports) != expected_exports or len(exports) != 4:
+        raise ValueError('Vocal-entry evidence requires exactly two typed reports and both actual canonical decodes.')
+    _verify(exports)
+    count = 1 + voice['canonical']['frames']//315
+    if (voice.get('frame_count') != count
+            or voice.get('frame_centers_seconds') != [i/70 for i in range(count)]
+            or voice.get('configuration', {}).get('diagnostic_threshold') != .51
+            or voice.get('configuration', {}).get('comparison') != 'strictly_greater'):
+        raise ValueError('Vocal-entry singing score timeline or diagnostic configuration differs.')
+    coverage = words.get('coverage_seconds')
+    if words.get('configuration') != {
+            'window_seconds': 30, 'maximum_coverage_seconds': 120,
+            'task': 'transcribe', 'word_timestamps': True, 'temperature': 0,
+            'beam_size': 3, 'condition_on_previous_text': False, 'vad_filter': False,
+            'prompt': None, 'device': 'cpu', 'compute_type': 'int8'}:
+        raise ValueError('Vocal-entry decoder configuration is missing or differs from the bounded unprompted policy.')
+    if type(coverage) not in (int, float) or not math.isfinite(coverage) or coverage != min(120., frames/rate):
+        raise ValueError('Vocal-entry word coverage does not include the complete bounded source opening.')
+    end = min(frames, round(coverage*rate))
+    intervals = voice_intervals(voice, rate, frames, end)
+    projected, offset = [], 0.
+    windows = words.get('windows')
+    if not isinstance(windows, list) or not 1 <= len(windows) <= 4:
+        raise ValueError('Vocal-entry report lacks bounded original decoder windows.')
+    for window in windows:
+        finish = min(offset+30., coverage)
+        if (not isinstance(window, dict) or window.get('start_seconds') != offset
+                or abs(window.get('end_seconds', -1)-finish) > 1/16000
+                or not isinstance(window.get('decoded_segments'), list)
+                or len(window['decoded_segments']) > 1024):
+            raise ValueError('Vocal-entry decoder windows are incomplete or use another clock.')
+        accepted, _ = inspect_decoded_segments(window['decoded_segments'], offset, finish-offset)
+        if accepted != window.get('segments'):
+            raise ValueError('Vocal-entry accepted words differ from the original decoder projection.')
+        detected = window.get('detected_language')
+        if not isinstance(detected, dict) or not isinstance(detected.get('code'), (str, type(None))):
+            raise ValueError('Vocal-entry detected language provenance is missing.')
+        for segment in accepted:
+            for word in segment['words']:
+                first, last = round(word['start_seconds']*rate), round(word['end_seconds']*rate)
+                if 0 <= first < last <= end and word['text'].strip():
+                    projected.append({'start_frame': first, 'end_frame': last, 'text': word['text'],
+                                      'score': word['score'], 'language': detected['code'],
+                                      'segment_text': segment['text']})
+        offset = finish
+    if abs(offset-coverage) > 1/16000:
+        raise ValueError('Vocal-entry decoder coverage has an unexamined opening or gap.')
+    transcription = result.get('transcription')
+    if (result.get('intervals') != intervals or not isinstance(transcription, dict)
+            or transcription.get('coverage_start_frame') != 0
+            or transcription.get('coverage_end_frame') != end or transcription.get('words') != projected):
+        raise ValueError('Vocal-entry selector intervals/words differ from the typed real report projection.')
+    from .intro_selection import lexical_word_projection
+    if transcription.get('lexical_projection') != lexical_word_projection(projected):
+        raise ValueError('Vocal-entry caption exclusions differ from the preserved original decoder words.')
+    _verify(dependencies)
+    return exports
+
+
 def _vocal_entry_input(path, source, canonical, stems, info, dependencies):
-    """Bind independent detector/transcription evidence to this exact recording."""
+    """Admit only completed supervised model evidence or an unchanged rebound."""
     if path is None:
         return None
     path = Path(path).resolve(strict=True)
-    evidence = _read(path)
+    supplied = _read(path)
+    mapping = {}
+    origin_path = path
+    if supplied.get('evidence_kind') == 'rebound_vocal_entry':
+        if set(supplied) != {'evidence_kind', 'origin_result_path', 'path_rebindings'}:
+            raise ValueError('Vocal-entry rebound must preserve its original supervised receipt.')
+        origin_path = Path(supplied['origin_result_path']).resolve(strict=True)
+        mapping = supplied['path_rebindings']
+        if (not isinstance(mapping, dict) or not mapping
+                or any(not isinstance(a, str) or not isinstance(b, str) for a, b in mapping.items())):
+            raise ValueError('Vocal-entry rebound path mapping is invalid.')
+    original = _read(origin_path)
+    supervision = original.get('supervision')
+    status_path, request_path = origin_path.parent/'job-status.json', origin_path.parent/'job.json'
+    if (not isinstance(supervision, dict) or supervision.get('cleanup_complete') is not True
+            or not status_path.is_file() or not request_path.is_file()):
+        raise ValueError('Vocal-entry evidence lacks a completed supervised model job.')
+    status, request = _read(status_path), _read(request_path)
+    if (status.get('status') != 'complete' or status.get('cleanup_complete') is not True
+            or status.get('result_sha256') != file_hash(origin_path)
+            or status.get('request_sha256') != file_hash(request_path)
+            or supervision.get('request_sha256') != file_hash(request_path)
+            or status.get('source_sha256') != original.get('source_sha256')
+            or request.get('source_sha256') != original.get('source_sha256')
+            or request.get('mode') != 'vocal_evidence'
+            or supervision.get('implementation_hashes') != status.get('implementation_hashes')
+            or not supervision.get('implementation_hashes')):
+        raise ValueError('Vocal-entry evidence supervision/request/result chain is inconsistent.')
+    evidence = _rebind_vocal_evidence(original, mapping)
+    # Raw voice reports intentionally remain unchanged when moving a job.
+    # Rebound paths are applied only for validation, never rewritten in place.
+    if mapping:
+        evidence['_report_path_rebindings'] = mapping
     if (evidence.get('source_sha256') != dependencies[str(source)]
             or evidence.get('canonical_sha256') != dependencies[str(canonical)]
             or evidence.get('vocals_sha256') != dependencies[str(stems['vocals'])]
-            or evidence.get('sample_rate_hz') != info.samplerate
-            or evidence.get('frames') != info.frames
-            or evidence.get('time_origin_seconds') != 0):
-        raise ValueError('Independent vocal-entry evidence belongs to another source or timeline.')
-    bound = evidence.get('dependencies_sha256')
-    if (not isinstance(bound, dict) or not bound
-            or bound.get(str(source)) != dependencies[str(source)]
-            or bound.get(str(canonical)) != dependencies[str(canonical)]
-            or bound.get(str(stems['vocals'])) != dependencies[str(stems['vocals'])]):
-        raise ValueError('Independent vocal-entry evidence lacks source dependency ownership.')
-    _verify(bound)
-    exports = evidence.get('evidence_exports_sha256')
-    if exports is not None:
-        if not isinstance(exports, dict) or not exports:
-            raise ValueError('Independent vocal-entry evidence exports are invalid.')
-        _verify(exports)
-        dependencies.update(exports)
-    dependencies.update(bound)
-    dependencies[str(path)] = file_hash(path)
+            or evidence.get('sample_rate_hz') != info.samplerate or evidence.get('frames') != info.frames):
+        raise ValueError('Vocal-entry evidence belongs to another source or timeline.')
+    root = Path(evidence.get('result_path', str(origin_path))).absolute().parent
+    exports = _vocal_report_projection(evidence, root, source)
+    dependencies.update(evidence['dependencies_sha256'])
+    dependencies.update(exports)
+    dependencies.update({str(p): file_hash(p) for p in (path, origin_path, status_path, request_path)})
     return evidence
 
 
 def verify_vocal_entry_evidence_publication(result, owned_root, source_path):
-    """Supervisor closure for the separate, bounded vocal-analysis job."""
-    root = Path(owned_root).absolute()
-    if root.resolve(strict=True) != root:
-        raise ValueError('Vocal-entry evidence owner became an alias.')
-    source = Path(source_path).resolve(strict=True)
-    dependencies = result.get('dependencies_sha256')
-    if (result.get('evidence_kind') != 'corroborated_vocal_phrase'
-            or result.get('status') != 'estimated'
-            or result.get('professional_qualified') is not False
-            or not isinstance(dependencies, dict)
-            or dependencies.get(str(source)) != result.get('source_sha256')):
-        raise ValueError('Vocal-entry source or qualification authority is invalid.')
-    _verify(dependencies)
-    exports = result.get('evidence_exports_sha256')
-    if not isinstance(exports, dict) or not exports:
-        raise ValueError('Vocal-entry analysis lacks owned evidence exports.')
-    for name, expected in exports.items():
-        path = Path(name).absolute()
-        if root not in path.parents or path.resolve(strict=True) != path:
-            raise ValueError('Vocal-entry evidence escaped its owned directory.')
-        if file_hash(path) != expected:
-            raise ValueError('Vocal-entry evidence changed before publication.')
-    _verify(dependencies)
-
+    """Closure before/after supervisor decoration; production reuse checks status."""
+    _vocal_report_projection(result, owned_root, source_path)
 
 def prepare_from_evidence(source, separation_path, grid_path, destination, *, cue_policy='first_vocal',
                           vocal_evidence_path=None):

@@ -228,7 +228,11 @@ def independent_voice(stems, arrays, onset=3500):
             'transcription': {'method': 'controlled original-script word timestamps',
                 'coverage_start_frame': 0, 'coverage_end_frame': len(arrays['vocals']),
                 'words': [{'start_frame': onset, 'end_frame': onset + 300,
-                           'text': 'حركة', 'score': .8}]}}
+                           'text': 'حركة', 'score': .8},
+                          {'start_frame': onset + 350, 'end_frame': onset + 600,
+                           'text': 'دول', 'score': .8},
+                          {'start_frame': onset + 650, 'end_frame': onset + 900,
+                           'text': 'كلمات', 'score': .8}]}}
 
 
 def test_bound_independent_voice_timeline_can_supply_the_first_vocal_bar(tmp_path):
@@ -310,7 +314,7 @@ def test_unknown_pickup_policy_is_refused(tmp_path):
 
 @pytest.mark.parametrize('case', ['missing_words', 'legacy_activity', 'empty_text', 'score_nan',
     'boolean_score', 'bad_word_clock', 'uncovered_opening', 'uncovered_word',
-    'unmatched_voice', 'earlier_voice', 'onset_disagreement', 'zero_word_length',
+    'unmatched_voice', 'onset_disagreement', 'zero_word_length',
     'word_order', 'transient_voice'])
 def test_first_vocal_requires_bound_correlated_voice_and_words(tmp_path, case):
     stems, grid, arrays = fixture(tmp_path, bars=40)
@@ -370,3 +374,126 @@ def test_equally_restrained_donors_prefer_less_source_vocal_workload(tmp_path):
     assert result['source_start_frame'] == 3280
     assert result['metrics']['source_vocal_to_rhythm_ratio'] == 0
     assert result['voice_absence_established'] is False
+
+
+@pytest.mark.parametrize('score', [0, .1, .499999])
+def test_uncertain_first_word_is_refused_instead_of_skipped(tmp_path, score):
+    stems, grid, arrays = fixture(tmp_path)
+    evidence = independent_voice(stems, arrays)
+    evidence['transcription']['words'][0]['score'] = score
+    evidence['transcription']['words'].append(
+        {'start_frame': 4500, 'end_frame': 4900, 'text': 'confident later', 'score': .99})
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'unsupported'
+    assert 'first word' in result['reason'].lower()
+
+
+def test_declared_word_score_minimum_is_a_recorded_engineering_policy(tmp_path):
+    stems, grid, arrays = fixture(tmp_path)
+    evidence = independent_voice(stems, arrays)
+    evidence['transcription']['words'][0]['score'] = .6
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence,
+                    minimum_vocal_word_score=.6)
+    assert result['status'] == 'selected'
+    activity = result['cue_selection']['vocal_activity']
+    assert activity['minimum_first_word_score'] == .6
+    assert activity['word_score_threshold_kind'] == 'engineering_filter_not_calibrated_accuracy'
+    refused = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence,
+                     minimum_vocal_word_score=.7)
+    assert refused['status'] == 'unsupported'
+
+
+@pytest.mark.parametrize('minimum', [0, -.1, 1.1, True, None, float('nan')])
+def test_invalid_word_score_policy_cannot_disable_first_word_evidence(tmp_path, minimum):
+    stems, grid, arrays = fixture(tmp_path)
+    result = select(stems, grid, cue_policy='first_vocal',
+                    vocal_evidence=independent_voice(stems, arrays), minimum_vocal_word_score=minimum)
+    assert result['status'] == 'unsupported'
+
+
+@pytest.mark.parametrize('caption', ['موسيقى', '[Music]', 'Musique', 'Música', '音楽'])
+def test_known_whole_caption_is_retained_but_does_not_replace_lyrical_phrase(tmp_path, caption):
+    stems, grid, arrays = fixture(tmp_path, bars=12)
+    evidence = independent_voice(stems, arrays)
+    caption_row = {'start_frame': 1000, 'end_frame': 1500, 'text': caption,
+                   'segment_text': caption, 'score': .9}
+    evidence['transcription']['words'].insert(0, caption_row)
+    evidence['intervals'].insert(0, {'start_frame': 100, 'end_frame': 2000})
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'selected'
+    activity = result['cue_selection']['vocal_activity']
+    assert activity['onset_frame'] == 3500
+    assert activity['excluded_non_lyrical_annotations'][0]['word'] == caption_row
+    assert activity['earlier_unmatched_voice_intervals'] == [{'start_frame': 100, 'end_frame': 2000}]
+    assert len(activity['phrase_anchor_words']) == 3
+    assert result['voice_absence_established'] is False
+
+
+def test_music_word_inside_a_lyric_segment_is_not_removed(tmp_path):
+    from djai.intro_selection import lexical_word_projection
+    word = {'start_frame': 1000, 'end_frame': 1500, 'text': 'Music',
+            'segment_text': 'Music makes me dance', 'score': .9}
+    projection = lexical_word_projection([word])
+    assert projection['words'] == [word]
+    assert projection['excluded'] == []
+
+
+@pytest.mark.parametrize('text,segment', [('unknown', 'unknown'), ('موسيقى', None),
+    ('Music', 'Music later'), ('[other sound]', '[other sound]')])
+def test_unknown_earlier_word_cannot_be_discarded_to_reach_later_lyrics(tmp_path, text, segment):
+    stems, grid, arrays = fixture(tmp_path, bars=12)
+    evidence = independent_voice(stems, arrays)
+    earlier = {'start_frame': 100, 'end_frame': 300, 'text': text, 'score': .9}
+    if segment is not None: earlier['segment_text'] = segment
+    evidence['transcription']['words'].insert(0, earlier)
+    evidence['intervals'].insert(0, {'start_frame': 0, 'end_frame': 2000})
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'unsupported'
+
+
+def test_earlier_uncertain_singing_detector_interval_does_not_define_lexical_cue(tmp_path):
+    stems, grid, arrays = fixture(tmp_path)
+    evidence = independent_voice(stems, arrays)
+    evidence['intervals'].insert(0, {'start_frame': 100, 'end_frame': 2000})
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'selected'
+    assert result['cue_selection']['vocal_onset_frame'] == 3500
+    assert result['cue_selection']['vocal_activity']['earlier_unmatched_voice_intervals']
+
+
+@pytest.mark.parametrize('case', ['one_word', 'two_words', 'low_later_score', 'long_gap', 'outside_voice'])
+def test_first_lyrical_phrase_needs_three_contiguous_corroborated_words(tmp_path, case):
+    stems, grid, arrays = fixture(tmp_path, bars=100)
+    evidence = independent_voice(stems, arrays)
+    words = evidence['transcription']['words']
+    if case == 'one_word': del words[1:]
+    if case == 'two_words': del words[2:]
+    if case == 'low_later_score': words[1]['score'] = .4
+    if case == 'long_gap': words[2].update(start_frame=20000, end_frame=20400)
+    if case == 'outside_voice': words[2].update(start_frame=5200, end_frame=5600)
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'unsupported'
+
+
+
+def test_music_caption_and_earlier_acoustic_false_positive_do_not_supply_el_haraka_development_cue(tmp_path):
+    # Source-clock synthetic control shaped like the observed model disagreement;
+    # these times are evidence input, never a song-specific arrangement offset.
+    stems, grid, arrays = fixture(tmp_path, bars=500)
+    evidence = independent_voice(stems, arrays, onset=round(19.66 * 8000))
+    evidence['intervals'] = [
+        {'start_frame': round(.4714 * 8000), 'end_frame': round(18.0286 * 8000)},
+        {'start_frame': round(19.457 * 8000), 'end_frame': round(33.386 * 8000)}]
+    words = evidence['transcription']['words']
+    words[0]['score'] = .5258
+    words.insert(0, {'start_frame': round(16.68 * 8000),
+        'end_frame': round(17.64 * 8000), 'text': ' موسيقى',
+        'segment_text': 'موسيقى', 'score': .7589})
+    result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert result['status'] == 'selected'
+    assert result['cue_selection']['vocal_onset_frame'] == round(19.66 * 8000)
+    activity = result['cue_selection']['vocal_activity']
+    assert activity['corroborating_voice_interval'] == evidence['intervals'][1]
+    assert activity['excluded_non_lyrical_annotations'][0]['word'] == words[0]
+    assert activity['onset_disagreement_frames'] == round(19.66 * 8000) - round(19.457 * 8000)
+    assert result['professional_qualified'] is False

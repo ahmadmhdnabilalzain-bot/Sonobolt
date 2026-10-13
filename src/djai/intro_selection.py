@@ -5,6 +5,7 @@ Excluding a vocal stem later cannot establish absence of residual vocals.
 """
 from contextlib import ExitStack
 from pathlib import Path
+import unicodedata
 
 import numpy as np
 import soundfile as sf
@@ -154,7 +155,50 @@ def _bound_voice_activity(evidence, path, frames, rate):
                             'Their voice accuracy and onset timing are not established by this selector.']}
 
 
-def _bound_vocal_phrase(evidence, path, frames, rate):
+# Exact whole-segment captions only. This does not classify arbitrary text as
+# non-lyrics, and never removes the same word from a longer lyrical segment.
+_NON_LYRICAL_CAPTIONS = frozenset({
+    'music', 'instrumental', 'musique', 'música', 'musica', 'musik',
+    'музыка', '音乐', '音樂', '音楽', '음악', 'संगीत', 'موسيقى', 'الموسيقى',
+})
+
+
+def _caption_text(text):
+    if not isinstance(text, str):
+        return None
+    normalized = unicodedata.normalize('NFKC', text).casefold().strip()
+    normalized = ''.join(character for character in normalized
+                         if unicodedata.category(character) not in ('Mn', 'Cf'))
+    return normalized.strip(' [](){}<>♪♫.,!?:;_-—。،؛؟').strip()
+
+
+def lexical_word_projection(words):
+    """Retain raw rows and audit narrowly excluded whole music annotations."""
+    if not isinstance(words, list) or len(words) > 10000:
+        raise ValueError('Caption projection needs a bounded raw word list.')
+    kept, excluded = [], []
+    for index, word in enumerate(words):
+        if not isinstance(word, dict) or not isinstance(word.get('text'), str):
+            raise ValueError('Caption projection needs original word mappings and text.')
+        text = _caption_text(word['text'])
+        segment = _caption_text(word.get('segment_text'))
+        if text in _NON_LYRICAL_CAPTIONS and segment == text:
+            excluded.append({'word_index': index, 'word': dict(word),
+                'reason': 'explicit_known_non_lyrical_whole_segment_annotation',
+                'normalized_caption': text})
+        else:
+            kept.append(word)
+    return {'words': kept, 'excluded': excluded,
+            'policy': {'kind': 'exact_known_whole_segment_annotation',
+                       'captions': sorted(_NON_LYRICAL_CAPTIONS),
+                       'normalization': 'NFKC casefold, combining-mark removal, boundary punctuation stripping',
+                       'unknown_words_retained': True,
+                       'raw_words_preserved': True,
+                       'limitations': ['A literal caption token can also be sung; this narrow textual rule is not acoustic proof.',
+                                       'Unknown annotations remain words and can make the cue unsupported.']}}
+
+
+def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
     """Cross-check estimated words against an independent sustained voice timeline.
 
     This contract makes acoustic stem amplitude insufficient to choose an entry.
@@ -193,9 +237,29 @@ def _bound_vocal_phrase(evidence, path, frames, rate):
                  if interval['end_frame'] - interval['start_frame'] >= round(.15 * rate)]
     if not sustained:
         raise ValueError('No independent sustained voice interval corroborates the first word.')
-    voice, word = sustained[0], words[0]
-    if not (voice['start_frame'] < word['end_frame'] and word['start_frame'] < voice['end_frame']):
-        raise ValueError('Earliest sustained voice and earliest recognized word do not overlap; first vocal phrase is unsupported.')
+    projection = lexical_word_projection(words)
+    lexical = projection['words']
+    if len(lexical) < 3:
+        raise ValueError('At least three contiguous lexical word estimates are required to support a first vocal phrase.')
+    word = lexical[0]
+    voice = next((interval for interval in sustained
+                  if interval['start_frame'] < word['end_frame']
+                  and word['start_frame'] < interval['end_frame']), None)
+    if voice is None:
+        raise ValueError('The earliest lexical word does not overlap a sustained independent voice interval.')
+    if word['score'] < minimum_word_score:
+        raise ValueError('The first word fails the declared engineering score minimum; later words cannot replace an uncertain opening.')
+    anchor_words = lexical[:3]
+    for anchor in anchor_words:
+        if anchor['score'] < minimum_word_score:
+            raise ValueError('The first lexical phrase includes a word below the declared engineering score minimum.')
+        if not (voice['start_frame'] < anchor['end_frame']
+                and anchor['start_frame'] < voice['end_frame']):
+            raise ValueError('The first three lexical words do not share an independent sustained voice interval.')
+    maximum_gap = round(1.5 * rate)
+    if any(right['start_frame'] - left['end_frame'] > maximum_gap
+           for left, right in zip(anchor_words, anchor_words[1:])):
+        raise ValueError('The first lexical word estimates are not a contiguous phrase under the declared engineering gap limit.')
     disagreement = abs(voice['start_frame'] - word['start_frame'])
     bound = round(.75 * rate)
     if disagreement > bound:
@@ -205,6 +269,16 @@ def _bound_vocal_phrase(evidence, path, frames, rate):
             'onset_basis': 'corroborated_word_timestamp', 'method': evidence['method'],
             'vocals_sha256': evidence['vocals_sha256'],
             'first_word': word, 'corroborating_voice_interval': voice,
+            'phrase_anchor_words': anchor_words,
+            'minimum_phrase_anchor_words': 3,
+            'maximum_phrase_word_gap_frames': maximum_gap,
+            'phrase_coherence_kind': 'engineering_temporal_filter_not_verified_semantic_coherence',
+            'excluded_non_lyrical_annotations': projection['excluded'],
+            'caption_projection_policy': projection['policy'],
+            'earlier_unmatched_voice_intervals': [interval for interval in sustained
+                if interval['end_frame'] <= word['start_frame']],
+            'minimum_first_word_score': minimum_word_score,
+            'word_score_threshold_kind': 'engineering_filter_not_calibrated_accuracy',
             'transcription_method': transcription['method'],
             'transcription_coverage_frames': [0, transcription['coverage_end_frame']],
             'onset_disagreement_frames': disagreement,
@@ -215,11 +289,12 @@ def _bound_vocal_phrase(evidence, path, frames, rate):
             'limitations': ['Two model estimates agree temporally; agreement is not professional listening qualification.',
                             'Word scores are uncalibrated and are not a probability of correct lyrics or cue timing.',
                             'Lead lyrics, adlibs and background singing are not differentiated by this contract.',
-                            'No absence of earlier quiet or unrecognized singing is established.']}
+                            'No absence of earlier quiet or unrecognized singing is established; unmatched earlier voice scores remain unknown.',
+                            'Three temporally adjacent words are a development coherence filter, not language or lyrical accuracy qualification.']}
 
 
-def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy):
-    activity = _bound_vocal_phrase(evidence, path, reader.frames, rate)
+def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, minimum_word_score):
+    activity = _bound_vocal_phrase(evidence, path, reader.frames, rate, minimum_word_score)
     beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
     onset = activity['onset_frame']
     preceding = [index for index in downbeats if beats[index] <= onset]
@@ -273,7 +348,7 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy):
 
 
 def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vocal_evidence=None,
-                 vocal_pickup_policy='preserve_bounded_pickup') -> dict:
+                 vocal_pickup_policy='preserve_bounded_pickup', minimum_vocal_word_score=.5) -> dict:
     """Propose a four-bar donor for repetition as an eight-bar intro.
 
     PCM is read in bounded chunks. At most 128 timing-eligible windows are
@@ -283,6 +358,11 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
     names = ('drums', 'bass', 'other', 'vocals')
     vocal_activity_diagnostic = None
     try:
+        if (isinstance(minimum_vocal_word_score, bool)
+                or not isinstance(minimum_vocal_word_score, (int, float))
+                or not np.isfinite(minimum_vocal_word_score)
+                or not 0 < minimum_vocal_word_score <= 1):
+            raise ValueError('A finite positive bounded first-word engineering score minimum is required.')
         if cue_policy not in ('opening', 'first_vocal'):
             raise ValueError('Cue policy must be opening or first_vocal.')
         if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar'):
@@ -318,7 +398,8 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                         'evidence_kind': 'separated_vocals_activity_heuristic'}
             cue_selection = (_opening_cue(grid, meter, rate) if cue_policy == 'opening'
                              else _first_vocal_cue(grid, meter, rate, readers['vocals'],
-                                                   paths['vocals'], vocal_evidence, vocal_pickup_policy))
+                                                   paths['vocals'], vocal_evidence, vocal_pickup_policy,
+                                                   minimum_vocal_word_score))
             cue = cue_selection['source_frame']
             available = len(windows)
             if available > 128:

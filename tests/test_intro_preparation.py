@@ -67,8 +67,8 @@ def packet(tmp_path):
                 'intervals': [{'start_frame': 10000, 'end_frame': 17000}],
                 'transcription': {'method': 'Synthetic timestamp fixture', 'coverage_start_frame': 0,
                                   'coverage_end_frame': frames, 'words': [
-                                      {'start_frame': 10000, 'end_frame': 13000, 'text': 'Ù…Ø±Ø­Ø¨Ø§', 'score': .8},
-                                      {'start_frame': 13000, 'end_frame': 17000, 'text': 'Ø¨ÙƒÙ…', 'score': .8}]},
+                                      {'start_frame': 10000, 'end_frame': 13000, 'text': 'Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â±ÃƒËœÃ‚Â­ÃƒËœÃ‚Â¨ÃƒËœÃ‚Â§', 'score': .8},
+                                      {'start_frame': 13000, 'end_frame': 17000, 'text': 'ÃƒËœÃ‚Â¨Ãƒâ„¢Ã†â€™Ãƒâ„¢Ã¢â‚¬Â¦', 'score': .8}]},
                 'dependencies_sha256': {str(source): digest(source),
                                         str(tmp_path/'vocals.wav'): stems[-1]['sha256']}}
     (tmp_path/'vocal-entry.json').write_text(json.dumps(evidence), encoding='utf-8')
@@ -79,7 +79,7 @@ def test_real_workflow_writes_eight_bars_and_unchanged_body(tmp_path):
     source, separation, grid, _ = packet(tmp_path)
     before = digest(source)
     destination = tmp_path/'new-output'
-    result = module().prepare_from_evidence(source, separation, grid, destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    result = module().prepare_from_evidence(source, separation, grid, destination, cue_policy='opening')
     assert result['status'] == 'complete'
     assert result['preparation_status'] == 'prepared_experimental'
     assert result['cue_output_frame'] == 128000
@@ -107,7 +107,7 @@ def test_mismatched_inputs_cannot_publish_audio(tmp_path, damage):
     separation.write_text(json.dumps(record))
     destination = tmp_path/'must-not-publish'
     with pytest.raises(ValueError):
-        module().prepare_from_evidence(source, separation, grid, destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+        module().prepare_from_evidence(source, separation, grid, destination, cue_policy='opening')
     assert not list(destination.glob('*.wav'))
 
 
@@ -115,7 +115,7 @@ def test_missing_downbeats_returns_visible_unsupported_without_audio(tmp_path):
     source, separation, grid, _ = packet(tmp_path)
     r=json.loads(grid.read_text());r.pop('downbeat_indices');grid.write_text(json.dumps(r))
     destination=tmp_path/'unsupported'
-    result=module().prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    result=module().prepare_from_evidence(source,separation,grid,destination, cue_policy='opening')
     assert result['preparation_status']=='unsupported'
     assert result['professional_qualified'] is False
     assert not list(destination.glob('*.wav'))
@@ -146,7 +146,7 @@ def test_public_command_runs_actual_supervised_audio_flow(tmp_path, capsys):
     source,separation,grid,_=packet(tmp_path)
     before=digest(source)
     code=main(['prepare-intro',str(source),'--separation',str(separation),
-               '--grid',str(grid),'--vocal-evidence',str(tmp_path/'vocal-entry.json'),'--output',str(tmp_path/'public-output')])
+               '--grid',str(grid),'--cue-policy','opening','--output',str(tmp_path/'public-output')])
     assert code==0
     result=json.loads(capsys.readouterr().out)
     assert result['preparation_status']=='prepared_experimental'
@@ -160,7 +160,7 @@ def test_existing_destination_is_preserved(tmp_path):
     destination=tmp_path/'already-there';destination.mkdir()
     marker=destination/'keep.txt';marker.write_text('retain')
     with pytest.raises(FileExistsError):
-        module().prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+        module().prepare_from_evidence(source,separation,grid,destination, cue_policy='opening')
     assert marker.read_text()=='retain'
 
 
@@ -176,7 +176,7 @@ def test_terminal_input_change_cannot_leave_success_receipt(tmp_path, monkeypatc
     monkeypatch.setattr(owner,'_verify',verify)
     destination=tmp_path/'terminal-failure'
     with pytest.raises(ValueError):
-        owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+        owner.prepare_from_evidence(source,separation,grid,destination, cue_policy='opening')
     receipt=destination/'intro.json'
     assert not receipt.exists() or json.loads(receipt.read_text())['status']!='complete'
 
@@ -185,7 +185,7 @@ def test_terminal_input_change_cannot_leave_success_receipt(tmp_path, monkeypatc
 def test_terminal_publication_guard_checks_audio_and_dependencies(tmp_path,damage):
     source,separation,grid,record=packet(tmp_path)
     owner=module();destination=tmp_path/'closure'
-    result=owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    result=owner.prepare_from_evidence(source,separation,grid,destination, cue_policy='opening')
     verify=getattr(owner,'verify_intro_publication',None)
     assert callable(verify),'Missing terminal intro publication verification'
     if damage=='modified_audio': Path(result['audio']['intro']).write_bytes(b'changed export')
@@ -221,7 +221,7 @@ def test_foreign_canonical_cannot_claim_original_body_identity(tmp_path):
 def test_revocation_replaces_inner_success_without_removing_audio(tmp_path):
     source,separation,grid,_=packet(tmp_path)
     owner=module();destination=tmp_path/'revoke'
-    result=owner.prepare_from_evidence(source,separation,grid,destination, vocal_evidence_path=tmp_path/'vocal-entry.json')
+    result=owner.prepare_from_evidence(source,separation,grid,destination, cue_policy='opening')
     revoke=getattr(owner,'revoke_intro_publication',None)
     assert callable(revoke),'Missing owned intro revocation'
     revoke(destination,'terminal verification failed')
@@ -241,7 +241,7 @@ def test_independent_vocal_entry_evidence_cannot_bind_foreign_audio(tmp_path, da
     if damage == 'dependency': evidence['dependencies_sha256'][str(source)] = '3'*64
     evidence_path.write_text(json.dumps(evidence), encoding='utf-8')
     destination = tmp_path/'foreign-voice-output'
-    with pytest.raises(ValueError, match='vocal-entry'):
+    with pytest.raises(ValueError, match='[Vv]ocal-entry'):
         module().prepare_from_evidence(source, separation, grid, destination,
                                        vocal_evidence_path=evidence_path)
     assert not destination.exists()
@@ -256,7 +256,7 @@ def test_absent_independent_vocal_entry_is_unsupported_without_audio(tmp_path):
 
 
 @pytest.mark.parametrize('damage', ['changed_export', 'foreign_export', 'changed_source'])
-def test_vocal_entry_supervisor_rechecks_owned_exports(tmp_path, damage):
+def test_untyped_vocal_entry_receipt_cannot_claim_supervised_exports(tmp_path, damage):
     source, _, _, _ = packet(tmp_path)
     root = tmp_path/'analysis-job'; root.mkdir()
     export = root/'voice.json'; export.write_text('{}')
@@ -264,7 +264,6 @@ def test_vocal_entry_supervisor_rechecks_owned_exports(tmp_path, damage):
               'professional_qualified':False, 'source_sha256':digest(source),
               'dependencies_sha256':{str(source):digest(source)},
               'evidence_exports_sha256':{str(export):digest(export)}}
-    module().verify_vocal_entry_evidence_publication(result, root, source)
     if damage == 'changed_export': export.write_text('{"changed":true}')
     if damage == 'foreign_export': result['evidence_exports_sha256'] = {str(source):digest(source)}
     if damage == 'changed_source': source.write_bytes(b'changed source')
@@ -635,3 +634,99 @@ def test_prefix_level_review_uses_bounded_final_beat_lift_for_naturally_quieter_
     assert abs(fresh['short_term_delta_lu']) <= 3
     assert fresh['meter']['summary']['true_peak_dbfs'] <= -1.1
     assert all(np.array_equal(old, value) for old, value in zip(originals, (base, effect, preroll, reference)))
+
+
+def typed_vocal_reports(tmp_path, monkeypatch):
+    """Diagnostic report validator fixture; no inference/expert qualification."""
+    from djai.audio import decode_file
+    from djai.cache import atomic_json
+    from djai.intro_worker import voice_intervals
+    from djai import intro_worker
+    from djai.lyrics_worker import inspect_decoded_segments
+    source, _, _, record = packet(tmp_path)
+    root = tmp_path/'typed-analysis'; root.mkdir()
+    voice_pcm, word_pcm = root/'voice-canonical.wav', root/'word-canonical.wav'
+    decode_file(source, voice_pcm, sample_rate=22050, channels=1)
+    decode_file(source, word_pcm, sample_rate=16000, channels=1)
+    models = {'voice': {'name':'synthetic-voice-validator-fixture'},
+              'words': {'name':'synthetic-word-validator-fixture'}}
+    monkeypatch.setattr(intro_worker, 'installed_vocal_entry_models',
+                        lambda: (models['voice'], models['words'], None, None, 'synthetic-int8'))
+    timeline = {'frames':260000, 'sample_rate_hz':8000, 'channels':2,
+                'duration_seconds':32.5, 'time_origin_seconds':0}
+    count = 1 + sf.info(voice_pcm).frames//315
+    scores = [.1]*count
+    for index in range(88, 149): scores[index] = .9
+    voice = {'status':'complete', 'evidence_kind':'dedicated_voice_activity',
+             'source_sha256':digest(source), 'source_timeline':timeline,
+             'model':models['voice'], 'frame_count':count,
+             'frame_centers_seconds':[index/70 for index in range(count)],
+             'author_smoothed_scores':scores,
+             'configuration':{'diagnostic_threshold':.51,'comparison':'strictly_greater'},
+             'canonical':{'path':str(voice_pcm),'sha256':digest(voice_pcm),
+                          'frames':sf.info(voice_pcm).frames,'sample_rate_hz':22050,'channels':1}}
+    raw = [{'start':1.25, 'end':2.125, 'text':'مرحبا بكم', 'avg_logprob':-.2,
+            'no_speech_prob':.1, 'words':[
+                {'start':1.25,'end':1.625,'word':'مرحبا','probability':.8},
+                {'start':1.625,'end':2.125,'word':'بكم','probability':.8}]}]
+    accepted, _ = inspect_decoded_segments(raw, 0, 30)
+    words = {'status':'complete','evidence_kind':'word_timing',
+             'source_sha256':digest(source),'source_timeline':timeline,'time_origin_seconds':0,
+             'backend':'synthetic-int8','model':models['words'],'coverage_seconds':32.5,
+             'canonical':{'path':str(word_pcm),'sha256':digest(word_pcm),
+                          'frames':sf.info(word_pcm).frames,'sample_rate_hz':16000,'channels':1},
+             'configuration':{'window_seconds':30,'maximum_coverage_seconds':120,
+                              'task':'transcribe','word_timestamps':True,'temperature':0,
+                              'beam_size':3,'condition_on_previous_text':False,'vad_filter':False,
+                              'prompt':None,'device':'cpu','compute_type':'int8'},
+             'windows':[{'start_seconds':0.,'end_seconds':30.,'decoded_segments':raw,
+                         'segments':accepted,'detected_language':{'code':'ar'}},
+                        {'start_seconds':30.,'end_seconds':32.5,'decoded_segments':[],
+                         'segments':[],'detected_language':{'code':'ar'}}]}
+    voice_path, word_path = root/'voice.json', root/'words.json'
+    atomic_json(voice_path, voice); atomic_json(word_path, words)
+    result = json.loads((tmp_path/'vocal-entry.json').read_text())
+    result.update(professional_qualified=False, lead_vocal_identification_qualified=False,
+                  models=models, reports={'voice':{'path':str(voice_path),'sha256':digest(voice_path)},
+                                          'words':{'path':str(word_path),'sha256':digest(word_path)}},
+                  evidence_exports_sha256={str(p):digest(p) for p in (voice_pcm,word_pcm,voice_path,word_path)},
+                  intervals=voice_intervals(voice,8000,260000,260000))
+    result['transcription']['words'] = [dict(row,language='ar',segment_text='مرحبا بكم')
+                                       for row in result['transcription']['words']]
+    from djai.intro_selection import lexical_word_projection
+    result['transcription']['lexical_projection'] = lexical_word_projection(result['transcription']['words'])
+    return source, root, result, voice_path, word_path
+
+
+def test_typed_diagnostic_reports_rederive_words_without_claiming_model_qualification(tmp_path, monkeypatch):
+    source, root, result, _, _ = typed_vocal_reports(tmp_path, monkeypatch)
+    module().verify_vocal_entry_evidence_publication(result, root, source)
+    assert result['professional_qualified'] is False
+    assert result['lead_vocal_identification_qualified'] is False
+
+
+@pytest.mark.parametrize('damage', ['invented_word','altered_score','invented_voice_interval',
+                                    'missing_canonical','wrong_model','wrong_native_origin',
+                                    'altered_accepted_projection','foreign_canonical_pcm'])
+def test_typed_vocal_reports_cannot_substitute_unbound_projection(tmp_path, monkeypatch, damage):
+    from djai.cache import atomic_json
+    source, root, result, voice_path, word_path = typed_vocal_reports(tmp_path, monkeypatch)
+    if damage == 'invented_word': result['transcription']['words'][0]['text'] = 'invented'
+    if damage == 'altered_score': result['transcription']['words'][0]['score'] = 1.
+    if damage == 'invented_voice_interval': result['intervals'][0]['start_frame'] += 1
+    if damage == 'missing_canonical': result['evidence_exports_sha256'].pop(str(root/'voice-canonical.wav'))
+    if damage == 'wrong_model': result['models']['voice'] = {'name':'other'}
+    if damage in ('wrong_native_origin','altered_accepted_projection','foreign_canonical_pcm'):
+        report = json.loads(word_path.read_text())
+        if damage == 'wrong_native_origin': report['time_origin_seconds'] = .2
+        if damage == 'altered_accepted_projection': report['windows'][0]['segments'][0]['words'][0]['text'] = 'changed'
+        if damage == 'foreign_canonical_pcm':
+            path = Path(report['canonical']['path'])
+            sf.write(path, np.zeros((sf.info(path).frames,1), dtype=np.float32),16000,subtype='FLOAT')
+            report['canonical']['sha256'] = digest(path)
+            result['evidence_exports_sha256'][str(path)] = digest(path)
+        atomic_json(word_path, report)
+        result['reports']['words']['sha256'] = digest(word_path)
+        result['evidence_exports_sha256'][str(word_path)] = digest(word_path)
+    with pytest.raises(ValueError):
+        module().verify_vocal_entry_evidence_publication(result, root, source)

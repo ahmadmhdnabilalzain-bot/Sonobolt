@@ -61,7 +61,7 @@ def job_packet(tmp_path):
     return {'source':str(source),'source_sha256':file_hash(source),'destination':str(destination),
             'separation_path':str(separation),'separation_sha256':file_hash(separation),
             'grid_path':str(grid),'grid_sha256':file_hash(grid),
-            'vocal_evidence_path':str(evidence_path),'vocal_evidence_sha256':file_hash(evidence_path)}
+            'cue_policy':'opening'}
 
 
 def test_grid_change_after_actual_prepare_revokes_inner_success(tmp_path,monkeypatch):
@@ -133,7 +133,7 @@ def test_supervisor_revokes_inner_success_when_saved_audio_changes_after_exit(tm
         intro_preparation.prepare_intro(Path(job['source']),output_root,
                                         separation_path=Path(job['separation_path']),
                                         grid_path=Path(job['grid_path']),
-                                        vocal_evidence_path=Path(job['vocal_evidence_path']))
+                                        cue_policy='opening')
     assert len(changed) == 1
     jobs = list(output_root.glob('job-*'))
     assert len(jobs) == 1
@@ -175,17 +175,11 @@ def test_independent_voice_intervals_fail_invalid_detector_timeline(damage):
         intro_worker.voice_intervals(voice, 8000, 8000, 8000)
 
 
-def test_vocal_evidence_change_after_actual_prepare_revokes_audio_publication(tmp_path, monkeypatch):
+def test_invented_words_cannot_enter_public_supervised_preparation(tmp_path):
     job = job_packet(tmp_path)
-    actual = intro_worker.prepare_from_evidence
-    def prepare_then_change(*args, **kwargs):
-        result = actual(*args, **kwargs)
-        Path(job['vocal_evidence_path']).write_text('{}', encoding='utf-8')
-        return result
-    monkeypatch.setattr(intro_worker, 'prepare_from_evidence', prepare_then_change)
-    with pytest.raises(ValueError, match='terminal publication'):
+    evidence = Path(job['source']).parent/'vocal-entry.json'
+    job.update(cue_policy='first_vocal', vocal_evidence_path=str(evidence),
+               vocal_evidence_sha256=file_hash(evidence))
+    with pytest.raises(ValueError, match='completed supervised'):
         intro_worker.work(job)
-    root = Path(job['destination'])
-    assert not (root/'intro.json').exists()
-    assert json.loads((root/'prepared/intro.json').read_text())['published'] is False
-    assert (root/'prepared/prepared-song.wav').exists()
+    assert not (Path(job['destination'])/'prepared/prepared-song.wav').exists()
