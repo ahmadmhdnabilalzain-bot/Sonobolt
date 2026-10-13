@@ -12,7 +12,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MAX_FILE = 16 * 1024 * 1024
-TEMPLATE_SHA256 = "38467df2f203add7fdf52fbbaa98b9fedd531b4100071d45adb179492b8bc2e7"
+TEMPLATE_SHA256 = "377609a2682b93a9f42280206d54711b68408d76457141577261bc892efb72f0"
 def require(value, message):
     if not value:
         raise ValueError(message)
@@ -199,16 +199,16 @@ def main():
     template = decode(template_raw)
     require(template['schema'] == 'discovery-retention-current-canonical-epoch-v1'
             and template['status'] == 'retained_current_canonical_epoch'
-            and len(template['rows']) == template['row_count'] == 242,
+            and len(template['rows']) == template['row_count'] == 252,
             'Exact current template required.')
     def membership():
         sources = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py'))
         tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
-        require(sources == template['production_source_members'] and len(sources) == 116
-                and tests == template['permanent_test_members'] and len(tests) == 126,
-                'Whole canonical116/126 membership differs.')
+        require(sources == template['production_source_members'] and len(sources) == 121
+                and tests == template['permanent_test_members'] and len(tests) == 131,
+                'Whole canonical116/131 membership differs.')
         require({r['path'] for r in template['rows']} == set(sources + tests)
-                and len({r['path'] for r in template['rows']}) == 242,
+                and len({r['path'] for r in template['rows']}) == 252,
                 'Complete current canonical rows required.')
     membership()
     proofs = [self_proof, template_proof] + snapshot(ROOT, template['rows'])

@@ -483,7 +483,7 @@
     {
       "bytes": 4594,
       "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
-      "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      "sha256": "0524865fb924c4c51ef315723486eb9759a6f19f5560cca397e555a4f06f58dd"
     },
     {
       "bytes": 2412,
@@ -493,7 +493,7 @@
     {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      "sha256": "0f569e5a2a668687f24cbd29998f9e76265e7cba508dbf3e0ec374c9c914a85f"
     },
     {
       "bytes": 4545,

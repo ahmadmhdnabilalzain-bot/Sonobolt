@@ -65,8 +65,8 @@ def epoch():
     tests=sorted((ROOT/'tests').rglob('*.py'))
     source_names=[p.relative_to(ROOT).as_posix() for p in members]
     test_names=[p.relative_to(ROOT).as_posix() for p in tests]
-    assert len(members)==116 and source_names==origin['production_source_members']
-    assert len(tests)==126 and test_names==origin['permanent_test_members']
+    assert len(members)==121 and source_names==origin['production_source_members']
+    assert len(tests)==131 and test_names==origin['permanent_test_members']
     assert set(source_names+test_names+[Path(__file__).relative_to(ROOT).as_posix()])<=set(rows)
     historical=origin['historical_origin_reference']
     assert historical==rows[(HERE/'SOURCE-ORIGIN.json').relative_to(ROOT).as_posix()]
@@ -77,8 +77,8 @@ def epoch():
     assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
     try:yield
     finally:
-        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==116
-        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==126
+        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==121
+        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==131
         for path,(body,physical) in retained.items():
             assert path.read_bytes()==body and original_stamp(path)==physical
         assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
@@ -179,7 +179,7 @@ def test_real_transport_carries_one_original_grant_and_nonzero_test_pcm(sources,
     assert execution['supervisor_pid']==process.pid!=os.getpid()
     assert execution['worker_pid'] not in (process.pid,os.getpid()) and execution['worker_birth']>0
     assert launch['paths']==request['paths'] and launch['duration_seconds']==75.
-    inventory=launch['execution']['implementation']['source_inventory'];assert len(inventory)==116
+    inventory=launch['execution']['implementation']['source_inventory'];assert len(inventory)==121
     assert sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))
     for row in inventory:assert ref(row['path'])['sha256']==ref(row['archive_path'])['sha256']==row['sha256']
     assert state['cleanup_complete'] is True and core['automatic_eligibility']=='unsupported'

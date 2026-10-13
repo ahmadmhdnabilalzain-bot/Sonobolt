@@ -72,8 +72,8 @@ def admission():
     tests=sorted((ROOT/'tests').rglob('*.py'))
     source_names=[p.relative_to(ROOT).as_posix() for p in members]
     test_names=[p.relative_to(ROOT).as_posix() for p in tests]
-    assert len(members)==116 and source_names==origin['production_source_members']
-    assert len(tests)==126 and test_names==origin['permanent_test_members']
+    assert len(members)==121 and source_names==origin['production_source_members']
+    assert len(tests)==131 and test_names==origin['permanent_test_members']
     assert set(source_names+test_names+[Path(__file__).relative_to(ROOT).as_posix()])<=set(rows)
     historical=origin['historical_origin_reference']
     assert historical==rows[(HERE/'SOURCE-ORIGIN.json').relative_to(ROOT).as_posix()]
@@ -81,7 +81,7 @@ def admission():
     assert prerequisite_path.relative_to(ROOT).as_posix() in rows
     gate=json.loads(retained[prerequisite_path][0])
     # These unchanged qualification assertions describe the original 114-source runs.
-    # The complete current 116-source epoch is independently bound above and below.
+    # The complete current 121-source epoch is independently bound above and below.
     assert gate['status']=='qualified_library17_and_process6'
     qualified,_=read_pin(gate['actual_process_six']);six=json.loads(qualified)
     assert six['schema']=='adjacent-set-source268-bridge-six-actual-independent-qualification-v1'
@@ -105,8 +105,8 @@ def admission():
     assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
     try:yield gate
     finally:
-        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==116
-        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==126
+        assert sorted((ROOT/'src/djai').glob('*.py'))==members and len(members)==121
+        assert sorted((ROOT/'tests').rglob('*.py'))==tests and len(tests)==131
         for path,(body,physical) in retained.items():
             assert path.read_bytes()==body and original_stamp(path)==physical
         assert origin_path.read_bytes()==origin_body and original_stamp(origin_path)==origin_physical
@@ -191,7 +191,7 @@ def test_real_twenty_track_controller_worker_matches_original_whole_pcm(helpers,
     assert execution['deadline_monotonic']==execution['started_monotonic']+600.
     assert launch['paths']==request['paths'] and launch['duration_seconds']==600.
     inventory=launch['execution']['implementation']['source_inventory']
-    assert len(inventory)==116 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))
+    assert len(inventory)==121 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))
     for row in inventory:assert helper.ref(row['path'])['sha256']==helper.ref(row['archive_path'])['sha256']==row['sha256']
     assert json.loads(Path(core['manifest_path']).read_bytes())==core
     assert core['automatic_eligibility']=='unsupported' and core['qualification']=='independently_composed_TEST_only'

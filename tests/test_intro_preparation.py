@@ -67,8 +67,8 @@ def packet(tmp_path):
                 'intervals': [{'start_frame': 10000, 'end_frame': 17000}],
                 'transcription': {'method': 'Synthetic timestamp fixture', 'coverage_start_frame': 0,
                                   'coverage_end_frame': frames, 'words': [
-                                      {'start_frame': 10000, 'end_frame': 13000, 'text': 'Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â±ÃƒËœÃ‚Â­ÃƒËœÃ‚Â¨ÃƒËœÃ‚Â§', 'score': .8},
-                                      {'start_frame': 13000, 'end_frame': 17000, 'text': 'ÃƒËœÃ‚Â¨Ãƒâ„¢Ã†â€™Ãƒâ„¢Ã¢â‚¬Â¦', 'score': .8}]},
+                                      {'start_frame': 10000, 'end_frame': 13000, 'text': '\u0645\u0631\u062d\u0628\u0627', 'score': .8},
+                                      {'start_frame': 13000, 'end_frame': 17000, 'text': '\u0628\u0643\u0645', 'score': .8}]},
                 'dependencies_sha256': {str(source): digest(source),
                                         str(tmp_path/'vocals.wav'): stems[-1]['sha256']}}
     (tmp_path/'vocal-entry.json').write_text(json.dumps(evidence), encoding='utf-8')
@@ -652,8 +652,8 @@ def typed_vocal_reports(tmp_path, monkeypatch):
               'words': {'name':'synthetic-word-validator-fixture'}}
     monkeypatch.setattr(intro_worker, 'installed_vocal_entry_models',
                         lambda: (models['voice'], models['words'], None, None, 'synthetic-int8'))
-    timeline = {'frames':260000, 'sample_rate_hz':8000, 'channels':2,
-                'duration_seconds':32.5, 'time_origin_seconds':0}
+    from djai.audio import native_decoded_timeline
+    timeline = native_decoded_timeline(source, expected_sha256=digest(source))['source_timeline']
     count = 1 + sf.info(voice_pcm).frames//315
     scores = [.1]*count
     for index in range(88, 149): scores[index] = .9
@@ -730,3 +730,77 @@ def test_typed_vocal_reports_cannot_substitute_unbound_projection(tmp_path, monk
         result['evidence_exports_sha256'][str(word_path)] = digest(word_path)
     with pytest.raises(ValueError):
         module().verify_vocal_entry_evidence_publication(result, root, source)
+
+
+def ranked_donor_fixture(tmp_path):
+    from djai.intro_selection import select_intro
+    source, _, grid, record = packet(tmp_path)
+    stems = {row['name']:Path(row['path']) for row in record['stems']}
+    selection = select_intro(stems,json.loads(grid.read_text()),cue_policy='opening')
+    assert len(selection['candidates']) == 3
+    dependencies = {str(source):digest(source), **{str(path):digest(path) for path in stems.values()}}
+    return source, stems, selection, sf.info(source), dependencies
+
+
+def test_ranked_donor_retries_measured_headroom_and_keeps_actual_failed_meters(tmp_path, monkeypatch):
+    api = module()
+    source, stems, selection, info, dependencies = ranked_donor_fixture(tmp_path)
+    actual_make = api.make_intro
+    calls = []
+    def donor_with_initial_peak_failures(*args, **kwargs):
+        base, effect, construction = actual_make(*args, **kwargs)
+        calls.append(1)
+        if len(calls) <= 2:
+            base = base.copy()
+            base[0] = base[len(base)//2] = .99
+        return base, effect, construction
+    monkeypatch.setattr(api,'make_intro',donor_with_initial_peak_failures)
+    selected, base, effect, construction, reference = api._prepare_ranked_donor(
+        stems, selection, source, info, dependencies)
+    assert len(calls) == 3
+    assert selected['selected_candidate_ordinal'] == 2
+    assert selected['source_start_frame'] == selection['candidates'][2]['source_start_frame']
+    assert selected['cue_source_frame'] == selection['cue_source_frame']
+    review = construction['candidate_level_review']
+    assert [row['status'] for row in review['attempts']] == [
+        'unsupported_headroom','unsupported_headroom','passed_level_and_headroom_policy']
+    for ordinal in (0,1):
+        row = review['attempts'][ordinal]
+        assert row['source_candidate'] == selection['candidates'][ordinal]
+        meters = row['level_evidence']
+        assert meters['raw_full_intro']['true_peak_dbfs'] + meters['requested_gain_db'] > -1.15
+    assert construction['level_matching']['combined_intro_effect']['true_peak_dbfs'] <= -1.1
+    assert abs(construction['level_matching']['matched_reference_delta_lu']) <= .3
+    assert np.isfinite(base+effect).all() and len(reference) > 0
+    assert digest(source) == dependencies[str(source)]
+
+
+def test_ranked_donor_does_not_retry_invalid_evidence_errors(tmp_path, monkeypatch):
+    api = module()
+    source, stems, selection, info, dependencies = ranked_donor_fixture(tmp_path)
+    calls = []
+    def corrupt_meter(*args):
+        calls.append(1)
+        raise ValueError('Source/intro loudness or true peak is unavailable.')
+    monkeypatch.setattr(api,'match_intro_levels',corrupt_meter)
+    with pytest.raises(ValueError,match='unavailable'):
+        api._prepare_ranked_donor(stems,selection,source,info,dependencies)
+    assert len(calls) == 1
+
+
+def test_ranked_donor_refuses_when_all_three_measured_peaks_fail(tmp_path, monkeypatch):
+    api = module()
+    source, stems, selection, info, dependencies = ranked_donor_fixture(tmp_path)
+    actual_make = api.make_intro
+    def peaky_donor(*args, **kwargs):
+        base, effect, construction = actual_make(*args, **kwargs)
+        base = base.copy(); base[0] = base[len(base)//2] = .99
+        return base, effect, construction
+    monkeypatch.setattr(api,'make_intro',peaky_donor)
+    with pytest.raises(api.IntroHeadroomError,match='No admitted donor') as caught:
+        api._prepare_ranked_donor(stems,selection,source,info,dependencies)
+    attempts = caught.value.evidence['attempts']
+    assert len(attempts) == 3
+    assert all(row['status'] == 'unsupported_headroom' for row in attempts)
+    assert all(row['level_evidence']['raw_full_intro']['true_peak_dbfs'] +
+               row['level_evidence']['requested_gain_db'] > -1.15 for row in attempts)

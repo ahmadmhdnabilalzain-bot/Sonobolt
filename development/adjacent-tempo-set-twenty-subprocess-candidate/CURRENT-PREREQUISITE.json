@@ -17,18 +17,18 @@
   "controller_source": {
     "bytes": 28952,
     "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
-    "sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89"
+    "sha256": "81348d5a4f347d871c1fd1dbceac60f76e2e7e4aef2ed389a65dad4edda305fe"
   },
   "helper_sources": {
     "bridge": {
       "bytes": 15333,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
-      "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      "sha256": "45302059c7ac5f04557c6ea24457cd3e2f232caa8e24b4f04a4ca467ca0840a4"
     },
     "oracle": {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      "sha256": "0f569e5a2a668687f24cbd29998f9e76265e7cba508dbf3e0ec374c9c914a85f"
     },
     "source": {
       "bytes": 21071,

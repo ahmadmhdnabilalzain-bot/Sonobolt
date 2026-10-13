@@ -220,6 +220,13 @@ def verify_intro_publication(result, owned_root, source_path):
     _verify(dependencies)
 
 
+class IntroHeadroomError(ValueError):
+    """Measured donor gain matching is infeasible; carries actual meter evidence."""
+    def __init__(self, message, evidence):
+        super().__init__(message)
+        self.evidence = evidence
+
+
 def match_intro_levels(base, effect, body_reference, rate):
     """Match the first repeated phrase to a source passage with the real EBU meter.
 
@@ -251,19 +258,26 @@ def match_intro_levels(base, effect, body_reference, rate):
         raw_full = measured(scan('raw-base', base))
         reference = measured(scan('source-reference', body_reference))
         gain_db = reference['integrated_lufs']-raw_phrase['integrated_lufs']
+        evidence = {'status': 'unsupported_headroom', 'raw_intro': raw_phrase,
+                    'raw_full_intro': raw_full, 'source_reference': reference,
+                    'requested_gain_db': gain_db, 'true_peak_ceiling_dbfs': ceiling}
         if raw_full['true_peak_dbfs']+gain_db > ceiling:
-            raise ValueError('Requested intro loudness match exceeds supported true-peak headroom.')
+            raise IntroHeadroomError('Requested intro loudness match exceeds supported true-peak headroom.', evidence)
         gain = 10**(gain_db/20)
         matched_base, matched_effect = (x.astype(np.float64)*gain for x in (base, effect))
-        if (not np.isfinite(matched_base).all() or not np.isfinite(matched_effect).all()
-                or np.max(np.abs(matched_base+matched_effect), initial=0) >= 1):
-            raise ValueError('Level-matched intro/effect lacks finite sample headroom.')
+        if not np.isfinite(matched_base).all() or not np.isfinite(matched_effect).all():
+            raise ValueError('Level-matched intro/effect contains nonfinite PCM.')
+        if np.max(np.abs(matched_base+matched_effect), initial=0) >= 1:
+            raise IntroHeadroomError('Level-matched intro/effect lacks finite sample headroom.', evidence)
         matched_base, matched_effect = matched_base.astype(np.float32), matched_effect.astype(np.float32)
         matched = measured(scan('matched-phrase', matched_base[:len(base)//2]))
         combined = measured(scan('matched-base-and-effect', matched_base+matched_effect))
         delta = matched['integrated_lufs']-reference['integrated_lufs']
-        if abs(delta) > .3 or combined['true_peak_dbfs'] > -1.1:
+        if abs(delta) > .3:
             raise ValueError('Measured intro level/headroom failed the publication policy.')
+        if combined['true_peak_dbfs'] > -1.1:
+            evidence.update(matched_intro=matched, combined_intro_effect=combined)
+            raise IntroHeadroomError('Measured intro/effect exceeds the supported true-peak headroom.', evidence)
     return matched_base, matched_effect, {
         'status': 'matched', 'method': 'ffmpeg_ebu_phrase_reference_single_intro_gain',
         'raw_intro': raw_phrase, 'source_reference': reference, 'matched_intro': matched,
@@ -275,6 +289,55 @@ def match_intro_levels(base, effect, body_reference, rate):
                         'Integrated passage loudness does not certify every local dynamic change.',
                         'Short-window loudness range is not used for acceptance.',
                         'This is gain matching without compression or limiting.']}
+
+
+def _prepare_ranked_donor(stems, selection, canonical, info, dependencies):
+    """Try only the already admitted donors, only after measured headroom refusal."""
+    candidates = selection.get('candidates')
+    if not isinstance(candidates, list) or not 1 <= len(candidates) <= 3:
+        raise ValueError('Intro preparation requires one to three already admitted donor candidates.')
+    attempts = []
+    for ordinal, candidate in enumerate(candidates):
+        _verify(dependencies)
+        first, last = candidate['source_start_frame'], candidate['source_end_frame']
+        if (type(first) is not int or type(last) is not int
+                or not 0 <= first < last <= info.frames or last-first > info.samplerate*120):
+            raise ValueError('Donor exceeds the bounded aligned source phrase allowance.')
+        passages = {}
+        for name in ('drums', 'bass', 'other'):
+            with sf.SoundFile(stems[name]) as reader:
+                reader.seek(first)
+                passages[name] = reader.read(last-first, dtype='float32', always_2d=True)
+        base, effect, construction = make_intro(passages['drums'], passages['bass'], passages['other'],
+                                                info.samplerate, candidate['bar_offsets_frames'])
+        with sf.SoundFile(canonical) as reader:
+            reader.seek(selection['cue_source_frame'])
+            reference = reader.read(min(last-first, info.frames-selection['cue_source_frame']),
+                                    dtype='float32', always_2d=True)
+        attempt = {'candidate_ordinal': ordinal, 'source_candidate': candidate}
+        try:
+            base, effect, levels = match_intro_levels(base, effect, reference, info.samplerate)
+        except IntroHeadroomError as error:
+            attempt.update(status='unsupported_headroom', reason=str(error), level_evidence=error.evidence)
+            attempts.append(attempt)
+            continue
+        attempt.update(status='passed_level_and_headroom_policy', level_evidence=levels)
+        attempts.append(attempt)
+        _verify(dependencies)
+        selected = {**selection, **candidate, 'selected_candidate_ordinal': ordinal}
+        construction['level_matching'] = levels
+        construction['candidate_level_review'] = {
+            'status': 'selected', 'selected_candidate_ordinal': ordinal, 'attempts': attempts,
+            'maximum_candidates': 3,
+            'method': 'ranked admitted donors; retry only measured gain-matching headroom refusal',
+            'professional_qualified': False,
+            'limitations': ['Alternate donors retain the same cue, source identity and level/peak gates.',
+                            'No limiter, compression, body processing or headroom threshold relaxation is applied.',
+                            'Passing headroom is not professional musical acceptance.']}
+        return selected, base, effect, construction, reference
+    _verify(dependencies)
+    raise IntroHeadroomError('No admitted donor passes unchanged intro gain-matching headroom policies.',
+                             {'status': 'unsupported_headroom', 'maximum_candidates': 3, 'attempts': attempts})
 
 
 def audit_intro_handoff(path, cue_frame):
@@ -457,6 +520,10 @@ def _vocal_report_projection(result, owned_root, source_path):
             or words.get('source_sha256') != result['source_sha256']
             or words.get('source_timeline') != native or words.get('time_origin_seconds') != 0):
         raise ValueError('Vocal-entry voice/word reports do not share the unchanged source clock.')
+    from .audio import native_decoded_timeline
+    actual_native = native_decoded_timeline(source, expected_sha256=result['source_sha256'])
+    if native != actual_native['source_timeline']:
+        raise ValueError('Vocal-entry native source frame/rate/channel clock differs from the actual original decode.')
     installed_voice, installed_words, _, _, backend = installed_vocal_entry_models()
     if (result.get('models') != {'voice': installed_voice, 'words': installed_words}
             or voice.get('model') != installed_voice or words.get('model') != installed_words
@@ -561,6 +628,25 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies):
             or not status_path.is_file() or not request_path.is_file()):
         raise ValueError('Vocal-entry evidence lacks a completed supervised model job.')
     status, request = _read(status_path), _read(request_path)
+    identities = status.get('observed_process_identities')
+    implementation = supervision.get('implementation_hashes')
+    required_modules = {'intro_worker.py', 'intro_preparation.py', 'intro_selection.py',
+                        'veracity_activity_worker.py', 'lyrics_worker.py', 'jobs.py'}
+    result_path = original.get('result_path')
+    destination = request.get('destination')
+    valid_owned_result = (isinstance(result_path, str) and isinstance(destination, str)
+                          and result_path in {destination.rstrip('/\\')+separator+'intro.json'
+                                              for separator in ('/', '\\')})
+    valid_implementation = (isinstance(implementation, dict)
+                            and required_modules.issubset({Path(name).name for name in implementation})
+                            and all(isinstance(name, str) and isinstance(digest, str)
+                                    and len(digest) == 64 and all(c in '0123456789abcdef' for c in digest)
+                                    for name, digest in implementation.items()))
+    valid_observation = (isinstance(identities, list) and bool(identities)
+                         and all(isinstance(row, dict) and type(row.get('pid')) is int and row['pid'] > 0
+                                 and type(row.get('creation_time')) in (int, float)
+                                 and math.isfinite(row['creation_time']) and row['creation_time'] > 0
+                                 for row in identities))
     if (status.get('status') != 'complete' or status.get('cleanup_complete') is not True
             or status.get('result_sha256') != file_hash(origin_path)
             or status.get('request_sha256') != file_hash(request_path)
@@ -569,7 +655,14 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies):
             or request.get('source_sha256') != original.get('source_sha256')
             or request.get('mode') != 'vocal_evidence'
             or supervision.get('implementation_hashes') != status.get('implementation_hashes')
-            or not supervision.get('implementation_hashes')):
+            or not valid_implementation or not valid_observation or not valid_owned_result
+            or status.get('cleanup_state') != 'verified_observed_identities'
+            or status.get('containment_mode') != 'observed_pid_birth'
+            or supervision.get('containment_mode') != 'observed_pid_birth'
+            or status.get('unobserved_descendants_excluded') is not True
+            or supervision.get('unobserved_descendants_excluded') is not True
+            or _rebind_vocal_evidence(request.get('source'), mapping) != str(source)
+            or _rebind_vocal_evidence(result_path, mapping) != str(origin_path)):
         raise ValueError('Vocal-entry evidence supervision/request/result chain is inconsistent.')
     evidence = _rebind_vocal_evidence(original, mapping)
     # Raw voice reports intentionally remain unchanged when moving a job.
@@ -614,22 +707,19 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
         destination.mkdir(parents=True, exist_ok=False)
         atomic_json(destination/'intro.json', result)
         return result
-    first, last = selection['source_start_frame'], selection['source_end_frame']
-    if last-first > info.samplerate*120:
-        raise ValueError('Donor exceeds the bounded 120-second phrase allowance.')
-    passages = {}
-    for name in ('drums', 'bass', 'other'):
-        with sf.SoundFile(stems[name]) as reader:
-            reader.seek(first)
-            passages[name] = reader.read(last-first, dtype='float32', always_2d=True)
-    base, effect, construction = make_intro(passages['drums'], passages['bass'], passages['other'],
-                                            info.samplerate, selection['bar_offsets_frames'])
+    try:
+        selection, base, effect, construction, reference = _prepare_ranked_donor(
+            stems, selection, canonical, info, dependencies)
+    except IntroHeadroomError as error:
+        destination.mkdir(parents=True, exist_ok=False)
+        failure = {'status': 'failed', 'preparation_status': 'failed', 'published': False,
+                   'error': str(error), 'headroom_evidence': error.evidence,
+                   'source_sha256': dependencies[str(source)], 'professional_qualified': False}
+        atomic_json(destination/'failure.json', failure)
+        atomic_json(destination/'intro.json', failure)
+        raise
+    result['selection'] = selection
     cue = selection['cue_source_frame']
-    with sf.SoundFile(canonical) as reader:
-        reader.seek(cue)
-        reference = reader.read(min(last-first, info.frames-cue), dtype='float32', always_2d=True)
-    base, effect, level_matching = match_intro_levels(base, effect, reference, info.samplerate)
-    construction['level_matching'] = level_matching
     width = len(base)-construction['final_bar_start_frame']
     preroll_source_start = max(0, cue-width)
     with sf.SoundFile(canonical) as reader:

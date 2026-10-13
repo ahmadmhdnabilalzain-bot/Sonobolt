@@ -235,8 +235,8 @@ def native_backend(expected):
     return proof, {'platform': 'Debian12-amd64', 'os_release': release, 'observations': records}
 
 
-CURRENT_CLOSURE_COUNT = 534  # Root fixes literal final count after source rows are held.
-CURRENT_CODE_FILES_COUNT = 330  # Pending exact current manifest; never dynamic acceptance.
+CURRENT_CLOSURE_COUNT = 544  # Root fixes literal final count after source rows are held.
+CURRENT_CODE_FILES_COUNT = 335  # Pending exact current manifest; never dynamic acceptance.
 HISTORICAL_MANIFEST = {
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
     "bytes": 199999, "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"}
@@ -271,9 +271,9 @@ def packet(root, manifest_sha):
             and value['replay_targets'] == old['replay_targets']
             and value['native_backend'] == old['native_backend'],
             'Historical literal metadata/native predicates changed.')
-    require(len(value['production_members']) == len(set(value['production_members'])) == 116
-            and len(value['permanent_test_members']) == len(set(value['permanent_test_members'])) == 126,
-            'Current116/126 exact membership declaration differs.')
+    require(len(value['production_members']) == len(set(value['production_members'])) == 121
+            and len(value['permanent_test_members']) == len(set(value['permanent_test_members'])) == 131,
+            'Current116/131 exact membership declaration differs.')
     require(sorted(row['path'] for row in value['code_files'] if row['path'].startswith('src/djai/')
                    and row['path'].endswith('.py')) == value['production_members']
             and sorted(row['path'] for row in value['test_files']) == value['permanent_test_members'],
@@ -326,7 +326,7 @@ def prepare(root, manifest_sha, scope, expected_sha, output):
             and github['repository'] == 'ahmadmhdnabilalzain-bot/djai-engine', 'Actual CI occurrence differs.')
     record = {'schema': 'adjacent-set-fresh-ci-admission-v1', 'status': 'source_admitted_not_executed',
               'github': github, 'manifest': manifest_row,
-              'source_epoch': 'current116_source126_tests', 'historical_manifest': HISTORICAL_MANIFEST,
+              'source_epoch': 'current121_source131_tests', 'historical_manifest': HISTORICAL_MANIFEST,
               'head_sha': expected_sha, 'scope': scope, 'expected_cases': scope_rows['case_ids'],
               'limits': LIMITS, 'command': argv, 'scratch_minimum_bytes': 8 * 1024**3,
               'environment': {'PYTHONPATH': 'src',
@@ -366,7 +366,7 @@ def finish(root, manifest_sha, admission, admission_sha, guard, xml, output):
             and admitted['status'] == 'source_admitted_not_executed'
             and admitted['limits'] == LIMITS
             and admitted['scope'] in value['scopes']
-            and admitted.get('source_epoch') == 'current116_source126_tests'
+            and admitted.get('source_epoch') == 'current121_source131_tests'
             and admitted.get('historical_manifest') == HISTORICAL_MANIFEST, 'Wrong prepared admission.')
     require(admitted['github'] == {'run_id': int(os.environ['GITHUB_RUN_ID']),
         'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']), 'head_sha': os.environ['GITHUB_SHA'],
@@ -416,7 +416,7 @@ def finish(root, manifest_sha, admission, admission_sha, guard, xml, output):
     records['junit'] = {key: xml_proof[key] for key in ('path', 'bytes', 'sha256')}
     record = {'schema': 'adjacent-set-fresh-ci-terminal-association-v1', 'status': 'actual_selected_controls_passed',
               'github': admitted['github'], 'scope': admitted['scope'], 'case_ids': ids,
-              'source_epoch': 'current116_source126_tests', 'historical_manifest': HISTORICAL_MANIFEST,
+              'source_epoch': 'current121_source131_tests', 'historical_manifest': HISTORICAL_MANIFEST,
               'passed': len(ids), 'failures': 0, 'errors': 0, 'skips': 0, 'limits': LIMITS,
               'admission': {key: admission_proof[key] for key in ('path', 'bytes', 'sha256')},
               'manifest': admitted['manifest'], 'records': records,
