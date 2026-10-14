@@ -1,0 +1,15 @@
+{
+  "status": "verified_cloud_physical_controls_and_specific_pre_master_review_not_musical_qualification",
+  "source_commit": "25895a79fe0328fe981e8564ac95d897c324376d",
+  "test_count": 20,
+  "test_exit_code": 0,
+  "review_source_sha256": "ba909f0660575cc703bdccfefab830ca669efac79b5abd9a835ff3d9103f667b",
+  "test_source_sha256": "39f21d30daa470da98abbbbea6b588a49048c0697ee9741367f9cdb84403f9b5",
+  "natural_review_sha256": "10a390b785d682b08577657a88bff2c5449718ce9835f8914e63d5f0879142f1",
+  "natural_technical_classification": "technical_pass",
+  "natural_overall_status": "uncertain",
+  "professional_qualified": false,
+  "mastered_copy_reviewed": false,
+  "source_production_modified": false,
+  "full_ci_verified": false
+}

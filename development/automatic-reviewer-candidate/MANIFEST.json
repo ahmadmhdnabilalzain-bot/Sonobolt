@@ -1,0 +1,12 @@
+{
+  "status": "staged_not_audio_tested",
+  "source_commit": "25895a79fe0328fe981e8564ac95d897c324376d",
+  "files_sha256": {
+    "DESIGN.md": "52082a3623ce34a5e22839512568f57ed8f6aa0ae267c2ebcd3d1bed962b5237",
+    "independent_audit.py": "686be7ddfc570891d42346e8282e93fc62ff8eada0c6e4b592d18bd8c63fde69",
+    "review_saved_audio.py": "ba909f0660575cc703bdccfefab830ca669efac79b5abd9a835ff3d9103f667b",
+    "tests/test_saved_reviewer.py": "39f21d30daa470da98abbbbea6b588a49048c0697ee9741367f9cdb84403f9b5"
+  },
+  "professional_qualified": false,
+  "autonomous_musical_release_allowed": false
+}
