@@ -1,0 +1,162 @@
+name: Windows context diagnostic
+on:
+  push:
+    branches: [codex/windows-context-diagnostic-20261014]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-context-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+  DO_NOT_TRACK: '1'
+  DJAI_TECHNIQUES_REAL: '1'
+jobs:
+  context-diagnostic:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Windows verified FFmpeg essentials build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $downloadPath = Join-Path $env:RUNNER_TEMP 'djai-ffmpeg-download'
+          New-Item -ItemType Directory -Path $downloadPath -Force | Out-Null
+          $archivePath = Join-Path $downloadPath 'ffmpeg.zip'
+          $publisherUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+          Invoke-WebRequest -Uri $publisherUrl -OutFile $archivePath
+          $checksumText = (Invoke-WebRequest -Uri ($publisherUrl + '.sha256')).Content
+          $checksumMatch = [regex]::Match([string]$checksumText, '\b[0-9a-fA-F]{64}\b')
+          if (-not $checksumMatch.Success) { throw 'Publisher SHA-256 missing' }
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+          if ($actualHash -ne $checksumMatch.Value) { throw 'FFmpeg publisher checksum mismatch' }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath (Join-Path $downloadPath 'expanded')
+          $binary = @(Get-ChildItem -LiteralPath (Join-Path $downloadPath 'expanded') -Recurse -Filter ffmpeg.exe)
+          if ($binary.Count -ne 1) { throw 'Expected exactly one FFmpeg executable' }
+          $binary[0].DirectoryName | Out-File -LiteralPath $env:GITHUB_PATH -Append -Encoding utf8
+          New-Item -ItemType Directory -Path verification -Force | Out-Null
+          @{ url = $publisherUrl; archive_sha256 = $actualHash } | ConvertTo-Json | Set-Content verification/ffmpeg-acquisition.json
+          # Existing Node report tests require this exact Windows location.
+          if (-not (Test-Path -LiteralPath 'C:/Program Files/nodejs/node.exe')) {
+            New-Item -ItemType Directory -Path 'C:/Program Files/nodejs' -Force | Out-Null
+            Copy-Item -LiteralPath (Get-Command node.exe).Source -Destination 'C:/Program Files/nodejs/node.exe'
+          }
+      - name: Install base and development packages
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Capture runtime and require Rubber Band
+        shell: python
+        run: |
+          import importlib.metadata, json, pathlib, shutil, subprocess, sys, tkinter
+          out = pathlib.Path('verification'); out.mkdir(exist_ok=True)
+          records = {'python': sys.version, 'packages': {d.metadata['Name']: d.version for d in importlib.metadata.distributions()}}
+          for name in ('ffmpeg', 'ffprobe', 'node'):
+              path = shutil.which(name)
+              if not path: raise RuntimeError(f'{name} missing')
+              result = subprocess.run([path, '-version' if name != 'node' else '--version'], capture_output=True, text=True, timeout=30, check=True)
+              records[name] = {'path': path, 'version': result.stdout.splitlines()[0]}
+          filters = subprocess.run([shutil.which('ffmpeg'), '-hide_banner', '-filters'], capture_output=True, text=True, timeout=30, check=True)
+          if 'rubberband' not in filters.stdout: raise RuntimeError('FFmpeg Rubber Band filter missing')
+          records['rubberband_filter'] = True
+          (out/'runtime.json').write_text(json.dumps(records, indent=2), encoding='utf-8')
+      - name: Bind unchanged parent source and tests
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path.cwd()
+          parent = '976b2b34035bc4e1f24785bab44f24aee06c7897'
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip() == parent
+          changed = subprocess.check_output(['git', 'diff', '--name-only', parent, head], text=True).splitlines()
+          assert changed == ['.github/workflows/windows-context-diagnostic.yml']
+          names = subprocess.check_output(['git', 'ls-files', 'src', 'tests'], text=True).splitlines()
+          names += ['scripts/run_guarded_check.py', '.github/workflows/verify.yml',
+                    '.github/workflows/qualify-integration.yml', 'pyproject.toml']
+          assert len(names) == len(set(names))
+          hashes = {}
+          for name in names:
+              raw = (root / name).read_bytes()
+              assert raw == subprocess.check_output(['git', 'show', parent + ':' + name])
+              hashes[name] = hashlib.sha256(raw).hexdigest()
+          selection = 'tests/test_mix_controller.py -k actual_context'
+          payload = {'head_sha': head, 'parent_sha': parent, 'repository': os.environ['GITHUB_REPOSITORY'],
+                     'run_id': os.environ['GITHUB_RUN_ID'], 'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+                     'unchanged_source_and_tests_sha256': hashes, 'selection': selection,
+                     'test_join_seconds_unchanged': 10, 'faulthandler_timeout_seconds': 8,
+                     'guard_limits_unchanged': {'process_tree_mib': 3072, 'available_floor_mib': 256,
+                                               'minimum_launch_mib': 1536, 'deadline_seconds': 600},
+                     'diagnostic_only': True}
+          (root / 'verification' / 'context-source-binding.json').write_text(json.dumps(payload, indent=2))
+      - name: Five unchanged actual-context tests with stack diagnostics
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest tests/test_mix_controller.py -k actual_context
+          -vv --durations=10 -o faulthandler_timeout=8
+          --junitxml=verification/windows-context.xml
+      - name: Observe all five JUnit outcomes
+        if: always()
+        shell: python
+        run: |
+          import json, pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path.cwd()
+          expected = {
+              'test_actual_context_core_parent_retains_bound_maps_and_planning',
+              'test_actual_context_parent_binds_canonical_copies_through_terminal_publication[before_parent_acceptance-copied_map]',
+              'test_actual_context_parent_binds_canonical_copies_through_terminal_publication[before_parent_acceptance-saved_planning]',
+              'test_actual_context_parent_binds_canonical_copies_through_terminal_publication[terminal_write-copied_map]',
+              'test_actual_context_parent_binds_canonical_copies_through_terminal_publication[terminal_write-saved_planning]',
+          }
+          path = root / 'verification' / 'windows-context.xml'
+          report = {'expected_case_names': sorted(expected), 'junit_present': path.exists(),
+                    'diagnostic_only': True, 'all_five_passed': False}
+          try:
+              assert path.exists(), 'Missing JUnit; retain guarded logs for diagnosis'
+              tree = ET.parse(path)
+              cases = tree.findall('.//testcase')
+              names = [case.get('name') for case in cases]
+              report.update({'actual_case_names': names, 'actual_count': len(cases),
+                             'failures': len(tree.findall('.//failure')), 'errors': len(tree.findall('.//error')),
+                             'skips': len(tree.findall('.//skipped'))})
+              assert len(names) == len(set(names)) == 5 and set(names) == expected
+              assert report['failures'] == report['errors'] == report['skips'] == 0
+              report['all_five_passed'] = True
+          finally:
+              (root / 'verification').mkdir(exist_ok=True)
+              (root / 'verification' / 'context-junit-observer.json').write_text(json.dumps(report, indent=2))
+      - name: Preserve diagnostics on every outcome
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-context-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/context-source-binding.json
+            verification/windows-context.xml
+            verification/context-junit-observer.json
+            verification/ffmpeg-acquisition.json
+            verification/runtime.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
