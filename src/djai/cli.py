@@ -54,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
                               help='Default final -3 dB peak ceiling uses one nonboosting gain; explicit old policies support historical replay')
     intro_parser.add_argument('--export-mp3', action='store_true',
                               help='Also publish a separately peak-verified MP3 under the final peak policy')
+    intro_parser.add_argument('--vocal-anchor-policy',
+                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1'],
+                              default='corroborated_word_timestamp',
+                              help='Optional acoustic anchor inside the original first-word span; retains uncertain pre-roll and does not establish first phonation')
     intro_parser.add_argument('--vocal-pickup-policy',
                               choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
                               default='preserve_bounded_pickup',
@@ -224,11 +228,13 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result['status'] == 'complete' else 2
         if args.command == 'prepare-intro':
             from .intro_preparation import prepare_intro
+            anchor_options = ({'vocal_anchor_policy': args.vocal_anchor_policy}
+                              if args.vocal_anchor_policy != 'corroborated_word_timestamp' else {})
             result = prepare_intro(args.audio, args.output, separation_path=args.separation,
                                    grid_path=args.grid, vocal_evidence_path=args.vocal_evidence,
                                    language=args.language, cue_policy=args.cue_policy,
                                    vocal_pickup_policy=args.vocal_pickup_policy,
-                                   headroom_policy=args.headroom_policy, export_mp3=args.export_mp3)
+                                   headroom_policy=args.headroom_policy, export_mp3=args.export_mp3, **anchor_options)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result.get('preparation_status') == 'prepared_experimental' else 2
         if args.command == 'voice-activity':

@@ -198,7 +198,8 @@ def lexical_word_projection(words):
                                        'Unknown annotations remain words and can make the cue unsupported.']}}
 
 
-def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
+def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
+                        vocal_anchor_policy='corroborated_word_timestamp'):
     """Cross-check estimated words against an independent sustained voice timeline.
 
     This contract makes acoustic stem amplitude insufficient to choose an entry.
@@ -206,6 +207,9 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
     earlier quiet singing was absent. The pipeline must additionally validate
     both underlying reports against the unchanged original/canonical source.
     """
+    if vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1'):
+        raise ValueError('Unknown vocal anchor policy.')
+    acoustic = vocal_anchor_policy == 'acoustic_phrase_start_v1'
     if not isinstance(evidence, dict) or evidence.get('evidence_kind') != 'corroborated_vocal_phrase':
         raise ValueError('A source-bound corroborated vocal phrase with independent voice and word timing is required.')
     activity = _bound_voice_activity(evidence, path, frames, rate)
@@ -256,6 +260,21 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
                      if interval['end_frame'] <= word['start_frame']]
     if earlier_voice:
         raise ValueError('Earlier sustained independent voice remains unexplained before the first lexical word; a later phrase cannot establish the opening.')
+    if acoustic and (voice is not activity['intervals'][0]
+                     or not word['start_frame'] <= voice['start_frame'] < word['end_frame']):
+        raise ValueError('Acoustic phrase anchor requires the earliest positive voice interval to start inside the first lexical span; earlier or short activity remains unknown.')
+    first_positive = evidence.get('earliest_positive_voice_witness') if acoustic else None
+    if first_positive is not None:
+        if (not isinstance(first_positive, dict)
+                or first_positive.get('interval') != voice
+                or first_positive.get('sample_rate_hz') != rate
+                or first_positive.get('frames') != frames
+                or first_positive.get('coverage_start_frame') != 0
+                or first_positive.get('coverage_end_frame') != transcription['coverage_end_frame']
+                or first_positive.get('threshold') != .51
+                or first_positive.get('comparison') != 'strictly_greater'
+                or first_positive.get('short_positive_events_retained') is not True):
+            raise ValueError('Earlier positive source voice remains unexplained, including short events; a later sustained phrase cannot replace it.')
     if word['score'] < minimum_word_score:
         raise ValueError('The first word fails the declared engineering score minimum; later words cannot replace an uncertain opening.')
     anchor_words = lexical[:3]
@@ -277,9 +296,9 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
         raise ValueError('The first lexical word estimates are not a contiguous phrase under the declared engineering gap limit.')
     disagreement = abs(voice['start_frame'] - word['start_frame'])
     bound = round(.75 * rate)
-    if disagreement > bound:
+    if not acoustic and disagreement > bound:
         raise ValueError('Independent voice and word onset estimates disagree beyond the bounded timing tolerance.')
-    return {'status': 'estimated', 'onset_frame': word['start_frame'],
+    result = {'status': 'estimated', 'onset_frame': word['start_frame'],
             'evidence_kind': 'corroborated_vocal_phrase',
             'onset_basis': 'corroborated_word_timestamp', 'method': evidence['method'],
             'vocals_sha256': evidence['vocals_sha256'],
@@ -316,10 +335,26 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
                             'Lead lyrics, adlibs and background singing are not differentiated by this contract.',
                             'No absence of earlier quiet or unrecognized singing is established; unmatched earlier voice scores remain unknown.',
                             'Three temporally adjacent words are a development coherence filter, not language or lyrical accuracy qualification.']}
+    if acoustic:
+        result.update(onset_frame=voice['start_frame'], evidence_kind='acoustic_phrase_anchor',
+                      onset_basis='independent_voice_onset_within_first_lexical_span',
+                      vocal_anchor_policy=vocal_anchor_policy,
+                      word_onset_tolerance_applied=False,
+                      acoustic_anchor_inside_original_first_word_span=True,
+                      original_first_word_onset_frame=word['start_frame'],
+                      lexical_onset_agreement_established=False)
+        if first_positive is not None:
+            result['earliest_positive_voice_witness'] = first_positive
+        result['limitations'][0] = ('The earliest positive sustained voice onset lies inside the original first-word span; '
+                                    'the two onset estimates need not agree and neither is ground truth.')
+        result['limitations'].append('The original first-word span must be retained, including uncertain pre-roll; no word estimate is shifted or replaced.')
+    return result
 
 
-def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, minimum_word_score):
-    activity = _bound_vocal_phrase(evidence, path, reader.frames, rate, minimum_word_score)
+def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, minimum_word_score, *,
+                     vocal_anchor_policy='corroborated_word_timestamp'):
+    activity = _bound_vocal_phrase(evidence, path, reader.frames, rate, minimum_word_score,
+                                   vocal_anchor_policy=vocal_anchor_policy)
     beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
     onset = activity['onset_frame']
     preceding = [index for index in downbeats if beats[index] <= onset]
@@ -365,7 +400,11 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
     start = beats[index]
     previous = beats[index - meter] if index - meter in downbeats else 0
     pickup = max(0, start - onset)
-    return {'status': 'estimated', 'source_beat_index': index, 'source_frame': start,
+    acoustic = activity['evidence_kind'] == 'acoustic_phrase_anchor'
+    word_preroll = max(0, start-activity['first_word']['start_frame']) if acoustic else 0
+    if word_preroll and activity['first_word']['start_frame'] < previous:
+        raise ValueError('Original first-word span starts before the observed preceding bar or native source boundary; it cannot be trimmed to fit an intro.')
+    result = {'status': 'estimated', 'source_beat_index': index, 'source_frame': start,
             'supporting_downbeat_indices': supporting, 'vocal_onset_frame': onset,
             'onset_within_body_bar_frames': onset - start,
             'estimated_output_vocal_onset_relative_cue_frames': onset - start,
@@ -387,10 +426,19 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
                             'Future mixes must end outgoing vocals and their effects before incoming pickup activity.',
                             'The selected pickup boundary is an explicit arrangement hypothesis requiring independent voice and grid qualification.',
                             'Agreement of voice and word estimates does not establish absence of quieter or earlier unrecognized singing.']}
+    if acoustic:
+        result.update(vocal_anchor_policy=vocal_anchor_policy,
+                      word_span_preroll_frames=word_preroll,
+                      protected_first_word_source_span_frames=[activity['first_word']['start_frame'], activity['first_word']['end_frame']],
+                      requires_outgoing_vocals_ended_before_pickup=pickup > 0 or word_preroll > 0,
+                      method='supported bar around the independent acoustic anchor; original lexical-span uncertainty is retained in pre-roll')
+        result['limitations'].append('Conservative word-span pre-roll can precede the measured acoustic onset and is not proof of voice there.')
+    return result
 
 
 def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vocal_evidence=None,
-                 vocal_pickup_policy='preserve_bounded_pickup', minimum_vocal_word_score=.5) -> dict:
+                 vocal_pickup_policy='preserve_bounded_pickup', minimum_vocal_word_score=.5,
+                 vocal_anchor_policy='corroborated_word_timestamp') -> dict:
     """Propose a four-bar donor for repetition as an eight-bar intro.
 
     PCM is read in bounded chunks. At most 128 timing-eligible windows are
@@ -405,6 +453,9 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                 or not np.isfinite(minimum_vocal_word_score)
                 or not 0 < minimum_vocal_word_score <= 1):
             raise ValueError('A finite positive bounded first-word engineering score minimum is required.')
+        if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1')
+                or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
+            raise ValueError('Vocal anchor policy must be supported and acoustic opt-in requires first_vocal.')
         if cue_policy not in ('opening', 'first_vocal'):
             raise ValueError('Cue policy must be opening or first_vocal.')
         if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'):
@@ -441,8 +492,16 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
             cue_selection = (_opening_cue(grid, meter, rate) if cue_policy == 'opening'
                              else _first_vocal_cue(grid, meter, rate, readers['vocals'],
                                                    paths['vocals'], vocal_evidence, vocal_pickup_policy,
-                                                   minimum_vocal_word_score))
+                                                   minimum_vocal_word_score, vocal_anchor_policy=vocal_anchor_policy))
             cue = cue_selection['source_frame']
+            word_preroll = cue_selection.get('word_span_preroll_frames', 0)
+            if word_preroll:
+                # Existing pickup-head ramp is 128 frames. Retain the entire
+                # estimated word span beyond that ramp, never truncate it.
+                windows = [row for row in windows
+                           if row['bar_offsets_frames'][-1]-row['bar_offsets_frames'][-2] >= word_preroll+128]
+                if not windows:
+                    raise ValueError('No timing-eligible donor final bar retains the original first-word pre-roll beyond its pickup head fade.')
             available = len(windows)
             if available > 128:
                 indices = np.linspace(0, available - 1, 128, dtype=int)

@@ -30,7 +30,7 @@ def installed_vocal_entry_models():
     return voice, transcript, load_fast_model, small_root, 'small-int8'
 
 
-def voice_intervals(voice, rate, frames, coverage_end_frame):
+def voice_intervals(voice, rate, frames, coverage_end_frame, *, retain_short_positive=False):
     """Preserve author smoothing and diagnostic threshold; do not infer silence."""
     centers = voice.get('frame_centers_seconds')
     scores = voice.get('author_smoothed_scores')
@@ -45,6 +45,8 @@ def voice_intervals(voice, rate, frames, coverage_end_frame):
             or np.any((probabilities < 0) | (probabilities > 1))
             or abs(values[-1]-frames/rate) > .03):
         raise ValueError('Independent singing detector has an invalid native source clock.')
+    if type(retain_short_positive) is not bool:
+        raise ValueError('Positive voice-event retention requires an explicit boolean.')
     intervals, start = [], None
     for index in range(len(values)-1):
         first = min(coverage_end_frame, round(values[index]*rate))
@@ -53,17 +55,17 @@ def voice_intervals(voice, rate, frames, coverage_end_frame):
             if start is None:
                 start = first
         elif start is not None:
-            if first-start >= math.ceil(.15*rate):
+            if (first-start > 0 and (retain_short_positive or first-start >= math.ceil(.15*rate))):
                 intervals.append({'start_frame': start, 'end_frame': first})
             start = None
         if last == coverage_end_frame:
-            if start is not None and last-start >= math.ceil(.15*rate):
+            if start is not None and (last-start > 0 and (retain_short_positive or last-start >= math.ceil(.15*rate))):
                 intervals.append({'start_frame': start, 'end_frame': last})
             start = None
             break
     if start is not None:
         last = min(coverage_end_frame, round(values[-1]*rate))
-        if last-start >= math.ceil(.15*rate):
+        if (last-start > 0 and (retain_short_positive or last-start >= math.ceil(.15*rate))):
             intervals.append({'start_frame': start, 'end_frame': last})
     return intervals
 
@@ -218,6 +220,8 @@ def work(job):
                 raise ValueError('Intro evidence changed before supervised execution.')
         invoked_preparation = True
         headroom_options = {}
+        if 'vocal_anchor_policy' in job:
+            headroom_options['vocal_anchor_policy'] = job['vocal_anchor_policy']
         if 'headroom_policy' in job:
             headroom_options['headroom_policy'] = job['headroom_policy']
         if 'export_mp3' in job:

@@ -6830,3 +6830,35 @@ Published commit `1b88d491` adds the explicit `final_peak_minus3_v1` delivery po
 The exact published Base direct pytest run 38563001639 produced 1,958 cases: 1,946 passed and 12 declared skips, with no failures or errors. Its later pYIN source admission refused stale identities, so the whole run remains a failure. This successor refreshes current source identities, the Base count derived from that XML, and their reference hashes. Historical receipts, baseline epochs, exclusions, resource limits and production and original qualification predicates remain unchanged. Fresh exact-head complete CI and qualification are pending at this source snapshot.
 
 The user uploaded two approved public ten-second MP3 controls to Cyanite. Its web results reported vocal presence High for the choral control and None for jazz; the visible segments were 00:00–00:10. Two analyses were used and three remained. These coarse observations do not qualify exact vocal onset, chorus boundaries or professional taste. No private recording, new purchase or API integration was involved.
+
+
+## 2026-10-14: acoustic phrase-anchor opt-in, source proposal after actual RED
+
+The test-only run [38608088424](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38608088424)
+at a0f33665 reproduced both intended voice/word-onset disagreements, with sixteen
+adverse and default controls passing. The original artifact and eleven members,
+including both original guards and streams, were independently read back. The
+failed guard does not supply its successful post-run source-inventory fields.
+
+This child proposes `acoustic_phrase_start_v1` through CLI, worker, selector and
+preparation. It anchors only the earliest positive sustained voice interval
+inside the earliest lexical word span. It retains that span without changing
+word timestamps, scores, voice intervals or the legacy 750 ms policy. The cue
+remains an estimated bar; conservative word pre-roll must fit the observed
+preceding bar and the actual donor final bar beyond its existing pickup ramp.
+The protected source contribution survives accompaniment admission. The body
+remains the existing source PCM or its separately verified constant-gain copy.
+
+At this publication snapshot, the new connected synthetic tests and legacy
+checks have not run. Their dedicated workflow requires an exact reviewed head
+and runs only on Ubicloud. A natural rerender still needs fresh source-bound
+evidence, all fixed case dispositions sealed before reference timing is read,
+and saved-output checks. No first-phonation accuracy, English unseen transfer,
+musical quality, professional judgment or merge clearance is claimed.
+
+The opt-in additionally replays the validated original author-smoothed voice
+report at the unchanged strict 0.51 threshold with short positive events retained.
+The existing 150 ms interval projection and legacy policy remain unchanged; an
+earlier short positive event causes an unknown/refusal, rather than disappearing
+before the acoustic anchor check. Three additional source-bound report controls
+remain prospective Ubicloud software checks.
