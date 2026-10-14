@@ -1,0 +1,5 @@
+# Source helper recovery delta
+
+This bounded source-only archive preserves orchestration and acquisition helper versions added after the b6c recovery inventory. Byte-identical files already published anywhere in b6c, 820e or the fixed PR3 snapshot are recorded as Git references, verified through fresh GitHub blob readback. New source is stored by SHA-256 with original-path mappings; restore it to a separate workspace for inspection, never directly over live code. No recordings, weights, environments, credentials, transcript files, private full reviews, runtime outputs or original packages are included. Other genre metadata remains local. This archive grants no software or musical qualification and no cleanup clearance. Original checkouts and source files remain unchanged.
+
+The isolated archive branch is based on published820e. The b6c and fixed PR3 commits remain reference-only provenance. The original preparation archive prefix is retained in the manifest; the deployed prefix is development/source-preservation-followup-20261014. No production source, test membership, workflows, admission metadata or prior recovery files change.
