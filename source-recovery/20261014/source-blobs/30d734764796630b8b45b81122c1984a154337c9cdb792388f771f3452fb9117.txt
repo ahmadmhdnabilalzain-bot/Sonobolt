@@ -1,0 +1,3 @@
+Audio publisher declares CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Source https://zenodo.org/records/1193957
+VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo, ISMIR 2018.

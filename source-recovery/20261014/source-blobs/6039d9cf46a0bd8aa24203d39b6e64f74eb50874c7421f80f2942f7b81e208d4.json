@@ -1,0 +1,82 @@
+{
+  "status": "staged_unexecuted_v2_successor",
+  "baseline_head": "0153f549fd9794feb34e17ad878e98252a030c6b",
+  "baseline_authority": "exact Git blobs",
+  "files": [
+    {
+      "path": "src/djai/cli.py",
+      "baseline_sha256": "0d33edd3db23c4677c7911817473a11ecd861516109858106d69cfce07288dbb",
+      "candidate_sha256": "11c005a15ecdf6a7dba98e82d667b015918ac2b42b83c58cd52ea1f4fe5c7eb3",
+      "baseline_bytes": 39652,
+      "candidate_bytes": 40094,
+      "v1_sha256": "11c005a15ecdf6a7dba98e82d667b015918ac2b42b83c58cd52ea1f4fe5c7eb3"
+    },
+    {
+      "path": "src/djai/intro_preparation.py",
+      "baseline_sha256": "f2d8bbb1081646a945cbc537414fe9125596efb1ded60c664c9208d36e5625f1",
+      "candidate_sha256": "29e20dba8f14ab4c44b481aa45ef62bce692d54d8711a3d18334cd09d26086ad",
+      "baseline_bytes": 55300,
+      "candidate_bytes": 66760,
+      "v1_sha256": "2f6384f82d52962c6534b622138f95cb1ce1c46f7b64f2b14e761787734dd490"
+    },
+    {
+      "path": "src/djai/intro_rhythm_worker.py",
+      "baseline_sha256": "7852ed84cd5805d7a2cf1329cfc185caa005fa70a435e47e4fbaafc9513d7d95",
+      "candidate_sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6",
+      "baseline_bytes": 3846,
+      "candidate_bytes": 15802,
+      "v1_sha256": "e137f98c040485e5bcfd79fb3c89c64189b3460e07a1eef691b66399d347ca95"
+    },
+    {
+      "path": "src/djai/intro_selection.py",
+      "baseline_sha256": "dac2c48706be4baf69de69aca2991c8aed58d38aaa28d8ddf2826a64582db5c1",
+      "candidate_sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70",
+      "baseline_bytes": 28963,
+      "candidate_bytes": 30494,
+      "v1_sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70"
+    },
+    {
+      "path": "src/djai/intro_worker.py",
+      "baseline_sha256": "0924026ee49c3113e8e56679e24a75ed35b45baaed28358986798719a862ad46",
+      "candidate_sha256": "817e12cf08751b292365c6acd5788d3daea2d13c782fd45598b912467c46c0b7",
+      "baseline_bytes": 14905,
+      "candidate_bytes": 15023,
+      "v1_sha256": "817e12cf08751b292365c6acd5788d3daea2d13c782fd45598b912467c46c0b7"
+    },
+    {
+      "path": "tests/test_intro_preparation.py",
+      "baseline_sha256": "664002bbf33e7a683cf6e559140e63dac6f9c51a109c793b5bfe9596caf3947b",
+      "candidate_sha256": "c7c75e786d19fe0d76127e1b3cfc810907f64f1b1e1f8fd55a6ae66e7b4cf934",
+      "baseline_bytes": 45168,
+      "candidate_bytes": 55560,
+      "v1_sha256": "669375dd0ea0bda9cae4e2abdd7ee2ad5242ac10f5d6fe8ac04d025ff880f1d6"
+    },
+    {
+      "path": "tests/test_intro_rhythm_worker.py",
+      "baseline_sha256": "dd8b6a66343ee4560bdb6016de736e58fa986f1dc43b48f1219c00c57aefacaa",
+      "candidate_sha256": "02d4e0ae92fd40dfd315104d48b9d9e1b36dd22ad52387d2a38c6022fbbc306c",
+      "baseline_bytes": 4652,
+      "candidate_bytes": 8192,
+      "v1_sha256": "d646d09b5340a7ad3abf39ce7fee87b0999ebc9392758f72f41f1b3de484aaa7"
+    },
+    {
+      "path": "tests/test_intro_selection.py",
+      "baseline_sha256": "812ff36c00ab99786ad148f291683ec5be17130febc56fa26fa462ca22ca42e4",
+      "candidate_sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602",
+      "baseline_bytes": 25479,
+      "candidate_bytes": 27957,
+      "v1_sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602"
+    }
+  ],
+  "transport_patch_sha256": "d5b1e9b57968a05fade3d914f9b1fd72689bf530c4426a0b2d2d5c4643d075db",
+  "successor_v1_patch_sha256": "02b0aae78b08ef9e9308a61bd716ace63874ed81e366c3058fbc80d59ea34b10",
+  "syntax_check": {
+    "files": 8,
+    "exit_code": 0
+  },
+  "both_patch_checks_exit_code": 0,
+  "v1_preserved": true,
+  "tests_executed": false,
+  "model_inference_executed": false,
+  "professional_qualified": false
+}

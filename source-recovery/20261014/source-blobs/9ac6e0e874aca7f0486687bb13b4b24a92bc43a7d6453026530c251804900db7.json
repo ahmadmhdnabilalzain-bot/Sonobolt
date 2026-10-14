@@ -1,0 +1,131 @@
+{
+  "activation": false,
+  "case_count_basis": "Five AST functions; completed module fixture params4/8 used by P1,P2,P3,P5; P4 single.",
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--import-mode=importlib",
+    "/workspaces/djai-engine/development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/prepared-entry-74aa90ef949d4424a8dacc4f86c4c6b5",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/prepared-entry-74aa90ef949d4424a8dacc4f86c4c6b5.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_cases": [
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P4_unknown_wet_tail_refuses_without_playable_output"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[8]"
+    }
+  ],
+  "expected_count": 9,
+  "guard_command_prefix": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_controller_invocations": 3,
+  "merge_clearance": false,
+  "music_accuracy": false,
+  "node_ids": [
+    "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py::test_P1_every_upload_prepared_generated_or_reused_once",
+    "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py::test_P2_complete_bar_mix_and_reuse_without_doubled_prefix",
+    "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py::test_P3_one_dry_vocal_owner_and_live_source_reports",
+    "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py::test_P4_unknown_wet_tail_refuses_without_playable_output",
+    "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py::test_P5_natural_profiles_cannot_be_minted_by_caller_flags"
+  ],
+  "one_use": {
+    "attempt_id": "74aa90ef949d4424a8dacc4f86c4c6b5",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/prepared-entry-74aa90ef949d4424a8dacc4f86c4c6b5",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/prepared-entry-74aa90ef949d4424a8dacc4f86c4c6b5.xml"
+  },
+  "proportional_presence_probe": {
+    "bass_presence_threshold": 0.001,
+    "natural_accuracy": false,
+    "old_actual_qualification_reference": {
+      "bytes": 23402,
+      "path": ".runtime/prepared-entry568-original-test9/FAILED-QUALIFIED.json",
+      "sha256": "3cdc0dee9423b5dd07e0c00aec108115c05aa4c8c715bdbd1fdb6c535ebecbad"
+    },
+    "old_actual_status": "8_passed_1_failed_before_generated_ratio_checks",
+    "other_presence_threshold": 0.002,
+    "overlap_progress": [
+      "1/4",
+      "1/2",
+      "3/4"
+    ],
+    "pulse_indices": "bars,2*bars,3*bars",
+    "ratio_absolute_allowance": 0.015,
+    "source_reasoning": "Declared .02 incoming bass and smoothstep make original pulse4 at32beats nominally below unchanged.001 presence threshold. Progress-based probes preserve original4bar positions and fixed independent carrier thresholds."
+  },
+  "reuse_bass_control": {
+    "actual_selected_vocal_zero_required": true,
+    "clean_reconstruction_absolute_allowance": 2e-07,
+    "final_mix_windows": 4,
+    "linear_counterfactual_bands_must_be_disjoint": true,
+    "natural_isolation_claim": false,
+    "observations_saved_before_assertions": true,
+    "prepared_channels": "genuine_same_source_drums_bass_other",
+    "ratio_absolute_allowance": 0.015,
+    "window_frames": 11025,
+    "zero_actual_bass_channel_must_fail": true
+  },
+  "runtime_fit_within_600_qualified": false,
+  "schema": "two-track-prepared-entry-nine-controls-v1",
+  "scratch_admission": "Root must prove absent leaf/direct original parent before one-use command; no deletion/reuse.",
+  "shared_positive_controller_invocations": 2,
+  "status": "prospective_source_only_not_executed",
+  "unknown_tail_controller_invocations": 1
+}

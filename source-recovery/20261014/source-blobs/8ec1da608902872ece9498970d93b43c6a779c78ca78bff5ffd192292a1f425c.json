@@ -1,0 +1,114 @@
+{
+  "activation": false,
+  "attempt_id": "59bacc228d904deea436dce57d1a32e4",
+  "command": {
+    "argv": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "/workspaces/djai-engine/development/jamalt-queued-pair-current126-candidate/supervisor_candidate.py",
+      "--jam-alt-launcher"
+    ],
+    "cwd": "/workspaces/djai-engine",
+    "environment": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/workspaces/djai-engine/src"
+    },
+    "runtime_environment_keys": [
+      "DJAI_QUEUE_PAIR_QUALIFICATIONS_PATH",
+      "DJAI_QUEUE_PAIR_QUALIFICATIONS_BYTES",
+      "DJAI_QUEUE_PAIR_QUALIFICATIONS_SHA256"
+    ]
+  },
+  "cpu_threads": 2,
+  "current_admission_reference": {
+    "bytes": 10933,
+    "path": "development/jamalt-queued-pair-current126-candidate/CURRENT-ADMISSION.json",
+    "sha256": "e642b0e6a3b9d0cba3967f67a7bc6b9c37ca349df281bb40037cff069561b50b"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_invocations": 1,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "original_grant_contract": {
+    "deadline_reset": false,
+    "new_outer_guard": false,
+    "parent_B_flag": false,
+    "supervisor_assigns_guard_and_output_uuid": true,
+    "unsupported_exit2_is_not_green_acceptance": true,
+    "worker_retry": false
+  },
+  "pair_scope": {
+    "duration_seconds": 60,
+    "maximum_attempts": 1,
+    "maximum_renders": 2,
+    "original_limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "reference_access": "after both genuine predictions saved",
+    "source_order": "unchanged FIXED-PROTOCOL source_rows",
+    "wait_seconds": 0
+  },
+  "queued_driver_reference": {
+    "bytes": 29830,
+    "path": "development/jamalt-queued-pair-current126-candidate/driver_candidate.py",
+    "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+  },
+  "runtime_qualification_contract": {
+    "independent_qualifier_parses_original_XML_child_holds_original_XML_bytes": true,
+    "old_whole126_ten_epoch_not_rebased": true,
+    "required_roles": [
+      "canonical_full_suite",
+      "canonical_pyin_twenty_eight",
+      "canonical_queue_ten_history"
+    ],
+    "root_supplies_exact_path_bytes_sha_only_after_independent_actual_Q": true,
+    "schema": "jamalt-queued-pair-root-qualification-input-v1",
+    "source_admission_reference": {
+      "bytes": 10933,
+      "path": "development/jamalt-queued-pair-current126-candidate/CURRENT-ADMISSION.json",
+      "sha256": "e642b0e6a3b9d0cba3967f67a7bc6b9c37ca349df281bb40037cff069561b50b"
+    },
+    "status": "root_selected_actual_prerequisites"
+  },
+  "schema": "jamalt-queued-pair-current126-command-manifest-v1",
+  "source_delta_reference": {
+    "bytes": 8766,
+    "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-DELTA.json",
+    "sha256": "8d05e8786cb0bbf9ec347e42a1edd0f46fb2d16f6257c75384ee9e8842a83185"
+  },
+  "status": "held_source_only_actual_prerequisites_required",
+  "unchanged_source_references": [
+    {
+      "bytes": 17222,
+      "path": "development/jamalt-queued-pair-current126-candidate/supervisor_candidate.py",
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    {
+      "bytes": 3956,
+      "path": "development/jamalt-queued-pair-current126-candidate/FIXED-PROTOCOL.json",
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    {
+      "bytes": 518,
+      "path": "development/jamalt-queued-pair-current126-candidate/PAIR-PINS.json",
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    {
+      "bytes": 16001,
+      "path": "development/jamalt-queued-pair-current126-candidate/publisher_reference.py",
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    {
+      "bytes": 19137,
+      "path": "development/jamalt-queued-pair-current126-candidate/scorer_candidate.py",
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    }
+  ]
+}

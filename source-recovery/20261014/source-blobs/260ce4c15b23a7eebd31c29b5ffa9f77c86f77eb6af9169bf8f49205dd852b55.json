@@ -1,0 +1,92 @@
+{
+  "schema": "ci-veracity-source-candidate-v1",
+  "status": "source_only_review_pending",
+  "owned": {
+    "originals/test_veracity_network.py.txt": {
+      "bytes": 2900,
+      "sha256": "5f474defc78619a39bdffff5a13e5aae8e666857f1a3295c74784c14ab835ff8"
+    },
+    "originals/verify.yml.txt": {
+      "bytes": 26923,
+      "sha256": "d4055f72ab0d89a7422cf415bbdb5119e08b7c67769adfc551ad98b1fbc38944"
+    },
+    "payload/scripts/prepare_veracity_test_source.py": {
+      "bytes": 2928,
+      "sha256": "bc5f47b4d83482e431813d25404d9d906c39d395e86cc3679a1a8e63961bce56"
+    },
+    "payload/third_party/veracity-svd/LICENSE": {
+      "bytes": 1094,
+      "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56"
+    },
+    "payload/third_party/veracity-svd/model.py": {
+      "bytes": 9823,
+      "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c"
+    },
+    "payload/third_party/veracity-svd/SOURCE.json": {
+      "bytes": 2201,
+      "sha256": "36959fea2748580f8495423166bd91ff180fc9e2b45067a5ee8b18f47e716c29"
+    },
+    "provenance/acquisition-manifest.original.json": {
+      "bytes": 13325,
+      "sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f"
+    },
+    "provenance/git-commit.original.json": {
+      "bytes": 1821,
+      "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54"
+    },
+    "provenance/git-tree.original.json": {
+      "bytes": 13581,
+      "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223"
+    },
+    "README.md": {
+      "bytes": 3042,
+      "sha256": "54fd0680df80daefc2c64c000b2e953812d109748da409ebbb4aed33d03ba370"
+    },
+    "workflow-step.patch": {
+      "bytes": 490,
+      "sha256": "87ded29084a251c26778395f62ceb7c6bfb54e6e8845d5b08dd719c891e46e1b"
+    }
+  },
+  "external": {
+    "tests/test_veracity_network.py": {
+      "bytes": 2900,
+      "sha256": "5f474defc78619a39bdffff5a13e5aae8e666857f1a3295c74784c14ab835ff8"
+    },
+    ".github/workflows/verify.yml": {
+      "bytes": 26923,
+      "sha256": "d4055f72ab0d89a7422cf415bbdb5119e08b7c67769adfc551ad98b1fbc38944"
+    },
+    "third_party/veracity-svd/LICENSE": {
+      "bytes": 1094,
+      "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56"
+    },
+    "models/veracity-svd-audit/svd/core/model.py": {
+      "bytes": 9823,
+      "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c"
+    },
+    "models/veracity-svd-audit/LICENSE": {
+      "bytes": 1094,
+      "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56"
+    },
+    "models/veracity-svd-audit/acquisition-manifest.json": {
+      "bytes": 13325,
+      "sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f"
+    },
+    "models/veracity-svd-audit/metadata/git-commit.json": {
+      "bytes": 1821,
+      "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54"
+    },
+    "models/veracity-svd-audit/metadata/git-tree.json": {
+      "bytes": 13581,
+      "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223"
+    }
+  },
+  "verification": {
+    "source_ast_compile_only": true,
+    "project_imports": false,
+    "setup_execution": false,
+    "tests_executed": false,
+    "test_bytes_changed": false,
+    "workflow_changed": false
+  }
+}

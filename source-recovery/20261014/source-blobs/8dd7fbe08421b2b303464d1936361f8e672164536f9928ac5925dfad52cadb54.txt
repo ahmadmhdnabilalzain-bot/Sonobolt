@@ -1,0 +1,59 @@
+{
+  "command_template": [
+    ".venv/bin/python",
+    "/workspaces/djai-engine/development/generated-intro-tempo-candidate/musical_qualification/guard_b03.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/development/artbeat-timing-diagnostic-candidate/implementation/run_diagnostic.py",
+    "--runtime",
+    "ACTUAL_NEW_ABSOLUTE_RUNTIME",
+    "--runtime-bytes",
+    "ACTUAL_BYTES",
+    "--runtime-sha256",
+    "ACTUAL_SHA256",
+    "--selection",
+    "ACTUAL_NEW_ABSOLUTE_SELECTION",
+    "--selection-bytes",
+    "ACTUAL_BYTES",
+    "--selection-sha256",
+    "ACTUAL_SHA256"
+  ],
+  "method": {
+    "bytes": 11710,
+    "path": "development/artbeat-timing-diagnostic-candidate/DIAGNOSTIC-PROTOCOL.json",
+    "sha256": "5edc2361b0b79c6524aeac32da0e693aa5edd2f2041c409cc117842490545cc0"
+  },
+  "new_runtime_keys": [
+    "previous_artbeat_runtime_reference",
+    "diagnostic_roles",
+    "diagnostic_protocol_reference",
+    "actual_diagnostic_controls"
+  ],
+  "new_runtime_output_proposal": "/workspaces/djai-engine/.runtime/cloud-reports/artbeat-timing-diagnostic-runtime-admission.json",
+  "no_runtime_or_dispatch_exists": true,
+  "old_runtime": {
+    "bytes": 7807134,
+    "path": ".runtime/cloud-reports/artbeat-eight-runtime-admission1.json",
+    "sha256": "086e4776d680dce0ec763de4543f24c36b46fa2652589881fe248ba774f96e67"
+  },
+  "original_assessment_qualification": {
+    "bytes": 12050,
+    "path": ".runtime/artbeat-eight-assessment-actual-review/QUALIFIED.json",
+    "sha256": "704e1f985f6308b9f250fc4fe5681bd193699cdcdb68ca0f16f92d7a4f7b2587"
+  },
+  "output_schema": "artbeat-timing-diagnostic-runtime-admission-v1",
+  "requirements": [
+    "Retain all old 20,435 unique runtime file rows byte-exact, including the original20,339 baseline closure,45 distributions/18 metadata states/import roots/native/build/ABI/model/source114/test125. Do not overwrite old fields; add new schema/provenance/diagnostic_roles and previous_artbeat_runtime_reference.",
+    "Preserve original ART actual_controls and extraction fields as historical; add actual_diagnostic_controls binding all eight new exact test identities, actual completed guard/source114/caps/stdio/XML and independent qualification. No model dispatch until controls are actually qualified.",
+    "Fresh original host physical/full-byte proof for all admitted leaves before target imports, same retained ledger during run, no current snapshot replacing an already-retained original. Retain declared historical physical observations as history and do not claim they were locally re-statted.",
+    "All ten original four-reference outcomes (one capacity,eight predictions,one assessment), each original selection/ref and all16 saved logit/prediction artifacts, and the original source ZIP/member/source-admission/capacity authorities must be admitted.",
+    "diagnostic_roles exact keys/paths are checked by run_diagnostic main. Admit SOURCE-ORIGIN, SOURCE-SUCCESSOR-FREEZE, requirements, controls and actual-control records additionally. Copy original assessment_protocol_reference unchanged; protocol_copy is a distinct literal role only.",
+    "Root seals NEW selection by changing only its inactive status to root_sealed_diagnostic_selection after actual controls/runtime qualification; preserve template unchanged. Bind selection byte size/fullSHA and original path before dispatch.",
+    "One original guard600/RSS3072/floor256/minlaunch1536 governs preimport hashing, all8 sequential native decodes/features, reference parsing and output finality. No per-source deadline or retry. Any metadata composition allowance is separate and cannot reset numerical grant."
+  ],
+  "schema": "artbeat-timing-diagnostic-runtime-requirements-v1",
+  "status": "inactive_pending_actual_eight_controls_and_new_runtime"
+}

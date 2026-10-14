@@ -1,0 +1,94 @@
+{
+  "attempt": "41dd4b09d9ca4fa1998a7bc83e5025f5",
+  "canonical_mode_required": true,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/controls/test_discovery_proof_reuse.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/pytest-workspace",
+    "--junitxml=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/tests.xml",
+    "--rootdir=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/controls"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d1_builtin_reuses_original_read_and_keeps_exact_selection"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d2_same_byte_foreign_inode_before_adoption_is_refused"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d3_changed_asset_bytes_before_adoption_are_refused"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d4_resource_callback_after_adoption_cannot_replace_original_model"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d5_original_source_mutation_during_discovery_remains_fatal"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d6_subclass_and_instance_fake_proofs_never_bypass_original_read"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d7_custom_adapter_clock_and_grant_match_preserved_original"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d8_builtin_stage_costs_use_original_clock_and_reduce_actual_allowance"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d9_postworker_registry_and_final_full_byte_proofs_are_retained"
+    },
+    {
+      "classname": "test_discovery_proof_reuse",
+      "name": "test_d10_primary_fatal_identity_and_discovery_context_cleanup_are_preserved"
+    }
+  ],
+  "expected_count": 10,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/controls/test_discovery_proof_reuse.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/pytest-workspace",
+    "--junitxml=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/tests.xml",
+    "--rootdir=/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/controls"
+  ],
+  "no_filters_or_skip_concessions": true,
+  "run_root": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5"
+}

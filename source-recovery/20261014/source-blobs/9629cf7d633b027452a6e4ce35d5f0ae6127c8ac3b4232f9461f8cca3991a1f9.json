@@ -1,0 +1,76 @@
+{
+  "schema": "independent-selected-ci-original-intake-v1",
+  "head_sha": "2b3efd9f0a09a75e29c41854027072441bc82820",
+  "run_id": 37883010622,
+  "attempt": 1,
+  "files": [
+    {
+      "path": "run.json",
+      "bytes": 14837,
+      "sha256": "588f7271156ff154e2cc84fd7ad7917f0b2a41c084b6c740a27c62cd3ea4ce63"
+    },
+    {
+      "path": "attempt.json",
+      "bytes": 14859,
+      "sha256": "f8cb4543eb172223260b5fb32becbd5885a96f2490dd4feb0b3288f7cba4c7a8"
+    },
+    {
+      "path": "jobs.json",
+      "bytes": 22161,
+      "sha256": "322b951760eb20c43a7e27e12478b670c03cb14410e10a5c26fe33395b190c5e"
+    },
+    {
+      "path": "artifacts.json",
+      "bytes": 3851,
+      "sha256": "96bd603ddde0f5289cc5770f80d20cb6d804431a75f29fc55934ff1c92ed2017"
+    },
+    {
+      "path": "check-runs.json",
+      "bytes": 24574,
+      "sha256": "bc2acbc8db4d58bcd8315b9b14ea587e5ca90ee56d0e55a41c1f2240eea7699a"
+    },
+    {
+      "path": "repair-candidate-verification.zip",
+      "bytes": 46500,
+      "sha256": "8ad7346eb4de579bae5daebaf05bf7298400816509d871d3e22ec84dcafa225e"
+    },
+    {
+      "path": "cpu-torch-verification.zip",
+      "bytes": 2350,
+      "sha256": "18e0b6f0bd4d8bc9a13904b0c81912b1cc04ee15c3a789d9eef2f87cda57cd70"
+    },
+    {
+      "path": "base-verification-ubuntu-24.04.zip",
+      "bytes": 2876420,
+      "sha256": "7198b63a502680c63f88b3b31af04356f570e67eaf9d7c2da635b4b1a7d9f142"
+    },
+    {
+      "path": "base-verification-windows-2022.zip",
+      "bytes": 555063,
+      "sha256": "5b218834325842cff6c2b21cade80b3047007c20aee6b8ddf222e3fe794ae09a"
+    },
+    {
+      "path": "connected-candidate-verification.zip",
+      "bytes": 11482,
+      "sha256": "9fbed92beaa8a0c4d87cbfe29c33a8a47233bdf66c1941e54afe31d85cf654b8"
+    },
+    {
+      "path": "INDEPENDENT-REVIEW.json",
+      "bytes": 13875,
+      "sha256": "935008a4af9c87dab286590ecb3ebb2800e2dd2a5d82e735e54d59832f4a830c"
+    },
+    {
+      "path": "review_metadata.py",
+      "bytes": 14523,
+      "sha256": "73cfea2739801e749417fbc016b29a6146926f6e007e125799d211cbcea33608"
+    },
+    {
+      "path": "initial-review-helper.py.txt",
+      "bytes": 14361,
+      "sha256": "a25587af56c7222212b391e0c8ee4ace8e325a67bcfab5154784bf0168840ef2"
+    }
+  ],
+  "review_status": "independent_selected_metadata_review_clear",
+  "scope": "Original metadata and rawZIP intake; no project/qualifier invocation or musical acceptance.",
+  "helper_history": "Initial independent checker stopped on absent optional native secondary_errors field; source corrected to same optional false predicate as live qualifier. Original helper preserved; no artifact bytes changed."
+}

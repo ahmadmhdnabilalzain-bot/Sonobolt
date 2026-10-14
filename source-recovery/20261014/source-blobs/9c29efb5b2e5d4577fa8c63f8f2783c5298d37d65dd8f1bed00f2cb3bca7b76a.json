@@ -1,0 +1,76 @@
+{
+  "controls": [
+    {
+      "id": "C1",
+      "input": "Identical uniform click waveform presented with two TEST-only notation conventions 2/2 and4/4.",
+      "required": "Source-derived hypothesis output identical; notation unknown; no label leakage and no universal notated-unit claim."
+    },
+    {
+      "id": "C2",
+      "input": "Alternating accented pulse train with genuine weaker midpoint attacks, then an otherwise equivalent source with those attacks absent.",
+      "required": "Any faster path retains actual original peaks in the first; absent midpoint support never becomes a measured beat in the second. Do not require the stronger pulse to be the notated unit."
+    },
+    {
+      "id": "C3",
+      "input": "Known repeating bar with strongest accent on an internal or offbeat event.",
+      "required": "No strongest-peak equals downbeat rule. Any ambiguity remains explicit; correct bar phase assessed against independent composition facts."
+    },
+    {
+      "id": "C4",
+      "input": "Same bar duration with distinct triple/compound pulse organizations, plus a7-pulse out-of-family example.",
+      "required": "Preserve grouping alternatives and shared bar-duration evidence; out-of-family is unsupported, not remapped to3/4."
+    },
+    {
+      "id": "C5",
+      "input": "Nonzero pickup and a known meter change inside a candidate eight-bar span.",
+      "required": "Native absolute times preserved; no zero-origin shift or span across unresolved change."
+    },
+    {
+      "id": "C6",
+      "input": "One missing internal pulse or final downbeat endpoint; separate silence/flat-logit case.",
+      "required": "No fabricated endpoint, padded ninth boundary or silent confident clock; unknown counts retained."
+    },
+    {
+      "id": "C7",
+      "input": "Exact source/logit/checkpoint association changed after feature creation; annotation reader instrumented.",
+      "required": "Fail original-byte authority and retract owned candidate result; all outputs freeze before annotation body access."
+    },
+    {
+      "id": "C8",
+      "input": "Two otherwise valid sources whose apparent tempo proximity changes only after selecting half/double aliases.",
+      "required": "No alias selection to satisfy pair tempo limits; report each supported local pulse rate and bar duration; original time-stretch/cap policy unchanged."
+    }
+  ],
+  "held_out_proposal": {
+    "acquisition_status": "Not authorized by this packet; no download, member listing, audio playback or annotation acquisition performed. A separate finite source-reviewed plan is required.",
+    "annotation_gate": "Publisher reports human tapping and KDE summaries. Verify downloadable original individual tap timestamps, sample-clock and annotator provenance; do not treat best-user or best-parameter sonifications as independent gold. Explicit downbeat/cycle endpoints, local meter/tempo-change regions, pickup and full coverage are not yet verified.",
+    "eight_bar_gate": "Some short items may contain fewer than nine independent cycle endpoints. Keep them as ambiguity/abstention negatives with zero eligible eight-bar denominator. Before an eight-bar accuracy claim, require independently authored source-bound cycle/phrase reference without viewing candidate predictions; ordinary tapping alone cannot supply this.",
+    "license_and_derivative_gate": "Exact archive/member inventory, publisher linkage, full hashes, authorship/third-party exclusions and attribution must bind original audio and any feature/annotation derivatives. License statement is evidence, not proof of rights in every embedded asset.",
+    "name": "ARTBeaT",
+    "primary_url": "https://audiolabs-erlangen.de/resources/MIR/2024-ARTBeaT",
+    "publisher": "International Audio Laboratories Erlangen; Rico Rosenbusch2024",
+    "publisher_license_statement": "CC BY4.0 for the dataset; retain attribution and verify downloaded edition notice/member-specific rights before use.",
+    "scope": "Purpose-built short rhythmic material, not natural-song intro/no-intro, vocal removal or genre-general DJ quality.",
+    "selection_fixed_before_prediction": [
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "15",
+      "16",
+      "23"
+    ],
+    "selection_reason": "Finite contrast set spanning stable pulse, deception, polyrhythm, reciprocal tempo changes, meter change and out-of-family meter; chosen by publisher category, not model score.",
+    "training_overlap": "Not named in the published BeatThis annotation collections; this is only a candidate-held-out claim. Exact item/audio fingerprint deduplication against accessible training inventories, checkpoint provenance and any undisclosed-corpus limitations must be documented. Do not substitute GrooveMIDI/ASAP/GuitarSet as held-out final0 data."
+  },
+  "prerequisites": [
+    "Root admission of an exact new experimental adapter and finite controls; no existing source/provider/scorer modifications.",
+    "Existing audio/source/model/logit/runtime authorities refreshed for the actual root-only signal feature run.",
+    "ARTBeaT official edition/file/reference/rights inventory and item-level training-overlap evidence.",
+    "Independent bar-cycle and phrase annotations for any claimed eight-bar positives; no gold-driven tuning.",
+    "A disjoint calibration/validation policy for false confident admission before production activation. This experiment supplies diagnostic evidence, not such calibration."
+  ],
+  "schema": "beat-unit-ambiguity-controls-and-corpus-v1",
+  "status": "finite_source_only_test_spec_no_assets_acquired_no_tests_executed"
+}

@@ -1,0 +1,107 @@
+{
+  "external_files": [
+    {
+      "bytes": 3160,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-PROTOCOL.json",
+      "sha256": "dbe5bbc3b379760a7e6f0a09c0504dd2b6938fce018f0f3229450ac3d4709670"
+    },
+    {
+      "bytes": 5101,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-DECODER-ASSESSMENT.json",
+      "sha256": "898e4ec612fec6345d8955ac26888685a2ffaa4cb9c890986111172233201ba2"
+    },
+    {
+      "bytes": 3992,
+      "path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/MANIFEST.json",
+      "sha256": "ae5d1c2f96ac4247c2cbf9027b8a0be6a54efa3362b2466c526e0f9f10873b81"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 18785,
+      "path": "compare_decoders.py",
+      "sha256": "03c06d63b995aac7a86923e18581767b9f25aaa7f8a57d994629aaaaf4a42141"
+    },
+    {
+      "bytes": 9388,
+      "path": "DESIGN.md",
+      "sha256": "157b93b809033cbb5f819c47ae0d32a11bf220f6e158ace062a7421363ab6edc"
+    },
+    {
+      "bytes": 1012,
+      "path": "FINALITY-ASSOCIATION.md",
+      "sha256": "fe626ca985a1caa5f3cc5847d67c6d29535b5c57aaa45eabba40a8322c204e70"
+    },
+    {
+      "bytes": 2901,
+      "path": "FINALITY-SUCCESSOR-FREEZE.json",
+      "sha256": "fa5f71b157793b12806fcad163d8958b1779e0350506b87ee8cfeb52457aec45"
+    },
+    {
+      "bytes": 1372,
+      "path": "FINALITY-SUCCESSOR.md",
+      "sha256": "e5659dbf263de0821fe1f282b1f4e04ea8b6dc4925ca56eab211155a8969ce08"
+    },
+    {
+      "bytes": 22832,
+      "path": "original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 1694,
+      "path": "PREPARATION-FREEZE.json",
+      "sha256": "da57a6d230b0605d5391085c5b49ad79748afb302e5bd2cfa67b4304c637397f"
+    },
+    {
+      "bytes": 3423,
+      "path": "PRIMARY-SOURCE-REFERENCES.json",
+      "sha256": "a8ffb91c926baa4dba931bad64e84e0db5c0a9d4559b8ec2c6a1d315872f0bd3"
+    },
+    {
+      "bytes": 15504,
+      "path": "frozen-unexecuted-initial-preparation/compare_decoders.py",
+      "sha256": "4fdea95de2c653590efb78458b75b16a673d71de740f97729cb8547883a0857d"
+    },
+    {
+      "bytes": 9388,
+      "path": "frozen-unexecuted-initial-preparation/DESIGN.md",
+      "sha256": "157b93b809033cbb5f819c47ae0d32a11bf220f6e158ace062a7421363ab6edc"
+    },
+    {
+      "bytes": 22832,
+      "path": "frozen-unexecuted-initial-preparation/original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 1694,
+      "path": "frozen-unexecuted-initial-preparation/PREPARATION-FREEZE.json",
+      "sha256": "da57a6d230b0605d5391085c5b49ad79748afb302e5bd2cfa67b4304c637397f"
+    },
+    {
+      "bytes": 3423,
+      "path": "frozen-unexecuted-initial-preparation/PRIMARY-SOURCE-REFERENCES.json",
+      "sha256": "a8ffb91c926baa4dba931bad64e84e0db5c0a9d4559b8ec2c6a1d315872f0bd3"
+    },
+    {
+      "bytes": 17951,
+      "path": "frozen-unexecuted-finality-successor/compare_decoders.py",
+      "sha256": "18176f465eb7544f8988750be76fa82f472fe68afabccb0a188f04a5e7417426"
+    },
+    {
+      "bytes": 2901,
+      "path": "frozen-unexecuted-finality-successor/FINALITY-SUCCESSOR-FREEZE.json",
+      "sha256": "fa5f71b157793b12806fcad163d8958b1779e0350506b87ee8cfeb52457aec45"
+    },
+    {
+      "bytes": 1372,
+      "path": "frozen-unexecuted-finality-successor/FINALITY-SUCCESSOR.md",
+      "sha256": "e5659dbf263de0821fe1f282b1f4e04ea8b6dc4925ca56eab211155a8969ce08"
+    }
+  ],
+  "historical_owned_source_resolution": {
+    "FINALITY-SUCCESSOR-FREEZE.json:compare_decoders.py": "frozen-unexecuted-finality-successor/compare_decoders.py",
+    "PREPARATION-FREEZE.json:compare_decoders.py": "frozen-unexecuted-initial-preparation/compare_decoders.py"
+  },
+  "schema": "fixed-temporal-comparison-publication-association-v1",
+  "status": "source_only_not_runtime_admitted_not_executed"
+}

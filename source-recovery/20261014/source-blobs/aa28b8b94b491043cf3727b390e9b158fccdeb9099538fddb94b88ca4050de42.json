@@ -1,0 +1,92 @@
+{
+  "schema": "jamalt-current-word-loader-fourteen-controls-manifest-v1",
+  "status": "held_source_only_default_loader_controls_pending_actual",
+  "scope": "Genuine default-loader import and original physical/reference metadata admission with invented opaque non-audio source/annotation anchors. No run_pair, model, decoding, authentic media or label body access.",
+  "launcher_reference": {
+    "path": "development/jamalt-current-word-natural-launch-candidate/launcher_candidate.py",
+    "bytes": 30818,
+    "sha256": "7ba2ae6de9933f2d9df2bc0b118ce988f5f3fade36d95abf7e22674b603bead7"
+  },
+  "test_reference": {
+    "path": "development/jamalt-current-word-loader-controls-candidate/test_default_loader.py",
+    "bytes": 11179,
+    "sha256": "2b0089d542c747167ddca5959c9715c8d7d76f98a5f4abe5e40923f6a7f2b8ec"
+  },
+  "fixture_reference": {
+    "path": "development/jamalt-current-word-loader-controls-candidate/original_fixture.py",
+    "bytes": 2982,
+    "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+  },
+  "qualified_word_driver_prerequisite": {
+    "path": ".runtime/jamalt-valid-fade17-actual/QUALIFIED.json",
+    "bytes": 11329,
+    "sha256": "b55e4638d9a13a0edd987018e64f5c7e93f15093c1a365af5b72c1f87773a937"
+  },
+  "expected_case_count": 14,
+  "expected_cases": [
+    "test_current_inventory_binds_full_source_and_exact_qualified_word_driver",
+    "test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference",
+    "test_real_default_loader_imports_current_word_driver_parser_and_scorer_without_numeric_execution",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher20_green]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[pending_actual_publisher10_green_no_authentic_activation]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[unknown]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[driver_candidate.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[publisher_reference.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[scorer_candidate.py]",
+    "test_existing_prepared_clock_identity_cannot_be_rebased_to_changed_bytes",
+    "test_coherent_qualification_metadata_cannot_bless_wrong_scope_or_driver[wrong-status]",
+    "test_coherent_qualification_metadata_cannot_bless_wrong_scope_or_driver[wrong-driver]",
+    "test_genuine_module_import_cannot_change_original_word_qualification"
+  ],
+  "junit_classname": "development.jamalt-current-word-loader-controls-candidate.test_default_loader",
+  "expected_failures": [],
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-loader-controls-candidate/test_default_loader.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e.xml"
+  ],
+  "child_command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-loader-controls-candidate/test_default_loader.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e.xml"
+  ],
+  "working_directory": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "scratch": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader14-3f81a4d8e4e14296a8024930d8cabc5e.xml",
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true,
+    "no_delete_or_reuse": true
+  },
+  "admission": "Only root may execute after independent sealed source review and full source preflight. Exact14 PASS0other with original streams/JUnit/caps/source postflight earns loader software only. Separate new child release and alias/default delegation controls still required.",
+  "natural_release": false,
+  "activation": false,
+  "merge_clearance": false
+}

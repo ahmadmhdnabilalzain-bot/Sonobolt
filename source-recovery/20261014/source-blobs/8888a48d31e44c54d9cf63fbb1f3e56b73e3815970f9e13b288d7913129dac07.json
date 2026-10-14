@@ -1,0 +1,18 @@
+{
+  "originals": {
+    "CONNECTED-TEN-FREEZE.json": {
+      "bytes": 22649,
+      "sha256": "c82fe3a1c95581e2a318b200fd46172ca0c9ff70954cfefc086c3a8a94480ed9"
+    },
+    "TEST-DESIGN.md": {
+      "bytes": 8675,
+      "sha256": "99c6759240c88478412aefc3d2eb895689a69764b086e0e3d39dc79eef1f2ad2"
+    },
+    "test_connected_intro.py": {
+      "bytes": 21345,
+      "sha256": "04bbf75bde37a1768c070fbdca48123d83a9174c2c6381a76b294684eff46d23"
+    }
+  },
+  "reason": "Strengthen reached mutation to postcompletion-journal callback before any numerical run.",
+  "status": "never_executed_draft"
+}

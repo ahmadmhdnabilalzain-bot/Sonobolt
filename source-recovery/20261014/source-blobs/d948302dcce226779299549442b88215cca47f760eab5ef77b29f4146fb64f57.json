@@ -1,0 +1,113 @@
+{
+  "adapter_addition": "def prove_automatic_dependency(row):\n    \"\"\"Bridge only the canonical native pitch record to private retention.\n\n    The caller first verifies the complete canonical closure, including the\n    installed two-file pitch membership. Its original seven fields and separate\n    root-to-leaf ancestry remain untouched; only a new private proof is formed.\n    \"\"\"\n    if type(row) is not dict:\n        raise ValueError('Automatic transport dependency must be an exact object.')\n    if row.get('role') != 'pitch_implementation':\n        return prove(row)\n    if (set(row) != {'path', 'bytes', 'sha256', 'role', 'physical', 'parents'}\n            or type(row['path']) is not str or type(row['bytes']) is not int\n            or not 0 < row['bytes'] <= 1024*1024\n            or type(row['sha256']) is not str or len(row['sha256']) != 64\n            or any(c not in '0123456789abcdef' for c in row['sha256'])\n            or type(row['physical']) is not list or len(row['physical']) != 7\n            or any(type(value) is not int for value in row['physical'])\n            or row['physical'][4] != row['bytes']\n            or type(row['parents']) is not list):\n        raise ValueError('Malformed original native pitch transport authority.')\n    path = Path(row['path'])\n    if not path.is_absolute() or str(path) != row['path']:\n        raise ValueError('Native pitch transport path is not canonical absolute syntax.')\n    for parent in row['parents']:\n        if (type(parent) is not list or len(parent) != 4 or type(parent[0]) is not str\n                or any(type(value) is not int for value in parent[1:])):\n            raise ValueError('Malformed original native pitch ancestry.')\n    if [parent[0] for parent in row['parents']] != [str(p) for p in reversed(path.parents)]:\n        raise ValueError('Original native pitch ancestry order or membership differs.')\n    private = {'path': row['path'], 'bytes': row['bytes'], 'sha256': row['sha256'],\n               'physical': tuple(row['physical']) +\n                           (tuple(tuple(parent) for parent in reversed(row['parents'])),)}\n    return prove(private)\n\n\n",
+  "controller_hunk": {
+    "new": "self._retain(a.prove_automatic_dependency(dependency))",
+    "old": "self._retain(a.prove(dependency))"
+  },
+  "no_original_native_record_mutation": true,
+  "only_behavior_change": "authority adds narrow pitch schema conversion; controller invokes it after unchanged full canonical closure verification and path scope gate.",
+  "operator_deltas": [
+    {
+      "count": 4,
+      "new": "/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0",
+      "old": "/tmp/djai-natural-variable-clock-association-06d4c78d717e4ff29f00aebe2418ba79"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_variable_transport_schema_once_fe96c1c8c1424cb4af5bd98218687dd0.py",
+      "old": "/tmp/dispatch_natural_variable_clock_association_once_06d4c78d717e4ff29f00aebe2418ba79.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/variable-transport-schema-source-fe96c1c8c1424cb4af5bd98218687dd0.zip",
+      "old": "/tmp/natural-variable-clock-association-source-06d4c78d717e4ff29f00aebe2418ba79.zip"
+    },
+    {
+      "count": 2,
+      "new": "variable-clock-fe96c1c8c1424cb4af5bd98218687dd0",
+      "old": "variable-clock-06d4c78d717e4ff29f00aebe2418ba79"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=101527",
+      "old": "FREEZE_BYTES=101210"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='bf4209e6439ea644ca92461a9790a9a3e57937515f3f37659d81fed69eac5ebf'",
+      "old": "FREEZE_SHA='ac819ab40053c56d755076f4204365dbff6923475e52e8b34701e3788f58b8e5'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=7529",
+      "old": "MANIFEST_BYTES=4606"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='6825343b9664293b5958147aec5db3531d57a341f22f0f47cf875ed4326ead5a'",
+      "old": "MANIFEST_SHA='d5b004d55c36241905ea03d79c621123e5be00c71b36de8b1ae79b42cd2eb544'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=135786",
+      "old": "ARCHIVE_BYTES=132989"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='3fda1a33a90e7c328e47570c72ffc3165e0193406516d403ab7f444b03a248c9'",
+      "old": "ARCHIVE_SHA='5f5dcadeb38166ea6858cc30aa2dbb4ca0c94bbbeab59ce0a654faf99c75e1bc'"
+    },
+    {
+      "count": 1,
+      "new": "freeze['row_count']==475 and len(freeze['owned_files'])==25",
+      "old": "freeze['row_count']==474 and len(freeze['owned_files'])==24"
+    },
+    {
+      "count": 1,
+      "new": "len(rows)==26 and len({row['path'] for row in rows})==26",
+      "old": "len(rows)==25 and len({row['path'] for row in rows})==25"
+    },
+    {
+      "count": 1,
+      "new": "expected_zip_names=['CONTROL-MANIFEST.json', 'NATIVE-BACKEND.json', 'README.md', 'REUSE-PINS.json', 'SOURCE-DELTA.json', 'SOURCE-ORIGIN.json', 'authority.py', 'backend.py', 'clock/CONTROL-MANIFEST.json', 'clock/coherent_grid.py', 'clock/local_clock.py', 'clock/test_coherent_grid.py', 'clock/word_projection.py', 'clock_authority.py', 'controller.py', 'grid_admission.py', 'native_admission.py', 'pipeline.py', 'publish_historical_models.py', 'pytest.ini', 'reuse.py', 'scheduled_backend.py', 'test_automatic_transport.py', 'test_public_route.py', 'worker.py', 'SOURCE-FREEZE.json']",
+      "old": "expected_zip_names=['CONTROL-MANIFEST.json', 'NATIVE-BACKEND.json', 'README.md', 'REUSE-PINS.json', 'SOURCE-DELTA.json', 'SOURCE-ORIGIN.json', 'authority.py', 'backend.py', 'clock/CONTROL-MANIFEST.json', 'clock/coherent_grid.py', 'clock/local_clock.py', 'clock/test_coherent_grid.py', 'clock/word_projection.py', 'clock_authority.py', 'controller.py', 'grid_admission.py', 'native_admission.py', 'pipeline.py', 'publish_historical_models.py', 'pytest.ini', 'reuse.py', 'scheduled_backend.py', 'test_public_route.py', 'worker.py', 'SOURCE-FREEZE.json']"
+    },
+    {
+      "count": 1,
+      "new": "len(expected_zip_names)==26",
+      "old": "len(expected_zip_names)==25"
+    },
+    {
+      "count": 1,
+      "new": "len(z.infolist())==26",
+      "old": "len(z.infolist())==25"
+    },
+    {
+      "count": 1,
+      "new": "plan['schema']=='variable-native-transport-seven-command-v1' and plan['expected_case_count']==7",
+      "old": "plan['schema']=='current-variable-clock-original-case-command-v1' and plan['expected_case_count']==1"
+    },
+    {
+      "count": 1,
+      "new": "assert plan['expected_cases']==[{'classname': 'test_automatic_transport', 'name': 'test_original_installed_closure_converts_without_replacing_native_authority'}, {'classname': 'test_automatic_transport', 'name': 'test_same_byte_leaf_replacement_is_refused_without_rebaseline'}, {'classname': 'test_automatic_transport', 'name': 'test_changed_content_digest_is_refused_even_with_current_physical_fields'}, {'classname': 'test_automatic_transport', 'name': 'test_real_parent_replacement_is_refused_without_adopting_new_ancestor'}, {'classname': 'test_automatic_transport', 'name': 'test_malformed_native_schema_and_ancestry_order_are_refused'}, {'classname': 'test_automatic_transport', 'name': 'test_canonical_closure_still_rejects_changed_installed_original'}, {'classname': 'test_automatic_transport', 'name': 'test_ordinary_private_authority_retains_existing_verification'}]",
+      "old": "assert plan['expected_cases']==[{'classname': 'test_public_route', 'name': 'test_retained_two_originals_shared_tempo_return_and_exact_audio'}]"
+    },
+    {
+      "count": 1,
+      "new": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/pytest.ini', '--rootdir=/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_original_installed_closure_converts_without_replacing_native_authority', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_same_byte_leaf_replacement_is_refused_without_rebaseline', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_changed_content_digest_is_refused_even_with_current_physical_fields', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_real_parent_replacement_is_refused_without_adopting_new_ancestor', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_malformed_native_schema_and_ancestry_order_are_refused', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_canonical_closure_still_rejects_changed_installed_original', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_automatic_transport.py::test_ordinary_private_authority_retains_existing_verification', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-fe96c1c8c1424cb4af5bd98218687dd0', '--junitxml=/tmp/djai-guarded-temp/variable-clock-fe96c1c8c1424cb4af5bd98218687dd0.xml']",
+      "old": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/pytest.ini', '--rootdir=/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0', '/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-fe96c1c8c1424cb4af5bd98218687dd0', '--junitxml=/tmp/djai-guarded-temp/variable-clock-fe96c1c8c1424cb4af5bd98218687dd0.xml']"
+    },
+    {
+      "count": 2,
+      "new": "'rows':475",
+      "old": "'rows':474"
+    }
+  ],
+  "predecessor": {
+    "bytes": 132989,
+    "path": ".runtime/natural-variable-clock-successor-preparation/model-association-successor/SOURCE25.zip",
+    "sha256": "5f5dcadeb38166ea6858cc30aa2dbb4ca0c94bbbeab59ce0a654faf99c75e1bc"
+  },
+  "setup_changes": "Fresh fixed TMP root; private owned23 to24 includes seven-case test; source total474 to475; same original waveform test retained but not selected.",
+  "ten_operator_helpers_exact": true
+}

@@ -1,0 +1,308 @@
+{
+  "schema": "rubberband-anchor-waveform-controls-source-review-v1",
+  "status": "initial27_blocked_two_bounded_findings_successor_pending",
+  "scope": "Independent held27 source/setup review. No target imports/tests, PCM/media, native/compiler/cloud execution or numerical outcome inspection.",
+  "initial_source_freeze": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SOURCE-FREEZE.json",
+    "bytes": 5869,
+    "sha256": "4de396507d664e6f16822e2ed0b70b79c5d72c24b25fccb0c13daf14e4932e81"
+  },
+  "archive_review": "Architecture preserved all six top-level buffers before root-authorized successor changes. Current test no longer matches27. This review reconstructs initial27 using five archived owned rows plus22 unchanged external rows and archived original freeze; it does not claim current27 reproof.",
+  "checks": {
+    "all27_reconstructed_bytes_sha_pre_post": true,
+    "original_freeze_exact": true,
+    "local_meaningful_physical_stamps_unchanged": true,
+    "two_subject_AST_and_in_memory_compile_only": true,
+    "literal_estimator580_bytes_and_AST_exact_original": true,
+    "six_unparameterized_IDs_exact": true,
+    "seven_native_invocations_source_count": true,
+    "exact_guard_command_and_original_caps": true
+  },
+  "findings": [
+    {
+      "id": "W1",
+      "file": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+      "lines": [
+        178,
+        206
+      ],
+      "title": "Native gain retry remains admissible",
+      "evidence": "Preserved native main.cpp923-940 may detect clipping, reduce gain and restart yet return0. run_cli accepts rc0/rawpeak<1; common input division16 reduces risk but does not exclude this branch. No actual clipping is asserted.",
+      "effect": "A pass would not establish only the declared reversible16 scaling.",
+      "remedy": "Before execution, preserve27 and reject exact inherited clipping/reduced-gain/restart diagnostics using retained original stderr; record the outcome. Keep original source amplitudes, clocks and thresholds."
+    },
+    {
+      "id": "W2",
+      "file": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+      "lines": [
+        244,
+        250
+      ],
+      "title": "Pitch sampled before the changing-rate ramp",
+      "evidence": "The only one-second output FFT is centered on source1.5s projected position; the declared source ramp spans2..10s. It therefore does not test pitch through that rate change or its tail.",
+      "effect": "Strict2Hz is meaningful at the sampled constant-rate region only; ramp pitch evidence would be overstated.",
+      "remedy": "Root prospectively authorized retaining1.5s and adding fixed4,6,8,12s windows for ramp/holdout, sameone-second FFT/strict2Hz. Preserve27 and declaration before PCM; no source data/map/tolerance tuning."
+    }
+  ],
+  "other_scoped_conclusions": [
+    "No further concrete namespace, API, coordinate, grant or source-association blocker identified in the bounded read.",
+    "Original20s stereo44100 FLOAT source is sliced at actual nonzero entry into15s prepared input; common/16 is applied in bounded16384frame blocks. Source marker centers minusentry are projected through the actual rounded integer knots with exactFraction secants; no measured native residual is subtracted.",
+    "The quadratic inverse-rate target is rounded once on balanced source cells; CLI encoding omits only implicit0,0. Native main reads positive source/target anchors and passes keyframe map. Wholefile ratio comes from terminaloutput/input; exactoffline outputlength is asserted. Runtime EOF/ratio errors remain genuine failures.",
+    "Fixed first-channel4500..5500band/45frame estimator and88position/176interval bounds match original. The sampled ramp must differ >176 from its endpoint-matched constant-average null. This is marker-domain evidence, not continuous instantaneous-rate proof.",
+    "Carrier channels are distinct; waveform oracle reads both channels for pitch. Marker location uses first channel, matching the preserved estimator. Harness contains no output pad/trim/tail extension; native hidden gain is W1.",
+    "Paired case runs two identity slices and compares original-coordinate marker positions within882; explicitly not a simultaneous-deck overlap or old publiccase.",
+    "Official --freqmap selects realtime/high-consistency. Five exact supplied-count messages/multiplier1/pitch are checked, not offline exactduration or88 timing. Native realtime startpad/delaydrop/finalblock behavior exists; receipt tail_correction_frames0 is the harness correction count.",
+    "One original guard parentPID/birth/argv and conservative parentbirth+600 deadline cover allseven invocations, without reset. Each native subprocess gets only remainingtime; root guard600/3072/256/1536 remains mandatory.",
+    "Pinned stdlib Ledger retains27 metadata/source identities, buildq35370/c23, original cloudraw4, executable and14 observed dynamiclibrary rows. Freshactual Linux descriptor/alias epochs are distinct from historical buildphysical fields. Proofs surround CLI calls and fixture teardown.",
+    "Each case uses exclusive directory; output absent prelaunch, then actual output owner/retainedbytes/parentchain checked. Stdio descriptor owners are checked after retain. Saved observations are explicitly unqualified; failedassertions retain evidence.",
+    "NumPy/SoundFile are existing test-runtime dependencies. Compileq does not newly establish their package/ABI closure; README explicitly limits this. Canonical114 inventory is supplied by original root guard, not a new runtime composition.",
+    "Declared alternate deterministic signal is a prospective engineering control, not authentic unseen music. Pre-code specification timing is author-declared, with literal identity retained. No remedy for old97.612frame publicfailure or production activation is established."
+  ],
+  "dispatch": "HOLD initial27. Narrow prospective successor source review required before root numerical dispatch.",
+  "expected_cases": [
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_identity_arbitrary_anchors_and_eof"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_compress_nonzero_entry_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_expand_nonzero_entry_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_distinct_holdout_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_paired_shared_marker_alignment"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_frequency_map_supplied_counter_splitting"
+    }
+  ],
+  "reconstructed_rows": [
+    {
+      "original": {
+        "path": "development/rubberband-anchor-cli-waveform-controls-candidate/CONTROL-MANIFEST.json",
+        "bytes": 4677,
+        "sha256": "65bb23138fd78ee4adecfe1f5132889403ed696335e4e7d602e849c6caa90c95"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/CONTROL-MANIFEST.json.txt"
+    },
+    {
+      "original": {
+        "path": "development/rubberband-anchor-cli-waveform-controls-candidate/oracle.py",
+        "bytes": 580,
+        "sha256": "f1405c5191f3608fe463be974a0be17d427880a51f72b2ca4f3fed81fc338bb8"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/oracle.py.txt"
+    },
+    {
+      "original": {
+        "path": "development/rubberband-anchor-cli-waveform-controls-candidate/README.md",
+        "bytes": 4433,
+        "sha256": "6583416f773e3d79f8760434e68f4de1e17e22ecc37e19099867dce77b805f7b"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/README.md.txt"
+    },
+    {
+      "original": {
+        "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SPECIFICATION.json",
+        "bytes": 3810,
+        "sha256": "5649dbe84ae552a7fd382b0f44f7259fe02d6d06b329f8cbeaae317d4131d062"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/SPECIFICATION.json.txt"
+    },
+    {
+      "original": {
+        "path": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+        "bytes": 15593,
+        "sha256": "f4fbe2169ea4c47189987be1cd40868df20f6f4af01407d7a43211691f5e0184"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/test_native_waveforms.py.txt"
+    },
+    {
+      "original": {
+        "path": ".runtime/dispatch_rubberband_anchor_cli_build_v2.py",
+        "bytes": 24249,
+        "sha256": "46109288f4511f90849e05b2b2c91d787c7310e12dc3711b84a1a4e9e02365c5"
+      },
+      "reviewed_local_path": ".runtime/dispatch_rubberband_anchor_cli_build_v2.py"
+    },
+    {
+      "original": {
+        "path": ".runtime/rubberband-anchor-cli-build-actual/BUILD-OBSERVATION.json",
+        "bytes": 988773,
+        "sha256": "5e5d5e69296bc1d29104c7d76b7dc051d5cc8039922ac284a42eb7458fcc4a1e"
+      },
+      "reviewed_local_path": ".runtime/rubberband-anchor-cli-build-actual/BUILD-OBSERVATION.json"
+    },
+    {
+      "original": {
+        "path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+        "bytes": 35370,
+        "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+      },
+      "reviewed_local_path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json"
+    },
+    {
+      "original": {
+        "path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/result.json",
+        "bytes": 15318,
+        "sha256": "e229436454754686c962ae87690701d51c08565dd01aede2e9c9fd0f78627eba"
+      },
+      "reviewed_local_path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/result.json"
+    },
+    {
+      "original": {
+        "path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "reviewed_local_path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stderr.txt"
+    },
+    {
+      "original": {
+        "path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stdout.txt",
+        "bytes": 3219,
+        "sha256": "e801edbfd2cf1cdff334678d1bafea1e0d25039d86808fbc6af66cb2ba31dc00"
+      },
+      "reviewed_local_path": ".runtime/rubberband-anchor-cli-build-actual/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stdout.txt"
+    },
+    {
+      "original": {
+        "path": "development/constrained-coherent-retained-upload-candidate/test_public_route.py",
+        "bytes": 18889,
+        "sha256": "1c6573d04bd97626dab2dcc8507e48a047c521591f480ccc78f911f3b1697c9f"
+      },
+      "reviewed_local_path": "development/constrained-coherent-retained-upload-candidate/test_public_route.py"
+    },
+    {
+      "original": {
+        "bytes": 2691,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/BUILD-PROPOSAL.json",
+        "sha256": "e645644614fe3a3b9271be853cb2f27ef10569783dccd916f9b3f6b94efa31f9"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/BUILD-PROPOSAL.json"
+    },
+    {
+      "original": {
+        "bytes": 713,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/ONLY-PATCH.diff",
+        "sha256": "cf15576beb1ef921bf0620f0ac590efabd9e0fa6f8cea505daa7c0c3dad636d9"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/ONLY-PATCH.diff"
+    },
+    {
+      "original": {
+        "bytes": 3023,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/README.md",
+        "sha256": "74b3f28d6f10ae6e90e690c2da5da8aae1c1d67babf2bb46bcc1c3c2a6fa6b24"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/README.md"
+    },
+    {
+      "original": {
+        "path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-FREEZE.json",
+        "bytes": 2977,
+        "sha256": "f1bf7501d28f8478dc98e4ab271924c9626ee1654dd5bbd7c23171a4afb0b99e"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-FREEZE.json"
+    },
+    {
+      "original": {
+        "bytes": 4078,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-MANIFEST.json",
+        "sha256": "bc253ca22b7f9b0535209899ca41fcc40a8a1b6712096666f64234918ebdbc0b"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-MANIFEST.json"
+    },
+    {
+      "original": {
+        "bytes": 3165,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-PROPOSAL.json",
+        "sha256": "84d3f7f1d23b29ab74df4a8b15977702f59ee39fa753aba3b22e205dcedbdb9c"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-PROPOSAL.json"
+    },
+    {
+      "original": {
+        "bytes": 29558,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/include/sndfile.h",
+        "sha256": "911098ea4b66f0c5ad59785b176f2b19f6e657042c15c93791edb53467efd6c0"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/include/sndfile.h"
+    },
+    {
+      "original": {
+        "bytes": 41356,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/main/main.cpp",
+        "sha256": "3b3c0380f291d60511e9dae407b70725848787be8009f8a0654532f1a24f0486"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/main/main.cpp"
+    },
+    {
+      "original": {
+        "bytes": 26518,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/notices/LIBSNDFILE-COPYING.txt",
+        "sha256": "ad01ea5cd2755f6048383c8d54c88459cd6fcb17757c5c8892f8c5ea060f6140"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/notices/LIBSNDFILE-COPYING.txt"
+    },
+    {
+      "original": {
+        "bytes": 30260,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/notices/RUBBERBAND-COPYING.txt",
+        "sha256": "cedd4c1885d75991bf1077cc6e33359103cf04fbc996f20d30ab043d5fc5fcc5"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/notices/RUBBERBAND-COPYING.txt"
+    },
+    {
+      "original": {
+        "bytes": 47419,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/rubberband/RubberBandStretcher.h",
+        "sha256": "3fb56cb97f3ddf592c63c77f40a2733648ae9b1a56ffd022965e500956f6ec48"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/rubberband/RubberBandStretcher.h"
+    },
+    {
+      "original": {
+        "bytes": 2834,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/src/common/Profiler.h",
+        "sha256": "310ed8cd2d86c9831d24d982b131217b29e4b1ea73a0d3a77685aa6f65c4ec71"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/src/common/Profiler.h"
+    },
+    {
+      "original": {
+        "bytes": 3301,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/src/common/sysutils.h",
+        "sha256": "7cc30f0c05e1354a6cf3e22d40452c243987c81271af3ca968980d00982787d7"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/src/common/sysutils.h"
+    },
+    {
+      "original": {
+        "bytes": 40930,
+        "path": "development/rubberband-anchor-aligned-cli-candidate/upstream/main-main.cpp.txt",
+        "sha256": "26a09282848bac55d482892e7242e1a3cdf0c57241bb5d4cce5cbd777dfa7be5"
+      },
+      "reviewed_local_path": "development/rubberband-anchor-aligned-cli-candidate/upstream/main-main.cpp.txt"
+    },
+    {
+      "original": {
+        "path": "scripts/run_guarded_check.py",
+        "bytes": 5768,
+        "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+      },
+      "reviewed_local_path": "scripts/run_guarded_check.py"
+    }
+  ],
+  "source_edits_by_reviewer": false,
+  "outcomes_inspected": false
+}

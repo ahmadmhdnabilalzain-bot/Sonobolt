@@ -1,0 +1,197 @@
+{
+  "schema": "instrumental-entry-current116-route-delta-v1",
+  "status": "source_only_no_policy_fix",
+  "observed_failure": "Old461 ERROR3 beforePCM: historical114 reuse source_epoch refusal; not intended policy RED.",
+  "changes": [
+    "controller worker inventory114->116 only",
+    "isolated library package path includes this bounded source dir before unchanged original library; derives reuse module, never mutates installed or imported callable",
+    "reuse.source_epoch strict current116/125 origin plus original byte/physical proofs; old114 origins preserved as literal history",
+    "test module route pointer HERE, original lifecycle close helper stays OLD_BRIDGE; all3 test function bodies and fixtures exact",
+    "fresh manifest paths/JUnit namespace/attempt only"
+  ],
+  "preserved": [
+    {
+      "original": {
+        "path": "development/instrumental-entry-required-integration-candidate/CONTROL-MANIFEST.json",
+        "bytes": 3782,
+        "sha256": "c18487437ea87a067604f04cce7f099acc4812dbd0670fd7db97ca41c238c612"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/red461-CONTROL-MANIFEST.json.txt",
+        "bytes": 3782,
+        "sha256": "c18487437ea87a067604f04cce7f099acc4812dbd0670fd7db97ca41c238c612"
+      }
+    },
+    {
+      "original": {
+        "path": "development/instrumental-entry-required-integration-candidate/fixtures.py",
+        "bytes": 3532,
+        "sha256": "82b79dad8d163eb7ccff232a030838182a07c072f27d912a251b169fd0fdbc6e"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/red461-fixtures.py.txt",
+        "bytes": 3532,
+        "sha256": "82b79dad8d163eb7ccff232a030838182a07c072f27d912a251b169fd0fdbc6e"
+      }
+    },
+    {
+      "original": {
+        "path": "development/instrumental-entry-required-integration-candidate/RED-SPEC.md",
+        "bytes": 4536,
+        "sha256": "ffbf9cde5bd9d6834dbe2b2434a14282829ee402efffe8a2306ca96e70b690b9"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/red461-RED-SPEC.md.txt",
+        "bytes": 4536,
+        "sha256": "ffbf9cde5bd9d6834dbe2b2434a14282829ee402efffe8a2306ca96e70b690b9"
+      }
+    },
+    {
+      "original": {
+        "path": "development/instrumental-entry-required-integration-candidate/SOURCE-FREEZE.json",
+        "bytes": 97612,
+        "sha256": "b123c05a2477fca121ad5aebab52fb10ad7bf79a9505364d189a9f462f4aa392"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/red461-SOURCE-FREEZE.json.txt",
+        "bytes": 97612,
+        "sha256": "b123c05a2477fca121ad5aebab52fb10ad7bf79a9505364d189a9f462f4aa392"
+      }
+    },
+    {
+      "original": {
+        "path": "development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py",
+        "bytes": 13884,
+        "sha256": "bc2b6dfa60cb01df803c71d2d7878a2175b767011358b09665555f88abf2a8d7"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/red461-test_instrumental_entry_policy.py.txt",
+        "bytes": 13884,
+        "sha256": "bc2b6dfa60cb01df803c71d2d7878a2175b767011358b09665555f88abf2a8d7"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "bytes": 11379,
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-authority.py.txt",
+        "bytes": 11379,
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "bytes": 28952,
+        "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-controller.py.txt",
+        "bytes": 28952,
+        "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/worker.py",
+        "bytes": 4491,
+        "sha256": "de6d48a75c9e8a248e15594ff4190a1e76ed3b9295487b2a57e002f3bfa6ea94"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-worker.py.txt",
+        "bytes": 4491,
+        "sha256": "de6d48a75c9e8a248e15594ff4190a1e76ed3b9295487b2a57e002f3bfa6ea94"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/connection.py",
+        "bytes": 2657,
+        "sha256": "d94c88a212ab385c60089618e37dadf4907240f9ee312692b91bceddfbae684a"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-connection.py.txt",
+        "bytes": 2657,
+        "sha256": "d94c88a212ab385c60089618e37dadf4907240f9ee312692b91bceddfbae684a"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/library_pipeline.py",
+        "bytes": 15192,
+        "sha256": "e3efe4a27178a9a19698e27e7c1de1b6c754f01a7c45d2221bb4f65554bb6982"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-library_pipeline.py.txt",
+        "bytes": 15192,
+        "sha256": "e3efe4a27178a9a19698e27e7c1de1b6c754f01a7c45d2221bb4f65554bb6982"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controlled_provider.py",
+        "bytes": 3497,
+        "sha256": "765ab32c0f5d72e8c7bbdec6d95821d216be0ebebfeb21c48baa1e5ee9c7242d"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-controlled_provider.py.txt",
+        "bytes": 3497,
+        "sha256": "765ab32c0f5d72e8c7bbdec6d95821d216be0ebebfeb21c48baa1e5ee9c7242d"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/SOURCE-ORIGIN.json",
+        "bytes": 70069,
+        "sha256": "f5b04f1adbb4d94d914d4051b1ed55937f07b33872700a5d4dd2fdc28f572784"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-SOURCE-ORIGIN.json.txt",
+        "bytes": 70069,
+        "sha256": "f5b04f1adbb4d94d914d4051b1ed55937f07b33872700a5d4dd2fdc28f572784"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/PREREQUISITE.json",
+        "bytes": 3814,
+        "sha256": "ead7f238e287812b03e79c76c1fe6ddc9f6b8c7281e8796fe9257b0dd488244f"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/bridge-PREREQUISITE.json.txt",
+        "bytes": 3814,
+        "sha256": "ead7f238e287812b03e79c76c1fe6ddc9f6b8c7281e8796fe9257b0dd488244f"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "bytes": 3294,
+        "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/library-reuse.py.txt",
+        "bytes": 3294,
+        "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+      }
+    },
+    {
+      "original": {
+        "path": "development/adjacent-tempo-set-performance-candidate/REUSE-PINS.json",
+        "bytes": 1229,
+        "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+      },
+      "preserved": {
+        "path": "development/instrumental-entry-current116-route-successor/originals/library-REUSE-PINS.json.txt",
+        "bytes": 1229,
+        "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+      }
+    }
+  ],
+  "limits_unchanged": true,
+  "policy_implementation_changes": false,
+  "activation": false
+}

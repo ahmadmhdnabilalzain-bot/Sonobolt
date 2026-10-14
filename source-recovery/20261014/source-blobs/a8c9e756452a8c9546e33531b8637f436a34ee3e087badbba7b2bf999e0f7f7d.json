@@ -1,0 +1,39 @@
+{
+  "actual_speed_check": "Exact rational ds/do for every adjacent event segment including native/ramp/shared joins and every internal shared interval. Retain existing |ds-do|<=do/20+1 finite raster allowance. Reject rather than alter reported intervals if a check fails.",
+  "desired_endpoint_speeds": "Outgoing approach 1 to exact source/output secant of first shared interval. Incoming return exact source/output secant of last shared interval to1. Native and shared target derivative endpoints therefore agree.",
+  "disclosures": [
+    "20ms is source time at44100Hz, not a universal output-cell limit.",
+    "Dense raster positions are control coordinates, not additional observed beats.",
+    "Nonuniform shared estimates may be refused by nominal speed or actual adjacent-jump constraints.",
+    "Detector intervals remain global-tempo-constrained estimates, not beat, meter, phrase or natural accuracy truth."
+  ],
+  "maximum_actual_adjacent_speed_change": {
+    "denominator": 200,
+    "numerator": 1
+  },
+  "maximum_segments": 4096,
+  "maximum_source_step_frames": 882,
+  "minimum_segments": 10,
+  "monotonicity": "The positive ideal inverse-speed and reciprocal speed are monotone. Integer secants may exhibit bounded rounding jitter; no continuous instantaneous BPM or strict actual-secant monotonicity claim.",
+  "nominal_endpoint_speed_range": {
+    "maximum": {
+      "denominator": 20,
+      "numerator": 21
+    },
+    "minimum": {
+      "denominator": 20,
+      "numerator": 19
+    }
+  },
+  "numerical_execution": false,
+  "position_law": "For source offset x over D frames, q0=1/start_speed, q1=1/end_speed; F(x)=q0*x+(q1-q0)*x*x/(2*D). q is output frames per source frame. Absolute output knot is round(output_start+F(x)), exact rational nearest-even rounding.",
+  "preserved_predecessor": {
+    "bytes": 5984,
+    "path": "development/original-source-local-tempo-public-candidate/clock/SOURCE-STATUS-STORAGE-FREEZE.json",
+    "sha256": "4d3be46799f8a724d6d09fdf43c13bf7fffdfff36bdac178150edef4caa5af4d"
+  },
+  "rounding_bounds": "Each position knot differs from rational ideal by at most1/2 output frame. Each interval mean output/source slope differs by at most1/ds. Reciprocal speed error is not bounded by1/ds; all actual speed jumps are checked directly.",
+  "schema": "original-local-gradual-rate-policy-v1",
+  "source_partition": "N=ceil(D/882), source offsets round(i*D/N), i=0..N. Balanced original-source partition; no original pulse or timestamp insertion.",
+  "status": "declared_before_implementation_or_execution"
+}

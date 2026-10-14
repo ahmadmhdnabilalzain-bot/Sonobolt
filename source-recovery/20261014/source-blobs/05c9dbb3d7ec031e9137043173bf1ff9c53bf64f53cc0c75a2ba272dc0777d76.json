@@ -1,0 +1,83 @@
+{
+  "ROOT_and_selfname_only_local_delta": true,
+  "all_helpers_exact": true,
+  "attempt": "aad5956b8e324f369a4348e39954f402",
+  "basis": {
+    "bytes": 9686,
+    "path": ".runtime/install_public_harness_scoped_successor_once.py",
+    "sha256": "564b12d4621412a6b127f836a2702bbbbc3e231dd86c1adf06daafa676e20e78"
+  },
+  "canonical_projection": [
+    116,
+    126
+  ],
+  "checks": [
+    "Both existing before targets and retained original buffers/payloads held before creating installation directory.",
+    "All247 original byte/FD/path/ancestor rows and complete116/126 membership joined to original origin; projected after origin only fixture triple changes.",
+    "All2 original backups and all2 owned stages before first publication. Exact original stages and target ancestors reverified immediately before/after replacement; no kernelCAS claim.",
+    "Full held originals/replacement owners and recursive memberships repeated before/after receipt/footer. Failures retract only original owned successreceipt; backups/stages/partial publications preserved.",
+    "No production sources/permanent tests/scripts/workflows or historical failure raw bodies written. Python3.11 required."
+  ],
+  "commands": {
+    "cloud": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "-I",
+      "-B",
+      "/workspaces/djai-engine/.runtime/technique-parent-pitch-state-installation-preparation/install_parent_pitch_state_cloud_once.py",
+      "--self-bytes",
+      "12598",
+      "--self-sha256",
+      "1378465df27da684a5f39f58b7932c99a9341badebeca44ada6e78d495d59f1d"
+    ],
+    "local": [
+      "C:/jcad-ci/toolcache/Python/3.11.9/x64/python.exe",
+      "-I",
+      "-B",
+      "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\technique-parent-pitch-state-installation-preparation\\install_parent_pitch_state_local_once.py",
+      "--self-bytes",
+      "12603",
+      "--self-sha256",
+      "d9909041eab9e773def38fdd004ff11932acb18f4dadc2f2453a572446576f8c"
+    ]
+  },
+  "full_before_rows": 247,
+  "helper_AST_count": 12,
+  "narrow_self_review_correction": "Explicit target hold now compares original247 first-owner tuple before registering material; no same-byte rebaseline at overlapping fixture target.",
+  "operators": [
+    {
+      "bytes": 12598,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/install_parent_pitch_state_cloud_once.py",
+      "sha256": "1378465df27da684a5f39f58b7932c99a9341badebeca44ada6e78d495d59f1d"
+    },
+    {
+      "bytes": 12603,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/install_parent_pitch_state_local_once.py",
+      "sha256": "d9909041eab9e773def38fdd004ff11932acb18f4dadc2f2453a572446576f8c"
+    }
+  ],
+  "preserved_first_draft": [
+    {
+      "bytes": 12469,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/frozen-unexecuted-first-owner-draft/install_parent_pitch_state_cloud_once.py.txt",
+      "sha256": "8d2c668849168d7e25f4e62077406ec4064976d85d787cd328f1fdd0e3b54f48"
+    },
+    {
+      "bytes": 12474,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/frozen-unexecuted-first-owner-draft/install_parent_pitch_state_local_once.py.txt",
+      "sha256": "554fe8752edd32613813d5d3ddbea1fed92737404f209a22a34865a0f7de0701"
+    },
+    {
+      "bytes": 2866,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/frozen-unexecuted-first-owner-draft/SOURCE-ASSOCIATION.json.txt",
+      "sha256": "979bc2b40481febe39f8b7f6b3c0b7c2005e93d49d2d575c8daae7e25948f8a3"
+    }
+  ],
+  "schema": "parent-pitch-state-two-host-inactive-installer-source-v1",
+  "source_proposal": {
+    "bytes": 45193,
+    "path": ".runtime/technique-parent-pitch-state-preserving-successor/SOURCE-PROPOSAL.json",
+    "sha256": "85b647e9c4c05e4fc8f3ba287ac64c12e551857f7dd31055893b30e748caa776"
+  },
+  "status": "source_only_not_invoked",
+  "targets": 2
+}

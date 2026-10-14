@@ -1,0 +1,185 @@
+{
+  "current_origin_contract": {
+    "files": "List of unique minimal repository-relative {path,bytes,sha256} rows, including all116 source files,125 permanent tests, installed current test itself, exact sibling historical SOURCE-ORIGIN.json and all directly consumed current metadata.",
+    "historical_origin_reference": "Must equal the corresponding file row for the unchanged sibling SOURCE-ORIGIN.json.",
+    "permanent_test_members": "Exact sorted tests/**/test_*.py membership, strictly125.",
+    "production_activation": false,
+    "production_source_members": "Exact sorted current src/djai/*.py membership, strictly116.",
+    "schema": "adjacent-current-source-origin-v1",
+    "self": "CURRENT-SOURCE-ORIGIN.json is retained separately with original full bytes and physical/ancestor identity; never recursively pinned into its own files.",
+    "status": "admitted_current_source_only",
+    "twenty_prerequisite": "CURRENT-PREREQUISITE.json must be included in its current origin files; all old gate/Q fields remain unchanged except updated helper_sources bridge and oracle pins."
+  },
+  "files": [
+    {
+      "allowed_test_body_replacement": null,
+      "fixture_function": "source_epoch",
+      "install_path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "new_fixture_bytes_sha256": {
+        "bytes": 3232,
+        "path": "in-place function source",
+        "sha256": "6c126643e6884803d60d5ed4c10252d936884ee779bf941094b451872b6f5c39"
+      },
+      "old_fixture_bytes_sha256": {
+        "bytes": 579,
+        "path": "in-place function source",
+        "sha256": "8df78e3a054f84b5d19397fa86274d132683f70843947dc8f67db11aeadb787a"
+      },
+      "original": {
+        "bytes": 22943,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+      },
+      "original_archive": {
+        "bytes": 22943,
+        "path": "development/pyin-adjacent-current-epoch-candidate/originals/test_set_connection.py.txt",
+        "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+      },
+      "overlay": {
+        "bytes": 25596,
+        "path": "development/pyin-adjacent-current-epoch-candidate/test_set_connection.py",
+        "sha256": "29f89fdb9de01dce6543f3741e77e59044735a09e2c24633a05f6a17ed4dbf8b"
+      },
+      "proofs": {
+        "all_other_top_level_function_asts_exact_after_declared_count_reverse": true,
+        "all_retained_rows_and_current_origin_reproved_immediately_before_yield": true,
+        "in_memory_ast_compile_only": true,
+        "literal_reverse_reconstructs_entire_original": true
+      },
+      "test_function_names": [
+        "test_three_continuous_tracks_have_two_local_tempos_and_one_middle_body",
+        "test_twenty_tracks_use_all_intermediates_and_refuse_120_seconds",
+        "test_input_order_is_distinct_from_explicit_full_compatible_path",
+        "test_far_pair_cannot_skip_required_middle_track_or_choose_alias",
+        "test_resealed_missing_track_and_forged_event_are_rejected",
+        "test_middle_protection_requires_original_body_and_full_fade_avoidance",
+        "test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints",
+        "test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render",
+        "test_real_automatic_unknown_has_all_maps_and_no_playable_set",
+        "test_late_map_mutation_after_actual_all_set_pcm_retracts_owned_completion",
+        "test_second_reservation_collision_retracts_first_owned_leaf_only",
+        "test_replaced_output_after_real_all_set_publication_is_preserved_and_not_accepted"
+      ]
+    },
+    {
+      "allowed_test_body_replacement": {
+        "after": "inventory=launch['execution']['implementation']['source_inventory'];assert len(inventory)==116",
+        "before": "inventory=launch['execution']['implementation']['source_inventory'];assert len(inventory)==114"
+      },
+      "fixture_function": "epoch",
+      "install_path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+      "new_fixture_bytes_sha256": {
+        "bytes": 3225,
+        "path": "in-place function source",
+        "sha256": "376e7c7a7ce836039cb74ae449af2054ab05091ce2d4f12e94ef8c64a06e58f7"
+      },
+      "old_fixture_bytes_sha256": {
+        "bytes": 572,
+        "path": "in-place function source",
+        "sha256": "a1c5566d6f1eec8418193d181f9c290a56f9fdf9abf2894a355fe63b79e77e27"
+      },
+      "original": {
+        "bytes": 12690,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "e5ac32ff6e54b9a63c0135132676de578c0c3d009dbb42cb71792190123e59b4"
+      },
+      "original_archive": {
+        "bytes": 12690,
+        "path": "development/pyin-adjacent-current-epoch-candidate/originals/test_set_subprocess.py.txt",
+        "sha256": "e5ac32ff6e54b9a63c0135132676de578c0c3d009dbb42cb71792190123e59b4"
+      },
+      "overlay": {
+        "bytes": 15343,
+        "path": "development/pyin-adjacent-current-epoch-candidate/test_set_subprocess.py",
+        "sha256": "fa0853c8cadb1ac49031f40ed5dd891acd7428c7dd5d4c619de07007814155a8"
+      },
+      "proofs": {
+        "all_other_top_level_function_asts_exact_after_declared_count_reverse": true,
+        "all_retained_rows_and_current_origin_reproved_immediately_before_yield": true,
+        "in_memory_ast_compile_only": true,
+        "literal_reverse_reconstructs_entire_original": true
+      },
+      "test_function_names": [
+        "test_real_separate_controller_worker_persists_unknown_without_playable_output",
+        "test_real_transport_carries_one_original_grant_and_nonzero_test_pcm",
+        "test_cancel_terminates_actual_worker_before_acceptance",
+        "test_parent_admission_rejects_late_changes_and_retracts_only_owned_output"
+      ]
+    },
+    {
+      "allowed_test_body_replacement": {
+        "after": "assert len(inventory)==116 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))",
+        "before": "assert len(inventory)==114 and sorted(r['path'] for r in inventory)==sorted(str(p.resolve()) for p in (ROOT/'src/djai').glob('*.py'))"
+      },
+      "fixture_function": "admission",
+      "install_path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+      "new_fixture_bytes_sha256": {
+        "bytes": 4796,
+        "path": "in-place function source",
+        "sha256": "c6d05dae1a8a7386e148b831cd0fa7276b66f09f03f4924d40731c0ccf992721"
+      },
+      "old_fixture_bytes_sha256": {
+        "bytes": 2276,
+        "path": "in-place function source",
+        "sha256": "876434c91b4fee7df7072519ab46d9b8130abdbbbd4ab6db3aefd2f8fd0a9eb2"
+      },
+      "original": {
+        "bytes": 11028,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "da794b9d60c6a55b9134cda91347ec17ff1ee30b2b7889cb0d1f8e4d10024a7e"
+      },
+      "original_archive": {
+        "bytes": 11028,
+        "path": "development/pyin-adjacent-current-epoch-candidate/originals/test_twenty_subprocess.py.txt",
+        "sha256": "da794b9d60c6a55b9134cda91347ec17ff1ee30b2b7889cb0d1f8e4d10024a7e"
+      },
+      "overlay": {
+        "bytes": 13548,
+        "path": "development/pyin-adjacent-current-epoch-candidate/test_twenty_subprocess.py",
+        "sha256": "2f57f43650509634032da7c5948582c6a54cdc0449e1e27ef7439846c86d046d"
+      },
+      "proofs": {
+        "all_other_top_level_function_asts_exact_after_declared_count_reverse": true,
+        "all_retained_rows_and_current_origin_reproved_immediately_before_yield": true,
+        "in_memory_ast_compile_only": true,
+        "literal_reverse_reconstructs_entire_original": true
+      },
+      "test_function_names": [
+        "test_real_twenty_track_controller_worker_matches_original_whole_pcm"
+      ]
+    }
+  ],
+  "historical_source114_flag": "checks[source114_launch_hashes_match_current] remains literally unchanged and is explicitly labeled original114-source history; it is not current116 proof.",
+  "ownership": "Only this candidate folder; original three source directories and canonical source are unchanged.",
+  "purpose": "Re-run the original adjacent library16+1, bridge6, and twenty1 assertions against one separately admitted current116-source epoch. Historical results stay literal historical evidence.",
+  "required_other_owner_joins": [
+    {
+      "change": "verify_origin must read CURRENT-SOURCE-ORIGIN and verify current116/source125, preserving all historical Q checks.",
+      "owner": "architecture_path",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py"
+    },
+    {
+      "change": "load must consume CURRENT-LIBRARY-PINS; old LIBRARY-PINS remains historical.",
+      "owner": "architecture_path",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/connection.py"
+    },
+    {
+      "change": "Refresh live library test row and every explicitly changed current leaf; retain all other original rows, no original metadata rewrite.",
+      "owner": "root",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json"
+    },
+    {
+      "change": "Retain original schema/status/limits/Q/freezes/controller/source-helper. Update ONLY helper_sources bridge and oracle rows to installed overlays.",
+      "owner": "root",
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json"
+    }
+  ],
+  "schema": "pyin-adjacent-current-epoch-test-overlay-v1",
+  "scope_limits": [
+    "No target imports, pytest, numerical, media, cloud, Git, or canonical edits.",
+    "No threshold, request duration, oracle, DSP, fixture constructor, resource, cancellation, process lifecycle or current source-count relaxation.",
+    "No actual current116 test result, natural or musical eligibility, or production activation claimed.",
+    "Overlay files are prospective installation buffers; running them directly in this candidate directory is unsupported. Root generates current metadata and installs the explicit allowlist before any dispatch."
+  ],
+  "status": "held_source_only_not_installed_or_executed"
+}

@@ -1,0 +1,74 @@
+{
+  "all_other_coherent_grid_function_ASTs_exact": true,
+  "loader_new": "    from ..authority import ROOT\n    root = ROOT\n    if not (root / 'src/djai/__init__.py').is_file():",
+  "loader_old": "    root = next((p for p in Path(__file__).resolve().parents\n                 if (p / 'src/djai/__init__.py').is_file()), None)\n    if root is None:",
+  "loader_reverse_exact": true,
+  "operator_deltas": [
+    {
+      "count": 4,
+      "new": "/tmp/djai-natural-variable-clock-loader-00b299ba2dd84e6da3fe7d3a0879ea0d",
+      "old": "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_natural_variable_clock_loader_once_00b299ba2dd84e6da3fe7d3a0879ea0d.py",
+      "old": "/tmp/dispatch_natural_variable_clock_once_ae7af5d98c9445db8d6c319c34e721fb.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/natural-variable-clock-loader-source-00b299ba2dd84e6da3fe7d3a0879ea0d.zip",
+      "old": "/tmp/natural-variable-clock-source-ae7af5d98c9445db8d6c319c34e721fb.zip"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=101059",
+      "old": "FREEZE_BYTES=100527"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='c2f02b3899170fe470253b613d170295d56e6c2515e98101ca54d05eb101b168'",
+      "old": "FREEZE_SHA='927e79e3a4ef4b2afdc3189e89680b6139f0ffbfdffc2f430805fe56da853d23'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=4566",
+      "old": "MANIFEST_BYTES=4499"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='005e9f9ef9e5d0a83a84ff3d3e1f3a313eb27ffae2aa925057972110b90d15c0'",
+      "old": "MANIFEST_SHA='26d17c07ed4f49f1c1b8074b97c6d94a2008a8997ee1d953f022beb3a9c9ca2f'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=132161",
+      "old": "ARCHIVE_BYTES=131131"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='a3dce4478b133678e52c689d355ac9f4d0cf3a139b310737bf736bc89b767a11'",
+      "old": "ARCHIVE_SHA='82e2d99b0805caf5f4707703a7a921ddebd1f5b015cd2da99cb56b66778ce92a'"
+    },
+    {
+      "count": 2,
+      "new": "variable-clock-00b299ba2dd84e6da3fe7d3a0879ea0d",
+      "old": "variable-clock-ae7af5d98c9445db8d6c319c34e721fb"
+    },
+    {
+      "count": 1,
+      "new": "    # One exact controller stderr leaf, captured on this original connection.\n    # This stays inside the original500 case-leaf and32MiB total bounds.\n    controllers=[p for p in case_paths if p.name=='controller-result.json']\n    assert len(controllers)<=1\n    extra_case_logs=0\n    for controller_path in controllers:\n        state=json.loads(metadata['case/'+controller_path.relative_to(basetemp).as_posix()])\n        job=controller_path.parent\n        assert job.name.startswith('ui-job-') and len(job.name)==39 and job.parent.name=='outputs'\n        assert job.parent.parent.parent==basetemp\n        log=Path(state['stderr_path']);assert log==job/'cli-error.log'\n        if os.path.lexists(log):\n            assert len(case_paths)+extra_case_logs+1<=500\n            retain_metadata(log,'case/'+log.relative_to(basetemp).as_posix());extra_case_logs+=1\n        else:omissions.append({'path':str(log),'reason':'original_controller_did_not_publish_stderr'})\n    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n",
+      "old": "    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n"
+    }
+  ],
+  "operator_predecessor": {
+    "bytes": 18892,
+    "path": ".runtime/natural-variable-clock-successor-preparation/dispatch_once.py",
+    "sha256": "71a41290ccf972231d3cdc0c1e127de3a1117e76342fe56717f9024aa9e66982"
+  },
+  "preserved_old_packet": {
+    "bytes": 131131,
+    "path": ".runtime/natural-variable-clock-successor-preparation/SOURCE25.zip",
+    "sha256": "82e2d99b0805caf5f4707703a7a921ddebd1f5b015cd2da99cb56b66778ce92a"
+  },
+  "ten_operator_helpers_AST_exact": true
+}

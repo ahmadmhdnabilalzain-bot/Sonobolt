@@ -1,0 +1,24 @@
+{
+  "after": {
+    "bytes": 9203,
+    "path": ".runtime/technique-harness-pair-delegate-successor/harness.py",
+    "sha256": "1a03ce04e199fb3559efbf0c943bb237b87896488792a34a3f58c9e5a919d606"
+  },
+  "before": {
+    "bytes": 9187,
+    "path": ".runtime/technique-harness-pair-delegate-successor/ORIGINAL.py.txt",
+    "sha256": "45acd5952e9b58131ab29b56fe6b3f9af9baec37cce7f4fb688fccecb36e7acd"
+  },
+  "literal_change": "automatic(path,...) -> mix_job.analyze_automatic(path,...) inside controlled automatic_pair list comprehension only",
+  "reverse_reconstructs_original": true,
+  "schema": "technique-controlled-pair-delegate-successor-v1",
+  "scope": [
+    "Honor current monkeypatched singleton analyzer at genuine controlled pair fixture seam; recurrence parent wrapper can attach actual policies to both supplied-source reports.",
+    "Pair path exactlylen2/originalsourceorder/samebudget/remaining_tracks1,0 unchanged.",
+    "Every existing case assertion/body and detectorfixture/rendering/provenance code unchanged.",
+    "No production automatic queue or model execution claim. No canonical source/test change.",
+    "Root scoped installer must hold original9187/45acd harness authority, retainedbackup/stage and terminal original published identity."
+  ],
+  "status": "source_only_unexecuted",
+  "target": "development/technique-integration-candidate/harness.py"
+}

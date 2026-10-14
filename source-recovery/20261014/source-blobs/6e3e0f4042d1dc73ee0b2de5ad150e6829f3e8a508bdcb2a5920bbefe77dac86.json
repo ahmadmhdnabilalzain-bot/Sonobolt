@@ -1,0 +1,1137 @@
+{
+  "activation": false,
+  "case_identity_rule": "Actual JUnit must contain173 unique classname/name pairs with zero failure/error/skip and exact per-file/function expansion. Require exact separate10 policy classname::name pairs. Parameter IDs are not guessed from numerical values or function calls; retain actual raw XML. This is an AST-derived count, not collection/execution evidence.",
+  "child_argv": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=prepend",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154.xml",
+    "tests/test_pitch_tracking.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_source_pitch.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_automatic_job.py",
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py"
+  ],
+  "closure_detail": "Current520 intentionally excludes qualifier/gate source; union ControlOrigin244 adds those2 exact direct leaves. Primary manifest and policy add2 further leaves:524 external plus2 own.",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=prepend",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154.xml",
+    "tests/test_pitch_tracking.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_source_pitch.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_automatic_job.py",
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py"
+  ],
+  "current_ci_case_count": 10,
+  "current_ci_exact_case_ids": [
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_mock_exact_canonical28_requires_original_guard_and_zero_other",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_successful_base_job_without_pyin_step_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_pyin_junit_without_its_guard_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_pyin_guard_without_junit_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_pyin_guard_missing_one_current_source_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_canonical28_skip_is_not_a_pass",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_same_count_replacement_pyin_identity_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_mock_current_full116_packet_preserves_historical341_separately",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_current116_closure_omission_with_fixed_count_refused",
+    "development.pyin-production-ci-candidate.test_current_gate_controls::test_stale_historical_canonical_bytes_cannot_be_current"
+  ],
+  "current_control_origin_reference": {
+    "bytes": 48519,
+    "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+    "sha256": "dfebeebd2edba22a094cdf245fe7834276a697e41f2b49014965c557269f6185"
+  },
+  "current_publication_manifest_reference": {
+    "bytes": 305737,
+    "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+  },
+  "current_source_members": [
+    "src/djai/__init__.py",
+    "src/djai/__main__.py",
+    "src/djai/activation_max.py",
+    "src/djai/audio.py",
+    "src/djai/audio_text_similarity.py",
+    "src/djai/automatic_analysis.py",
+    "src/djai/basic_pitch_model.py",
+    "src/djai/basic_pitch_notes.py",
+    "src/djai/basic_pitch_worker.py",
+    "src/djai/batch.py",
+    "src/djai/beat_frontend_worker.py",
+    "src/djai/cache.py",
+    "src/djai/candidate_comparison.py",
+    "src/djai/candidate_proposals.py",
+    "src/djai/candidates.py",
+    "src/djai/chunks.py",
+    "src/djai/clap_model.py",
+    "src/djai/clap_worker.py",
+    "src/djai/cli.py",
+    "src/djai/contracts.py",
+    "src/djai/ct2_lyric_output.py",
+    "src/djai/cue_observations.py",
+    "src/djai/cut_boundaries.py",
+    "src/djai/deck.py",
+    "src/djai/deck_filter.py",
+    "src/djai/dedicated_voice_activity.py",
+    "src/djai/demo.py",
+    "src/djai/downbeat_constraints.py",
+    "src/djai/duration.py",
+    "src/djai/effects.py",
+    "src/djai/engine.py",
+    "src/djai/evaluation.py",
+    "src/djai/evaluation_uncertainty.py",
+    "src/djai/fast_lyric_model.py",
+    "src/djai/features.py",
+    "src/djai/filter_sweep.py",
+    "src/djai/fusion.py",
+    "src/djai/harmony.py",
+    "src/djai/htdemucs_model.py",
+    "src/djai/htdemucs_worker.py",
+    "src/djai/instrument_evaluation.py",
+    "src/djai/instrument_profile.py",
+    "src/djai/instrument_thresholds.py",
+    "src/djai/jobs.py",
+    "src/djai/loop_regions.py",
+    "src/djai/lyric_comparison_summary.py",
+    "src/djai/lyric_model.py",
+    "src/djai/lyric_recurrence.py",
+    "src/djai/lyrics.py",
+    "src/djai/lyrics_policy_diagnostic_worker.py",
+    "src/djai/lyrics_worker.py",
+    "src/djai/mix_controller.py",
+    "src/djai/mix_execution.py",
+    "src/djai/mix_gui.py",
+    "src/djai/mix_instructions.py",
+    "src/djai/mix_job.py",
+    "src/djai/mix_job_worker.py",
+    "src/djai/mix_request.py",
+    "src/djai/models.py",
+    "src/djai/music_reference.py",
+    "src/djai/note_evaluation.py",
+    "src/djai/optional_branches.py",
+    "src/djai/passage_activity.py",
+    "src/djai/passages.py",
+    "src/djai/performance_contract.py",
+    "src/djai/pitch.py",
+    "src/djai/pitch_distribution.py",
+    "src/djai/pitch_evaluation.py",
+    "src/djai/pitch_expression.py",
+    "src/djai/pitch_tracking.py",
+    "src/djai/pitch_worker.py",
+    "src/djai/pulse_cycles.py",
+    "src/djai/pyin_exact.py",
+    "src/djai/pyin_frontend.py",
+    "src/djai/quality.py",
+    "src/djai/render.py",
+    "src/djai/render_audit.py",
+    "src/djai/repetition.py",
+    "src/djai/report.py",
+    "src/djai/resources.py",
+    "src/djai/scheduled_render.py",
+    "src/djai/semantic.py",
+    "src/djai/semantic_chunks.py",
+    "src/djai/separation.py",
+    "src/djai/set_planner.py",
+    "src/djai/set_render.py",
+    "src/djai/sound_tags.py",
+    "src/djai/source_activity.py",
+    "src/djai/source_pitch.py",
+    "src/djai/stem_model.py",
+    "src/djai/stems_worker.py",
+    "src/djai/structure.py",
+    "src/djai/structure_evaluation.py",
+    "src/djai/structure_features.py",
+    "src/djai/structure_model.py",
+    "src/djai/structure_worker.py",
+    "src/djai/tag_model.py",
+    "src/djai/tag_model_cnn14.py",
+    "src/djai/technique_controls.py",
+    "src/djai/technique_selection.py",
+    "src/djai/text_evaluation.py",
+    "src/djai/timing.py",
+    "src/djai/transition.py",
+    "src/djai/turbo_int8_model.py",
+    "src/djai/turbo_lyric_model.py",
+    "src/djai/turbo_probe_worker.py",
+    "src/djai/veracity_activity_worker.py",
+    "src/djai/veracity_model.py",
+    "src/djai/veracity_network.py",
+    "src/djai/veracity_probe_worker.py",
+    "src/djai/veracity_streaming.py",
+    "src/djai/vocal_worker.py",
+    "src/djai/voice_activity_query.py",
+    "src/djai/word_execution.py",
+    "src/djai/word_overlap.py",
+    "src/djai/worker_publication.py"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_case_count": 173,
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "meaningful_behaviors": {
+    "automatic_analysis": "Shared serial allowance, unavailable optional resources, typed resource/stop propagation, model/artifact/source barriers and final callback mutations.",
+    "current_ci10": "Synthetic genuine qualifier branches for exact28 admission, missing step/guard/JUnit/source/skip/replaced ID, current116 omission and stale historical source refusal.",
+    "mix_automatic_job": "2/3/20 upload accounting, shared render reserve and original dependency mutation before/planning/render/final publication.",
+    "mix_controller": "Fixed deadline, original source/archive/probe/request/plan authority, actual-context maps, descendant cleanup/cancellation/PID reuse and late publication mutations.",
+    "source_pitch": "Original/stem identity, worker metadata/timeline, timeout and source mutation before/during work.",
+    "tracking_expression_distribution": "Complete silent/global timeline, real composed tone/low-bass, modulation/extent and abstention boundaries, quarter-tone/octave support, unknown/unpitched separation and malformed timeline controls."
+  },
+  "merge_clearance": false,
+  "one_use_paths": {
+    "admission": "Root proves exact leaves absent under direct original parent chains before one guard. No existing pytest root reuse or deletion.",
+    "basetemp": "/workspaces/djai-engine/.runtime/temp/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-installed-regressions-26dfbc876eaf45f495f697b5c10ba154.xml"
+  },
+  "permanent_regression_case_count": 163,
+  "permanent_test_members": [
+    "tests/test_accepted_word_projection.py",
+    "tests/test_activity_contract.py",
+    "tests/test_audio.py",
+    "tests/test_audio_text_similarity.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_bandlimited_trajectory.py",
+    "tests/test_basic_pitch.py",
+    "tests/test_batch.py",
+    "tests/test_cache.py",
+    "tests/test_candidate_comparison.py",
+    "tests/test_candidate_proposals.py",
+    "tests/test_candidates.py",
+    "tests/test_chunks.py",
+    "tests/test_clap_model.py",
+    "tests/test_compact_analysis.py",
+    "tests/test_contracts.py",
+    "tests/test_create_mix_cli.py",
+    "tests/test_ct2_lyric_output.py",
+    "tests/test_cue_observations.py",
+    "tests/test_cut_boundaries.py",
+    "tests/test_deck.py",
+    "tests/test_deck_filter.py",
+    "tests/test_deck_timing.py",
+    "tests/test_decode_48k.py",
+    "tests/test_dedicated_voice_activity.py",
+    "tests/test_demo.py",
+    "tests/test_downbeat_constraints.py",
+    "tests/test_duration.py",
+    "tests/test_effects.py",
+    "tests/test_engine.py",
+    "tests/test_engine_voice_activity.py",
+    "tests/test_evaluation.py",
+    "tests/test_evaluation_uncertainty.py",
+    "tests/test_features.py",
+    "tests/test_filter_sweep.py",
+    "tests/test_fusion.py",
+    "tests/test_harmony.py",
+    "tests/test_hdemucs_admission.py",
+    "tests/test_htdemucs_model.py",
+    "tests/test_htdemucs_worker.py",
+    "tests/test_instrument_evaluation.py",
+    "tests/test_instrument_profile.py",
+    "tests/test_instrument_thresholds.py",
+    "tests/test_isolated_worker_supervisor.py",
+    "tests/test_local_pulse_planner.py",
+    "tests/test_loop_integration.py",
+    "tests/test_loop_regions.py",
+    "tests/test_lyric_comparison_summary.py",
+    "tests/test_lyric_word_boundaries.py",
+    "tests/test_lyrics.py",
+    "tests/test_lyrics_entrypoint.py",
+    "tests/test_lyrics_policy_diagnostic.py",
+    "tests/test_lyrics_rejections.py",
+    "tests/test_lyrics_worker_backends.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_execution.py",
+    "tests/test_mix_gui.py",
+    "tests/test_mix_instructions.py",
+    "tests/test_mix_job.py",
+    "tests/test_mix_job_integrity.py",
+    "tests/test_mix_performance_contract.py",
+    "tests/test_mix_request.py",
+    "tests/test_models.py",
+    "tests/test_native_clock_endpoints.py",
+    "tests/test_native_clock_workers.py",
+    "tests/test_native_decoded_timeline.py",
+    "tests/test_note_evaluation.py",
+    "tests/test_observed_word_planner.py",
+    "tests/test_observed_word_unknown_coverage.py",
+    "tests/test_optional_branches.py",
+    "tests/test_optional_budget_allocation.py",
+    "tests/test_paired_word_overlap.py",
+    "tests/test_passage_activity.py",
+    "tests/test_passages.py",
+    "tests/test_pitch.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_pitch_evaluation.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_tracking.py",
+    "tests/test_pulse_cycles.py",
+    "tests/test_quality.py",
+    "tests/test_render.py",
+    "tests/test_render_audit.py",
+    "tests/test_repetition.py",
+    "tests/test_report.py",
+    "tests/test_report_source_identity.py",
+    "tests/test_scheduled_render.py",
+    "tests/test_selector_word_authority.py",
+    "tests/test_semantic.py",
+    "tests/test_semantic_chunks.py",
+    "tests/test_separation.py",
+    "tests/test_set_planner.py",
+    "tests/test_set_render.py",
+    "tests/test_sound_tags.py",
+    "tests/test_source_activity.py",
+    "tests/test_source_pitch.py",
+    "tests/test_structure_evaluation.py",
+    "tests/test_structure_features.py",
+    "tests/test_structure_orchestration.py",
+    "tests/test_tag_model_cnn14.py",
+    "tests/test_technique_automation.py",
+    "tests/test_technique_cut_suppression_protection.py",
+    "tests/test_technique_selection.py",
+    "tests/test_text_detailed.py",
+    "tests/test_text_evaluation.py",
+    "tests/test_timing.py",
+    "tests/test_transition_identity.py",
+    "tests/test_true_peak_publication.py",
+    "tests/test_turbo_int8_model.py",
+    "tests/test_turbo_lyric_model.py",
+    "tests/test_turbo_probe_worker.py",
+    "tests/test_twenty_admission.py",
+    "tests/test_veracity_activity_worker.py",
+    "tests/test_veracity_network.py",
+    "tests/test_veracity_probe.py",
+    "tests/test_veracity_streaming.py",
+    "tests/test_vocal_worker_identity.py",
+    "tests/test_voice_activity_cli.py",
+    "tests/test_voice_activity_query.py",
+    "tests/test_voice_activity_report.py",
+    "tests/test_windows_atomic_replace.py",
+    "tests/test_word_overlap.py",
+    "tests/test_worker_adapter_publication.py",
+    "tests/test_worker_lifecycle.py"
+  ],
+  "policy_reference": {
+    "bytes": 54936,
+    "path": "development/pyin-production-ci-candidate/POLICY.json",
+    "sha256": "d1d7e4f498b374ec625e2180dd43d7e757532ee59bc685664c85a3f0e7325129"
+  },
+  "pre_post_admission": "Root verifies this freeze and exact current520/full116+125 plus all ControlOrigin244 direct rows before guard and after terminal; parent cloud observations are attributed separately. Failed guard producer omissions remain absent.",
+  "schema": "pyin-installed-regression-selection-v1",
+  "scope": "Finite installed regression/software selection only; no full1573 CI, four fresh adjacent scopes, Windows/GitHub, natural quality, default activation or merge acceptance.",
+  "selection_paths": [
+    "tests/test_pitch_tracking.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_source_pitch.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_automatic_job.py",
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py"
+  ],
+  "setup_detail": "Explicit pytest prepend mode preserves unchanged test_mix_automatic_job bare test_mix_job helper import. Full125 pins that unselected helper. This selection differs from and does not replace future canonical28/currentCI10 workflow commands.",
+  "source_expansion": [
+    {
+      "expected_expanded_count": 12,
+      "function_count": 6,
+      "functions": [
+        {
+          "expected_expanded_count": 7,
+          "function": "test_silent_timeline_has_no_gaps_or_duplicates",
+          "parameter_dimensions": [
+            {
+              "argnames": "length",
+              "explicit_value_count": 7,
+              "value_container_ast_sha256": "aade4320af872e0ee7f8464974bf9dc84e6e8ae03a05350035d0e44990a44527"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_core_ownership_keeps_global_time_and_context",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_real_tone_is_pitched_without_claiming_human_voice",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_nonfinite_source_rejected",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_low_bass_profile_tracks_fundamental_below_old_range",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_unknown_profile_rejected_before_reading",
+          "parameter_dimensions": []
+        }
+      ],
+      "source_reference": {
+        "bytes": 2641,
+        "path": "tests/test_pitch_tracking.py",
+        "sha256": "01fe2bf680b46b367d3b44d1d6fd71809b8f755c7d4db573022c6ca53c9b8d06"
+      }
+    },
+    {
+      "expected_expanded_count": 20,
+      "function_count": 7,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_periodic_rate_extent_and_pitch_transposition_invariance",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_constant_slide_slow_drift_and_small_modulation_abstain",
+          "parameter_dimensions": [
+            {
+              "argnames": "kwargs",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "122b748d881d754bc9bdc0b9e0782f062560d64298555fbca4c390d8ece0be71"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_missing_pitch_breaks_window_coverage",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_invalid_timeline_and_frequency_rejected",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 10,
+          "function": "test_boundary_and_between_bin_rates_retain_extent",
+          "parameter_dimensions": [
+            {
+              "argnames": "rate",
+              "explicit_value_count": 5,
+              "value_container_ast_sha256": "7c2c32ad83e05914c7bac18cf7731ce9987bb2b371a5ec5bb593bfc8c2f78288"
+            },
+            {
+              "argnames": "extent",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "04a403fb0e9c8b06bd6bff4cba89a0f67fa85607e862ab19360cbd7b158380b8"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_inclusive_gap_boundary_and_real_excess_gap",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_band_edges_with_noninteger_window_sample_count",
+          "parameter_dimensions": [
+            {
+              "argnames": "rate",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "bcadabbd2c65146c5259e93d053ce1848ac4fe9713da346027398952151eacde"
+            }
+          ]
+        }
+      ],
+      "source_reference": {
+        "bytes": 3062,
+        "path": "tests/test_pitch_expression.py",
+        "sha256": "23cc098d63340fbd6c21ab1670acd4a57dea70a197747d539ccffc67e068abc1"
+      }
+    },
+    {
+      "expected_expanded_count": 17,
+      "function_count": 9,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_quartertone_positions_are_not_snapped_to_twelve_notes",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_octaves_fold_identically_and_circle_interpolates_across_zero",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_gaps_unpitched_frames_and_missing_support_stay_distinct",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_dense_irregular_frames_cannot_double_count_support",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_empty_and_unpitched_input_do_not_invent_pitch_fractions",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_periodicity_scores_do_not_weight_unvalidated_confidence",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 6,
+          "function": "test_invalid_frame_data_rejected",
+          "parameter_dimensions": [
+            {
+              "argnames": "frames",
+              "explicit_value_count": 6,
+              "value_container_ast_sha256": "cc403f57c58cc41828664f1ab35db97f51f1de2c1fb456c62ccc523e23335c95"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_invalid_controls_rejected",
+          "parameter_dimensions": [
+            {
+              "argnames": "options",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "31cbc7c118b91250c368f881b422ad4ca896c6e8314c0f83aabc515d655c5aa0"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_saved_distribution_rejects_modified_inputs_or_bins",
+          "parameter_dimensions": []
+        }
+      ],
+      "source_reference": {
+        "bytes": 3513,
+        "path": "tests/test_pitch_distribution.py",
+        "sha256": "05a18dfff7cd78cdafbf72a36d6124cc4f586d184e502a5c325e9b8dce76c7b7"
+      }
+    },
+    {
+      "expected_expanded_count": 15,
+      "function_count": 7,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_original_and_derived_identity_and_controls",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 3,
+          "function": "test_changed_evidence_rejected_before_worker",
+          "parameter_dimensions": [
+            {
+              "argnames": "target",
+              "explicit_value_count": 3,
+              "value_container_ast_sha256": "7f0925d1ee5ac6a520ea05fc795037108eeb23dcc8098082df66153f79f9ef19"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_worker_mismatch_rejected",
+          "parameter_dimensions": [
+            {
+              "argnames": "field,value",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "65457379b5802a46e01b4c79bd1fdf91474603a18bf1a4303f11dbdf6f722619"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 3,
+          "function": "test_changes_during_worker_rejected",
+          "parameter_dimensions": [
+            {
+              "argnames": "target",
+              "explicit_value_count": 3,
+              "value_container_ast_sha256": "7f0925d1ee5ac6a520ea05fc795037108eeb23dcc8098082df66153f79f9ef19"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_timeout_before_worker",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_worker_timeout_propagates_without_publication",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_malformed_worker_timeline_cannot_publish",
+          "parameter_dimensions": [
+            {
+              "argnames": "fault",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "b8dc359fbc54e6ff1d9b04bf2d2c4b8beb36117494fecd876ca5a7335f86c163"
+            }
+          ]
+        }
+      ],
+      "source_reference": {
+        "bytes": 5101,
+        "path": "tests/test_source_pitch.py",
+        "sha256": "a40158f8cec017d99c882bb232e34cffcb4ef2843e3aaef44ef09cd1aa104424"
+      }
+    },
+    {
+      "expected_expanded_count": 38,
+      "function_count": 29,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_all_installed_branches_serially_reuse_dependencies_and_remain_partial",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_missing_sound_model_skips_lyrics_without_download_or_losing_baseline",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_failed_stems_prevent_hidden_duplicate_separation_for_sections",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 5,
+          "function": "test_bad_source_bound_artifact_is_not_attached",
+          "parameter_dimensions": [
+            {
+              "argnames": "error",
+              "explicit_value_count": 5,
+              "value_container_ast_sha256": "4f00252dc5457d25d30815681f03c8603e0ce24b47078f6b1a3537853bcac59e"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_model_is_not_attached",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_original_mutation_aborts_with_durable_failed_record",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_low_optional_headroom_is_explicit_and_never_becomes_instrumental",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_job_resource_violation_prevents_baseline",
+          "parameter_dimensions": [
+            {
+              "argnames": "available,rss",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "08f8348ecb43aceff238b95ba9a6c125c8f94a031052f2c31b1c2744e75b9908"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_shared_fairness_reserves_later_tracks_and_rendering",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_baseline_cannot_consume_render_reserve_then_claim_deliverable_map",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_invalid_remaining_tracks_fails_before_expensive_work",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_outer_supervisor_stop_is_not_converted_to_optional_success",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_local_adapter_registry_calls_only_installed_functions",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_existing_base_lyric_default_is_not_promoted_by_larger_name",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_one_shot_supervisor_stop_is_fatal_even_if_condition_later_clears",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_unavailable_resource_observation_after_registry_is_fatal",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_then_restored_source_cannot_turn_observed_mutation_into_success",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_admission_headroom_is_rechecked_after_checkpoint_verification",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_later_attachment_cannot_mutate_earlier_completed_artifact",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_orchestrator_identity_is_rechecked_before_map_publication",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_final_manifest_write_cannot_publish_mutated_identity",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "92f6cb5623f3005c0884879665d9de0e6693bd1605fa5135bdcaf91d8949c72f"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_last_registry_callback_cannot_mutate_orchestrator_then_publish_map",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_local_selection_records_fixed_verified_asset_files",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_last_registry_callback_cannot_mutate_earlier_selected_model_asset",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_shared_worker_fatal_type_is_not_swallowed_by_adapter",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_adapter_refuses_launch_without_shared_worker_failure_schema",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_final_map_identity_reads_cannot_consume_reserved_render_time",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_linked_supervised_original_mutation_invalidates_unchanged_derived_artifact",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed_authority",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "0bdab35187f22546db0b99d95e2bdab20f07fa8b427cc8948070d8476dc110b8"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_secondary_failed_journal_write_does_not_mask_primary_source_fatal",
+          "parameter_dimensions": []
+        }
+      ],
+      "source_reference": {
+        "bytes": 25114,
+        "path": "tests/test_automatic_analysis.py",
+        "sha256": "3b6bce2296fb07a20a2033feb837b733d32d9b67e10e86aad0e2a75723bc15c0"
+      }
+    },
+    {
+      "expected_expanded_count": 46,
+      "function_count": 30,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_complete_cli_job_checks_output_and_records_provenance",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_wrong_child_request_cannot_publish_same_length_success",
+          "parameter_dimensions": [
+            {
+              "argnames": "request_error",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "d818795047a9b38b4106b899df176dbc088eb2ac44c586781551ee7bf5abe2e3"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_unicode_instruction_is_preserved_when_worker_reports_unsupported",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 3,
+          "function": "test_worker_noncomplete_is_preserved_with_logs",
+          "parameter_dimensions": [
+            {
+              "argnames": "status",
+              "explicit_value_count": 3,
+              "value_container_ast_sha256": "3c52f33b0313902e160896c26d47d95de43bc48d5922cfdea5c3fb54a98bd2aa"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_successful_exit_does_not_hide_invalid_output",
+          "parameter_dimensions": [
+            {
+              "argnames": "bad_hash,bad_stdout",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "56a2b6f601b554e74600c1c23945b7a542a958cfc3b22a1fbae96a23477a2460"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_missing_source_is_durable_failure_before_subprocess",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_cancel_before_start_retains_cancelled_record",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_cancel_kills_only_created_processes_and_skips_reused_pid",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_process_memory_budget_ends_failed_with_owned_cleanup",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_system_floor_prevents_launch_without_killing_apps",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_deadline_is_fixed_and_checked_before_launch",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_source_blocks_complete_publish",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_inventory_blocks_complete_without_editing_source",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_thread_start_failure_is_durable_terminal_and_join_safe",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_controller_archive_is_not_accepted",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_changed_ffprobe_identity_is_not_accepted",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 3,
+          "function": "test_request_plan_render_identity_chain_is_required",
+          "parameter_dimensions": [
+            {
+              "argnames": "plan_error",
+              "explicit_value_count": 3,
+              "value_container_ast_sha256": "613f2d8f275519b20029b3c7050287fb82caba6ef98f2d5f22ca23f5f182ad3f"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 2,
+          "function": "test_mutation_during_final_provenance_check_blocks_complete",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "8719b72be08b350de1ca3b25176e41e82817402547b566d87c5eaf4223f855e7"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_cancel_is_nonterminal_until_owned_cleanup_finishes",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_success_waits_for_observed_descendant_cleanup_before_complete",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_successful_root_with_surviving_child_fails_durably",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_owned_child_memory_remains_monitored_after_successful_root_exit",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_success_ignores_reused_child_pid_without_kill_or_wait",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_failed_cleanup_can_retry_only_owned_processes_and_keeps_failed_outcome",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_manifest_write_failure_after_launch_cannot_skip_owned_cleanup",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_cleanup_retry_runs_even_when_manifest_remains_unwritable",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_root_replaced_during_child_enumeration_cannot_adopt_or_kill_unrelated_child",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 5,
+          "function": "test_terminal_controller_write_observer_mutation_retracts_success",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 5,
+              "value_container_ast_sha256": "ab6775c906ced40aedd2f20f3144fada2194e4be0628836b9bccfae30a8b6867"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_actual_context_core_parent_retains_bound_maps_and_planning",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_actual_context_parent_binds_canonical_copies_through_terminal_publication",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "d8e28f2b9128dea51fd7fee1dcda1e7e150c947a42b7e710bbb58e080d4d4845"
+            },
+            {
+              "argnames": "when",
+              "explicit_value_count": 2,
+              "value_container_ast_sha256": "8a2e0734db89c3fb21ad0a28039c4cbadae7d93ae3212c56b841d1d87103cafa"
+            }
+          ]
+        }
+      ],
+      "source_reference": {
+        "bytes": 41859,
+        "path": "tests/test_mix_controller.py",
+        "sha256": "c6326b149c26bbd4af7f7533793eda473c76c9a78cb1c17f5c95f14f6aa3a20e"
+      }
+    },
+    {
+      "expected_expanded_count": 15,
+      "function_count": 7,
+      "functions": [
+        {
+          "expected_expanded_count": 3,
+          "function": "test_supervised_core_reuses_one_budget_and_counts_all_uploads",
+          "parameter_dimensions": [
+            {
+              "argnames": "count",
+              "explicit_value_count": 3,
+              "value_container_ast_sha256": "bf7a10f022f9b776ad48d68d10a00ee69ae1e074ebe4132dd7770abb85da17b5"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_early_source_delay_reduces_later_optional_allowance",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_earlier_automatic_dependency_mutation_after_render_removes_owned_output",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "259d7a34c8d7a46b3e61704823a31337feda962fb587f617a056d251cf34c7d0"
+            }
+          ]
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_earlier_automatic_dependency_mutation_during_later_analysis_blocks_planning",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_typed_automatic_supervisor_stop_never_reaches_planning",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_final_context_deadline_after_callback_retracts_complete",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 4,
+          "function": "test_final_v2_probe_cannot_mutate_an_already_checked_authority",
+          "parameter_dimensions": [
+            {
+              "argnames": "changed",
+              "explicit_value_count": 4,
+              "value_container_ast_sha256": "369323641ef7b9759465e340a614818f94bf36716aa8c3a775bac785a9e72367"
+            }
+          ]
+        }
+      ],
+      "source_reference": {
+        "bytes": 14059,
+        "path": "tests/test_mix_automatic_job.py",
+        "sha256": "e8cde0de8f5bf55faa2a151dacfeeb7dd9a87cf5d823b8fa51ad82176f03e617"
+      }
+    },
+    {
+      "expected_expanded_count": 10,
+      "function_count": 10,
+      "functions": [
+        {
+          "expected_expanded_count": 1,
+          "function": "test_mock_exact_canonical28_requires_original_guard_and_zero_other",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_successful_base_job_without_pyin_step_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_pyin_junit_without_its_guard_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_pyin_guard_without_junit_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_pyin_guard_missing_one_current_source_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_canonical28_skip_is_not_a_pass",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_same_count_replacement_pyin_identity_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_mock_current_full116_packet_preserves_historical341_separately",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_current116_closure_omission_with_fixed_count_refused",
+          "parameter_dimensions": []
+        },
+        {
+          "expected_expanded_count": 1,
+          "function": "test_stale_historical_canonical_bytes_cannot_be_current",
+          "parameter_dimensions": []
+        }
+      ],
+      "source_reference": {
+        "bytes": 12726,
+        "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+      }
+    }
+  ],
+  "status": "held_source_only_prospective_unexecuted",
+  "unset_environment": [
+    "PYTEST_ADDOPTS",
+    "DJAI_PYIN_CANONICAL"
+  ]
+}

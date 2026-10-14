@@ -1,0 +1,151 @@
+{
+  "schema": "pyin-production-ci-private-draft-delta-v2",
+  "status": "inactive_unsealed_pending_final_source_rows",
+  "files": [
+    {
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION-TEMPLATE.json",
+      "bytes": 597,
+      "sha256": "926476a491a1137ddeb1463497a5dc8607101046c8004d31fbc1bce4203e00e5"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "bytes": 10853,
+      "sha256": "521a78ab20ab7fc55d6b23c47a7a987915c31b21df63648d3dabc81d080ea664"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA.json",
+      "bytes": 5903,
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/DRAFT-DELTA.json.txt",
+      "bytes": 5903,
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/qualify.py.txt",
+      "bytes": 52173,
+      "sha256": "20a91d800c23cf06e11376be61afe1caad1ed8eecddb176e0aef04cdb4671b6a"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/discover_and_qualify.py.txt",
+      "bytes": 10691,
+      "sha256": "f56a7f24105f808955533f6982b8a7afc990acf20adeaacdeaf7c64b737d240e"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/POLICY.json.txt",
+      "bytes": 46936,
+      "sha256": "9a5ee907e91c016935fefe3d036bdb024e0369655ded20f822aaee0c87566582"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/prepare_ci.py.txt",
+      "bytes": 23466,
+      "sha256": "3f18fc14afd43fe5bf42173ec6cc0e94068cbcbae5002dca3856443d20bb51d9"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/qualify-integration.yml.txt",
+      "bytes": 1368,
+      "sha256": "018802f7fa260edea960005440a6ccf4ba7dbf892f5b5b83f0ee249e9d87caa4"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/qualify.py.txt",
+      "bytes": 43038,
+      "sha256": "1a7d8ce2713d9562c5a5b0f69c8b59e112e395b3017b476eba6d9fe87f15f458"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/run_scope.py.txt",
+      "bytes": 12189,
+      "sha256": "992c94b1568807f1a8f7be3e4d9d5e2d7b3dcb8820a8e146349128f2640ad429"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/verify.yml.txt",
+      "bytes": 37612,
+      "sha256": "96fffd95ca970d508a8b8a0b474b41405e8c429107b9278d01bfa2a24f9e0927"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/POLICY.json",
+      "bytes": 50443,
+      "sha256": "cf5ad4a83c4e38a8f9226337813b12844e35590dc07d12714675db69093958da"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "bytes": 27529,
+      "sha256": "70f5cf85d335ba19e3f484cd6a39824e447a2e8ca5f231c4964af5efd5377aa2"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST-TEMPLATE.json",
+      "bytes": 103437,
+      "sha256": "4f3f6ed26c3f5b73a293aed47bcf947a46199f564a0014d0495566f657950978"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/qualify-integration.yml",
+      "bytes": 1400,
+      "sha256": "ad50a219e2d87c31525af0ebcc1d38fcc75027fc202922fcb6a109a386e81cde"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/qualify.py",
+      "bytes": 54368,
+      "sha256": "08da184b7182cd690fb3bc1208e6d74b295edfc8c1348bc5dc500310bdc68e10"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/README.md",
+      "bytes": 5826,
+      "sha256": "c00c3648781d1f8ae8b0b0dafcd884965e5b3b0d427acfaf1a12716ca1b84868"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/run_scope.py",
+      "bytes": 12391,
+      "sha256": "0eb4e8d12931baaf0978dd2d1702cc87ef93380d873f2bfd46467bc547f53b1a"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "bytes": 12680,
+      "sha256": "2167dfb0274dc03d9ece0e9b69d7662219fc5b944f19b90702eaa27082339c14"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/verify.yml",
+      "bytes": 39220,
+      "sha256": "8c5d7e72c5e75288bb1cf542e5b07cec33f77292fd8f9e03b70e2b8894f9b961"
+    }
+  ],
+  "new_source_written_control_ids": [
+    "test_mock_exact_canonical28_requires_original_guard_and_zero_other",
+    "test_successful_base_job_without_pyin_step_refused",
+    "test_pyin_junit_without_its_guard_refused",
+    "test_pyin_guard_without_junit_refused",
+    "test_pyin_guard_missing_one_current_source_refused",
+    "test_canonical28_skip_is_not_a_pass",
+    "test_same_count_replacement_pyin_identity_refused",
+    "test_mock_current_full116_packet_preserves_historical341_separately",
+    "test_current116_closure_omission_with_fixed_count_refused",
+    "test_stale_historical_canonical_bytes_cannot_be_current"
+  ],
+  "new_control_count": 10,
+  "ast_compile_only_python_files": 5,
+  "workflow_reverse_to_original": true,
+  "unchanged_policy_fields_checked": [
+    "case_counts",
+    "base_excluded_skips",
+    "cpu_excluded_skips",
+    "candidate_excluded_skips",
+    "adjacent_software_controls",
+    "connected_case_identities"
+  ],
+  "preserved_draft1_qualifier": "development\\pyin-production-ci-candidate\\frozen-draft-delta1\\qualify.py.txt",
+  "changes_since_draft1": [
+    "fix new manifest path and explicit sources argument",
+    "add ten finite current CI software controls and separate Repair guard/artifact/qualifier requirement",
+    "declare pending control source origin and avoid recursive pins"
+  ],
+  "tests_executed": false,
+  "target_imports": false,
+  "cloud_dispatch": false,
+  "git_mutations": false,
+  "pending": [
+    "root final current116/125 source/test rows and28 exactIDs",
+    "Audio three current overlays and Architecture current authority/reuse metadata",
+    "fixed current manifest/code counts and active manifest",
+    "root CONTROL-SOURCE-ORIGIN excluding reciprocal POLICY/bootstrap/workflow",
+    "policy/bootstrap/final workflow pins and independent review"
+  ]
+}

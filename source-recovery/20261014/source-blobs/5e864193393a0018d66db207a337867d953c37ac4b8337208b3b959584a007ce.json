@@ -1,0 +1,53 @@
+{
+  "actual_qualification": false,
+  "archive": {
+    "bytes": 845963,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-transfer-preparation/source.zip",
+    "sha256": "442dec4e02e87785f49dad8d40b5511c1239369e0484a840436bc188cde5d67e"
+  },
+  "collector_reference": {
+    "bytes": 8665,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/collect_metadata.py",
+    "sha256": "80bad6465ac5dff401dc829856165a3c9040248ca6fdff9b30aac56c81a72de6"
+  },
+  "freeze": {
+    "bytes": 52449,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-transfer-preparation/SOURCE-FREEZE.json",
+    "sha256": "00bccc6ceefab1a2fbbf44f623b3260ff5f4db86890ce685210468098c64030c"
+  },
+  "full_suite_operator_reference": {
+    "bytes": 14491,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/dispatch_once.py",
+    "sha256": "9a548c79437f755304c921f947c1fbe64749cbbf9a9650a959070cf2ffe5c567"
+  },
+  "installation_invocation": [
+    "PYTHON311",
+    "-I",
+    "-B",
+    ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/install_fixture_once.py",
+    "--root",
+    "ROOT",
+    "--self-bytes",
+    "14642",
+    "--self-sha256",
+    "bce6c0e471777f5486644f549aa4cae0849daec296533257269e12ed51ff0c53",
+    "--queue-installation-bytes",
+    "ROOT_OBSERVED_SAME_HOST_RECEIPT_BYTES",
+    "--queue-installation-sha256",
+    "ROOT_OBSERVED_SAME_HOST_RECEIPT_SHA256",
+    "--failed-guard-path",
+    "ROOT_EXPLICIT_RETAINED_RELATIVE_FAILED_GUARD",
+    "--install"
+  ],
+  "members": 311,
+  "natural_acceptance": false,
+  "pack_scope": "Stdlib literal source/metadata only; no target imports. ZIP CRC, exact order/full payload bytes and live row reproof passed. Unpack refuses different existing leaves; fixture repair only through separately reviewed installer.",
+  "schema": "queue-integrity-fixture-root-source-packet-v1",
+  "status": "held_source_only_not_installed_or_dispatched",
+  "strict_pyin_setup": "Separate later source association; not silently added to this packet.",
+  "transfer_helper": {
+    "bytes": 7261,
+    "path": ".runtime/transfer_queue_primary_green_source_packet.py",
+    "sha256": "a5ff0b76263311f17e12662870899c765b3d400f71c997bce4604c8872942fe9"
+  }
+}

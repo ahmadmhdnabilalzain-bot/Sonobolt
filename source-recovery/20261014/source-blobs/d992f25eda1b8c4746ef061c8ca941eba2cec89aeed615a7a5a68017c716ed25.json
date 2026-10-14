@@ -1,0 +1,22 @@
+{
+  "changed_function": "make_case",
+  "original": {
+    "bytes": 8521,
+    "sha256": "9fb4fa70ae10f01db6a2af6c2e1769414bb23277643cfcf3ebdcb9ca31182192"
+  },
+  "scope": "Explicit synthetic detector publication at new two-source seam; no production queue inference or scheduling proof.",
+  "status": "inactive_source_only_not_executed",
+  "successor": {
+    "bytes": 9187,
+    "sha256": "45acd5952e9b58131ab29b56fe6b3f9af9baec37cce7f4fb688fccecb36e7acd"
+  },
+  "unchanged": [
+    "all existing assertions",
+    "renderer",
+    "supplied evidence",
+    "source order",
+    "one shared budget",
+    "three-source route",
+    "production source"
+  ]
+}

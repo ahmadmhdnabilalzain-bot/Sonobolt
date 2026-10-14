@@ -1,0 +1,58 @@
+{
+  "schema": "instrumental-intro-policy-interpretation-erratum-v1",
+  "status": "source_only_corrected_acceptance_design",
+  "supersedes_interpretation_only": [
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/COVERAGE.json",
+      "bytes": 8451,
+      "sha256": "7f380836c06dfaf22622ba7f0ebec6ca365951443d9ec5191d4e441cc7caf430"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/ACCEPTANCE.md",
+      "bytes": 10689,
+      "sha256": "9963d0bdb1a0adb6cab88b7319b93867f82af1df79c956b86e058fea69c5467e"
+    }
+  ],
+  "correction_authority": "Parent relay of the exact user interpretation plus current docs/INSTRUMENTAL-INTRO-POLICY.md. Original proposal bodies remain immutable historical reviewer interpretation; no executed outcome or source fact is changed.",
+  "current_policy_reference": {
+    "path": "docs/INSTRUMENTAL-INTRO-POLICY.md",
+    "bytes": 4698,
+    "sha256": "542d12a99bafdb300645f72e0ce33d7d0cd39c7b39b06156b76152b205916a91"
+  },
+  "corrected_requirements": {
+    "every_track": "Every uploaded track has a prepared, qualified, source-bound instrumental entry. Verify/reuse an already suitable existing entry; generate same-track accompaniment otherwise. No forced duplicate prefix.",
+    "preparation_length": "Eight complete supported bars remain the useful generated-asset default. The4-8 requirement applies to the transition/mixing window, not a demanded range of derivative asset lengths.",
+    "transition_length": "Each actual transition lasts4-8 complete supported musical bars, including full audible effect-tail span; preserve complete bar boundaries and exact target.",
+    "first_track": "Require a prepared entry and its qualification; do not require audible generated first prefix when the performance chooses the body.",
+    "incoming_tracks": "Every incoming track actually uses its qualified instrumental entry during its admitted transition, with correct subsequent original body entry.",
+    "reuse": "Suitable existing clean intro reuse and later derivative reuse are admissible if original source/window/quality identity holds. No unconditional regeneration.",
+    "voice": "At most one vocal source during every actual overlap including nonlexical/backing voice and effects; estimated words and stem names do not establish absence."
+  },
+  "coverage_errata": [
+    {
+      "finding": "C1",
+      "replace_requirement": "Every track prepared; all incoming entries used; qualified existing intros may be reused",
+      "retained_fact": "Canonical route has no generated intro connection; private successful generator remains two-track/incoming TEST-only. All-source analysis alone does not establish preparation."
+    },
+    {
+      "finding": "C2",
+      "replace_requirement": "4-8 bars of actual mixing, distinct from useful8-bar generated preparation",
+      "retained_fact": "Private bar contract admits8 complete TEST bars; that is useful preparation coverage, not a defect solely because no4-7 asset generation exists. Canonical set planner four estimated pulses do not establish a4-8-bar transition."
+    },
+    {
+      "finding": "C3",
+      "clarification": "Same-track generated accompaniment or qualified original instrumental entry; voice quality remains unknown in real structural adapter."
+    },
+    {
+      "finding": "C4",
+      "clarification": "Reuse qualification applies to existing original intro and retained derivative; mandatory looping is not inferred."
+    },
+    {
+      "finding": "A1/A2 old acceptance",
+      "replacement": "See ACCEPTANCE-SUCCESSOR.md: preparedfirst versus playedincoming;8-bar generated asset versus4-8-bar overlap."
+    }
+  ],
+  "no_retroactive_pass_or_source_change": true,
+  "activation": false,
+  "merge_clearance": false
+}

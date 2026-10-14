@@ -1,0 +1,133 @@
+{
+  "metadata_bound_unchanged": "48members4MiBleaf16MiBtotal; add only two refusal envelopes and exact referenced original unsupported JSONs.",
+  "predecessor": {
+    "bytes": 25290,
+    "path": ".runtime/prepared-connected-range-integration-preparation/dispatch_once.py",
+    "sha256": "dcc0f5049bdc58b3c37176aded04a847e16db6910217d3a9e9f8a5ad365882f3"
+  },
+  "schema": "combined-ten-operator-exact-source-delta-v1",
+  "substitutions": [
+    {
+      "count": 1,
+      "new": "/tmp/djai-connected-range-refusal-2e4cd6e3876844c499a841c3fcaadcc4",
+      "old": "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_connected_range_refusal_ten_once_2e4cd6e3876844c499a841c3fcaadcc4.py",
+      "old": "/tmp/dispatch_connected_range_eight_once_cf22b4bed40c465a8223009ff2b23ca2.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/connected-range-refusal-ten-source-2e4cd6e3876844c499a841c3fcaadcc4.zip",
+      "old": "/tmp/connected-range-eight-source-cf22b4bed40c465a8223009ff2b23ca2.zip"
+    },
+    {
+      "count": 1,
+      "new": "prepared-connected-range-refusal-source-freeze-v1",
+      "old": "prepared-connected-range-eight-source-freeze-v1"
+    },
+    {
+      "count": 1,
+      "new": "prepared-connected-range-refusal-ten-command-v1",
+      "old": "prepared-connected-range-eight-command-v1"
+    },
+    {
+      "count": 1,
+      "new": "prepared-connected-range-refusal-ten-dispatch-v1",
+      "old": "prepared-connected-range-eight-dispatch-v1"
+    },
+    {
+      "count": 1,
+      "new": "prepared-connected-range-refusal-ten-terminal-v1",
+      "old": "prepared-connected-range-eight-terminal-v1"
+    },
+    {
+      "count": 1,
+      "new": "prepared-connected-range-refusal-ten-original-metadata-stream-v1",
+      "old": "prepared-connected-range-eight-original-metadata-stream-v1"
+    },
+    {
+      "count": 1,
+      "new": "len(freeze['candidate_files'])==139",
+      "old": "len(freeze['candidate_files'])==137"
+    },
+    {
+      "count": 1,
+      "new": "len(freeze['owned_files'])==139",
+      "old": "len(freeze['owned_files'])==137"
+    },
+    {
+      "count": 1,
+      "new": "freeze['row_count']==453",
+      "old": "freeze['row_count']==451"
+    },
+    {
+      "count": 4,
+      "new": "==140",
+      "old": "==138"
+    },
+    {
+      "count": 1,
+      "new": "plan['expected_count']==10",
+      "old": "plan['expected_count']==8"
+    },
+    {
+      "count": 2,
+      "new": "'candidate_rows':139",
+      "old": "'candidate_rows':137"
+    },
+    {
+      "count": 1,
+      "new": "assert plan['expected_cases']==[{'classname': 'tests.test_connected_prepared_controller', 'name': 'test_connected_controller_returns_original_prepared_test_result'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[natural-label]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[production-promotion]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]'}, {'classname': 'tests.test_refusal_propagation', 'name': 'test_explicit_prepared_refusal_never_reaches_ordinary_planning'}, {'classname': 'tests.test_refusal_propagation', 'name': 'test_unsupported_without_explicit_refusal_preserves_existing_default'}]",
+      "old": "assert plan['expected_cases']==[{'classname': 'tests.test_connected_prepared_controller', 'name': 'test_connected_controller_returns_original_prepared_test_result'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[natural-label]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[production-promotion]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]'}]"
+    },
+    {
+      "count": 1,
+      "new": "str(HERE/'tests/test_whole_bar_range.py'),str(HERE/'tests/test_refusal_propagation.py'),",
+      "old": "str(HERE/'tests/test_whole_bar_range.py'),"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=194379",
+      "old": "FREEZE_BYTES=189922"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='1a9e756d02c76b292ef37adc632490ea535f499efa8535ed1bb5953274124afd'",
+      "old": "FREEZE_SHA='2bb364ab39732c781cd8fddd32e0c9d0961d5cd33444889cbf4f05fb414ad2a0'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=6046",
+      "old": "MANIFEST_BYTES=5044"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='daa50bc655fdd172043cb4b88c82094c6123ab27747957b3bbba6b7d1386ea06'",
+      "old": "MANIFEST_SHA='3934254607233d4b7a8ab830597ceaf156022a92cb2e678ee4a516c47e00973f'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=459498",
+      "old": "ARCHIVE_BYTES=455206"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='e9f77ebaef8446ffe939aa284ebed71cf7bc97557feb65baa2dbe6c0ac7ed255'",
+      "old": "ARCHIVE_SHA='c5e5aa14386ac68da0b0b4517c010c03d9426c6b7e9867d204e9d26db7f715c0'"
+    },
+    {
+      "count": 1,
+      "new": "    assert plan['maximum_final_renders']==4\n    assert plan['meaningful_policy_GREEN_required'] is True and plan['maximum_create_mix_calls']==6\n",
+      "old": "    assert plan['maximum_final_renders']==4\n"
+    },
+    {
+      "count": 1,
+      "new": "    # Exactly the two unchanged refusal-test envelopes and original published\n    # observation JSON. Bounds remain48 members/4MiB leaf/16MiB total.\n    refused=sorted(basetemp.rglob('REFUSAL-ROUTE-OBSERVATION.json')) if os.path.lexists(basetemp) else []\n    assert len(refused)<=2\n    explicit_values=set()\n    for i,path in enumerate(refused):\n        assert path.is_relative_to(basetemp)\n        name='observations/refusal-route-'+str(i)+'.json'\n        retain_metadata(path,name)\n        value=json.loads(metadata[name])\n        assert value['schema']=='prepared-refusal-route-observation-v1' and value['render_count']==0 and value['natural_acceptance'] is False\n        explicit=value['explicit_refusal'];assert type(explicit) is bool and explicit not in explicit_values\n        explicit_values.add(explicit)\n        result_row=value['result'];folder=Path(result_row['output_directory'])\n        assert folder.is_relative_to(basetemp) and path==folder/'REFUSAL-ROUTE-OBSERVATION.json'\n        row=result_row['prepared_entry_policy']['observation_reference'];original=Path(row['path'])\n        assert original==folder/'prepared-entry/unsupported.json'\n        observed_name='observations/refusal-policy-'+str(i)+'.json'\n        retain_metadata(original,observed_name)\n        assert (len(metadata[observed_name]),hashlib.sha256(metadata[observed_name]).hexdigest())==(row['bytes'],row['sha256'])\n        assert json.loads(metadata[observed_name])==value['original_observation']\n    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n",
+      "old": "    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n"
+    }
+  ],
+  "ten_helper_AST_exact": true,
+  "whole_text_reverse": true
+}

@@ -1,0 +1,597 @@
+{
+  "activation": false,
+  "admission_reference": {
+    "bytes": 187559,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-ADMISSION.json",
+    "sha256": "1720f6997f496754db4b63e021549520628cd3acd2784beb02d930dd0ca27d9f"
+  },
+  "all_payload_function_ASTs_equal_predecessor": true,
+  "archive_reference": {
+    "bytes": 186429,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/NATURAL-FRESH-PREREQUISITES-PACKET.zip",
+    "sha256": "17a74fb576703a773805fac34451c20df91807993b813183bfeef54fe34ef693"
+  },
+  "attempt_id": "ed519618f8f648c79dba39b06dfc69d3",
+  "broader_family_relocation_than_initial_path_only_draft": true,
+  "canonical_workspace_root": "/workspaces/djai-engine",
+  "child_changed_function_ASTs_vs_prior_TMP_output_draft": [],
+  "ci_acceptance": false,
+  "cloud_calls": false,
+  "cpu_threads": 2,
+  "current_automatic_analysis_reference": {
+    "bytes": 85159,
+    "path": "src/djai/automatic_analysis.py",
+    "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+  },
+  "duration_seconds": 60,
+  "existing_external_records_are_not_transferred": true,
+  "family_root": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae",
+  "freeze_reference": {
+    "bytes": 130196,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-FREEZE.json",
+    "sha256": "eb8b2d0bdfa2e7508a7e56d181dfa6da70b586f88e899968204b1d86f2f70b88"
+  },
+  "fresh_original_prerequisites": true,
+  "genuine_driver_function_ASTs_unchanged": true,
+  "historical_automatic_analysis_bytes": 77008,
+  "historical_installation_fields_are_not_current_prerequisites": true,
+  "historical_queued318_immutable_reference": {
+    "bytes": 65142,
+    "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-FREEZE.json",
+    "sha256": "7385084d9bc687ad36f00718e99dec1355efcd6762099685e9b9df999ac68aa9"
+  },
+  "immutable_original_operator_reference": {
+    "bytes": 8814,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/dispatch_once.py",
+    "sha256": "7ba227bb9da53028adb08032c81219635ddf526e5eddb0cbb50bdb9cc37bd21c"
+  },
+  "launcher_changed_function_ASTs": [],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "local_external_rows_cloud_qualified_pending_local_install": [],
+  "local_external_rows_reproved": 308,
+  "local_packet_directory": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family",
+  "maximum_attempts": 1,
+  "maximum_renders": 2,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "no_extra_guard_or_retry": true,
+  "numerical_execution": false,
+  "old_missing_tmp_endpoints_recreated": false,
+  "one_use_operator_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/dispatch_once.py",
+    "--operator-bytes",
+    "9165",
+    "--operator-sha256",
+    "633f1693eee7b21ee0aaafbb0b5bac7441b110cbb0ae6279ec928779d2363327"
+  ],
+  "operator_invoked": false,
+  "operator_reference": {
+    "bytes": 9165,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/dispatch_once.py",
+    "sha256": "633f1693eee7b21ee0aaafbb0b5bac7441b110cbb0ae6279ec928779d2363327"
+  },
+  "operator_working_directory": "/workspaces/djai-engine",
+  "original_raw_record_paths_are_not_rewritten": true,
+  "original_records_local_reproof": [
+    {
+      "original": {
+        "bytes": 15764,
+        "path": "/tmp/djai-guarded-verification/guarded-7af1bec8b57e40b98d0fba573df3ddc2/result.json",
+        "sha256": "5256f529bf69133513878262064cfa24fdd03ba0bd044edbe86a5ea4910099c7"
+      },
+      "retained_local": {
+        "bytes": 15764,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/result.json",
+        "sha256": "5256f529bf69133513878262064cfa24fdd03ba0bd044edbe86a5ea4910099c7"
+      }
+    },
+    {
+      "original": {
+        "bytes": 0,
+        "path": "/tmp/djai-guarded-verification/guarded-7af1bec8b57e40b98d0fba573df3ddc2/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_local": {
+        "bytes": 0,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "original": {
+        "bytes": 2427,
+        "path": "/tmp/djai-guarded-verification/guarded-7af1bec8b57e40b98d0fba573df3ddc2/stdout.txt",
+        "sha256": "92f5794fa0f774ae388122edb56d37a3bc7de679a5f59effd9d4753055eb471b"
+      },
+      "retained_local": {
+        "bytes": 2427,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/stdout.txt",
+        "sha256": "92f5794fa0f774ae388122edb56d37a3bc7de679a5f59effd9d4753055eb471b"
+      }
+    },
+    {
+      "original": {
+        "bytes": 1629,
+        "path": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/tests.xml",
+        "sha256": "f4188760bf29ee83cc9845f46656ffa5108f53b959061453b4fa223db51e0cde"
+      },
+      "retained_local": {
+        "bytes": 1629,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/tests.xml",
+        "sha256": "f4188760bf29ee83cc9845f46656ffa5108f53b959061453b4fa223db51e0cde"
+      }
+    },
+    {
+      "original": {
+        "bytes": 202418,
+        "path": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/attempt-41dd4b09d9ca4fa1998a7bc83e5025f5/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      },
+      "retained_local": {
+        "bytes": 202418,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      }
+    },
+    {
+      "original": {
+        "bytes": 1886,
+        "path": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/DISPATCH.json",
+        "sha256": "8fe8375d7c875659c79ad184f5cce7340e11dfdadf9b5152374663253e82c445"
+      },
+      "retained_local": {
+        "bytes": 1886,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/DISPATCH.json",
+        "sha256": "8fe8375d7c875659c79ad184f5cce7340e11dfdadf9b5152374663253e82c445"
+      }
+    },
+    {
+      "original": {
+        "bytes": 940,
+        "path": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/TERMINAL.json",
+        "sha256": "f2e618ea3602140c222c2e4771e709a0601125e2d6996cd2d385e0fb54b75e97"
+      },
+      "retained_local": {
+        "bytes": 940,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/TERMINAL.json",
+        "sha256": "f2e618ea3602140c222c2e4771e709a0601125e2d6996cd2d385e0fb54b75e97"
+      }
+    },
+    {
+      "original": {
+        "bytes": 105840,
+        "path": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      },
+      "retained_local": {
+        "bytes": 105840,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      }
+    },
+    {
+      "original": {
+        "bytes": 15824,
+        "path": "/tmp/djai-guarded-verification/guarded-6b1f622b1e9141c78bc0087e67f58d04/result.json",
+        "sha256": "b14ff9e9a3b34838369123e968e29ea5d4a749484d611a61f518f59fb0bd5806"
+      },
+      "retained_local": {
+        "bytes": 15824,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/result.json",
+        "sha256": "b14ff9e9a3b34838369123e968e29ea5d4a749484d611a61f518f59fb0bd5806"
+      }
+    },
+    {
+      "original": {
+        "bytes": 3863,
+        "path": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/tests.xml",
+        "sha256": "d1b2c1742aecb4151172b0855330ea0295a1ee6e4399198c9174e478467effa5"
+      },
+      "retained_local": {
+        "bytes": 3863,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/tests.xml",
+        "sha256": "d1b2c1742aecb4151172b0855330ea0295a1ee6e4399198c9174e478467effa5"
+      }
+    },
+    {
+      "original": {
+        "bytes": 0,
+        "path": "/tmp/djai-guarded-verification/guarded-6b1f622b1e9141c78bc0087e67f58d04/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_local": {
+        "bytes": 0,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "original": {
+        "bytes": 4844,
+        "path": "/tmp/djai-guarded-verification/guarded-6b1f622b1e9141c78bc0087e67f58d04/stdout.txt",
+        "sha256": "9203d55b5ca30be323ba36cb85a0f3af58013d85767f47074d8343611dd90364"
+      },
+      "retained_local": {
+        "bytes": 4844,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/stdout.txt",
+        "sha256": "9203d55b5ca30be323ba36cb85a0f3af58013d85767f47074d8343611dd90364"
+      }
+    },
+    {
+      "original": {
+        "bytes": 202418,
+        "path": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/attempt-3a2ec6e250964f25a3a217a79089737d/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      },
+      "retained_local": {
+        "bytes": 202418,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      }
+    },
+    {
+      "original": {
+        "bytes": 1966,
+        "path": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/DISPATCH.json",
+        "sha256": "87fcf5cff2f5454cf7475d66fcf1265ecc6c3b2f1442ed2063c72fb7a157a71b"
+      },
+      "retained_local": {
+        "bytes": 1966,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/DISPATCH.json",
+        "sha256": "87fcf5cff2f5454cf7475d66fcf1265ecc6c3b2f1442ed2063c72fb7a157a71b"
+      }
+    },
+    {
+      "original": {
+        "bytes": 921,
+        "path": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/TERMINAL.json",
+        "sha256": "cb399f4c66a496bc57e957dd234366b85a0728fad2dc581c40369ba55fb2fa49"
+      },
+      "retained_local": {
+        "bytes": 921,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/TERMINAL.json",
+        "sha256": "cb399f4c66a496bc57e957dd234366b85a0728fad2dc581c40369ba55fb2fa49"
+      }
+    },
+    {
+      "original": {
+        "bytes": 105840,
+        "path": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      },
+      "retained_local": {
+        "bytes": 105840,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      }
+    },
+    {
+      "original": {
+        "bytes": 20968,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/verification/guarded-d669972800cc4e7eb6bc0172bd1dea88/result.json",
+        "sha256": "abff000256ce45c56c641e859f65e06cd1c1f2919c12572ed68f373ea106ff72"
+      },
+      "retained_local": {
+        "bytes": 20968,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/result.json",
+        "sha256": "abff000256ce45c56c641e859f65e06cd1c1f2919c12572ed68f373ea106ff72"
+      }
+    },
+    {
+      "original": {
+        "bytes": 0,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/verification/guarded-d669972800cc4e7eb6bc0172bd1dea88/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_local": {
+        "bytes": 0,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "original": {
+        "bytes": 207853,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/verification/guarded-d669972800cc4e7eb6bc0172bd1dea88/stdout.txt",
+        "sha256": "3bb7a2d057264355c6fee7991f34fbaac63e9a7d8b30dcd2d514162241f71c05"
+      },
+      "retained_local": {
+        "bytes": 207853,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/stdout.txt",
+        "sha256": "3bb7a2d057264355c6fee7991f34fbaac63e9a7d8b30dcd2d514162241f71c05"
+      }
+    },
+    {
+      "original": {
+        "bytes": 249642,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/tests.xml",
+        "sha256": "e94dfe16a8b0062dd73fd707dc5429f4667023eee2a2057eaf4d41b4ca656f58"
+      },
+      "retained_local": {
+        "bytes": 249642,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/tests.xml",
+        "sha256": "e94dfe16a8b0062dd73fd707dc5429f4667023eee2a2057eaf4d41b4ca656f58"
+      }
+    },
+    {
+      "original": {
+        "bytes": 2161,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/DISPATCH.json",
+        "sha256": "1c037aa9ea889f048df4b72a55b584316a0847450440f61c6090ec6ea39a11d0"
+      },
+      "retained_local": {
+        "bytes": 2161,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/DISPATCH.json",
+        "sha256": "1c037aa9ea889f048df4b72a55b584316a0847450440f61c6090ec6ea39a11d0"
+      }
+    },
+    {
+      "original": {
+        "bytes": 707,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/TERMINAL.json",
+        "sha256": "f78dea927d962d6701e2a5b8bfb41baf66c718493b5ef15d17f42bbc14d5cf32"
+      },
+      "retained_local": {
+        "bytes": 707,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual/TERMINAL.json",
+        "sha256": "f78dea927d962d6701e2a5b8bfb41baf66c718493b5ef15d17f42bbc14d5cf32"
+      }
+    },
+    {
+      "original": {
+        "bytes": 71797,
+        "path": "/tmp/djai-discovery-fullsuite-mirror-preparation-e94109eb2acb437395919a531ea3a57a/INTAKE-MANIFEST.json",
+        "sha256": "e06a2294e23604936fa594c8fa69f530c3e529e72ae31f38a0b9d98b09cc2eba"
+      },
+      "retained_local": {
+        "bytes": 71797,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/INTAKE-MANIFEST.json",
+        "sha256": "e06a2294e23604936fa594c8fa69f530c3e529e72ae31f38a0b9d98b09cc2eba"
+      }
+    }
+  ],
+  "predecessor_association_reference": {
+    "bytes": 13841,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/SEALED-SOURCE-ASSOCIATION.json",
+    "sha256": "c8fea65f340b1489c7ede69cd9a47d644506bb85fb6a595c5a73496f3ff9286f"
+  },
+  "predecessor_unreserved_actual_failure_reference": {
+    "bytes": 1223,
+    "path": ".runtime/JAMALT-DISCOVERY-OPERATOR-stderr.txt",
+    "sha256": "d407a91206345552255ea749af6eab1818aeab02b4fa1ccf2e98c0ade8bffa38"
+  },
+  "prerequisite_loss_inventory_reference": {
+    "bytes": 201518,
+    "path": ".runtime/JAMALT-DISCOVERY-PREREQUISITE-INVENTORY.json",
+    "sha256": "52839a8ce88c5ce5e7626128a1edfba0d5bf19d1e193633a5684855ea64e15e0"
+  },
+  "publisher_and_scorer_bytes_unchanged": true,
+  "qualification_original_local_references": {
+    "canonical_discovery_ten": {
+      "bytes": 10406,
+      "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-discovery10/QUALIFIED.json",
+      "sha256": "175596414f1acb2bb18cfdbac29724aab952ff6f0c3a5709ac5b9ab836687b2f"
+    },
+    "canonical_full_suite": {
+      "bytes": 54093,
+      "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual-review/QUALIFIED.json",
+      "sha256": "c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c"
+    },
+    "canonical_pyin_twenty_eight": {
+      "bytes": 13924,
+      "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/actual-pyin28/QUALIFIED.json",
+      "sha256": "a889a466eeaf5a04be970be8de5646e5130403b4be4e8ed257ae1dbde73649d8"
+    },
+    "canonical_queue_ten_history": {
+      "bytes": 6422,
+      "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/QUALIFIED.json",
+      "sha256": "f50e527f81ea600322889f827e42319b0b831e7338f6f0cd225d1c51ba8305e5"
+    }
+  },
+  "render_reserve_seconds": 90,
+  "runtime_outputs_location": "Exact TMP roots in COMMAND-MANIFEST; no workspace duplicate family.",
+  "runtime_qualification_input_reference": {
+    "bytes": 1499,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/RUNTIME-QUALIFICATIONS.json",
+    "sha256": "6d0776bb62c8ec66ca42505a3c061510b1bd48609a29c0d772f6be2658dd3658"
+  },
+  "schema": "jamalt-discovery-fixed-tmp-family-source-association-v1",
+  "source_activation": false,
+  "source_assembly_correction": "Outside-ROOT exact set excludes existing original absolute workspace references; all records remain exact frozen pins. First sealed proposal preserved in source-assembly-corrections and never invoked.",
+  "source_external_rows": 576,
+  "source_freeze_rows": 594,
+  "source_only": true,
+  "source_owned_rows": 18,
+  "status": "sealed_source_proposal_root_review_and_single_dispatch_required",
+  "supervisor_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/supervisor_candidate.py",
+    "--jam-alt-launcher"
+  ],
+  "supervisor_functions_unchanged_vs_prior_TMP_output_draft": true,
+  "target_imports": false,
+  "tests_executed": false,
+  "transfer_allowlist": [
+    {
+      "destination": {
+        "bytes": 48580,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CODE-PINS.json",
+        "sha256": "9a5a9967d8fa71ff57491dc48c59be883f421b8f9a4294d367a9ca7878130e7b"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/CODE-PINS.json"
+    },
+    {
+      "destination": {
+        "bytes": 4020,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/COMMAND-MANIFEST.json",
+        "sha256": "85d1eb66a9ccba70758d99d047caccfe2212515e8c17c567314f2f0506f81e43"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/COMMAND-MANIFEST.json"
+    },
+    {
+      "destination": {
+        "bytes": 187559,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-ADMISSION.json",
+        "sha256": "1720f6997f496754db4b63e021549520628cd3acd2784beb02d930dd0ca27d9f"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/CURRENT-ADMISSION.json"
+    },
+    {
+      "destination": {
+        "bytes": 202418,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/CURRENT-EPOCH.json"
+    },
+    {
+      "destination": {
+        "bytes": 3956,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/FIXED-PROTOCOL.json",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/FIXED-PROTOCOL.json"
+    },
+    {
+      "destination": {
+        "bytes": 695,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/HISTORICAL-QUEUED-BASELINE.json",
+        "sha256": "a8371be739a1ba35bc045dace4de34af292a95ae059c4fbb6ed66e8d17fa18c9"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/HISTORICAL-QUEUED-BASELINE.json"
+    },
+    {
+      "destination": {
+        "bytes": 518,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/PAIR-PINS.json",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/PAIR-PINS.json"
+    },
+    {
+      "destination": {
+        "bytes": 1499,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/RUNTIME-QUALIFICATIONS.json",
+        "sha256": "6d0776bb62c8ec66ca42505a3c061510b1bd48609a29c0d772f6be2658dd3658"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/RUNTIME-QUALIFICATIONS.json"
+    },
+    {
+      "destination": {
+        "bytes": 130196,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-FREEZE.json",
+        "sha256": "eb8b2d0bdfa2e7508a7e56d181dfa6da70b586f88e899968204b1d86f2f70b88"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/SOURCE-FREEZE.json"
+    },
+    {
+      "destination": {
+        "bytes": 4960,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-PINS.json",
+        "sha256": "ccd311bf397ea9c01fbfbf65a636e3c006decdfcb3d9783076c3e4dc08816ab1"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/SOURCE-PINS.json"
+    },
+    {
+      "destination": {
+        "bytes": 38582,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/child_candidate.py",
+        "sha256": "1360740e8a620d1e09fc3f13f94f640c866d84d468bbd6e35a7b67c5d52e4ede"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/child_candidate.py"
+    },
+    {
+      "destination": {
+        "bytes": 9165,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/dispatch_once.py",
+        "sha256": "633f1693eee7b21ee0aaafbb0b5bac7441b110cbb0ae6279ec928779d2363327"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/dispatch_once.py"
+    },
+    {
+      "destination": {
+        "bytes": 29846,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/driver_candidate.py",
+        "sha256": "d436e68c0efb075f76d482c8d8c42201a43a9a592ca79c760ec68920717eb9a0"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/driver_candidate.py"
+    },
+    {
+      "destination": {
+        "bytes": 32315,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/launcher_candidate.py",
+        "sha256": "649d46793444482f9f59a0efbbe88ad7573aa64d6525ec08bea534e052f764eb"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/launcher_candidate.py"
+    },
+    {
+      "destination": {
+        "bytes": 16001,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/publisher_reference.py",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/publisher_reference.py"
+    },
+    {
+      "destination": {
+        "bytes": 10406,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_discovery_ten.json",
+        "sha256": "175596414f1acb2bb18cfdbac29724aab952ff6f0c3a5709ac5b9ab836687b2f"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/qualifications/canonical_discovery_ten.json"
+    },
+    {
+      "destination": {
+        "bytes": 54093,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_full_suite.json",
+        "sha256": "c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/qualifications/canonical_full_suite.json"
+    },
+    {
+      "destination": {
+        "bytes": 13924,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_pyin_twenty_eight.json",
+        "sha256": "a889a466eeaf5a04be970be8de5646e5130403b4be4e8ed257ae1dbde73649d8"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/qualifications/canonical_pyin_twenty_eight.json"
+    },
+    {
+      "destination": {
+        "bytes": 19137,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/scorer_candidate.py",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/scorer_candidate.py"
+    },
+    {
+      "destination": {
+        "bytes": 17313,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/supervisor_candidate.py",
+        "sha256": "c78fc50349a9c9eeb9ba22e05c4d982dd4f09df686129f365e90fca914ea5e0f"
+      },
+      "local": ".runtime/jamalt-discovery-successor-launch-preparation/fresh-prerequisites-family/supervisor_candidate.py"
+    }
+  ],
+  "transfer_bytes": 825183,
+  "transfer_files": 20,
+  "unchanged_whole_payloads": [
+    "driver_candidate.py",
+    "supervisor_candidate.py",
+    "publisher_reference.py",
+    "scorer_candidate.py",
+    "FIXED-PROTOCOL.json",
+    "PAIR-PINS.json",
+    "SOURCE-PINS.json",
+    "HISTORICAL-QUEUED-BASELINE.json"
+  ],
+  "workspace_family_write_bytes": 0
+}

@@ -1,0 +1,99 @@
+{
+  "attempt": "ef792f027e1b4d49aa0b3ce572f9a685",
+  "candidate_metadata_root": "/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685",
+    "/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/whole-bars-ef792f027e1b4d49aa0b3ce572f9a685",
+    "--junitxml=/tmp/djai-guarded-temp/whole-bars-ef792f027e1b4d49aa0b3ce572f9a685.xml"
+  ],
+  "complete_reports_once_per_call": 3,
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]"
+    }
+  ],
+  "expected_count": 3,
+  "expected_red": {
+    "actual_result_error_message": "Mix requires four or eight original full bars.",
+    "actual_result_error_type": "ValueError",
+    "actual_result_status": "failed",
+    "errors": 0,
+    "failed": 3,
+    "first_test_oracle": "assert out['result']['status']=='complete_TEST_set'",
+    "passed": 0,
+    "setup_import_timeout_failure_is_intended_red": false,
+    "skipped": 0
+  },
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685",
+    "/tmp/djai-prepared-whole-bars-red-ef792f027e1b4d49aa0b3ce572f9a685/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/whole-bars-ef792f027e1b4d49aa0b3ce572f9a685",
+    "--junitxml=/tmp/djai-guarded-temp/whole-bars-ef792f027e1b4d49aa0b3ce572f9a685.xml"
+  ],
+  "guard_scope": "Original guard and genuine create_mix plus controlled internal observations. No connected-controller or natural acceptance.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 3,
+  "maximum_potential_renders": 3,
+  "natural_or_product_acceptance": false,
+  "one_shared_context_seconds": 600,
+  "positive_renders": 0,
+  "render_scope": "Current RED restriction must fail before render; future identical three tests may render one75s set per5/6/7 case.",
+  "schema": "prepared-whole-bar-range-red-command-v1",
+  "software_guard_count": 0,
+  "source_count_per_call": 3,
+  "status": "inactive_RED_source_requires_peer_and_parent_invocation"
+}

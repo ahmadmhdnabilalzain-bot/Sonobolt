@@ -1,0 +1,90 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 23362,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/compose_runtime.py.txt",
+        "sha256": "aae56aaccdc920faf8e3d722eda84763f94e1cb0bae172ca64022ba1ea06a25b"
+      },
+      "original": {
+        "bytes": 23362,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/compose_runtime.py",
+        "sha256": "aae56aaccdc920faf8e3d722eda84763f94e1cb0bae172ca64022ba1ea06a25b"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 22027,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/originals/compose_timing_runtime349.py.txt.txt",
+        "sha256": "f717ba04efcac81413e26bc79f1eebeb784abede1d9be0570c6a529690fdc0a7"
+      },
+      "original": {
+        "bytes": 22027,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/originals/compose_timing_runtime349.py.txt",
+        "sha256": "f717ba04efcac81413e26bc79f1eebeb784abede1d9be0570c6a529690fdc0a7"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 22832,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/originals/original-measure_b03.py.txt.txt",
+        "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+      },
+      "original": {
+        "bytes": 22832,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/originals/original-measure_b03.py.txt",
+        "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 79752,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/PREPARATION-FREEZE.json.txt",
+        "sha256": "3feea51c95e2df5e5338108b7ecdd26ca257e50f94aecc0e4fc68c1a7c19104f"
+      },
+      "original": {
+        "bytes": 79752,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/PREPARATION-FREEZE.json",
+        "sha256": "3feea51c95e2df5e5338108b7ecdd26ca257e50f94aecc0e4fc68c1a7c19104f"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 4171,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/README.md.txt",
+        "sha256": "aeccaa1af5191889f3b3fee39f13eeee21ed4efd1bbdd09f3c6a851970307d44"
+      },
+      "original": {
+        "bytes": 4171,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/README.md",
+        "sha256": "aeccaa1af5191889f3b3fee39f13eeee21ed4efd1bbdd09f3c6a851970307d44"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 457,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/SELECTION-TEMPLATE.json.txt",
+        "sha256": "168a89ca442a5c1e2df01ddd35891c80369b99a9474cd6dde62eb5c4aa829d91"
+      },
+      "original": {
+        "bytes": 457,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/SELECTION-TEMPLATE.json",
+        "sha256": "168a89ca442a5c1e2df01ddd35891c80369b99a9474cd6dde62eb5c4aa829d91"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 1521,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/frozen-inactive419/SOURCE-ADAPTATION.json.txt",
+        "sha256": "b053e434fdc08db9f3ab942805dcdc392a3392ae69266c196c54ed5819b1fcc4"
+      },
+      "original": {
+        "bytes": 1521,
+        "path": "development/artbeat-timing-extent-runtime-composition-candidate/SOURCE-ADAPTATION.json",
+        "sha256": "b053e434fdc08db9f3ab942805dcdc392a3392ae69266c196c54ed5819b1fcc4"
+      }
+    }
+  ],
+  "schema": "timing-extent-runtime-inactive419-original-buffers-v1",
+  "status": "preserved_before_actual_control_binding_no_invocation"
+}

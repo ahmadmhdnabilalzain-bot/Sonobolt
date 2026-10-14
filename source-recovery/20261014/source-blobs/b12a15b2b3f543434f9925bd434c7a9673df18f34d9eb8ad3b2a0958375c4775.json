@@ -1,0 +1,34 @@
+{
+  "schema": "voice-stage-diagnostic-command-proposal-v1",
+  "status": "held_source_only_unexecuted",
+  "command_template": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/development/dedicated-voice-stage-diagnostic-candidate/run_diagnostic.py",
+    "--freeze-bytes",
+    null,
+    "--freeze-sha256",
+    null
+  ],
+  "required_freeze_arguments": "Root must use exact final SOURCE-FREEZE bytes/SHA; nulls are inactive template fields, not dispatch values.",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src:/workspaces/djai-engine/development/dedicated-voice-stage-diagnostic-candidate",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "seconds": 600,
+    "memory_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "original_worker_allowance_seconds": 25.499387911611112,
+  "fresh_output_root": "/workspaces/djai-engine/.runtime/cloud-reports/voice-stage-diagnostic-7d934f3dcc8b4ca78c09759cd10ecfd5",
+  "expected_outer_result": "Either actual complete or failed; never expected PASS as an admission requirement. One observational diagnostic only.",
+  "scope": "No public retry, baseline bypass, new model, stage acceptance, runtime guarantee or native backend credit."
+}

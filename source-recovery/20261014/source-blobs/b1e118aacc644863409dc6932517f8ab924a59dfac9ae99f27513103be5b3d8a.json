@@ -1,0 +1,50 @@
+{
+  "collector_reference": {
+    "bytes": 13828,
+    "path": ".runtime/collect_original_local_tempo335_metadata.py",
+    "sha256": "ad43af28df685f2e1bd9bf200ef4c07914c8aa334c755a9f002284340eeeed29"
+  },
+  "parent_reported_error": "KeyError stdout_sha256 at line187; failed guard lacks recorded stdio hashes",
+  "positive_original_metadata": [
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/CLOUD-SOURCE-CHECKS.json",
+      "bytes": 1368,
+      "path": ".runtime/original-local-tempo335-positive-actual/CLOUD-SOURCE-CHECKS.json",
+      "sha256": "27ce05142341d8f327c48f0970ca25a1c2b5f83aa3d0ef4c1701c15abe91dcfa"
+    },
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/COLLECTOR-ATTEMPT1.json",
+      "bytes": 1240,
+      "path": ".runtime/original-local-tempo335-positive-actual/COLLECTOR-ATTEMPT1.json",
+      "sha256": "a27f58a730729ef97128f87fe49e3f19e3468dbb5e462b76654dea2a8fe95fae"
+    },
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/guarded-4fa675e8991145738b11248ee116c58f/result.json",
+      "bytes": 15202,
+      "path": ".runtime/original-local-tempo335-positive-actual/guarded-4fa675e8991145738b11248ee116c58f/result.json",
+      "sha256": "25200f133a50350874a0cca6799eb375b4c59b9521b07b1e5545fcea26949aee"
+    },
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/guarded-4fa675e8991145738b11248ee116c58f/stderr.txt",
+      "bytes": 0,
+      "path": ".runtime/original-local-tempo335-positive-actual/guarded-4fa675e8991145738b11248ee116c58f/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/guarded-4fa675e8991145738b11248ee116c58f/stdout.txt",
+      "bytes": 2251,
+      "path": ".runtime/original-local-tempo335-positive-actual/guarded-4fa675e8991145738b11248ee116c58f/stdout.txt",
+      "sha256": "8f054850f8861ae95cd4699847cb43bfbf05978da3bba4f22d995e90f19164fa"
+    },
+    {
+      "archived_path": ".runtime/original-local-tempo335-collector-frozen-attempted-ad43/positive-original-metadata/tests.xml",
+      "bytes": 2217,
+      "path": ".runtime/original-local-tempo335-positive-actual/tests.xml",
+      "sha256": "77b5044e6c3582a2a4786e31691bd26326587b11254e58473d866630703e9b16"
+    }
+  ],
+  "publication": "parent reports failure before publication; no cloud paths opened by author",
+  "raw_collector_stderr_reference": null,
+  "schema": "original-local-tempo335-collector-attempted-predecessor-v1",
+  "status": "attempted_closed_1_before_publication_parent_reported"
+}

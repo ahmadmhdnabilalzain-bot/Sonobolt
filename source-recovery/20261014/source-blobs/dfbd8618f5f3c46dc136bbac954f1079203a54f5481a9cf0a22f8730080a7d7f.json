@@ -1,0 +1,102 @@
+{
+  "external_prerequisites": [
+    {
+      "bytes": 15722,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/SOURCE-PROPOSAL.json",
+      "sha256": "0a97017fbbb28e318704cbe21cdeffa2346a63a43537a00ee6fd5dc713cf891f"
+    },
+    {
+      "bytes": 99017,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/packet/SOURCE-FREEZE.json",
+      "sha256": "4a43b536004bff1f6c152cc1de4f30da7b3c233bf4d99661351e683c7c9085f0"
+    },
+    {
+      "bytes": 1097,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/PACKET-ASSOCIATION.json",
+      "sha256": "30efcc99f6d4828c8ff44713810dd43b559e64dd78b38e9b5629b8119498e705"
+    },
+    {
+      "bytes": 7283,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE-PROPOSAL.json",
+      "sha256": "7ba1e739888c65bdde4015695c530eae54e158d4242085bf80e9160cce3e9bb2"
+    },
+    {
+      "bytes": 6496,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE-FREEZE.json",
+      "sha256": "7eb934c00bc19a521c5e9ecb62b5bcbcfc8e5ecfaa2e87a3bb5a3a91777b8e4d"
+    },
+    {
+      "bytes": 39391,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE6.zip",
+      "sha256": "cfd63b116c870c01f859924b3667ca48eff50d816c58a40fe88c899d130a25cc"
+    }
+  ],
+  "owned_files": [
+    {
+      "bytes": 2408,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/diffs/natural_producer.py.patch",
+      "sha256": "90d1a9e9b7df52a41690b2579f23b62325435e6cdc4afd8bb56ca068d00819e2"
+    },
+    {
+      "bytes": 2417,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/diffs/natural_roles.py.patch",
+      "sha256": "c002b7c76d45e73f9e7779912d5f4b75fe6bf04d1cad84fa1b7622ee6b24ef3c"
+    },
+    {
+      "bytes": 17090,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/originals/natural_producer.py",
+      "sha256": "f5e7f27ac7795bad8b63d9c72e8ff3fc36a02abb15dabc4ec5b60c14d8d66e18"
+    },
+    {
+      "bytes": 10597,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/originals/natural_roles.py",
+      "sha256": "05e8548032d540987d5b0c18a1fbd2273879c4bcc47d245bc1d0e8b6b281e2fa"
+    },
+    {
+      "bytes": 4246,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/proposed/src/djai/prepared_set/natural_learned_observation.py",
+      "sha256": "2e1c477c5e69b766f839b2def9251b626cb5eef614d1baa1470bc80e74f0de0c"
+    },
+    {
+      "bytes": 17773,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/proposed/src/djai/prepared_set/natural_producer.py",
+      "sha256": "10b34cd4881a9add4695334493a995fd54931b96b0774868b8a4d28324a75184"
+    },
+    {
+      "bytes": 11212,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/proposed/src/djai/prepared_set/natural_roles.py",
+      "sha256": "f015f76c49ed828b5b3d9d49671e0135041ed40b3db6bfdbf755497967974648"
+    },
+    {
+      "bytes": 6552,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/seal_source.py",
+      "sha256": "ca48d7c3ac8ccc859563442d0d34a63b9488a897d50c2026aff4fcdedef749b2"
+    },
+    {
+      "bytes": 11026,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/SOURCE-PROPOSAL.json",
+      "sha256": "826b20438346ed0714cceb19c3286edfdcb12093161e14f2da3708e237930d37"
+    },
+    {
+      "bytes": 3532,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/tests/controlled_sources.py",
+      "sha256": "82b79dad8d163eb7ccff232a030838182a07c072f27d912a251b169fd0fdbc6e"
+    },
+    {
+      "bytes": 12155,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/tests/test_natural_execution.py",
+      "sha256": "0f511d124056673debbdb4941034af1d4d31e86863e14cbefb130d60a40abeb9"
+    },
+    {
+      "bytes": 5082,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/tests/test_natural_learned_observation.py",
+      "sha256": "d735e687ffca88e4713d32336b0ea0392900b8ced72de682f7c366429d506bd9"
+    },
+    {
+      "bytes": 9455,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/tests/test_natural_learned_producer.py",
+      "sha256": "aa80400727bb3dbe9f115c777a318f64f935bd4ffd4153daffbf2c9e5347bcce"
+    }
+  ],
+  "schema": "finite-learned-selector-source-freeze-v1"
+}

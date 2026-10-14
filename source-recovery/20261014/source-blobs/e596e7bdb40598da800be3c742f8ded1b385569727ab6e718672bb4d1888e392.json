@@ -1,0 +1,72 @@
+{
+  "schema": "instrumental-entry-required-red-controls-v1",
+  "status": "source_only_pending_root_GREEN_execution",
+  "purpose": "TEST_only_connected_three_track_policy",
+  "expected_cases": [
+    {
+      "classname": "development.instrumental-entry-policy-order-green-successor.test_instrumental_entry_policy",
+      "name": "test_E1_every_upload_has_prepared_instrumental_entry"
+    },
+    {
+      "classname": "development.instrumental-entry-policy-order-green-successor.test_instrumental_entry_policy",
+      "name": "test_E2_incoming_instrumentals_are_audible_for_whole_bars"
+    },
+    {
+      "classname": "development.instrumental-entry-policy-order-green-successor.test_instrumental_entry_policy",
+      "name": "test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+    }
+  ],
+  "node_ids": [
+    "development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-order-green-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-green-a8925b57a8754fba930b9c63dd8d4b4b",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-green-a8925b57a8754fba930b9c63dd8d4b4b.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "one_use": {
+    "attempt_id": "a8925b57a8754fba930b9c63dd8d4b4b",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-green-a8925b57a8754fba930b9c63dd8d4b4b",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-green-a8925b57a8754fba930b9c63dd8d4b4b.xml",
+    "created": false
+  },
+  "expected_reach": {
+    "E1": "Every uploaded source has a real full prepared entry; first is unused but retained.",
+    "E2": "Unchanged existing eight-bar transition/component/exact-duration PCM assertions.",
+    "E3": "Unchanged distinct vocal owner checks; source-bound unknown-tail request refuses before assets."
+  },
+  "invocations": {
+    "source_generation": 1,
+    "positive_controller_render": 1,
+    "separate_unknown_tail_request": 1,
+    "maximum_controller_invocations": 2,
+    "same_outer_budget": true
+  },
+  "implementation_changes_before_RED": false,
+  "old_sources_modified": false,
+  "activation": false,
+  "merge_clearance": false,
+  "natural_voice_absence_qualified": false
+}

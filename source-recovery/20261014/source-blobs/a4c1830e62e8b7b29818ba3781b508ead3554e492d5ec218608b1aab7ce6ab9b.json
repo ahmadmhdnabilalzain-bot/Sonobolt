@@ -1,0 +1,245 @@
+{
+  "external_count": 54,
+  "external_files": {
+    "development/ci-arabic-stems-final-current-fixtures-candidate/ACTUAL-PREDECESSOR78.json": {
+      "bytes": 3275,
+      "sha256": "0f909d7c94e89181176b891e68376ccd5e9e71382d876a65f9609fe87c0742ee"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/FINALIZATION-INPUTS.json": {
+      "bytes": 1564,
+      "sha256": "883b35b944cf092c6bcd198cbe3d5f5d1808fb11e1a36e1a9dd15563a522c24d"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/FINALIZATION-RECEIPT.json": {
+      "bytes": 9828,
+      "sha256": "b3bd8edd063aa4da5f5bf69823841658f1759b95b1b53d4056858424a461b8a6"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/PREPARATION-FREEZE.json": {
+      "bytes": 4204,
+      "sha256": "2113d8a69b491b0aa350d58237bf3a4bca1b604225e67d3b6169c98afe2ef81e"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/READINESS.md": {
+      "bytes": 1690,
+      "sha256": "6ed31ace731a0ade086b575660abf995fef124d231547977b696b20e2abdf5e3"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/SOURCE-FREEZE.json": {
+      "bytes": 31340,
+      "sha256": "0c4ae3cd09918439e2c3bf72ae9adfb55eb0d29526a4bbe6681f4b95d31b2762"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/SOURCE-ORIGIN.json": {
+      "bytes": 30459,
+      "sha256": "a8006d0eb9c75869f0380b459599da12bc03773c3ff453bd1104602a2f5d2fc7"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/conftest.py": {
+      "bytes": 1129,
+      "sha256": "aa6ec98b0479235eb871214a448c0a5f2bdafbe6a9f1e1ca923b6fc7b06ea5ce"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/current_fixture_policy.py": {
+      "bytes": 1194,
+      "sha256": "5fd0518f3f1e69b381ac793f6c2f06f3241a50923d02194d7bde4759e3f85cbf"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/finalize_current_epoch.py": {
+      "bytes": 5113,
+      "sha256": "b7078fe0edb3606531dab2f44d2fa04bb9f7fc70b1f6c42b1a0585f8073f0582"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/ACTUAL-INITIAL-FAILURES.json": {
+      "bytes": 9114,
+      "sha256": "0c1d2a0cfb47a9afe8f86b3d053752af71a3c87f67410f74a59402f55f49066d"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/AST-PROOF.json": {
+      "bytes": 1005,
+      "sha256": "3b0c51fb5536789c0f3c3c58217c66823b4cd74670c614964e4bd0de65a56fc3"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/DESIGN.md": {
+      "bytes": 5315,
+      "sha256": "33a3d29010e712669cbb9b7a84dfd536c8e7b7eda5be901b0854a1dfef5d3f4b"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/SOURCE-FREEZE.json": {
+      "bytes": 29049,
+      "sha256": "dab140fa5f4aa1aec4c1f05f6b469934dd0fda08662c685481fdf6798aa43421"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/SOURCE-ORIGIN.json": {
+      "bytes": 29882,
+      "sha256": "94ec92172ec8b4942d04e1565134dd71408751f5b1920facb29faff53cf792b2"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/conftest.py": {
+      "bytes": 1129,
+      "sha256": "aa6ec98b0479235eb871214a448c0a5f2bdafbe6a9f1e1ca923b6fc7b06ea5ce"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/current_fixture_policy.py": {
+      "bytes": 1194,
+      "sha256": "5fd0518f3f1e69b381ac793f6c2f06f3241a50923d02194d7bde4759e3f85cbf"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/originals/test_bridge.py.txt": {
+      "bytes": 14667,
+      "sha256": "a696f2758091e3343cf27d927437d546a481f16d1db0877324710d4856184d7a"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/originals/test_comparison_driver.py.txt": {
+      "bytes": 16989,
+      "sha256": "69c485fc64e9e1d3a827c20bf6075d74e2810d3244b5177b5006f875eca20265"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/originals/test_pair.py.txt": {
+      "bytes": 8336,
+      "sha256": "c32843271741b99f9c68764691ad92ec6643ea31073c59e07b752d4be9018ffa"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/test_bridge.py": {
+      "bytes": 14896,
+      "sha256": "2b41aa8df4589b97e59e724b2b6aa838c26137dee6263f988c9fb3659f0cf9c5"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/test_comparison_driver.py": {
+      "bytes": 17243,
+      "sha256": "e472e5c43d590f069612827a6fc0699de4c166a7dd579cf47c5ea0f7e72ba3fe"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/frozen-executed-predecessor/test_pair.py": {
+      "bytes": 8908,
+      "sha256": "9628642b2b17161333d09dbc7a18f66dc872744217b663b2af6511b7f73b629c"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/test_bridge.py": {
+      "bytes": 14896,
+      "sha256": "2b41aa8df4589b97e59e724b2b6aa838c26137dee6263f988c9fb3659f0cf9c5"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/test_comparison_driver.py": {
+      "bytes": 17243,
+      "sha256": "e472e5c43d590f069612827a6fc0699de4c166a7dd579cf47c5ea0f7e72ba3fe"
+    },
+    "development/ci-arabic-stems-final-current-fixtures-candidate/test_pair.py": {
+      "bytes": 8908,
+      "sha256": "9628642b2b17161333d09dbc7a18f66dc872744217b663b2af6511b7f73b629c"
+    },
+    "development/ci-connected-pytest-root-successor/ACTUAL-FAILED128.json": {
+      "bytes": 1729,
+      "sha256": "213a501badea9d8f9a8ab1272284b1b9c2bfb20767e2082832a71c47ca48bc6f"
+    },
+    "development/ci-connected-pytest-root-successor/DESIGN.md": {
+      "bytes": 1736,
+      "sha256": "107afb4b4c859c17c1204c12becb886e28bb2450c6aa3ebc5c7263e68788fb75"
+    },
+    "development/ci-connected-pytest-root-successor/SELECTED-SCOPE.txt": {
+      "bytes": 1293,
+      "sha256": "d6420642049744807a96b7510e76206a0fbbd0b76fee014f54c306a70cf9d0e3"
+    },
+    "development/ci-connected-pytest-root-successor/SOURCE-FREEZE.json": {
+      "bytes": 55236,
+      "sha256": "ab2ef3349161cd630f383a7b1d31d9d7b71fc366255caf444750b1a845548130"
+    },
+    "development/ci-connected-pytest-root-successor/SOURCE-ORIGIN.json": {
+      "bytes": 78485,
+      "sha256": "e5636c0b7fad7623981d41ee304cd719d6bcd9813a7f02ca67148408b1be00f9"
+    },
+    "development/ci-connected-pytest-root-successor/current_admission_plugin.py": {
+      "bytes": 2674,
+      "sha256": "721d34bb0922abf3f1955589f10f8406f72750d5d03a85a47d5ad4f2ff8968a5"
+    },
+    "development/ci-connected-pytest-root-successor/current_fixture_admission.py": {
+      "bytes": 5350,
+      "sha256": "70573a2998bd467dc7dfe5c2dfc0af06b126d0c4a037d636d5c1f42b44c2b31d"
+    },
+    "development/ci-connected-pytest-root-successor/originals/publisher-reference-SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "development/ci-connected-pytest-root-successor/originals/transition-diagnostic-SOURCE-PINS.json": {
+      "bytes": 3191,
+      "sha256": "23a26b94d5d90d4812c4af5174c6741d08b33ad1c5cc951265c4857925761020"
+    },
+    "development/ci-connected-pytest-root-successor/publisher-reference-SOURCE-PINS.json": {
+      "bytes": 3212,
+      "sha256": "7a0bcf43ae5ff49ed44dfe1a70d33db0f5408add754dc9aa0685191d24bf26d0"
+    },
+    "development/ci-connected-pytest-root-successor/publisher-reference-harness.py": {
+      "bytes": 11568,
+      "sha256": "ba1bcce46ee7a683db40dea297d2de1e8b6683c2907d60ddeb9894bbf8775a6e"
+    },
+    "development/ci-connected-pytest-root-successor/test_fixture_containment.py": {
+      "bytes": 1448,
+      "sha256": "a6951f5af0cc4f01500ae418536b8a85bcf579c9c7794f38cd2023a2988bf89d"
+    },
+    "development/ci-connected-pytest-root-successor/transition-diagnostic-SOURCE-PINS.json": {
+      "bytes": 3212,
+      "sha256": "7a0bcf43ae5ff49ed44dfe1a70d33db0f5408add754dc9aa0685191d24bf26d0"
+    },
+    "development/ci-connected-pytest-root-successor/transition-diagnostic-harness.py": {
+      "bytes": 11572,
+      "sha256": "fd08b50c9a6eace10f28ec6707ba574709d9ce0d673767090e4fdf3dced780e1"
+    },
+    "development/ci-selector-final-current-contract-candidate/CURRENT-ADMISSION.json": {
+      "bytes": 989,
+      "sha256": "46dec0ea861fc6946b4d76608479f6cd5b09ab05493e5af0a166e9ef552196a8"
+    },
+    "development/ci-selector-final-current-contract-candidate/PREPARATION-FREEZE.json": {
+      "bytes": 2541,
+      "sha256": "fb9f59f97a8b1e38df1e9d9db6d0a9627e461e3a49ff6d2e16f955e17400866c"
+    },
+    "development/ci-selector-final-current-contract-candidate/README.md": {
+      "bytes": 1216,
+      "sha256": "036370071f700430d0386b644f6d0980d42758781178a58d79b6b9e23c305eb1"
+    },
+    "development/ci-selector-final-current-contract-candidate/SOURCE-FREEZE.json": {
+      "bytes": 48204,
+      "sha256": "5b633e21f83a048b5b35382f2892d0af7eca70579abc6286de7a93a36ead9e5f"
+    },
+    "development/ci-selector-final-current-contract-candidate/SOURCE-ORIGIN.json": {
+      "bytes": 45307,
+      "sha256": "34925d9f29309cb2bcf438610c5f176385743353b2576d55f821bc682e65bebd"
+    },
+    "development/ci-selector-final-current-contract-candidate/conftest.py": {
+      "bytes": 2586,
+      "sha256": "96db6632519200f8b45692f7cff87803c9faa3af7c8af1fb2c07efc9cd2275c9"
+    },
+    "development/ci-selector-final-current-contract-candidate/finalize_current.py": {
+      "bytes": 7070,
+      "sha256": "5f5230a593e461344c392edbe0c47378e0caa0270658ced3d5f92d755b814a07"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/MANIFEST.json": {
+      "bytes": 757,
+      "sha256": "0cd25c0c0643cf65245afb3b36b33b12e1c57d730e8a91e919e6c0f5a1dc27fc"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/PREPARATION-FREEZE.json.txt": {
+      "bytes": 1279,
+      "sha256": "9ef8b103e1d08e65c096dd77c3a125702ce615e8345e7297cf3345391eb823ad"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/README.md.txt": {
+      "bytes": 956,
+      "sha256": "85ad2a4455eac3c851705f014f430c925ac6f2c0bae8e8e88386c5a4c63e351a"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/conftest.py.txt": {
+      "bytes": 1353,
+      "sha256": "0bfc98a9a1dc26f1e2277a1fe7de0996f5808148f29fed3384c03fdfc038e51c"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/finalize_current.py.txt": {
+      "bytes": 5799,
+      "sha256": "42f3779ac4b488811f942f33e766ea87b7a37302217c090e20f582baa45c3ba2"
+    },
+    "development/ci-selector-final-current-contract-candidate/initial-unexecuted-preparation/test_public_selection.py.txt": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    },
+    "development/ci-selector-final-current-contract-candidate/test_public_selection.py": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    }
+  },
+  "files": {
+    ".runtime/earned-epoch-ci-successor-preparation/README.md": {
+      "bytes": 2270,
+      "sha256": "cad4ef42b220e931ac7019212ff4dc9d14a655890c2ee5c7b6f647a59ce64610"
+    },
+    ".runtime/earned-epoch-ci-successor-preparation/original-automatic_analysis.py.txt": {
+      "bytes": 43578,
+      "sha256": "32ab0aac8317959c412b7cafb253c7ff411c951f1230b31bfd5d8c1a4e82eeb9"
+    },
+    ".runtime/earned-epoch-ci-successor-preparation/original-test_hdemucs_admission.py.txt": {
+      "bytes": 8600,
+      "sha256": "bec71c526c7238b096ff16cd0216d1fb969fb8cdbcba79b6ee21678ef82c73fc"
+    },
+    ".runtime/prepare_earned_epoch_ci_successors.py": {
+      "bytes": 14095,
+      "sha256": "cbaa2048f713bbb74e3981b19563a304c68e03ffe27365e19322e0dd67a394dd"
+    }
+  },
+  "owned_count": 4,
+  "pending": "Exact future canonical auto/test pins and fresh full114/125 capture; root execution then actual fixture tests.",
+  "schema": "earned-stems25-ci-successor-builder-preparation-v1",
+  "scope": "Preparation holds immutable predecessor owned leaves; historical source external pins remain in those raw freezes. Builder explicitly admits only the two reviewed future mutable leaves.",
+  "status": "source_only_builder_NOT_executed",
+  "total_count": 58
+}

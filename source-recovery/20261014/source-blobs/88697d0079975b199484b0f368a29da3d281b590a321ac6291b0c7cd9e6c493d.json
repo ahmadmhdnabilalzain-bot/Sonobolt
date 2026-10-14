@@ -1,0 +1,39 @@
+{
+  "activation": false,
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/pyin-installed-full-suite-operator-preparation/dispatch_once.py",
+    "--self-bytes",
+    "9116",
+    "--self-sha256",
+    "ad04493e653a229e6730141d090a191da47708ded44ebf38b3a550595014a1f3"
+  ],
+  "freeze_reference": {
+    "bytes": 49683,
+    "path": "development/pyin-installed-full-suite-selection/SOURCE-FREEZE.json",
+    "sha256": "f6d8597ea161bc8efe74472b0b681bffed04198f9ae7044ca6f5d60a25a70154"
+  },
+  "guard_reference": {
+    "bytes": 5768,
+    "path": "scripts/run_guarded_check.py",
+    "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+  },
+  "manifest_reference": {
+    "bytes": 14769,
+    "path": "development/pyin-installed-full-suite-selection/CONTROL-MANIFEST.json",
+    "sha256": "3378d59b01a38d7d63b8621c97efe457ad055eb20399453c5d055e192d7d76c9"
+  },
+  "merge_clearance": false,
+  "operator_reference": {
+    "bytes": 9116,
+    "path": ".runtime/pyin-installed-full-suite-operator-preparation/dispatch_once.py",
+    "sha256": "ad04493e653a229e6730141d090a191da47708ded44ebf38b3a550595014a1f3"
+  },
+  "rows": 300,
+  "schema": "installed-full-suite-operator-source-association-v1",
+  "scope": "fixed_full_tests_directory_original_limits",
+  "source_written_not_runtime_tested": true,
+  "status": "held_source_only_not_invoked"
+}

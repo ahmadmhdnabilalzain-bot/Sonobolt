@@ -1,0 +1,77 @@
+{
+  "files": {
+    "exact_viterbi.py": {
+      "copy": {
+        "bytes": 5553,
+        "path": "development/pyin-exact-full-worker-candidate/originals/exact_viterbi.py.txt",
+        "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+      },
+      "original": {
+        "bytes": 5553,
+        "path": "development/pyin-exact-viterbi-candidate/exact_viterbi.py",
+        "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+      }
+    },
+    "pitch_tracking.py": {
+      "copy": {
+        "bytes": 3711,
+        "path": "development/pyin-exact-full-worker-candidate/originals/pitch_tracking.py.txt",
+        "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+      },
+      "original": {
+        "bytes": 3711,
+        "path": "src/djai/pitch_tracking.py",
+        "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+      }
+    },
+    "pitch_worker.py": {
+      "copy": {
+        "bytes": 3107,
+        "path": "development/pyin-exact-full-worker-candidate/originals/pitch_worker.py.txt",
+        "sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+      },
+      "original": {
+        "bytes": 3107,
+        "path": "src/djai/pitch_worker.py",
+        "sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+      }
+    },
+    "stage146-jobs.py": {
+      "copy": {
+        "bytes": 30125,
+        "path": "development/pyin-exact-full-worker-candidate/originals/stage146-jobs.py.txt",
+        "sha256": "4c4e42b895903df2ffddeb246d3de4e9f5995c2a34d71232f69491c5dfc7593e"
+      },
+      "original": {
+        "bytes": 30125,
+        "path": "development/pyin-stage-diagnostic-candidate/pyin_diagnostic_runtime/jobs.py",
+        "sha256": "4c4e42b895903df2ffddeb246d3de4e9f5995c2a34d71232f69491c5dfc7593e"
+      }
+    },
+    "stage146-markers.py": {
+      "copy": {
+        "bytes": 5237,
+        "path": "development/pyin-exact-full-worker-candidate/originals/stage146-markers.py.txt",
+        "sha256": "1ee348dadcca9375d1899f78d889f0f25bbb1f4b176cdef98e437c07ed327f49"
+      },
+      "original": {
+        "bytes": 5237,
+        "path": "development/pyin-stage-diagnostic-candidate/pyin_diagnostic_runtime/markers.py",
+        "sha256": "1ee348dadcca9375d1899f78d889f0f25bbb1f4b176cdef98e437c07ed327f49"
+      }
+    },
+    "stage146-runner.py": {
+      "copy": {
+        "bytes": 8689,
+        "path": "development/pyin-exact-full-worker-candidate/originals/stage146-runner.py.txt",
+        "sha256": "f2f8d27c6a0741dab6d8083b48068cd536567adc1bfc952e347b200f9fe6c25e"
+      },
+      "original": {
+        "bytes": 8689,
+        "path": "development/pyin-stage-diagnostic-candidate/run_diagnostic.py",
+        "sha256": "f2f8d27c6a0741dab6d8083b48068cd536567adc1bfc952e347b200f9fe6c25e"
+      }
+    }
+  },
+  "schema": "pyin-full-worker-original-preservation-v1"
+}

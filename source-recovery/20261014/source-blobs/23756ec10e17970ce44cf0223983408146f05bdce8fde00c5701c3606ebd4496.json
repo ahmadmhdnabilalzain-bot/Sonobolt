@@ -1,0 +1,39 @@
+{
+  "schema": "generated-intro-connected-own-source-freeze-v1",
+  "status": "unexecuted_prototype_awaiting_fresh_source_epoch_and_tests",
+  "files": {
+    "__init__.py": {
+      "bytes": 77,
+      "sha256": "3228179edb0bcd3efdb3c922dc92273b0d3ccab9f924443b721f925c67a65b1d"
+    },
+    "clock_plan.py": {
+      "bytes": 11886,
+      "sha256": "d968e02de97e10097711e652c8aa882be939ac2fae1bca7e5776e1305c81672f"
+    },
+    "component_deck.py": {
+      "bytes": 21067,
+      "sha256": "ca5f2ad42b87e8bd7012cf2939db810fe5bad9ff8c6c2553ff68f4f8af4a161f"
+    },
+    "customer_mix.py": {
+      "bytes": 14223,
+      "sha256": "6cdaec83be964da252e1e0e4a5f8b038fb2aeee7dbb05b00a2d5f1cf75dd7236"
+    },
+    "INTERFACE.json": {
+      "bytes": 8727,
+      "sha256": "5b79d5efb3054d181a3b62e734e2a7e4a2f65d9aced4e02716af62ae32d8d271"
+    },
+    "README.md": {
+      "bytes": 3430,
+      "sha256": "d0ecb776503d39ab7c366544052cb280ed7cd555935ee46bcc856c75391a4403"
+    },
+    "render_pair.py": {
+      "bytes": 9666,
+      "sha256": "b4c6b5c7d66f4555c8f835670184250c24ed83872e4980f3ed881374b64f9338"
+    }
+  },
+  "owned_content_count": 7,
+  "source_origin_status": "Full production/runtime source closure must be supplied AFTER parent paired3 integration. No historical114 freeze is promoted to future admission.",
+  "actual_backend_scope_reference": "../ACTUAL-R3-ORIGIN-7.json is standalone stereo scope only; six-channel remains unqualified.",
+  "held_primitives": "../SOURCE-R3-ORIGIN-GREEN-FREEZE.json319 remains unchanged; next_engine is explicitly outside that scope.",
+  "scope": "New two-source private durable version, genuine prepare/basic analyze/native variable backend/true-peak scan, TEST-only eligible profiles; no scalar v1/v2 performance assertion, no public activation."
+}

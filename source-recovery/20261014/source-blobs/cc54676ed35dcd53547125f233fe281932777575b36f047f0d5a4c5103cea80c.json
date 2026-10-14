@@ -1,0 +1,166 @@
+{
+  "changes": [
+    {
+      "count": 1,
+      "new": "\"\"\"Root-only complete native/canonical PCM observation on the fixed two natural sources.\"\"\"",
+      "old": "\"\"\"Root-only four software controls then two saved-entry preparations; no inference or render.\"\"\""
+    },
+    {
+      "count": 1,
+      "new": "/tmp/djai-native-canonical-map-081a695549304325a7f7f660ee7b8e32",
+      "old": "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_native_canonical_map_once_081a695549304325a7f7f660ee7b8e32.py",
+      "old": "/tmp/dispatch_natural_saved_entry_once_c6a00a7979ea4a86afc032b0dbab7a70.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/native-canonical-map-source-081a695549304325a7f7f660ee7b8e32.zip",
+      "old": "/tmp/natural-saved-entry-source-c6a00a7979ea4a86afc032b0dbab7a70.zip"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=60664",
+      "old": "FREEZE_BYTES=65000"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='2f10df035475eaffa02cad1d508141247d30215883fbfac1bda53119c10a19f3'",
+      "old": "FREEZE_SHA='f8559ec11114f3ceeacdcbb88aaa39d3b7e380f634b0ca03139d464053626ec0'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=2823",
+      "old": "MANIFEST_BYTES=3626"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='ca95ac311bfcc682b1558cf160074fec0f5897d270b2eb89d4a26dc57adb5be7'",
+      "old": "MANIFEST_SHA='fe4c0a6c0f3ffb3699a3040cb4d90c258d35817f59d9743d1a162f328536fbff'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=59226",
+      "old": "ARCHIVE_BYTES=103199"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='ec6dd2724563eb9cc0b3352a51ecd3450830da90891538b593f40a0593173140'",
+      "old": "ARCHIVE_SHA='dd210a876350e283ed3307bbcaac00201c78f672804470e5ca8c59b76f89569b'"
+    },
+    {
+      "count": 1,
+      "new": "natural-native-canonical-map-source-freeze-v1",
+      "old": "natural-saved-entry-diagnostic-source-freeze-v1"
+    },
+    {
+      "count": 1,
+      "new": "freeze['row_count']==302 and len(freeze['owned_files'])==6",
+      "old": "freeze['row_count']==308 and len(freeze['owned_files'])==12"
+    },
+    {
+      "count": 1,
+      "new": "len(rows)==7 and len({row['path'] for row in rows})==7",
+      "old": "len(rows)==13 and len({row['path'] for row in rows})==13"
+    },
+    {
+      "count": 1,
+      "new": "len(z.infolist())==7",
+      "old": "len(z.infolist())==13"
+    },
+    {
+      "count": 1,
+      "new": "natural-native-canonical-map-command-v1",
+      "old": "natural-saved-entry-diagnostic-command-v1"
+    },
+    {
+      "count": 1,
+      "new": "plan['expected_software_count']==0",
+      "old": "plan['expected_software_count']==4"
+    },
+    {
+      "count": 1,
+      "new": "plan['attempt']=='081a695549304325a7f7f660ee7b8e32'",
+      "old": "plan['attempt']=='c6a00a7979ea4a86afc032b0dbab7a70'"
+    },
+    {
+      "count": 1,
+      "new": "plan['maximum_prepared_assets']==0 and plan['maximum_source_comparisons']==2",
+      "old": "plan['maximum_prepared_assets']==2"
+    },
+    {
+      "count": 1,
+      "new": "    assert plan['expected_cases']==[]\n",
+      "old": "    assert plan['expected_cases']==[{'classname': 'test_saved_entries', 'name': 'test_variable_observed_cycles_keep_counts_and_exact_nine_endpoints'}, {'classname': 'test_saved_entries', 'name': 'test_unaligned_or_short_cycles_abstain_without_filling_boundaries'}, {'classname': 'test_saved_entries', 'name': 'test_actual_component_writer_preserves_all_six_channels_and_canonical_slice'}, {'classname': 'test_saved_entries', 'name': 'test_late_same_byte_component_replacement_refuses_without_adopting_foreign_owner'}]\n"
+    },
+    {
+      "count": 1,
+      "new": "        assert sorted(p.relative_to(HERE).as_posix() for p in HERE.rglob('*.py'))==expected_python\n",
+      "old": "        # Exclude only the declared control basetemp; every other package member is bound.\n        control_temp=HERE/'proof-controls-temp'\n        assert sorted(p.relative_to(HERE).as_posix() for p in HERE.rglob('*.py')\n                      if not p.is_relative_to(control_temp))==expected_python\n"
+    },
+    {
+      "count": 1,
+      "new": "str(HERE/'run_measurement.py')",
+      "old": "str(HERE/'run_diagnostic.py')"
+    },
+    {
+      "count": 1,
+      "new": "native-canonical-map-dispatch-v1",
+      "old": "natural-saved-entry-dispatch-v1"
+    },
+    {
+      "count": 1,
+      "new": "post={'rows':302",
+      "old": "post={'rows':308"
+    },
+    {
+      "count": 1,
+      "new": "native-canonical-map-terminal-v1",
+      "old": "natural-saved-entry-terminal-v1"
+    },
+    {
+      "count": 1,
+      "new": "    for name in ('INPUTS-SEALED.json','RESULT.json'):\n        path=HERE/name\n        if os.path.lexists(path):retain_metadata(path,name)\n        else:omissions.append({'path':str(path),'reason':'original_measurement_did_not_publish_leaf'})\n    if 'RESULT.json' in metadata:\n        value=json.loads(metadata['RESULT.json'])\n        assert value['schema']=='natural-native-canonical-pcm-measurement-v1'\n        assert value['deadline_monotonic']==value['started_monotonic']+600 and value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['model_calls']==value['separation_calls']==value['renders']==value['new_audio_files']==0\n        assert value['production_activation'] is False and value['musical_entry_qualified'] is False and value['beat_phase_qualified'] is False and value['container_timestamp_mapping_qualified'] is False\n        if value['status']=='complete_two_source_pcm_measurement_only':\n            assert len(value['tracks'])==2 and value['all_original_bytes_and_owners_reproved'] is True\n            assert value['exact_coordinate_mapping_tracks']==sum(t['full_decoded_pcm_equal'] for t in value['tracks'])\n            seal=metadata['INPUTS-SEALED.json'];row=value['input_seal_reference']\n            assert (row['path'],row['bytes'],row['sha256'])==(str(HERE/'INPUTS-SEALED.json'),len(seal),hashlib.sha256(seal).hexdigest())\n            protocol=json.loads(payload['PROTOCOL.json'])\n            for index,track in enumerate(value['tracks']):\n                assert track['source_index']==index and len(track['saved_entry_boundaries'])==9\n                assert [r['canonical_frame'] for r in track['saved_entry_boundaries']]==protocol['tracks'][index]['canonical_boundary_frames']\n                assert track['source_reference']==protocol['tracks'][index]['source_reference']\n                assert track['mapping']['phase_offset_fitted'] is False and track['mapping']['tempo_or_beat_scores_used'] is False\n                if track['full_decoded_pcm_equal']:\n                    assert track['different_float32_sample_values']==0 and track['native_pcm_sha256']==track['canonical_pcm_sha256']\n                    assert track['mapping']['status']=='exact_decoded_pcm_coordinate_identity' and track['mapping']['native_frames_per_canonical_frame']==[1,1] and track['mapping']['native_origin_frame']==0\n                else:assert track['mapping']['status']=='unqualified_observed_difference' and track['mapping']['native_frames_per_canonical_frame'] is None and track['mapping']['native_origin_frame'] is None\n",
+      "old": "    fixed=[(HERE/'proof-controls.xml','proof-controls.xml'),(HERE/'DIAGNOSTIC-RESULT.json','DIAGNOSTIC-RESULT.json'),\n           (HERE/'entries/prepared-natural-diagnostic.json','entries/prepared-natural-diagnostic.json')]\n    if os.path.lexists(HERE/'entries'):graph_dirs[HERE/'entries']=parents(HERE/'entries')\n    for path,name in fixed:\n        if os.path.lexists(path):retain_metadata(path,name)\n        else:omissions.append({'path':str(path),'reason':'original_saved_entry_diagnostic_did_not_publish_leaf'})\n    if 'DIAGNOSTIC-RESULT.json' in metadata:\n        value=json.loads(metadata['DIAGNOSTIC-RESULT.json'])\n        assert value['schema']=='natural-saved-entry-diagnostic-runner-v1' and value['deadline_monotonic']==value['started_monotonic']+600\n        assert value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['natural_acceptance'] is False and value['production_activation'] is False and value['render_performed'] is False\n        assert value['new_model_calls']==value['new_separation_calls']==0 and value['entry_eligible'] is False\n        if value['status']=='complete_saved_entry_diagnostic_only':\n            assert value['software_controls']=={'passed':4,'failed':0,'errors':0,'skipped':0} and value['source_entries_considered']==2\n            assert type(value['prepared_assets']) is int and 0<=value['prepared_assets']<=2 and value['automatic_candidate_selected'] is None\n            prepared=metadata['entries/prepared-natural-diagnostic.json'];row=value['preparation_reference']\n            assert (row['path'],row['bytes'],row['sha256'])==(str(HERE/'entries/prepared-natural-diagnostic.json'),len(prepared),hashlib.sha256(prepared).hexdigest())\n            prepared=json.loads(prepared)\n            assert prepared['status']=='conditional_prepared_entries_and_planner_abstention'\n            assert prepared['new_worker_calls']==prepared['render_count']==0 and prepared['separation_repeated'] is False\n            assert len(prepared['source_entries'])==2 and prepared['entry_eligible'] is False and prepared['production_activation'] is False and prepared['render_authorized'] is False\n            assert sum(r['prepared_entry'] is not None for r in prepared['source_entries'])==value['prepared_assets']\n            for name,key in [('BRANCH-INPUTS.json','original_branch_reference'),('SAVED-OBSERVATIONS.json','saved_observation_reference'),('OBSERVATION-QUALIFIED.json','original_qualification_transport_reference')]:\n                row=value[key];held_copy=generated[HERE/name]\n                assert (row['path'],row['bytes'],row['sha256'])==(str(HERE/name),held_copy[2],held_copy[3])\n"
+    },
+    {
+      "count": 1,
+      "new": "native-canonical-map-original-metadata-stream-v1",
+      "old": "natural-saved-entry-original-metadata-stream-v1"
+    },
+    {
+      "count": 2,
+      "new": "NATIVE_CANONICAL_MAP_METADATA",
+      "old": "NATURAL_SAVED_ENTRY_METADATA"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=60664",
+      "old": "FREEZE_BYTES=60664"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='b9a5e420b46b82c0cccfe3cab81b214a4243ac25655593a9e5d8d87eedad8627'",
+      "old": "FREEZE_SHA='2f10df035475eaffa02cad1d508141247d30215883fbfac1bda53119c10a19f3'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=59259",
+      "old": "ARCHIVE_BYTES=59226"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='a358465fcf49f01a45983d1473a5a8414a157bb85527a9c9d0e7a6010ba4d9f8'",
+      "old": "ARCHIVE_SHA='ec6dd2724563eb9cc0b3352a51ecd3450830da90891538b593f40a0593173140'"
+    }
+  ],
+  "predecessor": {
+    "bytes": 19813,
+    "path": ".runtime/natural-saved-entry-dispatch-preparation/dispatch_once.py",
+    "sha256": "51d958d271883e79553e4e8ea5089ade0ea1cdcba29f560166b4b27156cd50a5"
+  },
+  "reverse_exact": true,
+  "ten_helper_ASTs_exact": true
+}

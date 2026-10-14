@@ -1,0 +1,82 @@
+{
+  "schema": "rubberband-anchor-aligned-cli-source-identities-v1",
+  "status": "source_only_unbuilt_unexecuted",
+  "upstream_rubberband": {
+    "tag": "v3.1.2",
+    "commit": "fa8a918d8a613540381e571a6aba4a323174dce6",
+    "tag_api": "https://api.github.com/repos/breakfastquay/rubberband/git/ref/tags/v3.1.2"
+  },
+  "upstream_libsndfile": {
+    "tag": "1.2.0",
+    "annotated_tag": "3c0916defca5a2e9a041b7a8400a9af18860cc32",
+    "commit": "2ed38b57c5838ba6b7c8e726a62855845bd42ec5"
+  },
+  "direct_compilation_source_closure": [
+    "main/main.cpp",
+    "rubberband/RubberBandStretcher.h",
+    "src/common/sysutils.h",
+    "src/common/Profiler.h",
+    "include/sndfile.h"
+  ],
+  "upstream_texts": [
+    {
+      "published_path": "main/main.cpp",
+      "source_url": "https://raw.githubusercontent.com/breakfastquay/rubberband/fa8a918d8a613540381e571a6aba4a323174dce6/main/main.cpp",
+      "upstream_bytes": 40930,
+      "upstream_sha256": "26a09282848bac55d482892e7242e1a3cdf0c57241bb5d4cce5cbd777dfa7be5",
+      "patch_status": "sole_generic_time_map_anchor_submission_split",
+      "published_bytes": 41356,
+      "published_sha256": "3b3c0380f291d60511e9dae407b70725848787be8009f8a0654532f1a24f0486",
+      "prepatch_literal": "upstream/main-main.cpp.txt"
+    },
+    {
+      "published_path": "rubberband/RubberBandStretcher.h",
+      "source_url": "https://raw.githubusercontent.com/breakfastquay/rubberband/fa8a918d8a613540381e571a6aba4a323174dce6/rubberband/RubberBandStretcher.h",
+      "upstream_bytes": 47419,
+      "upstream_sha256": "3fb56cb97f3ddf592c63c77f40a2733648ae9b1a56ffd022965e500956f6ec48",
+      "patch_status": "unaltered"
+    },
+    {
+      "published_path": "src/common/sysutils.h",
+      "source_url": "https://raw.githubusercontent.com/breakfastquay/rubberband/fa8a918d8a613540381e571a6aba4a323174dce6/src/common/sysutils.h",
+      "upstream_bytes": 3301,
+      "upstream_sha256": "7cc30f0c05e1354a6cf3e22d40452c243987c81271af3ca968980d00982787d7",
+      "patch_status": "unaltered"
+    },
+    {
+      "published_path": "src/common/Profiler.h",
+      "source_url": "https://raw.githubusercontent.com/breakfastquay/rubberband/fa8a918d8a613540381e571a6aba4a323174dce6/src/common/Profiler.h",
+      "upstream_bytes": 2834,
+      "upstream_sha256": "310ed8cd2d86c9831d24d982b131217b29e4b1ea73a0d3a77685aa6f65c4ec71",
+      "patch_status": "unaltered"
+    },
+    {
+      "published_path": "include/sndfile.h",
+      "source_url": "https://raw.githubusercontent.com/libsndfile/libsndfile/2ed38b57c5838ba6b7c8e726a62855845bd42ec5/include/sndfile.h",
+      "upstream_bytes": 29558,
+      "upstream_sha256": "911098ea4b66f0c5ad59785b176f2b19f6e657042c15c93791edb53467efd6c0",
+      "patch_status": "unaltered"
+    },
+    {
+      "published_path": "notices/RUBBERBAND-COPYING.txt",
+      "source_url": "https://raw.githubusercontent.com/breakfastquay/rubberband/fa8a918d8a613540381e571a6aba4a323174dce6/COPYING",
+      "upstream_bytes": 30260,
+      "upstream_sha256": "cedd4c1885d75991bf1077cc6e33359103cf04fbc996f20d30ab043d5fc5fcc5",
+      "patch_status": "unaltered"
+    },
+    {
+      "published_path": "notices/LIBSNDFILE-COPYING.txt",
+      "source_url": "https://raw.githubusercontent.com/libsndfile/libsndfile/2ed38b57c5838ba6b7c8e726a62855845bd42ec5/COPYING",
+      "upstream_bytes": 26518,
+      "upstream_sha256": "ad01ea5cd2755f6048383c8d54c88459cd6fcb17757c5c8892f8c5ea060f6140",
+      "patch_status": "unaltered"
+    }
+  ],
+  "literal_prepatch_main": {
+    "path": "upstream/main-main.cpp.txt",
+    "bytes": 40930,
+    "sha256": "26a09282848bac55d482892e7242e1a3cdf0c57241bb5d4cce5cbd777dfa7be5"
+  },
+  "patch_scope": "Exactly one insertion after thisBlockSize=bs in the existing processing loop; all preexisting bytes and frequency-map/EOF/global-duration/DSP calls unchanged. No map, detector, grid, oracle, gain or tolerance change.",
+  "source_equivalence_check": "Removing the literal insertion once reconstructs original main bytes and SHA exactly. All four direct headers and both license texts remain byte-exact primary-source text."
+}

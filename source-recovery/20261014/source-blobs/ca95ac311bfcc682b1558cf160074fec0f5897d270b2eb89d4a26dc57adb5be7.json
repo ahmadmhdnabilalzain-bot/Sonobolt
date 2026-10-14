@@ -1,0 +1,68 @@
+{
+  "attempt": "081a695549304325a7f7f660ee7b8e32",
+  "candidate_metadata_root": "/tmp/djai-native-canonical-map-081a695549304325a7f7f660ee7b8e32",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-native-canonical-map-081a695549304325a7f7f660ee7b8e32/run_measurement.py"
+  ],
+  "diagnostic_budget": "Single600s original guard/510s analysis includes original proofs, two native decodes180s each, complete comparison and fixed optional correlation, final proof. No new per-phase clock.",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-native-canonical-map-081a695549304325a7f7f660ee7b8e32:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [],
+  "expected_software_count": 0,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-native-canonical-map-081a695549304325a7f7f660ee7b8e32/run_measurement.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 0,
+  "maximum_model_calls": 0,
+  "maximum_prepared_assets": 0,
+  "maximum_source_comparisons": 2,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 64,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "natural_result_scope": "Technical decoded PCM coordinates only; beat/meter/musical phase, voice absence, natural eligibility and container time remain unqualified.",
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "renders": 0,
+  "schema": "natural-native-canonical-map-command-v1",
+  "status": "source_only_requires_independent_peer",
+  "transported_inputs": {
+    "BRANCH-INPUTS.json": {
+      "bytes": 88481,
+      "path": ".runtime/natural-residual-voice-measurement-preparation/BRANCH-INPUTS.json",
+      "sha256": "9f448a2ddfa466d8ccf44ca24f6c0b0606440d0d4b0a69764c5abbb8ed4993f0"
+    },
+    "ENTRY-RESULT.json": {
+      "bytes": 436634,
+      "path": ".runtime/natural-saved-entry-stream-actual-c6a00a7979ea4a86afc032b0dbab7a70/metadata/entries/prepared-natural-diagnostic.json",
+      "sha256": "3710453da52f97d1c7cd7c04e53a7a79f35fb9b8a8188d7f8b253a037ddd47e8"
+    }
+  },
+  "transported_metadata_scope": "New exclusive TMP copies of exact original content; fresh captured owners. Original historical paths/physical identities in documents remain attributed history, not recreated runtime authority."
+}

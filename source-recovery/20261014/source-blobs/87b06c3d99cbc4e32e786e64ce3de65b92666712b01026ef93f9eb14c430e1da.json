@@ -1,0 +1,55 @@
+{
+  "allowed_path_count": 624,
+  "doc_refresh": {
+    "all_other_expected_rows_unchanged": true,
+    "approved_paths": [
+      "AGENTS.md",
+      "PLAN.md",
+      "docs/INSTRUMENTAL-INTRO-POLICY.md",
+      "docs/PRODUCT-ACCEPTANCE.md",
+      "docs/PROGRESS.md",
+      "docs/REFERENCE-AALIYAH-INTRO-COMPARISON.md"
+    ],
+    "changed_rows": [
+      {
+        "after": {
+          "bytes": 450154,
+          "path": "docs/PROGRESS.md",
+          "sha256": "c9abe5f8a47202c0f88908edf80b63ff2fcb929f179fc8d220094fc511a7ac1e"
+        },
+        "before": {
+          "bytes": 449929,
+          "path": "docs/PROGRESS.md",
+          "sha256": "50d4926aa39fd5a531eaac4ac5dd80f081d9829d46978fd28e6387ec88b2bd64"
+        }
+      }
+    ]
+  },
+  "full1624_qualification": {
+    "bytes": 9535,
+    "path": ".runtime/turbo-full-7bd79b7a2eb7489bba73a430f25b2782/QUALIFIED.json",
+    "sha256": "09d7dfb6d62d2c3fb02da5cae891e8caaac03e158a7ef17b8e8761bfbf2851fb"
+  },
+  "installed14_original_receipt": {
+    "bytes": 63440,
+    "path": ".runtime/turbo-current-adjacent-operator-preparation/attempt-6b6bc1b342b34364b87a82187cbd4040/INSTALLED.json",
+    "sha256": "5b268eabe2eb6c5a970a857d7a237e224ed448a5f3e00336cd9cb3908fdc98f2"
+  },
+  "new_plan": {
+    "bytes": 536074,
+    "path": "development/turbo-current-ci-publication-stage-successor/STAGE-PLAN.json",
+    "sha256": "5408686c00afa1ef918acfa143c98d3478c0dda8d312480102fa9a5f5ee660df"
+  },
+  "old_plan": {
+    "bytes": 534460,
+    "path": "development/turbo-current-ci-publication-stage-candidate/STAGE-PLAN.json",
+    "sha256": "e3ed89adc3172b78099408fe672d3f71d7045cce789cd8f29e01352caeb61cea"
+  },
+  "old_source_snapshot": {
+    "bytes": 1402,
+    "path": "development/turbo-current-ci-publication-stage-candidate/SOURCE-SNAPSHOT.json",
+    "sha256": "6cd2babfd707ca06b76def730f301fe097bd4ac671c97eabdaea28d45a6b8d4d"
+  },
+  "schema": "turbo-current-stage-doc-refresh-v1",
+  "unchanged": "All non-doc expected hashes and allowlist bytes exactv1; no rootmetadata or workflow/Git mutation."
+}

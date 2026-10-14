@@ -1,0 +1,95 @@
+{
+  "attempt": "549845f802794ebd963af52d45f1109d",
+  "candidate_production_count": 129,
+  "candidate_root": "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d",
+  "canonical_activation": false,
+  "canonical_production_count": 116,
+  "canonical_test_count": 126,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d",
+    "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/tests/test_refusal_propagation.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/tests.xml"
+  ],
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_explicit_prepared_refusal_never_reaches_ordinary_planning"
+    },
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_unsupported_without_explicit_refusal_preserves_existing_default"
+    }
+  ],
+  "expected_count": 2,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d",
+    "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/tests/test_refusal_propagation.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d/tests.xml"
+  ],
+  "intended_RED_failure_cases": [
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_explicit_prepared_refusal_never_reaches_ordinary_planning"
+    }
+  ],
+  "intended_current_default_pass_cases": [
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_unsupported_without_explicit_refusal_preserves_existing_default"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 2,
+  "maximum_final_renders": 0,
+  "natural_or_product_acceptance": false,
+  "new_model_calls": 0,
+  "schema": "prepared-refusal-propagation-red-command-v1",
+  "scope": "Real create_mix/from_reports over exactly three original automatic baseline reports. Explicit refused observation must return unsupported without entering ordinary planning. Nonrender sentinel stops unsafe fallback; no actual renderer/model call. Missing flag default preserved.",
+  "source_count": 3,
+  "status": "source_only_actual_RED_required_before_minimal_fix"
+}

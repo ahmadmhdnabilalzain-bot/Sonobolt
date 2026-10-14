@@ -1,0 +1,148 @@
+{
+  "status": "controls_created_not_scored",
+  "case_id": "jamendo-217762-track-01",
+  "split": "development",
+  "source_start_seconds": 30.0,
+  "original_source_sha256": "66f0d83bed17053c67497880b8528e86a742da61912fe911befcc8ccb6131529",
+  "input_receipts_sha256": {
+    "/tmp/djai-intro-corpus-results-development-20261014-v3/cases/jamendo-217762-track-01/source.mp3": "66f0d83bed17053c67497880b8528e86a742da61912fe911befcc8ccb6131529",
+    "/tmp/djai-intro-corpus-results-development-20261014-v3/cases/jamendo-217762-track-01/catalog-row.json": "e5f137ca60f6b602345adb08097104b24c695c010aee1c7f2219f9d8adb0a92c",
+    "/tmp/djai-intro-corpus-results-development-20261014-v3/cases/jamendo-217762-track-01/acquisition.json": "cf897d80de756688d551fcbe9a23de8e37dc8dc71dac6533f03cc66627cfe716"
+  },
+  "attribution": "\u0421\u043d\u043e\u0432\u0430 \u0418 \u0421\u043d\u043e\u0432\u0430 by \u0415\u0432\u0433\u0435\u043d\u0438\u0439 \u0411\u0430\u0441\u0438\u0441\u0442\u044b\u0439; https://www.jamendo.com/album/217762; archived https://archive.org/details/jamendo-217762; http://creativecommons.org/licenses/by/3.0/; DJAI intro adaptation",
+  "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+  "adaptation": "Private diagnostic excerpts with independently declared controlled degradations.",
+  "reference_quality": "Unmodified-content reference, not professionally certified pristine audio.",
+  "original_peak": 1.026111364364624,
+  "original_rms": 0.2583884978272334,
+  "common_reference_gain": 0.19491061783907007,
+  "controlled_reference_peak": 0.2,
+  "defect_RMS_matching": [
+    "hard_clip",
+    "lowpass_2khz",
+    "pink_noise_snr10db",
+    "mp3_32kbps"
+  ],
+  "controls": [
+    {
+      "id": "clean",
+      "path": "/tmp/djai-audiobox-controls-20261014/clean.wav",
+      "sha256": "0644ef89397710a3f932a54262b9d732653797ef3ac43a50b35f3579fb6d954b",
+      "native_pcm_sha256": "8eab700ca490b55af0804f65e6472d2c1ee8e8d9f9f1d93bc535a627200c1765",
+      "pack_start_frame": 0,
+      "pack_end_frame": 441000,
+      "sample_peak": 0.20000000298023224,
+      "rms": 0.050362661750806
+    },
+    {
+      "id": "clean_repeat",
+      "path": "/tmp/djai-audiobox-controls-20261014/clean_repeat.wav",
+      "sha256": "0644ef89397710a3f932a54262b9d732653797ef3ac43a50b35f3579fb6d954b",
+      "native_pcm_sha256": "8eab700ca490b55af0804f65e6472d2c1ee8e8d9f9f1d93bc535a627200c1765",
+      "pack_start_frame": 441000,
+      "pack_end_frame": 882000,
+      "sample_peak": 0.20000000298023224,
+      "rms": 0.050362661750806
+    },
+    {
+      "id": "hard_clip",
+      "path": "/tmp/djai-audiobox-controls-20261014/hard_clip.wav",
+      "sha256": "347a2743483cb7c692ef656589bc59e2d78e8b3e08388df38add5ac2ff986a23",
+      "native_pcm_sha256": "847a5b4eae755fd5b752e91adcdd06ddf0289bde6611a156ffcd61f985309ba9",
+      "pack_start_frame": 882000,
+      "pack_end_frame": 1323000,
+      "sample_peak": 0.06775011867284775,
+      "rms": 0.050362661560854206
+    },
+    {
+      "id": "lowpass_2khz",
+      "path": "/tmp/djai-audiobox-controls-20261014/lowpass_2khz.wav",
+      "sha256": "66e4b0e4731a13ddac4f04cfd569e084d6404a12d938b472e1335f0f08f88878",
+      "native_pcm_sha256": "938cf4ea5226d7151caee7f6e450ac03e7c393849d42a3a905c576ae11c5b66c",
+      "pack_start_frame": 1323000,
+      "pack_end_frame": 1764000,
+      "sample_peak": 0.19377420842647552,
+      "rms": 0.05036266175744048
+    },
+    {
+      "id": "pink_noise_snr10db",
+      "path": "/tmp/djai-audiobox-controls-20261014/pink_noise_snr10db.wav",
+      "sha256": "40ceeb8a39cb3c5e56d2b36738eb8de7d962983f72c599a74ac3d9fa8a35ba2c",
+      "native_pcm_sha256": "6268229e4d53936ca31b23426136031b9fc7f6ba056dd22f6cef4bac340a4cea",
+      "pack_start_frame": 1764000,
+      "pack_end_frame": 2205000,
+      "sample_peak": 0.22701944410800934,
+      "rms": 0.05036266175236014
+    },
+    {
+      "id": "mp3_32kbps",
+      "path": "/tmp/djai-audiobox-controls-20261014/mp3_32kbps.wav",
+      "sha256": "ff6e26f0984c0ddd344929a34d56f125c7c7e06c57e3f0cc18a73482e58eccd0",
+      "native_pcm_sha256": "3055b69bbdfa8be7c572eee175b32cbee92cce0ca66134055e7f38fe16936969",
+      "pack_start_frame": 2205000,
+      "pack_end_frame": 2646000,
+      "sample_peak": 0.21078383922576904,
+      "rms": 0.050362661751853915
+    },
+    {
+      "id": "gain_step_plus12db",
+      "path": "/tmp/djai-audiobox-controls-20261014/gain_step_plus12db.wav",
+      "sha256": "ab82971a51e990f653657f26056bd1687a35f6ce7b9238f75096c7276e87a205",
+      "native_pcm_sha256": "1667636704b10bc13539c0ee8c15d9964831b9a4324e0b8ca6b3e237d1b20010",
+      "pack_start_frame": 2646000,
+      "pack_end_frame": 3087000,
+      "sample_peak": 0.7888894081115723,
+      "rms": 0.1463055555812371
+    },
+    {
+      "id": "inserted_gap_1sec",
+      "path": "/tmp/djai-audiobox-controls-20261014/inserted_gap_1sec.wav",
+      "sha256": "3ad0582821e0b1d1e74d87cc7eaf1e25db5961a63cfb057b9350280a48eb8280",
+      "native_pcm_sha256": "d73c232e1c5bf17f0e9744f51e9a1d29523a08871fab51ec8dc48c3392cd2235",
+      "pack_start_frame": 3087000,
+      "pack_end_frame": 3528000,
+      "sample_peak": 0.20000000298023224,
+      "rms": 0.047689911597832695
+    }
+  ],
+  "defects": {
+    "clean": "No artificial defect; common transparent gain applied to all controls.",
+    "clean_repeat": "Exact clean PCM repeat for same-process repeatability.",
+    "hard_clip": {
+      "threshold_before_RMS_match": 0.04,
+      "affected_sample_fraction": 0.37116553287981857
+    },
+    "lowpass_2khz": {
+      "cutoff_hz": 2000,
+      "butterworth_order": 8,
+      "zero_phase": true
+    },
+    "pink_noise_snr10db": {
+      "SNR_db": 10,
+      "seed": 20261014,
+      "independent_stereo_noise": true
+    },
+    "mp3_32kbps": {
+      "encoder": "libmp3lame",
+      "bitrate_bps": 32000,
+      "decoded_clock_preserved": true
+    },
+    "gain_step_plus12db": {
+      "time_seconds": 5,
+      "gain_db": 12,
+      "RMS_matching": false
+    },
+    "inserted_gap_1sec": {
+      "start_seconds": 4.5,
+      "end_seconds": 5.5,
+      "frame_count_unchanged": true
+    }
+  },
+  "pack_sha256": "13a3f3556c9a2ed00e5191b10e869870a678742c4c4215155db6b767531a53fd",
+  "request_sha256": "648e77f3ba95583ef4fd69f03ff509227ddf4bc20a8dbe52e634b8eb4fb8c272",
+  "helper_sha256": "4b8aa94ff5307a1ec4e17ac7013f938a4106e65e51108717c689f66349229589",
+  "ffmpeg_executable_sha256": "0dafc1360bb07743f76abeb1e4ae16b0aaa1331e9041a0e8d6a8524111dc0cbb",
+  "professional_qualified": false,
+  "score_threshold": null,
+  "inference_executed": false
+}

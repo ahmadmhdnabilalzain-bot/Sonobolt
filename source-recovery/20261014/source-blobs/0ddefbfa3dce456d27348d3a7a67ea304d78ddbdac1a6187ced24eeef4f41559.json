@@ -1,0 +1,11 @@
+{
+  "files": [
+    {
+      "bytes": 7166,
+      "path": ".runtime/spectral-pair-consumer6-controls-actual/QUALIFIED.json",
+      "sha256": "fe231fdc08a1705e67e033103d2b65793853db17511db757df3497d4d44dac6d"
+    }
+  ],
+  "schema": "qualification-metadata-transfer-only-v1",
+  "scope": "Only independently qualified literal controls receipt; no source epoch change, numerical recomputation, or runtime composition"
+}

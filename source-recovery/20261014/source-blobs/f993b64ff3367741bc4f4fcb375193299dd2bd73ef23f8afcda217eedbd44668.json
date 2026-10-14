@@ -1,0 +1,202 @@
+{
+  "schema": "jamalt-current-word-child-twelve-control-manifest-v1",
+  "status": "held_source_only_unexecuted",
+  "expected_cases": [
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d1_current_loader14_release_admits_only_exact_current_scope"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d2_genuine_default_child_reaches_current_driver_and_honest_unsupported"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d3_original_alias_grant_retains_consumed_allowance"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d4_original_regular_interpreter_grant_retains_target"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d5_coherent_missing_or_forged_alias_refuses_before_operation"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d6_same_target_alias_replacement_cannot_rebase_owner"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d7_unknown_controller_cannot_issue_a_coherent_grant"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d8_reset_future_or_foreign_original_grant_refuses"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d9_genuine_import_cannot_replace_original_release_or_launcher"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d10_typed_noncomplete_results_keep_zero_score_semantics"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d11_original_resource_error_propagates_without_unsupported_success"
+    },
+    {
+      "classname": "development.jamalt-current-word-child-delegation-candidate.test_child_delegation",
+      "name": "test_d12_terminal_original_authorities_reject_reached_late_corruption"
+    }
+  ],
+  "expected_counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-child-delegation-candidate/test_child_delegation.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3.xml"
+  ],
+  "guard_command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-child-delegation-candidate/test_child_delegation.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3.xml"
+  ],
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "seconds": 600,
+    "memory_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "fresh_basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3",
+  "junit_path": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-child12-2173b2dd9f8f48e08ddee365d209aea3.xml",
+  "one_use_policy": "Root must prove exact scratch and JUnit absent under direct ancestors before first invocation. Never rerun/delete/reuse the same scratch or prune retained default pytest sessions.",
+  "subject_references": [
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/child_candidate.py",
+      "bytes": 20697,
+      "sha256": "7b5eaf64534639ee432972546b6b729e14daa9a62fb5227b2f7d3ba56ea79e58"
+    },
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/launcher_candidate.py",
+      "bytes": 30818,
+      "sha256": "7ba2ae6de9933f2d9df2bc0b118ce988f5f3fade36d95abf7e22674b603bead7"
+    },
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/fixture.py",
+      "bytes": 13882,
+      "sha256": "f4cd71f2997a0535060128097b059bf7a7d92b0f7e15d0d862184401c48d9eff"
+    },
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/test_child_delegation.py",
+      "bytes": 16575,
+      "sha256": "3785eefece61a0e8326f9100da391c52b5c873a32d9887fff6f6e8f8ee981dd9"
+    },
+    {
+      "path": "development/jamalt-current-word-child-delegation-candidate/VERIFIED-RELEASE.json",
+      "bytes": 1913,
+      "sha256": "aa09054f928b9b84c876be026931deac76fa9dd767440597453177a785dd2567"
+    }
+  ],
+  "prerequisites": [
+    {
+      "path": ".runtime/jamalt-loader-relative14-actual/QUALIFIED.json",
+      "bytes": 10869,
+      "sha256": "b8b22a1f43d277901b0046e50ce2972a96f668063bdb8c164ac346370122903e"
+    },
+    {
+      "path": ".runtime/jamalt-valid-fade17-actual/QUALIFIED.json",
+      "bytes": 11329,
+      "sha256": "b55e4638d9a13a0edd987018e64f5c7e93f15093c1a365af5b72c1f87773a937"
+    }
+  ],
+  "case_variants": {
+    "D1": [
+      "valid",
+      "None pin",
+      "old status",
+      "wrong driver",
+      "coherent wrong qualification scope"
+    ],
+    "D2": [
+      "default route unsupported with original context/real closures/no reference/no render/no worker"
+    ],
+    "D3": [
+      "original alias positive"
+    ],
+    "D4": [
+      "original regular interpreter positive"
+    ],
+    "D5": [
+      "missing binding",
+      "wrong target hash"
+    ],
+    "D6": [
+      "same-target alias inode replacement"
+    ],
+    "D7": [
+      "unknown current producer epoch"
+    ],
+    "D8": [
+      "reset deadline",
+      "future start",
+      "wrong parent PID",
+      "wrong parent birth"
+    ],
+    "D9": [
+      "same-byte release replacement",
+      "changed launcher replacement"
+    ],
+    "D10": [
+      "unsupported",
+      "incomplete",
+      "failed",
+      "unknown status",
+      "nonzero transitions",
+      "nonempty scores"
+    ],
+    "D11": [
+      "original resource exception"
+    ],
+    "D12": [
+      "unchanged",
+      "source bytes",
+      "grant bytes",
+      "journal bytes",
+      "budget",
+      "native buffer",
+      "membership"
+    ]
+  },
+  "scope": "Software fixture evidence only: controlled process/runtime/resources and selected numeric/provider boundaries, genuine inherited admission/driver code. No actual process, authentic pair, model/render/lyric accuracy or activation result."
+}

@@ -1,0 +1,148 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3.xml"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_case_count": 8,
+  "expected_cases": [
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C1_exact_and_quantized_grids_satisfy_independent_normal_equations"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C2_translation_and_rational_scaling_preserve_fit_not_acoustic_certainty"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C3_feasible_polygon_does_not_authorize_an_outside_LS_point"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C4_empty_overlapping_and_unavailable_inputs_remain_distinct_refusals"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C5_malformed_types_nonfinite_and_order_are_not_repaired"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C6_source_capacity_and_clipping_remain_original_constraints"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C7_full_polygon_vertices_and_unknown_semantics_are_retained"
+    },
+    {
+      "classname": "development.coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C8_association_rejects_resealed_tampering_and_preserves_path_relocation"
+    }
+  ],
+  "expected_node_ids": [
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C1_exact_and_quantized_grids_satisfy_independent_normal_equations",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C2_translation_and_rational_scaling_preserve_fit_not_acoustic_certainty",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C3_feasible_polygon_does_not_authorize_an_outside_LS_point",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C4_empty_overlapping_and_unavailable_inputs_remain_distinct_refusals",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C5_malformed_types_nonfinite_and_order_are_not_repaired",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C6_source_capacity_and_clipping_remain_original_constraints",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C7_full_polygon_vertices_and_unknown_semantics_are_retained",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C8_association_rejects_resealed_tampering_and_preserves_path_relocation"
+  ],
+  "guard_source": {
+    "bytes": 5768,
+    "path": "scripts/run_guarded_check.py",
+    "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "oracles": {
+    "C1": "Exact and quantized grids: residual normal equations, original indices/cells, nearest-even projection and untouched inputs.",
+    "C2": "Translation and rational scaling equivariance of exact fits, without acoustic or activation promotion.",
+    "C3": "A nonempty full polygon does not authorize the separately computed LS point outside an original cell.",
+    "C4": "Infeasible polygon, overlapping representation cells and unavailable rhythm remain distinct refusals.",
+    "C5": "Bool/nonfinite/string/duplicate/reversed report values and malformed source geometry are not repaired.",
+    "C6": "Malformed out-of-source observations refuse; valid observations with LS outside source capacity retain a feasible full clipped polygon and still refuse.",
+    "C7": "Full vertex set agrees with independent boundary intersections; original cells/indices and uncalibrated unknown semantics are retained.",
+    "C8": "Path relocation alone is allowed; resealed numerical/rhythm tampering or a different valid model cannot pass original association."
+  },
+  "outer_command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3.xml"
+  ],
+  "preflight": {
+    "basetemp": "/workspaces/djai-engine/.runtime/temp/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3",
+    "both_paths_must_be_absent": true,
+    "default_pytest_retention_pruning": false,
+    "junitxml": "/workspaces/djai-engine/.runtime/cloud-reports/coherent-grid8-6c3ee391e8784a42bf444e682e7effb3.xml",
+    "one_use": true,
+    "replay_or_delete_existing_paths_authorized": false,
+    "root_must_prove_original_direct_parent_chains": true
+  },
+  "requires_actual_qualification": {
+    "case_identities": "exact expected_cases and expected_node_ids",
+    "counts": "8 passed; 0 failed, errors or skipped",
+    "records": "Original guard, stdout, stderr and JUnit with exact command/caps/source114 and literal stream hashes; no inferred pass from source preparation.",
+    "source": "Parent-sealed whole source epoch plus this unchanged manifest; root-owned cloud pre/post source inspection distinguished from independent local metadata review."
+  },
+  "schema": "coherent-reported-grid-pure-controls-v1",
+  "scope": "Eight pure metadata model controls with exact rational independent oracles. No audio, detector, local-clock builder, R3, controller/worker, natural beat accuracy, overlap, ramp waveform or product acceptance is exercised. Same report data and source descriptors stay unchanged; compatibility never activates a clock.",
+  "source_epoch": {
+    "files_mapping": "repository-relative keys with matching path/bytes/sha256 rows",
+    "fixture_proof": "Retain original origin and every admitted file buffer/physical identity before private loading; require exact current114/125 membership before and after; restore owned private module namespaces and reprove every original file at teardown.",
+    "origin_path": "development/coherent-grid-local-tempo-candidate/SOURCE-ORIGIN.json",
+    "origin_pin_supplied_by_parent_full_source_freeze": true,
+    "permanent_test_members": 125,
+    "production_source_members": 114,
+    "self_reference_cycle": false
+  },
+  "status": "source_prepared_unexecuted",
+  "subjects": [
+    {
+      "bytes": 11927,
+      "path": "development/coherent-grid-local-tempo-candidate/clock/coherent_grid.py",
+      "sha256": "2e49f8ff162464406b2b48e4d42758589d2d3c09e11df0293d69f58e378e353b"
+    },
+    {
+      "bytes": 17618,
+      "path": "development/coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+      "sha256": "0bca824f6ef695e688a7b6b013a0f2ab865d9058e390cbdddda9baee229de1e0"
+    },
+    {
+      "bytes": 6311,
+      "path": "development/coherent-pulse-feasibility-candidate/affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    }
+  ],
+  "unexercised_clock_context": {
+    "bytes": 24458,
+    "path": "development/coherent-grid-local-tempo-candidate/clock/local_clock.py",
+    "sha256": "9cd9b930d0d3ccec16cb3002fc14ccd1ad7c32fee6d41e588e9f6c132d5d0e2f"
+  },
+  "working_directory": "/workspaces/djai-engine"
+}

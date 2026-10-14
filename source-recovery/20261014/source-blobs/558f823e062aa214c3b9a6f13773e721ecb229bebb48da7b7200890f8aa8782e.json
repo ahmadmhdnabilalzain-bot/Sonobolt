@@ -1,0 +1,172 @@
+{
+  "changed_function_asts": [
+    "subject"
+  ],
+  "cloud_dispatch": false,
+  "control_count": 10,
+  "files": [
+    {
+      "bytes": 597,
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION-TEMPLATE.json",
+      "sha256": "926476a491a1137ddeb1463497a5dc8607101046c8004d31fbc1bce4203e00e5"
+    },
+    {
+      "bytes": 10853,
+      "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "sha256": "521a78ab20ab7fc55d6b23c47a7a987915c31b21df63648d3dabc81d080ea664"
+    },
+    {
+      "bytes": 5903,
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA.json",
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "bytes": 6177,
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA2.json",
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    },
+    {
+      "bytes": 5903,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/DRAFT-DELTA.json.txt",
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "bytes": 52173,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/qualify.py.txt",
+      "sha256": "20a91d800c23cf06e11376be61afe1caad1ed8eecddb176e0aef04cdb4671b6a"
+    },
+    {
+      "bytes": 6177,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/DRAFT-DELTA2.json.txt",
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    },
+    {
+      "bytes": 12680,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/test_current_gate_controls.py.txt",
+      "sha256": "2167dfb0274dc03d9ece0e9b69d7662219fc5b944f19b90702eaa27082339c14"
+    },
+    {
+      "bytes": 10691,
+      "path": "development/pyin-production-ci-candidate/originals/discover_and_qualify.py.txt",
+      "sha256": "f56a7f24105f808955533f6982b8a7afc990acf20adeaacdeaf7c64b737d240e"
+    },
+    {
+      "bytes": 46936,
+      "path": "development/pyin-production-ci-candidate/originals/POLICY.json.txt",
+      "sha256": "9a5ee907e91c016935fefe3d036bdb024e0369655ded20f822aaee0c87566582"
+    },
+    {
+      "bytes": 23466,
+      "path": "development/pyin-production-ci-candidate/originals/prepare_ci.py.txt",
+      "sha256": "3f18fc14afd43fe5bf42173ec6cc0e94068cbcbae5002dca3856443d20bb51d9"
+    },
+    {
+      "bytes": 1368,
+      "path": "development/pyin-production-ci-candidate/originals/qualify-integration.yml.txt",
+      "sha256": "018802f7fa260edea960005440a6ccf4ba7dbf892f5b5b83f0ee249e9d87caa4"
+    },
+    {
+      "bytes": 43038,
+      "path": "development/pyin-production-ci-candidate/originals/qualify.py.txt",
+      "sha256": "1a7d8ce2713d9562c5a5b0f69c8b59e112e395b3017b476eba6d9fe87f15f458"
+    },
+    {
+      "bytes": 12189,
+      "path": "development/pyin-production-ci-candidate/originals/run_scope.py.txt",
+      "sha256": "992c94b1568807f1a8f7be3e4d9d5e2d7b3dcb8820a8e146349128f2640ad429"
+    },
+    {
+      "bytes": 37612,
+      "path": "development/pyin-production-ci-candidate/originals/verify.yml.txt",
+      "sha256": "96fffd95ca970d508a8b8a0b474b41405e8c429107b9278d01bfa2a24f9e0927"
+    },
+    {
+      "bytes": 50443,
+      "path": "development/pyin-production-ci-candidate/POLICY.json",
+      "sha256": "cf5ad4a83c4e38a8f9226337813b12844e35590dc07d12714675db69093958da"
+    },
+    {
+      "bytes": 27529,
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "sha256": "70f5cf85d335ba19e3f484cd6a39824e447a2e8ca5f231c4964af5efd5377aa2"
+    },
+    {
+      "bytes": 103437,
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST-TEMPLATE.json",
+      "sha256": "4f3f6ed26c3f5b73a293aed47bcf947a46199f564a0014d0495566f657950978"
+    },
+    {
+      "bytes": 1400,
+      "path": "development/pyin-production-ci-candidate/qualify-integration.yml",
+      "sha256": "ad50a219e2d87c31525af0ebcc1d38fcc75027fc202922fcb6a109a386e81cde"
+    },
+    {
+      "bytes": 54368,
+      "path": "development/pyin-production-ci-candidate/qualify.py",
+      "sha256": "08da184b7182cd690fb3bc1208e6d74b295edfc8c1348bc5dc500310bdc68e10"
+    },
+    {
+      "bytes": 5826,
+      "path": "development/pyin-production-ci-candidate/README.md",
+      "sha256": "c00c3648781d1f8ae8b0b0dafcd884965e5b3b0d427acfaf1a12716ca1b84868"
+    },
+    {
+      "bytes": 12391,
+      "path": "development/pyin-production-ci-candidate/run_scope.py",
+      "sha256": "0eb4e8d12931baaf0978dd2d1702cc87ef93380d873f2bfd46467bc547f53b1a"
+    },
+    {
+      "bytes": 12726,
+      "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+    },
+    {
+      "bytes": 39220,
+      "path": "development/pyin-production-ci-candidate/verify.yml",
+      "sha256": "8c5d7e72c5e75288bb1cf542e5b07cec33f77292fd8f9e03b70e2b8894f9b961"
+    }
+  ],
+  "git_mutations": false,
+  "pending": [
+    "root final current116/125 source/test rows and28 exactIDs",
+    "Audio three current overlays and Architecture current authority/reuse metadata",
+    "fixed current manifest/code counts and active manifest",
+    "root CONTROL-SOURCE-ORIGIN excluding reciprocal POLICY/bootstrap/workflow",
+    "policy/bootstrap/final workflow pins and independent review"
+  ],
+  "preserved_predecessors": [
+    {
+      "bytes": 12680,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/test_current_gate_controls.py.txt",
+      "sha256": "2167dfb0274dc03d9ece0e9b69d7662219fc5b944f19b90702eaa27082339c14"
+    },
+    {
+      "bytes": 6177,
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/DRAFT-DELTA2.json.txt",
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    }
+  ],
+  "reviewed_predecessor_reference": {
+    "bytes": 6177,
+    "path": "development/pyin-production-ci-candidate/DRAFT-DELTA2.json",
+    "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+  },
+  "schema": "pyin-production-ci-private-fixture-capture-successor-v3",
+  "sole_source_delta": "Capture original CONTROL-SOURCE-ORIGIN leaf and ancestor stamp before reading bytes; compare immediately after read. Existing terminal proof retains the original stamp, refusing same-byte foreign inode adoption.",
+  "status": "inactive_unsealed_pending_final_source_rows",
+  "target_imports": false,
+  "tests_executed": false,
+  "unchanged_control_function_asts": [
+    "test_mock_exact_canonical28_requires_original_guard_and_zero_other",
+    "test_successful_base_job_without_pyin_step_refused",
+    "test_pyin_junit_without_its_guard_refused",
+    "test_pyin_guard_without_junit_refused",
+    "test_pyin_guard_missing_one_current_source_refused",
+    "test_canonical28_skip_is_not_a_pass",
+    "test_same_count_replacement_pyin_identity_refused",
+    "test_mock_current_full116_packet_preserves_historical341_separately",
+    "test_current116_closure_omission_with_fixed_count_refused",
+    "test_stale_historical_canonical_bytes_cannot_be_current"
+  ],
+  "whole_original_test_bytes_exact_on_reverse": true
+}

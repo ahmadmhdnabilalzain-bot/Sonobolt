@@ -1,0 +1,96 @@
+{
+  "attempt": "3c2b63ca58b24482a6c8a3e5074c964a",
+  "candidate_metadata_root": "/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a",
+    "/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/whole-bars-3c2b63ca58b24482a6c8a3e5074c964a",
+    "--junitxml=/tmp/djai-guarded-temp/whole-bars-3c2b63ca58b24482a6c8a3e5074c964a.xml"
+  ],
+  "complete_reports_once_per_call": 3,
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]"
+    }
+  ],
+  "expected_count": 3,
+  "expected_green": {
+    "actual_result_status": "complete_TEST_set",
+    "all_original_downstream_pcm_oracles_required": true,
+    "errors": 0,
+    "failed": 0,
+    "passed": 3,
+    "skipped": 0
+  },
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a",
+    "/tmp/djai-prepared-whole-bars-green-3c2b63ca58b24482a6c8a3e5074c964a/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/whole-bars-3c2b63ca58b24482a6c8a3e5074c964a",
+    "--junitxml=/tmp/djai-guarded-temp/whole-bars-3c2b63ca58b24482a6c8a3e5074c964a.xml"
+  ],
+  "guard_scope": "Original guard and genuine create_mix plus controlled internal observations. No connected-controller or natural acceptance.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 3,
+  "maximum_potential_renders": 3,
+  "natural_or_product_acceptance": false,
+  "one_shared_context_seconds": 600,
+  "positive_renders": 3,
+  "render_scope": "At most one75-second genuine finalmix render for each of5/6/7 whole-bar cases; full8-bar prepared assets remain required.",
+  "schema": "prepared-whole-bar-range-green-command-v1",
+  "software_guard_count": 0,
+  "source_count_per_call": 3,
+  "status": "inactive_GREEN_source_requires_peer_and_parent_invocation"
+}

@@ -1,0 +1,34 @@
+{
+  "declared_source_freeze": {
+    "bytes": 59920,
+    "path": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-SUCCESSOR-FREEZE.json",
+    "sha256": "06d108f63ebcf1c30b7efb481c87cc7f2149881b78567caffdb55634a4358b1f"
+  },
+  "external_files": [
+    {
+      "bytes": 58913,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/PREFLIGHT-ROWS.json",
+      "sha256": "7b9494ebd3f3dad626b37d76cca022b5302f012f45cb33a1f48133f1d3f79d6d"
+    },
+    {
+      "bytes": 68421,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/TRANSFER-PLAN.json",
+      "sha256": "5c5113d421773d4911b6aee8b8c396c1072f6f3ee42a979a0329c9a80ab4d314"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 9626,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/inspect_cloud_sources.py",
+      "sha256": "f7451bca9a802461f4c8a7ed95538c1212789074ddde1e8f649571b781ff4382"
+    },
+    {
+      "bytes": 2692,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/INSPECTOR-INSTRUCTIONS.md",
+      "sha256": "53d3bc0eaac3bab1316fa30aeca6cc24ebce6175ce25c1dd23dc2507b24d0071"
+    }
+  ],
+  "schema": "timing333-read-only-source-inspector-preparation-v1",
+  "scope": "No invocation. Source AST/in-memory compile only; no target imports.",
+  "status": "source_only_root_review_and_remote_inspection_pending"
+}

@@ -1,0 +1,49 @@
+{
+  "external_files": [
+    {
+      "bytes": 5515,
+      "path": "development/beat-unit-ambiguity-research-candidate/METHOD-SUCCESSOR-FREEZE.json",
+      "sha256": "5d423d27b088499b94db98298e6908f81b5c5aefe7bacaabc6514e63f1ba5d4c"
+    },
+    {
+      "bytes": 9807,
+      "path": "development/beat-unit-ambiguity-research-candidate/METHOD-DETAILS.json",
+      "sha256": "974873d9a9a38e10bfa5e248fc71019299eb28a3ac310631ffb566c9449c5a60"
+    },
+    {
+      "bytes": 5606,
+      "path": "development/beat-unit-ambiguity-research-candidate/CONTROLS-AND-CORPUS.json",
+      "sha256": "9c29efb5b2e5d4577fa8c63f8f2783c5298d37d65dd8f1bed00f2cb3bca7b76a"
+    }
+  ],
+  "external_members": 3,
+  "files": [
+    {
+      "bytes": 25156,
+      "path": "development/artbeat-reference-acquisition-candidate/acquire_inventory.py",
+      "sha256": "18a6869458e40eceaa412e3d3bba0b664a06afd758945a07b7164302b18baf07"
+    },
+    {
+      "bytes": 2135,
+      "path": "development/artbeat-reference-acquisition-candidate/FIXED-SOURCE.json",
+      "sha256": "191058ca4491519eeb5924c44818b81aa151dc9c94d02c9a38079ac032374e0f"
+    },
+    {
+      "bytes": 2623,
+      "path": "development/artbeat-reference-acquisition-candidate/INVENTORY-POLICY.json",
+      "sha256": "31787d15cdb0a0dc5e02cbb1a0951cc18de50d6d62ae8665aff84f3cc4bae82d"
+    },
+    {
+      "bytes": 5617,
+      "path": "development/artbeat-reference-acquisition-candidate/README.md",
+      "sha256": "3c893947986f1eb58ec0cfd34b6b4f4ef5f9f6afdd6bc5dd99fe62c88f6747c4"
+    }
+  ],
+  "local_verification": "stdlib AST/compile/hash only; helper main and functions not invoked",
+  "owned_members": 4,
+  "root_command": ".venv/bin/python -I -B /workspaces/djai-engine/development/artbeat-reference-acquisition-candidate/acquire_inventory.py --acquire-inventory",
+  "runtime_admission": "Root verifies exact freeze and reviews helper before sole metadata-only cloud invocation. No deployment/provider activation.",
+  "schema": "artbeat-acquisition-source-freeze-v1",
+  "scope": "One bounded fixedofficialZIP cloud-only acquisition/member inventory, no numericlabels/audio decode/reference qualification",
+  "status": "source_frozen_not_executed_or_acquired"
+}

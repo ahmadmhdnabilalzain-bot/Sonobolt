@@ -1,0 +1,68 @@
+{
+  "attempt": "73e1bea75cf2457787f7890612cff9e9",
+  "call_order": [
+    "separate_C3",
+    "separate_C6",
+    "observe_C3_accompaniment",
+    "observe_C6_accompaniment"
+  ],
+  "candidate_metadata_root": "/tmp/djai-constructed-separation-source-73e1bea75cf2457787f7890612cff9e9",
+  "case_order": [
+    "C3_equal_RMS_singing",
+    "C6_minus20dB_Arabic_speech"
+  ],
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-constructed-separation-source-73e1bea75cf2457787f7890612cff9e9/run_diagnostic.py"
+  ],
+  "diagnostic_output_root": "/tmp/djai-constructed-separation-73e1bea75cf2457787f7890612cff9e9",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-constructed-separation-source-73e1bea75cf2457787f7890612cff9e9:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-constructed-separation-source-73e1bea75cf2457787f7890612cff9e9/run_diagnostic.py"
+  ],
+  "input_generation": false,
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_model_calls": 4,
+  "maximum_separation_calls": 2,
+  "maximum_voice_calls": 2,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 40,
+    "total_bytes": 33554432
+  },
+  "minimum_worker_grants_seconds": {
+    "separation": 25,
+    "voice": 5
+  },
+  "natural_acceptance": false,
+  "production_activation": false,
+  "reference_arithmetic_controls": "Unchanged reference_metrics.self_check before any model calls; no pytest/Q-count claim.",
+  "render_reserve_seconds": 90,
+  "renders": 0,
+  "required_runtime_preflight": "The two literal saved mixture WAVs, original recipe seal/result, three source recordings and acquired checkpoint/model metadata must be present with exact hashes; absent originals are blockers, never reconstructed.",
+  "schema": "constructed-separation-quality-command-v1",
+  "status": "source_only_requires_independent_peer",
+  "vocal_absence_certified": false
+}

@@ -1,0 +1,41 @@
+{
+  "owned_files": [
+    {
+      "bytes": 3532,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/controlled_sources.py",
+      "sha256": "82b79dad8d163eb7ccff232a030838182a07c072f27d912a251b169fd0fdbc6e"
+    },
+    {
+      "bytes": 4481,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/seal_control.py",
+      "sha256": "ecd3ae4e722deeef55d92968a07a558107c70f7c65bd5f051558d0a19cee6525"
+    },
+    {
+      "bytes": 3855,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "b4717da7ebf70633c268ae54d38b1476df5b5b3b3d5e539a7074076e35681fc3"
+    },
+    {
+      "bytes": 12155,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/test_natural_execution.py",
+      "sha256": "0f511d124056673debbdb4941034af1d4d31e86863e14cbefb130d60a40abeb9"
+    },
+    {
+      "bytes": 9360,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/test_natural_order_connected.py",
+      "sha256": "013bee0c938736449379dd22fbafe9ac1721692602e8b1e99927ca73ff0c0bba"
+    }
+  ],
+  "prerequisites": [
+    {
+      "bytes": 1097,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/PACKET-ASSOCIATION.json",
+      "sha256": "30efcc99f6d4828c8ff44713810dd43b559e64dd78b38e9b5629b8119498e705"
+    },
+    {
+      "bytes": 707,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/PACKET-ASSOCIATION.json",
+      "sha256": "3f5f051232695612cfa5b3930f483e0eb974bb140d0a715b76814d576fbc1fbf"
+    }
+  ]
+}

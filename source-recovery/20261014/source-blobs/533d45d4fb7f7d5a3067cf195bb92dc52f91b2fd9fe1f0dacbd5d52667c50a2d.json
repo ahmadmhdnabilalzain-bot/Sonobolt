@@ -1,0 +1,26 @@
+{
+  "all_other_packet_bodies_exact": true,
+  "new_source": {
+    "bytes": 17090,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/packet/src/djai/prepared_set/natural_producer.py",
+    "sha256": "f5e7f27ac7795bad8b63d9c72e8ff3fc36a02abb15dabc4ec5b60c14d8d66e18"
+  },
+  "old_source": {
+    "bytes": 17086,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-successor/packet/src/djai/prepared_set/natural_producer.py",
+    "sha256": "57622c3c6f0fd33581a2cd72ac12a2fe950f76fec163bb362e1521c6296736fd"
+  },
+  "original_packet_preserved": {
+    "bytes": 448299,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-successor/SOURCE-PACKET.zip",
+    "sha256": "2bc3428218d7e8102e1de1208a2de2a5f735222065efb4bfb2c5e76a620143aa"
+  },
+  "schema": "one-hunk-original-owner-refusal-retention-v1",
+  "scope": "Final allocator unsupported return carries incomplete() original owned component/residual refs into existing outer proof list; no selection, kernel, score, control or limit change.",
+  "successor_packet": {
+    "bytes": 448387,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/SOURCE-PACKET.zip",
+    "sha256": "cb919414c1d26007f47e0e59c748e9bc5a67af3ba13bcbb9119e9cb838b20b34"
+  },
+  "whole_buffer_reversal_exact": true
+}

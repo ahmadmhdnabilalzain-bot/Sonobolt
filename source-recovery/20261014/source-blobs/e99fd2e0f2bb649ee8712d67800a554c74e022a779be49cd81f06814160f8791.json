@@ -1,0 +1,68 @@
+{
+  "actual_installer_receipt_root_pin": {
+    "bytes": 49743,
+    "sha256": "95f29290b188bfcc0fb80530ea79a5356c734ea61af6eace5f6887dc5dac2c10"
+  },
+  "all_other_helpers_AST_exact": true,
+  "archive_manifest": {
+    "bytes": 1196,
+    "path": ".runtime/ci-current116-fixture-publication-preparation/frozen-unexecuted-publication-v1/MANIFEST.json",
+    "sha256": "ecdabfbdb1db91b4e6d6c8b14b5a0702c1cef366115e2b1932f4a603d7cbed11"
+  },
+  "changes": [
+    {
+      "after": "    commit_dir(); staged_check(); remote_head(HEAD)\n    # The final network lookup precedes original authority/index proof.\n    commit_dir(); terminal(); index_check(index_before)\n    git('commit','-m',MESSAGE)",
+      "before": "    commit_dir(); staged_check(); remote_head(HEAD)\n    git('commit','-m',MESSAGE)"
+    },
+    {
+      "after": "    repository_head(new_head); commit_dir(); terminal()\n    committed_index=hold(index_path); index_check(committed_index)\n    value=",
+      "before": "    commit_dir(); terminal(); repository_head(new_head)\n    value="
+    },
+    {
+      "after": "    repository_head(new_head); commit_dir(); terminal(); index_check(committed_index)\n    require(hold(commit_path)==cp,'Original commit receipt changed.')",
+      "before": "    commit_dir(); terminal(); repository_head(new_head); require(hold(commit_path)==cp,'Original commit receipt changed.')"
+    },
+    {
+      "after": "    remote_head(HEAD); repository_head(new_head)\n    require(git('diff','--cached','--name-only','-z')==b'','Index changed before push.')\n    commit_dir(); terminal(); index_check(committed_index)\n    require(hold(commit_path)==cp,'Original commit receipt changed before push.')\n    git('push','origin','HEAD:'+remote_ref)",
+      "before": "    remote_head(HEAD)\n    git('push','origin','HEAD:'+remote_ref)"
+    },
+    {
+      "after": "    remote_head(new_head); repository_head(new_head)\n    require(git('diff','--cached','--name-only','-z')==b'','Final index scope changed.')\n    commit_dir(); terminal(); index_check(committed_index)\n    require(hold(commit_path)==cp,'Final commit receipt changed.')",
+      "before": "    remote_head(new_head); repository_head(new_head); commit_dir(); terminal()\n    require(git('diff','--cached','--name-only','-z')==b'' and hold(commit_path)==cp,'Final commit/index receipt changed.')"
+    },
+    {
+      "after": "    repository_head(new_head); remote_head(new_head)\n    commit_dir(); terminal(); index_check(committed_index)\n    require(hold(commit_path)==cp and hold(push_path)==pp,'Original publication receipts changed.')",
+      "before": "    commit_dir(); terminal(); repository_head(new_head); remote_head(new_head)\n    require(hold(commit_path)==cp and hold(push_path)==pp,'Original publication receipts changed.')"
+    },
+    {
+      "after": "    repository_head(new_head); remote_head(new_head)\n    commit_dir(); terminal(); index_check(committed_index)\n    require(hold(commit_path)==cp and hold(push_path)==pp,'Publication receipts changed after footer.')",
+      "before": "    commit_dir(); terminal(); repository_head(new_head)\n    require(hold(commit_path)==cp and hold(push_path)==pp,'Publication receipts changed after footer.')"
+    }
+  ],
+  "claims": {
+    "CI": false,
+    "git_mutations": false,
+    "merge_clearance": false,
+    "operator_invoked": false
+  },
+  "final_doc_pin_supplied_by_root": {
+    "bytes": 453647,
+    "path": "docs/PROGRESS.md",
+    "sha256": "73e9ff7d477e4eb5b08a91bd33831bc2d20bbd8e2c17cbeea35d3fca73a97350"
+  },
+  "only_function_AST_changed": "main",
+  "original_operator": {
+    "archive_path": ".runtime/ci-current116-fixture-publication-preparation/frozen-unexecuted-publication-v1/publish_exact13_and_doc_once.py.txt",
+    "bytes": 24980,
+    "original_path": ".runtime/ci-current116-fixture-publication-preparation/publish_exact13_and_doc_once.py",
+    "sha256": "67e701368b92613879ef2053ad1dffa92ce4e48dbe4398ec415044f27a6bba38"
+  },
+  "reverse_entire_original_bytes": true,
+  "schema": "ci-current116-fixture-publication-finality-source-successor-v1",
+  "status": "source_only_not_invoked",
+  "successor_operator": {
+    "bytes": 25619,
+    "path": ".runtime/ci-current116-fixture-publication-preparation/publish_exact13_and_doc_once.py",
+    "sha256": "45e8dd8b6dcdda8fc065c44ae4c2f220b36b7e0fd2c6f432215bc2cb6c41b5d6"
+  }
+}

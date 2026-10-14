@@ -1,0 +1,49 @@
+{
+  "schema": "ci-current116126-source-setup-association-delta-v2",
+  "status": "inactive_source_only_pending_metadata_population",
+  "preserved_v1_manifest": {
+    "path": "development/ci-current116126-association-candidate/frozen-unexecuted-source-slices-v1/MANIFEST.json",
+    "bytes": 8666,
+    "sha256": "0aeb6c996ed3f62138e6189afbb7ffd6a5c1b7efc0b4f3c836f64c50cd2a678c"
+  },
+  "qualifier_before": {
+    "bytes": 55787,
+    "sha256": "b3db1b84fb873929b4a1d72f7bf87e076904c5b462242f9fb3ce03c7cf82fbe3"
+  },
+  "qualifier_after": {
+    "path": "development/ci-current116126-association-candidate/proposed/development/pyin-production-ci-candidate/qualify.py",
+    "bytes": 57916,
+    "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+  },
+  "edits": [
+    {
+      "before": "and isinstance(pyin.get('current_source_association_reference'), dict),",
+      "after": "and isinstance(pyin.get('current_source_association_reference'), dict)\n            and isinstance(pyin.get('setup_current_source_association_reference'), dict),"
+    },
+    {
+      "before": "[pyin['source_origin_reference'], pyin['current_source_association_reference']]",
+      "after": "[pyin['source_origin_reference'], pyin['current_source_association_reference'],\n                                       pyin['setup_current_source_association_reference']]"
+    },
+    {
+      "before": "and association.get('pyin_control_files') == pyin['test_files']",
+      "after": "and association.get('pyin_control_files') == pyin['test_files']\n            and association.get('setup_current_source_association_reference')\n                == pyin['setup_current_source_association_reference']"
+    }
+  ],
+  "new_pure_join_source": "    setup = decode(git('show', expected_sha + ':' + pyin['setup_current_source_association_reference']['path']))\n    historical_origin = decode(git('show', expected_sha + ':' + pyin['source_origin_reference']['path']))\n    setup_paths = {'development/pyin-production-integration-candidate/tests/conftest.py',\n                   'development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py'}\n    setup_rows = {row['path']: row for row in pyin['test_files'] if row['path'] in setup_paths}\n    require(setup.get('schema') == 'queue-current-pyin-canonical-admission-v1'\n            and setup.get('status') == 'prospective_projected_epoch_not_installed'\n            and setup.get('historical_private_origin') == pyin['source_origin_reference']\n            and len(setup_rows) == 2 and setup.get('setup_files') == setup_rows,\n            'Exact current canonical pYIN setup association differs.')\n    for epochs, declared_field, names in [('production_epochs', 'production_files', source),\n                                          ('permanent_test_epochs', 'permanent_test_files', tests)]:\n        value = setup.get(epochs)\n        require(isinstance(value, dict) and set(value) == {'baseline', 'integrated'}\n                and value.get('baseline') == historical_origin.get(epochs, {}).get('baseline'),\n                'Historical pYIN baseline epoch was reinterpreted.')\n        integrated = value.get('integrated', {})\n        expected = association.get(declared_field)\n        require(isinstance(expected, list) and len(expected) == len(names)\n                and integrated.get('members') == names\n                and integrated.get('files') == {row['path']: row for row in expected},\n                'Current pYIN setup omitted or replaced an integrated authority.')\n",
+  "whole_reverse_byte_exact": true,
+  "changed_function_ASTs": [
+    "sources_from_git"
+  ],
+  "semantics": [
+    "Require new explicit setup_current_source_association_reference in POLICY and own CI source association, committed bytes before any qualification.",
+    "Require actual held queue-current-pyin-canonical-admission-v1 source-only status, exact literal historical origin and2 reviewed setup rows. This is no setup actual-result credit.",
+    "Require literal historical baseline epochs and exact integrated116/126 files/members equal independently source-joined CI association; no mixed per-file epoch.",
+    "All guard/JUnit/count/artifact/stdio/selected job logic and test case ASTs unchanged."
+  ],
+  "claims": {
+    "target_imported": false,
+    "tests_executed": false,
+    "source_installed": false,
+    "CI_qualified": false
+  }
+}

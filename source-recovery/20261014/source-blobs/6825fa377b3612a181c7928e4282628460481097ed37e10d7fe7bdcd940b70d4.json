@@ -1,0 +1,52 @@
+{
+  "files": [
+    {
+      "bytes": 123859,
+      "path": "inputs/EXPECTED-SOURCE.json",
+      "sha256": "9bf89b59ccaec5119b2b281dc9d4443eff2b76589472c35b6c58b9ed6b7d14cb"
+    },
+    {
+      "bytes": 4816,
+      "path": "inputs/INSTALLATION-MANIFEST.json",
+      "sha256": "c38bf0fc0b2b618ff6d03d2fcae86995a13f6a201287811fe665768e37c46c8c"
+    },
+    {
+      "bytes": 15907,
+      "path": "install_once.py",
+      "sha256": "29a8b99e275d34739de608f2e07cb6488008b7350f4078fbdf7a452e25070947"
+    },
+    {
+      "bytes": 39238,
+      "path": "payload/00.txt",
+      "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+    },
+    {
+      "bytes": 1366,
+      "path": "payload/01.txt",
+      "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+    },
+    {
+      "bytes": 9799,
+      "path": "payload/02.txt",
+      "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+    },
+    {
+      "bytes": 19336,
+      "path": "payload/03.txt",
+      "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+    },
+    {
+      "bytes": 9747,
+      "path": "payload/04.txt",
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    {
+      "bytes": 3988,
+      "path": "payload/05.txt",
+      "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+    }
+  ],
+  "metadata_root": "/tmp/djai-full-repair-six-sync-db51107be7884df188d8a76abecd15f5",
+  "schema": "full-repair-six-fixed-TMP-transfer-freeze-v1",
+  "scope": "Exact named metadata/payload only; original three unused stage copies released after complete publication proof."
+}

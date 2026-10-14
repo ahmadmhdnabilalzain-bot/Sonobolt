@@ -1,0 +1,127 @@
+{
+  "schema": "natural-analysis-queue-ten-controls-source-manifest-v1",
+  "status": "held_unexecuted_not_dispatch_admitted",
+  "test_reference": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+    "bytes": 19794,
+    "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+  },
+  "test_count": 10,
+  "test_functions": [
+    "test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    "test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    "test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    "test_q7_late_second_map_observer_cannot_change_first_original_source",
+    "test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    "test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+  ],
+  "modes": {
+    "legacy": "Load preserved original automatic_analysis and mix_job; original sequential pair behavior, controlled numeric adapters. Run first as test-only RED.",
+    "proposed": "Load proposed automatic_analysis and mix_job under private module names, inject actual proposed callable at relative import seam, same original assertions plus reached new-owner and final-clock controls."
+  },
+  "limits": {
+    "wall_seconds": 600,
+    "memory_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "CPU_threads": 2
+  },
+  "configuration": {
+    "DJAI_QUEUE_TEST_MODE": "REQUIRED explicit legacy or proposed",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "runner_order": [
+    "Fresh root-authorized full current epoch binding after Turbo/CI closure; preserve old BASELINE.",
+    "Peer review actual strict ten test source and proposed scheduling source.",
+    "Root test-only RED with original guard and separately fixed fresh basetemp/JUnit; collect literal outcomes.",
+    "Root decides whether to stage source and run same strict ten in proposed mode; no inferred GREEN.",
+    "Separate genuine pair admission only if explicitly authorized; no performance or natural success inherited."
+  ],
+  "execution_bindings": {
+    "exact_argv": null,
+    "scratch": null,
+    "junit": null,
+    "reason": "Not dispatch-ready. Current canonical Turbo delta is outside the immutable baseline and must be bound by a separate reviewed epoch. No fake future pin."
+  },
+  "case_scenarios": [
+    {
+      "id": "Q1",
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "purpose": "Deferred stems revisit/dependency reuse, each worker once."
+    },
+    {
+      "id": "Q2",
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "purpose": "407-second first grant and actual clock88.5; controlled80-second worker."
+    },
+    {
+      "id": "Q3",
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "purpose": "Registry7 + resources2+2 charged before396-second grant."
+    },
+    {
+      "id": "Q4",
+      "case_runs": 1,
+      "expected_worker_attempts": 10,
+      "ordinary_failed_workers": 1,
+      "purpose": "Unavailable sound/blocked lyrics vs temporarily deferred stems; no retries."
+    },
+    {
+      "id": "Q5",
+      "case_runs": 1,
+      "expected_worker_attempts": 0,
+      "purpose": "58-second pool vs106 startup floors, finite explicit settlement."
+    },
+    {
+      "id": "Q6",
+      "case_runs": 2,
+      "second_run_mode": "proposed only",
+      "expected_worker_attempts_per_run": 1,
+      "purpose": "Fatal preservation plus same-byte foreign manifest remains untouched."
+    },
+    {
+      "id": "Q7",
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "purpose": "Reached late second-map observer changes first source; must refuse."
+    },
+    {
+      "id": "Q8",
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "purpose": "Both queues settle before either map publication."
+    },
+    {
+      "id": "Q9",
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "genuine_create_mix_calls": 1,
+      "real_retained_closures": 2,
+      "render_calls": 0,
+      "purpose": "Actual caller reaches planner only after both ready maps and closures."
+    },
+    {
+      "id": "Q10",
+      "case_runs": 3,
+      "third_run_mode": "proposed only",
+      "expected_worker_attempts_per_run": 14,
+      "invalid_count_probes": [
+        1,
+        3,
+        20
+      ],
+      "purpose": "Duplicate slots, deadline after map write, final custom-clock artifact mutation."
+    }
+  ],
+  "actual_results": null,
+  "natural_acceptance": false,
+  "canonical_activation": false
+}

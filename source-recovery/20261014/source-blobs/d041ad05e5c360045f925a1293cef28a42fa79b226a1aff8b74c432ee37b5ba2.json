@@ -1,0 +1,61 @@
+{
+  "before_epoch_pin": "intentionally future root-provided; no current parentfixture/CI association overwritten",
+  "canonical_import_contract": "actual djai.automatic_analysis module, canonical __file__/spec plus exact85159/2837; explicit root-pinned full116/126 after epoch; no fallback",
+  "canonical_still_original77008": true,
+  "case_function_ASTs_unchanged": [
+    "test_d1_builtin_reuses_original_read_and_keeps_exact_selection",
+    "test_d2_same_byte_foreign_inode_before_adoption_is_refused",
+    "test_d3_changed_asset_bytes_before_adoption_are_refused",
+    "test_d4_resource_callback_after_adoption_cannot_replace_original_model",
+    "test_d5_original_source_mutation_during_discovery_remains_fatal",
+    "test_d6_subclass_and_instance_fake_proofs_never_bypass_original_read",
+    "test_d7_custom_adapter_clock_and_grant_match_preserved_original",
+    "test_d8_builtin_stage_costs_use_original_clock_and_reduce_actual_allowance",
+    "test_d9_postworker_registry_and_final_full_byte_proofs_are_retained",
+    "test_d10_primary_fatal_identity_and_discovery_context_cleanup_are_preserved"
+  ],
+  "control_manifest": {
+    "bytes": 4999,
+    "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+    "sha256": "0abfef53d4645f72bda7375feaec3ed44ccbb70fff55e9d5f559f49f40fe6f71"
+  },
+  "controls_freeze": {
+    "bytes": 2030,
+    "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+    "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+  },
+  "exact_inherited_helper_ASTs": [
+    "require",
+    "encoded",
+    "identity",
+    "fields",
+    "ancestry",
+    "hold",
+    "relative",
+    "decode",
+    "row_shape",
+    "reprove",
+    "owned_write",
+    "remove_owned"
+  ],
+  "inherited_installer": {
+    "bytes": 13970,
+    "path": ".runtime/public-deadline-addition-successor/installation/install_once.py",
+    "sha256": "3d6c8139776e1e4f764f2052dd48f4ec1024726273c94ceefa2c6bc108bd60ff"
+  },
+  "installer": {
+    "bytes": 16392,
+    "path": ".runtime/discovery-retention-canonical-installation-preparation/install_once.py",
+    "sha256": "831761dde30b085e9e916d921d68292b3f7b1e6f3f640f91e714255236225d7e"
+  },
+  "known_private_scope": "10 private software controls passed; no canonical or performance/natural result inferred",
+  "local_actions": "Only stdlib file/JSON/AST/hash operations and in-memory compile; no project imports, installs, tests or cloud.",
+  "only_test_function_setup_changed": "subject fixture plus explicit importlib import; all ten complete case ASTs and all other helper/class ASTs unchanged",
+  "schema": "discovery-retention-canonical-inactive-source-association-v1",
+  "source_freeze": {
+    "bytes": 4272,
+    "path": ".runtime/discovery-retention-canonical-installation-preparation/SOURCE-FREEZE.json",
+    "sha256": "b3462cfa6098b6cd1b66bdde7ecb606136c0beed14d72ac4c085bc67c19227e2"
+  },
+  "status": "held_source_only_uninstalled"
+}

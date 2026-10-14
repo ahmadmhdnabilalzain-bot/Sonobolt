@@ -1,0 +1,48 @@
+{
+  "activation": false,
+  "all_twelve_helper_ASTs_exact": [
+    "require",
+    "encoded",
+    "identity",
+    "fields",
+    "ancestry",
+    "hold",
+    "relative",
+    "decode",
+    "row_shape",
+    "reprove",
+    "owned_write",
+    "remove_owned"
+  ],
+  "archive_reference": {
+    "bytes": 2234815,
+    "path": ".runtime/prepared-entry-proportional-presence-source578.zip",
+    "sha256": "f8e970495476aaa97220cd1891401270a0e45e21dc84ed92b978b3844f1d1ed1"
+  },
+  "basis_reference": {
+    "bytes": 9686,
+    "path": ".runtime/install_public_harness_scoped_successor_once.py",
+    "sha256": "564b12d4621412a6b127f836a2702bbbbc3e231dd86c1adf06daafa676e20e78"
+  },
+  "changed_function_AST_only": "main",
+  "cloud_actions": false,
+  "failure_semantics": "All5 originalbackups and verifiedstages beforepublication. Limited serialized original-owner checks/rename, no kernelCAS. Keep publishedpartial/backups/stages; retract only originalsuccessreceipt on laterfailure.",
+  "installation_attempt": "62a88573237d43ccbed4e52cd79d865e",
+  "installer_reference": {
+    "bytes": 14909,
+    "path": ".runtime/install_prepared_entry_proportional_presence_five_once.py",
+    "sha256": "8d4bad03f395035652f45d9e163a47ef7cd3ce9a10990c5aab1ba9a8fe76cac0"
+  },
+  "merge_clearance": false,
+  "proposal_reference": {
+    "bytes": 3693,
+    "path": ".runtime/prepared-entry-proportional-presence-cloud-five-target-proposal.json",
+    "sha256": "42bec7d0fc1d72eedec7af6f075496a89a49c25db8bf275ed15fd09ab1143e74"
+  },
+  "prospective_receipt": "/workspaces/djai-engine/.runtime/prepared-entry-proportional-presence-install-62a88573237d43ccbed4e52cd79d865e/INSTALLED.json",
+  "schema": "prepared-entry-proportional-presence-five-installer-source-association-v1",
+  "scope": "Exact5 private existing leaves only; entire579 heldZIP payload validation before staging. Canonical116126 complete member and byte proof before/after, no canonical/workflow/source activation.",
+  "status": "source_only_not_invoked",
+  "target_imports": false,
+  "tests_run": false
+}

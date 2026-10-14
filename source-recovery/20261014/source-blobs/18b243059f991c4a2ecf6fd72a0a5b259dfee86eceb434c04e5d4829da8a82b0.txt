@@ -1,0 +1,69 @@
+# Private two-track prepared-entry adapter
+
+This inactive candidate connects a private controller, real separate worker and
+`connection.create_mix` to existing automatic reports, source-bound TEST bar
+profiles, component packing, Rubber Band execution and one `render_set` output.
+It does not change the canonical public two-track route or default activation.
+
+## Exact behavior proposed
+
+- Exactly two uploaded original source identities are retained through both
+  genuine canonical analyses and original dependency closures.
+- Both tracks have a reusable eight-bar prepared entry, including the first
+  track. First-track preparation is lineage and does not force another audible
+  prefix before its original body.
+- The mixing window is four or eight full TEST bars. Eight-bar preparation is a
+  separate asset decision. The incoming prepared entry is used on that window.
+- An owned source with a separately declared clean initial eight bars is packed
+  once from its original aligned drums/bass/other samples. Actual selected vocal
+  samples must be identically zero and the accompaniment sum must reconstruct
+  the original clean stereo within 2e-7 FLOAT rounding allowance. No generated intro WAV is added. The
+  following native body begins at the end of the four/eight bars already used,
+  so that existing prefix is not inserted twice.
+- A source needing generation uses the same source's independently constructed
+  drums, bass and other components, with the vocal component excluded. Both
+  paths preserve six-channel component lineage and the existing single render.
+  In both paths actual incoming bass occupies the bass pair, so the renderer's
+  smoothstep handoff acts on that signal rather than only on an empty channel.
+- The dry original-vocal event intervals do not overlap. Unknown wet-tail
+  evidence refuses before playable acceptance. No effects are introduced here.
+
+## Evidence boundary
+
+Profiles, bar labels, accompaniment and clean-entry/tail claims belong to new
+owned TEST compositions. They cannot be promoted or renamed as natural evidence.
+`natural_profile.py` is a separate explicit receipt requirement interface and
+currently admits no natural validator, even if a caller supplies `qualified`
+fields. Natural meter/downbeat/full-bar coverage, same-source accompaniment
+reconstruction, residual voice, dry voice and wet-tail occupancy remain unknown.
+Existing rhythm outputs are hypotheses, not qualified natural full bars.
+
+The original `SOURCE-ORIGIN.json` and `PREREQUISITE.json` are literal historical
+basis packets. Their past seventeen controls are not qualification of this new
+route. New `CURRENT-SOURCE-ORIGIN.json` independently holds current116/126 and
+new source; `SOURCE-FREEZE.json` holds the exact prospective selection.
+
+## Finite prospective controls
+
+Five function bodies produce nine cases: two shared real positives (mix4 and
+mix8), both-entry packing, full-bar geometry/no double prefix, distinct dry
+vocal-owner and full original-report joins, one unknown-tail refusal, and
+caller-created natural-evidence refusal. Maximum three controller invocations.
+All waveform checks read original sources and final PCM and compare independent
+source-specific carriers/components. Four quarter-second final PCM windows in
+each overlap compare incoming bass carrier amplitude with the actually stretched
+bass channel, with fixed ratio allowance0.015 and disjoint linear-gain
+counterfactual bands. All observations publish before assertions; a zero bass
+channel, linear reused-bass gain or inconclusive discrimination must fail.
+No DSP or control execution has occurred.
+
+The owned fixture declares two 90/92 sources, 128 pulse intervals, separate
+carriers and known meter. The second source has a clean initial eight-bar window
+and a later distinct vocal component. This is a new prospective fixture; it does
+not rewrite earlier fixed outcomes or establish unseen/natural accuracy.
+
+Use original guard600 s, tree RSS3072 MiB, stdio256 MiB, launch available memory
+1536 MiB and CPU2. The finite aggregate can fail its budget; no increase or retry
+is implied. Root alone owns transfer/dispatch after independent source review.
+There is no P22/P23, Arabic, DJ quality, current CI, natural release or merge
+clearance from this source packet.

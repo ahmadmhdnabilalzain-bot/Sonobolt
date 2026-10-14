@@ -1,0 +1,108 @@
+{
+  "schema": "inactive-final-arabic-fixture-preparation-v1",
+  "status": "not_finalized_not_executed",
+  "files": {
+    "ACTUAL-PREDECESSOR78.json": {
+      "bytes": 3275,
+      "sha256": "0f909d7c94e89181176b891e68376ccd5e9e71382d876a65f9609fe87c0742ee"
+    },
+    "conftest.py": {
+      "bytes": 1129,
+      "sha256": "aa6ec98b0479235eb871214a448c0a5f2bdafbe6a9f1e1ca923b6fc7b06ea5ce"
+    },
+    "current_fixture_policy.py": {
+      "bytes": 1194,
+      "sha256": "5fd0518f3f1e69b381ac793f6c2f06f3241a50923d02194d7bde4759e3f85cbf"
+    },
+    "FINALIZATION-INPUTS.json": {
+      "bytes": 1564,
+      "sha256": "883b35b944cf092c6bcd198cbe3d5f5d1808fb11e1a36e1a9dd15563a522c24d"
+    },
+    "finalize_current_epoch.py": {
+      "bytes": 5113,
+      "sha256": "b7078fe0edb3606531dab2f44d2fa04bb9f7fc70b1f6c42b1a0585f8073f0582"
+    },
+    "frozen-executed-predecessor/ACTUAL-INITIAL-FAILURES.json": {
+      "bytes": 9114,
+      "sha256": "0c1d2a0cfb47a9afe8f86b3d053752af71a3c87f67410f74a59402f55f49066d"
+    },
+    "frozen-executed-predecessor/AST-PROOF.json": {
+      "bytes": 1005,
+      "sha256": "3b0c51fb5536789c0f3c3c58217c66823b4cd74670c614964e4bd0de65a56fc3"
+    },
+    "frozen-executed-predecessor/conftest.py": {
+      "bytes": 1129,
+      "sha256": "aa6ec98b0479235eb871214a448c0a5f2bdafbe6a9f1e1ca923b6fc7b06ea5ce"
+    },
+    "frozen-executed-predecessor/current_fixture_policy.py": {
+      "bytes": 1194,
+      "sha256": "5fd0518f3f1e69b381ac793f6c2f06f3241a50923d02194d7bde4759e3f85cbf"
+    },
+    "frozen-executed-predecessor/DESIGN.md": {
+      "bytes": 5315,
+      "sha256": "33a3d29010e712669cbb9b7a84dfd536c8e7b7eda5be901b0854a1dfef5d3f4b"
+    },
+    "frozen-executed-predecessor/originals/test_bridge.py.txt": {
+      "bytes": 14667,
+      "sha256": "a696f2758091e3343cf27d927437d546a481f16d1db0877324710d4856184d7a"
+    },
+    "frozen-executed-predecessor/originals/test_comparison_driver.py.txt": {
+      "bytes": 16989,
+      "sha256": "69c485fc64e9e1d3a827c20bf6075d74e2810d3244b5177b5006f875eca20265"
+    },
+    "frozen-executed-predecessor/originals/test_pair.py.txt": {
+      "bytes": 8336,
+      "sha256": "c32843271741b99f9c68764691ad92ec6643ea31073c59e07b752d4be9018ffa"
+    },
+    "frozen-executed-predecessor/SOURCE-FREEZE.json": {
+      "bytes": 29049,
+      "sha256": "dab140fa5f4aa1aec4c1f05f6b469934dd0fda08662c685481fdf6798aa43421"
+    },
+    "frozen-executed-predecessor/SOURCE-ORIGIN.json": {
+      "bytes": 29882,
+      "sha256": "94ec92172ec8b4942d04e1565134dd71408751f5b1920facb29faff53cf792b2"
+    },
+    "frozen-executed-predecessor/test_bridge.py": {
+      "bytes": 14896,
+      "sha256": "2b41aa8df4589b97e59e724b2b6aa838c26137dee6263f988c9fb3659f0cf9c5"
+    },
+    "frozen-executed-predecessor/test_comparison_driver.py": {
+      "bytes": 17243,
+      "sha256": "e472e5c43d590f069612827a6fc0699de4c166a7dd579cf47c5ea0f7e72ba3fe"
+    },
+    "frozen-executed-predecessor/test_pair.py": {
+      "bytes": 8908,
+      "sha256": "9628642b2b17161333d09dbc7a18f66dc872744217b663b2af6511b7f73b629c"
+    },
+    "READINESS.md": {
+      "bytes": 1690,
+      "sha256": "6ed31ace731a0ade086b575660abf995fef124d231547977b696b20e2abdf5e3"
+    },
+    "test_bridge.py": {
+      "bytes": 14896,
+      "sha256": "2b41aa8df4589b97e59e724b2b6aa838c26137dee6263f988c9fb3659f0cf9c5"
+    },
+    "test_comparison_driver.py": {
+      "bytes": 17243,
+      "sha256": "e472e5c43d590f069612827a6fc0699de4c166a7dd579cf47c5ea0f7e72ba3fe"
+    },
+    "test_pair.py": {
+      "bytes": 8908,
+      "sha256": "9628642b2b17161333d09dbc7a18f66dc872744217b663b2af6511b7f73b629c"
+    }
+  },
+  "external_files": {
+    "development/ci-repair-current-fixtures-candidate/mix_job.py": {
+      "bytes": 20646,
+      "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+    },
+    "development/ci-repair-current-fixtures-candidate/originals/src__djai__mix_job.py.txt": {
+      "bytes": 18808,
+      "sha256": "d1c80bce4c5bed2e19b60179deabff2bb14a22e2f34025cc71ca9f2461fffa4d"
+    },
+    "development/ci-arabic-stems-current-fixtures-candidate/SOURCE-FREEZE.json": {
+      "bytes": 29049,
+      "sha256": "dab140fa5f4aa1aec4c1f05f6b469934dd0fda08662c685481fdf6798aa43421"
+    }
+  }
+}

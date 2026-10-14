@@ -1,0 +1,104 @@
+{
+  "execution": {
+    "asset_downloaded": false,
+    "audio_decoded": false,
+    "model_run": false,
+    "production_activated": false
+  },
+  "external_count": 17,
+  "external_files": {
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-request0.json": {
+      "bytes": 388,
+      "sha256": "348e1963846a8bf5effc9004c30edddd699e6243a1523b0612bb7f1037b410dd"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-request1.json": {
+      "bytes": 388,
+      "sha256": "fbd6871068211e062a7a65f1fe66d2f84aaaa275afe45d3fe23b10dd27a8b828"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-result.json": {
+      "bytes": 15123,
+      "sha256": "85248e5cbaa34cb4dd0f5085c23a1e05a818dfff93d1bfb9c8d9612b75672f2e"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-result0.json": {
+      "bytes": 24726,
+      "sha256": "fb9baedfce37f5fd11212eaedd8a4e6b52aa0047353c8c592150fed8e25756b4"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-result1.json": {
+      "bytes": 24515,
+      "sha256": "29435eb3e853772f9d5a777a8770ad13b5f12e266192c568b3c508ca5e354f16"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-status0.json": {
+      "bytes": 15531,
+      "sha256": "c57d32d982477adf72d2af18732d42033b9c3b7f3b3a0940240928881a1dc67c"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-status1.json": {
+      "bytes": 15536,
+      "sha256": "b2190765dbef9d29452f35c4cf6a6ee07540b55ba34cd8711dc56867aca3a97f"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-stdout.txt": {
+      "bytes": 877,
+      "sha256": "7b758456c32e5f925ccfc22114f3568d57bff68af104b0d2c2605e6fe99ba47a"
+    },
+    ".runtime/cloud-reports/installed-hdemucs-observation-initial-summary.json": {
+      "bytes": 10514,
+      "sha256": "6200694877db8bd21f7041948424caeab71edca0d1ab8f719beff80235bcfb5c"
+    },
+    "benchmarks/guitarset-pilot/manifest.json": {
+      "bytes": 12112,
+      "sha256": "7030b9813ae825cf81d406c024093f7da92d67093e77a289a1751d937f25d089"
+    },
+    "benchmarks/stem-vocal-development/selection.json": {
+      "bytes": 7379,
+      "sha256": "905e8012fa856506bd592cf0b68b053f401812c2dd139b7f603d263bad23729b"
+    },
+    "benchmarks/vocalset-pilot/manifest.json": {
+      "bytes": 8514,
+      "sha256": "0d18df8221618713b7236c2de66469553fe6ff1bedd25aeb12c37d5119f662eb"
+    },
+    "development/installed-hdemucs-observation-candidate/ready/READY-FREEZE.json": {
+      "bytes": 22052,
+      "sha256": "dd8a328acffdd06c776c420f09dfdee9dc9ce989d7361dd488306f2fe71aae3f"
+    },
+    "src/djai/separation.py": {
+      "bytes": 1369,
+      "sha256": "7767171f232340fcf203d92b91f66ac813311b45adc6786e8a0574885be39e4f"
+    },
+    "src/djai/stem_model.py": {
+      "bytes": 3383,
+      "sha256": "dadcf094975b9e4158a41fad407a31bc8c91a5c235e51ae78609c05204e671d4"
+    },
+    "src/djai/stems_worker.py": {
+      "bytes": 5482,
+      "sha256": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e"
+    }
+  },
+  "file_count": 3,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 5646,
+      "sha256": "97e7edb4e5acb46a5f89a28dc4c55d699d35be7c4a2e0692ad87ef24d8473262"
+    },
+    "METRICS.json": {
+      "bytes": 6761,
+      "sha256": "0a2c6db6b5a77bce12495ad3111c4815828ba26a87b2ad7d9e8c937d4f9a6203"
+    },
+    "REFERENCE.json": {
+      "bytes": 5457,
+      "sha256": "6ea884a4d24931d98ce5ffbbcadc6cced5e2aadd9528ada2920349223ff6ca8a"
+    }
+  },
+  "independent_source_review": "Architecture reviewed exact three files; clear for finite metric/reference proposal. No target execution.",
+  "required_future_arithmetic_cases": [
+    "collinear references V=A",
+    "near-collinear references around fixed conditioning threshold",
+    "silent accompaniment/vocal cases",
+    "float32 mixture rounding and finite coefficient handling"
+  ],
+  "schema": "natural-vocal-qualification-research-freeze-v1",
+  "scope": "One fixed32-second reference-defined natural-performance remix; no active runtime/data/quality admission. External bytes describe inspected historical/current metadata, not authorization to reuse source closures after mutation.",
+  "status": "metadata_only_before_acquisition_or_inference"
+}

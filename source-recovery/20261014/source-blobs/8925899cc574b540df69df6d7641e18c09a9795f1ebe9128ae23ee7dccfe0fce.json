@@ -1,0 +1,73 @@
+{
+  "activation": false,
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "/workspaces/djai-engine/development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-green-1ccf6627cc2b489b91acd1a2c9040232",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-green-1ccf6627cc2b489b91acd1a2c9040232.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_cases": [
+    {
+      "classname": "development.instrumental-entry-policy-compact-launch-successor.test_instrumental_entry_policy",
+      "name": "test_E1_every_upload_has_prepared_instrumental_entry"
+    },
+    {
+      "classname": "development.instrumental-entry-policy-compact-launch-successor.test_instrumental_entry_policy",
+      "name": "test_E2_incoming_instrumentals_are_audible_for_whole_bars"
+    },
+    {
+      "classname": "development.instrumental-entry-policy-compact-launch-successor.test_instrumental_entry_policy",
+      "name": "test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+    }
+  ],
+  "expected_reach": {
+    "E1": "Every uploaded source has a real full prepared entry; first is unused but retained.",
+    "E2": "Unchanged existing eight-bar transition/component/exact-duration PCM assertions.",
+    "E3": "Unchanged distinct vocal owner checks; source-bound unknown-tail request refuses before assets."
+  },
+  "implementation_changes_before_RED": false,
+  "invocations": {
+    "maximum_controller_invocations": 2,
+    "positive_controller_render": 1,
+    "same_outer_budget": true,
+    "separate_unknown_tail_request": 1,
+    "source_generation": 1
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "natural_voice_absence_qualified": false,
+  "node_ids": [
+    "development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "development/instrumental-entry-policy-compact-launch-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+  ],
+  "old_sources_modified": false,
+  "one_use": {
+    "attempt_id": "1ccf6627cc2b489b91acd1a2c9040232",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-green-1ccf6627cc2b489b91acd1a2c9040232",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-green-1ccf6627cc2b489b91acd1a2c9040232.xml"
+  },
+  "purpose": "TEST_only_connected_three_track_policy",
+  "schema": "instrumental-entry-required-red-controls-v1",
+  "scope_note": "Same3 policy controls, unchanged fixtures/thresholds/2 invocation cap. Only launch JSON representation is compact with original publication owner retained. Prior ordered552 attempt failed before policy assertions.",
+  "status": "source_only_pending_root_GREEN_execution"
+}

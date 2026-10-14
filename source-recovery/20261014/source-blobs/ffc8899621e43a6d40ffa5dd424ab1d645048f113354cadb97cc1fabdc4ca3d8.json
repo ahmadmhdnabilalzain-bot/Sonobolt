@@ -1,0 +1,39 @@
+{
+  "schema": "generated-intro-audio-reuse-source-plan-v1",
+  "status": "source_only_unexecuted_candidate_interface_pending",
+  "files": {
+    "TEST-DESIGN.md": {
+      "bytes": 7378,
+      "sha256": "21fac25d74fe81043cdcfee8be51e062aa03168b8bdd80bf4701246ea158f7e8"
+    },
+    "test_existing_deck_reuse.py": {
+      "bytes": 3755,
+      "sha256": "b416ebb2d1b1b1064482637ee3a681755516c4a12ea2be7d9d0c344c693e3bfc"
+    }
+  },
+  "external_files": {
+    "src/djai/deck.py": {
+      "bytes": 6447,
+      "sha256": "6b3462316548e6ac72f7da789221c93d618b41ec378779b82604fed714205d67"
+    },
+    "src/djai/scheduled_render.py": {
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    "src/djai/stems_worker.py": {
+      "bytes": 5482,
+      "sha256": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e"
+    },
+    "src/djai/htdemucs_worker.py": {
+      "bytes": 7480,
+      "sha256": "2b70b2dae5529a95f4d77ce5ec02a991cb55e0b18d16cbd44ea3822ff23f5d7b"
+    },
+    "src/djai/stem_model.py": {
+      "bytes": 3383,
+      "sha256": "dadcf094975b9e4158a41fad407a31bc8c91a5c235e51ae78609c05204e671d4"
+    }
+  },
+  "reuse_control_case_count": 4,
+  "feature_cases": "Design only; wait for reviewed candidate interface before feature tests.",
+  "source_scope": "Four real constant-deck compatibility cases do not establish generated intro, variable tempo, meter detection or separation."
+}

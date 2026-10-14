@@ -1,0 +1,55 @@
+{
+  "canonical_proposed_changes": [
+    {
+      "bytes": 8910,
+      "path": "src/djai/turbo_int8_model.py",
+      "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+    },
+    {
+      "bytes": 8840,
+      "path": "src/djai/turbo_lyric_model.py",
+      "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+    },
+    {
+      "bytes": 7675,
+      "path": "tests/test_turbo_int8_model.py",
+      "sha256": "bc123114ecd8876ceff0ac74b3114477617a2aee8b25d29a3104cae2c0e13eb4"
+    },
+    {
+      "bytes": 7180,
+      "path": "tests/test_turbo_lyric_model.py",
+      "sha256": "735f3c50b03acb80e9f0403138c7480c17d0b3696fc0b6a85617d251f221e9c5"
+    }
+  ],
+  "case_counts": {
+    "new_turbo_cases": 4,
+    "permanent_files": 125,
+    "permanent_unfiltered": 1624,
+    "selected_with_structure_available": 1588,
+    "selected_without_all_in_one": 1577
+  },
+  "executable_bodies": "reuse.py/controller.py identical to held553; bootstrap POLICY SHA only; verify template manifest SHA only. No current production algorithm modifications by this packet.",
+  "metadata_delta": "Refresh integrated-only production/test origin, complete current association/control origin, current adjacent origins/pins/prerequisite, publication current sections, POLICY exact source refs and Base+4 count. Baseline epochs and all historical sections literal.",
+  "not_claimed": [
+    "actual Turbo fixed GREEN",
+    "new full suite pass",
+    "fresh exact-commit CI",
+    "activation or merge"
+  ],
+  "preserved_old553": {
+    "bytes": 110845,
+    "path": "development/pyin-current-adjacent-executable-repair/SOURCE-PROPOSAL.json",
+    "sha256": "39df73f12a3c0d56845d1b9e41c172fe2602aa57066027a37ca95f6b22e0d05a"
+  },
+  "schema": "turbo-current-adjacent-executable-source-delta-v1",
+  "status": "source_only_uninstalled_unexecuted",
+  "target_count": 14,
+  "unchanged": [
+    "all four audio scopes16/1/6/1",
+    "historical53 and current10 software controls",
+    "canonical28 controls and CPU41 selector",
+    "all exclusions and numerical limits",
+    "historical341/literal22/replay35 and failed outcomes",
+    "instrumental policy not integrated into old CI executors"
+  ]
+}

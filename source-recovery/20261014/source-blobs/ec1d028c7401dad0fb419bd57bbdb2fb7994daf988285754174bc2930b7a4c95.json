@@ -1,0 +1,301 @@
+{
+  "CPU_threads": 2,
+  "actual_results": null,
+  "baseline_reference": {
+    "bytes": 55037,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/CURRENT-BASELINE.json",
+    "sha256": "5a46381cfedbbfdfee0be940d69a81b02a177079b2d842e5bab2a9932e342490"
+  },
+  "canonical_activation": false,
+  "canonical_installation": false,
+  "case_scenarios": [
+    {
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "id": "Q1",
+      "purpose": "Deferred stems revisit/dependency reuse, each worker once."
+    },
+    {
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "id": "Q2",
+      "purpose": "407-second first grant and actual clock88.5; controlled80-second worker."
+    },
+    {
+      "case_runs": 1,
+      "expected_successful_worker_attempts": 14,
+      "id": "Q3",
+      "purpose": "Registry7 + resources2+2 charged before396-second grant."
+    },
+    {
+      "case_runs": 1,
+      "expected_worker_attempts": 10,
+      "id": "Q4",
+      "ordinary_failed_workers": 1,
+      "purpose": "Unavailable sound/blocked lyrics vs temporarily deferred stems; no retries."
+    },
+    {
+      "case_runs": 1,
+      "expected_worker_attempts": 0,
+      "id": "Q5",
+      "purpose": "58-second pool vs106 startup floors, finite explicit settlement."
+    },
+    {
+      "case_runs": 2,
+      "expected_worker_attempts_per_run": 1,
+      "id": "Q6",
+      "purpose": "Fatal preservation plus same-byte foreign manifest remains untouched.",
+      "second_run_mode": "proposed only"
+    },
+    {
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "id": "Q7",
+      "purpose": "Reached late second-map observer changes first source; must refuse."
+    },
+    {
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "id": "Q8",
+      "purpose": "Both queues settle before either map publication."
+    },
+    {
+      "case_runs": 1,
+      "expected_worker_attempts": 14,
+      "genuine_create_mix_calls": 1,
+      "id": "Q9",
+      "purpose": "Actual caller reaches planner only after both ready maps and closures.",
+      "real_retained_closures": 2,
+      "render_calls": 0
+    },
+    {
+      "case_runs": 5,
+      "expected_worker_attempts_per_run": 14,
+      "id": "Q10",
+      "invalid_count_probes": [
+        1,
+        3,
+        20
+      ],
+      "new_fourth_and_fifth_run_mode": "proposed only",
+      "purpose": "Duplicate slots, deadline after map write, final custom-clock artifact mutation, final-clock report-only memory mutation, final-clock record-only memory mutation.",
+      "third_run_mode": "proposed only"
+    }
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--import-mode=importlib",
+    "-c",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/pytest.ini",
+    "--rootdir=/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q7_late_second_map_observer_cannot_change_first_original_source",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/natural-analysis-queue-primary-green10-3230e52567c84b66939627a3ad4d406d",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/natural-analysis-queue-primary-green10-3230e52567c84b66939627a3ad4d406d.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "DJAI_QUEUE_TEST_MODE": "proposed",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q1_deferred_first_stems_is_revisited_without_worker_replay"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q2_pool_reserves_other_startups_and_charges_only_actual_time"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q3_discovery_and_final_resource_callbacks_consume_original_grant"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q7_late_second_map_observer_cannot_change_first_original_source"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q8_both_obligation_sets_settle_before_any_final_map_is_published"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q9_genuine_create_mix_retains_both_closures_before_planning"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+    }
+  ],
+  "expected_count": 10,
+  "failure_is_green": false,
+  "historical_RED": {
+    "archive_reference": {
+      "bytes": 15100,
+      "path": ".runtime/natural-analysis-queue-preparation/current-red/actual-metadata.zip",
+      "sha256": "fb6be5792dc6c945fc0f10152aa4a37cfb439b1c79e696188bb54b21c6ac6a72"
+    },
+    "boundary": "Q7/Q9 failed before later expected reach; no all-failed claim. Historical RED does not qualify proposed source or the additive Q10 faults.",
+    "counts": {
+      "errors": 0,
+      "failed": 8,
+      "passed": 2,
+      "skipped": 0
+    },
+    "passed_cases": [
+      "Q6",
+      "Q10"
+    ],
+    "qualification_reference": {
+      "bytes": 12867,
+      "path": ".runtime/natural-analysis-queue-preparation/current-red/RED-QUALIFIED.json",
+      "sha256": "ba694dd81c940dda567aaed1f70c131fbac27c6c60b43b7937111747a6024bd1"
+    }
+  },
+  "historical_proposed_failure": {
+    "archive_reference": {
+      "bytes": 10440,
+      "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/actual-metadata.zip",
+      "sha256": "6ba4c7e7da0aed50a6fba98342a2db6b0b36dac637ee038ac19cdd03e48d1ac2"
+    },
+    "boundary": "Ordinary fatal checks passed; proposed foreign-manifest scenario failed at original-exception identity; subsequent foreign inode/body assertion was not reached. Historical9P1F is not GREEN.",
+    "counts": {
+      "errors": 0,
+      "failed": 1,
+      "passed": 9,
+      "skipped": 0
+    },
+    "failed_case": "Q6",
+    "qualification_reference": {
+      "bytes": 12416,
+      "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/FAILED-QUALIFIED.json",
+      "sha256": "5952455a3b96b2898930108c56d3225585ab4ea3b7ef6e0c31b0b81747e66820"
+    }
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "mode": "proposed",
+  "natural_acceptance": false,
+  "node_ids": [
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q7_late_second_map_observer_cannot_change_first_original_source",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py::test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+  ],
+  "one_use": {
+    "attempt_id": "3230e52567c84b66939627a3ad4d406d",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/natural-analysis-queue-primary-green10-3230e52567c84b66939627a3ad4d406d",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/natural-analysis-queue-primary-green10-3230e52567c84b66939627a3ad4d406d.xml"
+  },
+  "private_modules": [
+    {
+      "bytes": 77008,
+      "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/src/djai/automatic_analysis.py",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 21091,
+      "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/src/djai/mix_job.py",
+      "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+    }
+  ],
+  "proposed_mode_dispatch_authorized": true,
+  "purpose": "controlled_software_scheduling_private_pair_queue_primary_failure_preservation",
+  "pytest_config_reference": {
+    "bytes": 37,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/pytest.ini",
+    "sha256": "e3e9e02cbcf0b8d5307f64c607547b503facf6d2a773f8bc3c6063c474fef76f"
+  },
+  "pytest_namespace_basis": "Explicit --rootdir points to failure-journal-successor; unchanged37-byte pytest.ini is read by -c. Unique expected class tests.test_analysis_obligation_queue remains prospective until actual XML.",
+  "required_green": true,
+  "schema": "natural-analysis-queue-private-primary-green-ten-controls-v1",
+  "source_freeze_reference": {
+    "bytes": 46316,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/SOURCE-FREEZE.json",
+    "sha256": "cfc12466033eb3acf628db7267f617f1d93ba5142cbfb8243e6525f3d511d149"
+  },
+  "source_predicted_outcome": "Ten ordinary passes required; actual failures/errors are retained and cannot earn GREEN.",
+  "source_repair": "Only attempt-finalization exception handling. Retain original fatal or unhandled exception identity/cause and append secondary elapsed/journal errors; no-primary finalization errors still propagate. No retries or publication-owner weakening.",
+  "source_review_reference": {
+    "bytes": 3770,
+    "path": ".runtime/natural-analysis-queue-independent/PRIMARY-FAILURE-SUCCESSOR-REVIEW.json",
+    "sha256": "2365dbbcfaca75630d09602327ce320691c88404cfd763529b09400e3a27922a"
+  },
+  "status": "source_only_pending_root_private_GREEN",
+  "target_execution_scope": "Private queue automatic_analysis and genuine private create_mix caller with current canonical dependencies, controlled numeric adapters/clock. No worker subprocess, model, PCM, real provider, render or natural performance test.",
+  "test_history": {
+    "Q10_added_faults": [
+      "final clock mutates only returned report memory while saved bytes remain exact",
+      "final clock mutates only session record memory while saved bytes remain exact"
+    ],
+    "Q10_added_proposed_only_runs": 2,
+    "Q10_original_statement_prefix_and_assertions_unchanged": true,
+    "Q1_to_Q9_AST_unchanged": true,
+    "all_ten_case_ASTs_unchanged_from_failed_semantic265": true,
+    "case_names_unchanged": true,
+    "case_runs_scope": "Same collected ten names does not mean identical executed scenarios: explicit proposed mode reaches original proposed-only faults plus two new Q10 memory faults.",
+    "legacy_test_reference": {
+      "bytes": 19814,
+      "path": ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py",
+      "sha256": "6112a0f53402819eb4e5c45c458b1e869f73d091fbd66a39adda23385927a81d"
+    },
+    "new_primary_repair_test_delta": "Only private source folder pointer; all ten complete case functions/assertions are unchanged.",
+    "original_proposed_test_reference": {
+      "bytes": 19794,
+      "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+      "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+    },
+    "semantic_predecessor_test_reference": {
+      "bytes": 22177,
+      "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/tests/test_analysis_obligation_queue.py",
+      "sha256": "eedf95961a52baea0308734033327c4e4ae4cea567dad031bbcce225a4b59e83"
+    }
+  },
+  "test_reference": {
+    "bytes": 22184,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/tests/test_analysis_obligation_queue.py",
+    "sha256": "00168eba9f92c0e34904ae9239be86f6682f4af3392a95636ef7f096b69c2735"
+  },
+  "three_or_twenty_track_activation": false,
+  "xfail_or_skip_added": false
+}

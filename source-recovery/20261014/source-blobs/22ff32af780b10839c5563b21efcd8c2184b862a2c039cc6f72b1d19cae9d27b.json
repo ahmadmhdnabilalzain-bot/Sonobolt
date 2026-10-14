@@ -1,0 +1,112 @@
+{
+  "canonical_membership_origin": {
+    "bytes": 67019,
+    "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+    "sha256": "c4e28dca8e6fcab09581673f88914abda2dc7c385d41da131fa7ab0821e8ed69"
+  },
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/spectral-original-pair-observation-candidate/test_consumer.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706-tests.xml",
+    "-q"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "expected_case_count": 6,
+  "expected_cases": [
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C1_strong_clipped_edge_reaches_refusal_after_original_narrow_union"
+    },
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C2_broad_complete_intervals_form_full_run_without44frame_pruning"
+    },
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C3_missing_unknown_never_bridges_or_drops_original_event"
+    },
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C4_overlapping_original_intervals_remain_visible_both_unavailable"
+    },
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C5_malformed_omitted_or_promoted_metadata_cannot_be_consumed"
+    },
+    {
+      "classname": "development.spectral-original-pair-observation-candidate.test_consumer",
+      "name": "test_C6_weak_edge_remains_recorded_no_global_absence_or_input_rebaseline"
+    }
+  ],
+  "expected_node_ids": [
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C1_strong_clipped_edge_reaches_refusal_after_original_narrow_union",
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C2_broad_complete_intervals_form_full_run_without44frame_pruning",
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C3_missing_unknown_never_bridges_or_drops_original_event",
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C4_overlapping_original_intervals_remain_visible_both_unavailable",
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C5_malformed_omitted_or_promoted_metadata_cannot_be_consumed",
+    "development/spectral-original-pair-observation-candidate/test_consumer.py::test_C6_weak_edge_remains_recorded_no_global_absence_or_input_rebaseline"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "outer_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/spectral-original-pair-observation-candidate/test_consumer.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706-tests.xml",
+    "-q"
+  ],
+  "preflight": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706",
+    "both_paths_must_be_absent": true,
+    "default_retention_pruning": false,
+    "junitxml": "/workspaces/djai-engine/.runtime/verification/spectral-pair-consumer-1e8a52ce279f4e2fbbe018853241b706-tests.xml",
+    "root_must_prove_original_parent_chains": true
+  },
+  "requires_actual_qualification": {
+    "counts": "6PASS0other",
+    "identities": "exact expected_cases",
+    "records": "original guard/stdout/stderr/JUnit refs; fresh physical epoch only for actual launched control job",
+    "source": "combined wrapper sourcefreeze and this manifest; original114 launch"
+  },
+  "schema": "spectral-original-pair-consumer-controls-v1",
+  "scope": "Six future metadata-consumer controls using synthetic scalar curves and genuine frozen spectral peak helpers. No PCM/FFT/source decoding, solver, natural beat calibration, clock activation, render or G0b claim. Full canonical114/125 and original loaded-source proofs before/after private imports only at future guarded pytest execution.",
+  "source_pins_path": "development/spectral-original-pair-observation-candidate/CONSUMER-SOURCE-PINS.json",
+  "status": "source_prepared_unexecuted",
+  "subjects": [
+    {
+      "bytes": 13213,
+      "path": "development/spectral-original-pair-observation-candidate/consumer.py",
+      "sha256": "5f62f147a2e2d01c0a17d36233753418d4ecc0957b83b143ba8e6bf3527c63ba"
+    },
+    {
+      "bytes": 11355,
+      "path": "development/spectral-original-pair-observation-candidate/test_consumer.py",
+      "sha256": "655e2a2f5493573cc3a3b378138bc37d827ccf57fb5191e7fc50902b96b42db8"
+    },
+    {
+      "bytes": 9036,
+      "path": "development/spectral-excess-location-candidate/spectral_location.py",
+      "sha256": "4910d4b5d21e0a1cfc06fdc9cf2b038ac9ca6e33a1ee3730a7f180cc41abcf4a"
+    }
+  ]
+}

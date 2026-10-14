@@ -1,0 +1,234 @@
+{
+  "dataset": "GuitarSet1.1.0",
+  "status": "complete",
+  "license": "CC-BY-4.0",
+  "license_source": "https://zenodo.org/api/records/3371780",
+  "attribution": "Qingyang Xi, Rachel M. Bittner, Johan Pauwels, Xuzhou Ye, Juan P. Bello. GuitarSet: A Dataset for Guitar Transcription. ISMIR2018. DOI10.5281/zenodo.3371780.",
+  "annotation_method": "Hexaphonic per-string recordings support automated pitch/note annotation; provided JAMS preserved unchanged.",
+  "archives": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\annotation.zip",
+      "url": "https://zenodo.org/api/records/3371780/files/annotation.zip/content",
+      "bytes": 39132574,
+      "publisher_md5": "b39b78e63d3446f2e54ddb7a54df9b10",
+      "sha256": "8daa02e6417ccca1685feb44b135e95928ad7037e5032ecb326b5791856fda99"
+    },
+    {
+      "url": "https://zenodo.org/records/3371780/files/audio_mono-mic.zip",
+      "acquisition": "Selected ZIP members through exact HTTP206 ranges",
+      "full_archive_verified": false,
+      "expected_full_bytes": 656927981,
+      "integrity": "ZIP member CRC verified on decompression; local member/range SHA256 recorded. Full archive MD5 is NOT verified.",
+      "ranges": [
+        {
+          "start": 495865993,
+          "end": 500060296,
+          "bytes": 4194304,
+          "sha256": "f4c96caf2f5428ddddfd5aecd78b9ca0d03ace741aea102cf78844ff631cea95",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-495865993-500060296.bin"
+        },
+        {
+          "start": 325808071,
+          "end": 330002374,
+          "bytes": 4194304,
+          "sha256": "b8bd7ce0fde0e5c683b4b87fb472a7fed03da5e8c7374f6d43ca2314b0cbc5c8",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-325808071-330002374.bin"
+        },
+        {
+          "start": 41816435,
+          "end": 46010738,
+          "bytes": 4194304,
+          "sha256": "84904a12c988787a66273630dc3ceefef115d3580bee2132e33b9f4856141fc6",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-41816435-46010738.bin"
+        },
+        {
+          "start": 442795263,
+          "end": 446989566,
+          "bytes": 4194304,
+          "sha256": "6a2e1f5defaf862213b7de7ba354fafe686489479f191a4e0af1ad3fea25d926",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-442795263-446989566.bin"
+        },
+        {
+          "start": 595384910,
+          "end": 599579213,
+          "bytes": 4194304,
+          "sha256": "c7dc7cf012cd00012f728e9299b9b1fd1025b9be8b62181ea4f138ce237256f3",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-595384910-599579213.bin"
+        },
+        {
+          "start": 207997217,
+          "end": 212191520,
+          "bytes": 4194304,
+          "sha256": "f8c1d16134e576e603c5bcd4affb8f936ea02eb29f053e397b86ef821469fb77",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-207997217-212191520.bin"
+        },
+        {
+          "start": 282282031,
+          "end": 286476334,
+          "bytes": 4194304,
+          "sha256": "a29a3427a3ac7f4ab8c408bffc4de62663b8d75c1ec90472190032a1569c8395",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-282282031-286476334.bin"
+        },
+        {
+          "start": 538625254,
+          "end": 542819557,
+          "bytes": 4194304,
+          "sha256": "47c74523584ca21de347b55021ab9daf647cf4f7999553100872e63bb52ef9b1",
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\archives\\audio-range-538625254-542819557.bin"
+        }
+      ],
+      "downloaded_member_range_bytes": 33554432,
+      "central_directory_sha256": "8953628872a283caa061b9851ad727655c50e6d5dcbb1bece3273ce2ecafd2b8"
+    }
+  ],
+  "selection": {
+    "tracks": [
+      "00_BN1-129-Eb_solo",
+      "01_BN1-129-Eb_solo",
+      "02_BN1-129-Eb_solo",
+      "03_BN1-129-Eb_solo",
+      "04_BN1-129-Eb_solo",
+      "05_BN1-129-Eb_solo",
+      "00_BN1-129-Eb_comp",
+      "01_BN1-129-Eb_comp"
+    ],
+    "policy": "First lexical eligible solo for each performer00–05; first lexical comp for00–01.",
+    "excluded": {
+      "04_BN3-154-E_comp": "reported +0.409s timing offset",
+      "04_Jazz1-200-B_comp": "reported +0.309s timing offset",
+      "02_Funk2-119-G_comp": "reported duplicated MIDI note"
+    },
+    "errata_sources": [
+      "https://github.com/marl/GuitarSet/issues/5",
+      "https://github.com/marl/GuitarSet/issues/4"
+    ]
+  },
+  "items": [
+    {
+      "id": "00_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "2a6057d0485d8ee2f4a04175ee085d610c0f7a13194e083b13ce803bec091d43",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\00_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "2258ef6f5dc58437f2807dfc0c05416ad8498cd345f95d6563b13d19283e6d54",
+      "performer": "00",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "00_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "00_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "d2dbc435"
+    },
+    {
+      "id": "01_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "76330537c6a88df56c7e338da9dd81d84cbf7f3a5ae7cd1b32a663bded6b76b4",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\01_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "ecdd877eaf6208cfefa47b74c1a6a5211146e12dfa0f5132345a4c456cd67fc8",
+      "performer": "01",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "01_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "01_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "cbbeefe8"
+    },
+    {
+      "id": "02_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\02_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "9a99f25ef470da34b6a85189d2895f64b59c20b653114b59b24cf7efa3239f13",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\02_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "3ff0c7c98cc3abb4c37a0023030991c0c5b112caad2c53962636c62f260524aa",
+      "performer": "02",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "02_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "02_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "c2a2ce73"
+    },
+    {
+      "id": "03_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\03_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "51ec6f1d43b4866a02ca5ff43bb5cfcb7f2b8069fe12b078385e091a8f8d78f4",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\03_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "44dd4061b27bb3320d1e42180f5602e71932be8c388945f8b06a46d2df6d7aef",
+      "performer": "03",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "03_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "03_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "931d4fab"
+    },
+    {
+      "id": "04_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\04_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "3003186fc9122d51d761c1b2ef2591d528c51aaaf991fa2a885f500b4c97bcaf",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\04_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "117e877427a2d363f8060e5731b3be4f73b94de5af0e1094bd38a73a84539c4b",
+      "performer": "04",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "04_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "04_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "3425ec89"
+    },
+    {
+      "id": "05_BN1-129-Eb_solo",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\05_BN1-129-Eb_solo_mic.wav",
+      "audio_sha256": "ccf801f3a6e7b1ab38dd9bf1ae917d13c51ef93c977af41cdabcb0548f55a261",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\05_BN1-129-Eb_solo.jams",
+      "annotation_sha256": "8b9c47dae61790596142ffc898995a82d066229fa5b2947facc4a83750a921e1",
+      "performer": "05",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "05_BN1-129-Eb",
+      "style": "solo",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "05_BN1-129-Eb_solo_mic.wav",
+      "audio_zip_crc32": "11977a59"
+    },
+    {
+      "id": "00_BN1-129-Eb_comp",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\00_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "59e1e3c9bebdabd48afe28050a2c031e6cf36e5697268301cdf2e74bc66b71f1",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\00_BN1-129-Eb_comp.jams",
+      "annotation_sha256": "cd79564c51d0dec7d04e010d31525e9f7d2b9d41cf6116118a66ac5a8c181007",
+      "performer": "00",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "00_BN1-129-Eb",
+      "style": "comp",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "00_BN1-129-Eb_comp_mic.wav",
+      "audio_zip_crc32": "3cafca06"
+    },
+    {
+      "id": "01_BN1-129-Eb_comp",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\audio\\01_BN1-129-Eb_comp_mic.wav",
+      "audio_sha256": "4f7f2359cc26d32307c8cc6793579d9d5ce602f483194ca079efd719a870b671",
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\guitarset-pilot\\annotations\\01_BN1-129-Eb_comp.jams",
+      "annotation_sha256": "5591debe5bf770446f431a9148ade1577d8def54936b5ce82289ff859787795f",
+      "performer": "01",
+      "lead_sheet_group": "BN1-129-Eb",
+      "performance_group": "01_BN1-129-Eb",
+      "style": "comp",
+      "split": "development",
+      "training_overlap": "Unknown for future pretrained models; audit before held-out claims.",
+      "audio_zip_member": "01_BN1-129-Eb_comp_mic.wav",
+      "audio_zip_crc32": "5376ab86"
+    }
+  ],
+  "limitations": [
+    "Eight metadata-selected acoustic guitar examples do not establish broad music or Arabic coverage.",
+    "Lexical selection selects the same BN1-129-Eb lead sheet for all eight recordings; this pilot measures performer/texture variation, not style diversity.",
+    "Soloing recordings may have overlapping sustained strings; per-frame reference polyphony must be handled.",
+    "Same lead sheets recur across performers; group related compositions and capture variants when splitting."
+  ]
+}

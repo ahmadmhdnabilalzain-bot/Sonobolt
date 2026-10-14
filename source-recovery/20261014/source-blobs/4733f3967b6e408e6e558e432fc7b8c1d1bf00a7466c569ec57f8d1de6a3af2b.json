@@ -1,0 +1,178 @@
+{
+  "status": "complete",
+  "selection_sha256": "76fb047ea83f44b8acc9ae1adb7ba3a66081f66efa3feb207c326964f0a35f3e",
+  "items": [
+    {
+      "id": "gtzan_blues_00000",
+      "genre": "blues",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_blues_00000.npy",
+      "feature_sha256": "2207942d06e5391339af48eb8931c1d1a03c95a6394cfb14b26cb61c2e118000",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_blues_00000/track.npy",
+      "bundle_crc32": 162039037,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_blues_00000.beats",
+      "annotation_sha256": "d0b2244c2762ec5713a85b04e79d5572ef1286026f6a21801770bc8e3e00f887",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_blues_00000.beats"
+    },
+    {
+      "id": "gtzan_classical_00000",
+      "genre": "classical",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_classical_00000.npy",
+      "feature_sha256": "bca5bdbf17c88c85260461d0ba82ab88af5dec4319774e77c4bb4b605947f31e",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_classical_00000/track.npy",
+      "bundle_crc32": 149377142,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_classical_00000.beats",
+      "annotation_sha256": "782d441f7d25f0e6c18d98e2e6e095b41c84a9a0e1647f1c3678d7b0b2dd6e46",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_classical_00000.beats"
+    },
+    {
+      "id": "gtzan_country_00000",
+      "genre": "country",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_country_00000.npy",
+      "feature_sha256": "ac76858cf068913065ac599e3be41a1b642b963386edc72fa2bf7981da2481a2",
+      "feature_shape": [
+        1505,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_country_00000/track.npy",
+      "bundle_crc32": 691488008,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_country_00000.beats",
+      "annotation_sha256": "a7a9c50a2ae5ade31331ea826ee018f9429cdb6551313e19b391f6dacd32db10",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_country_00000.beats"
+    },
+    {
+      "id": "gtzan_disco_00000",
+      "genre": "disco",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_disco_00000.npy",
+      "feature_sha256": "d58fbecbcb63d96bbfc998bab335fe4d9f20d391db8b18259bcb5360fb0d1b31",
+      "feature_shape": [
+        1507,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_disco_00000/track.npy",
+      "bundle_crc32": 502632236,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_disco_00000.beats",
+      "annotation_sha256": "29a11deaaae2474a4fea8a9be5f84a5e0f3a541bafbdb762186855d063e7100f",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_disco_00000.beats"
+    },
+    {
+      "id": "gtzan_hiphop_00000",
+      "genre": "hiphop",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_hiphop_00000.npy",
+      "feature_sha256": "01326ed4e014e61a9ede3ab890c4fe1a6c8023e337fba15d487bee8b768934a0",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_hiphop_00000/track.npy",
+      "bundle_crc32": 2333909320,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_hiphop_00000.beats",
+      "annotation_sha256": "80d31fd15b92b4d1d949b2acb91c4bf363481f48077f749a1933b945f7983ac5",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_hiphop_00000.beats"
+    },
+    {
+      "id": "gtzan_jazz_00002",
+      "genre": "jazz",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_jazz_00002.npy",
+      "feature_sha256": "1a0da4555c740377512b5f7e488e88650a6b1913833af521602cefbf39f41310",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_jazz_00002/track.npy",
+      "bundle_crc32": 3886010854,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_jazz_00002.beats",
+      "annotation_sha256": "35ee3508ff51f4e98b12cf13ec7d7a6f8535fd6a79fd0aa401d01cee7d6ec1ac",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_jazz_00002.beats"
+    },
+    {
+      "id": "gtzan_metal_00000",
+      "genre": "metal",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_metal_00000.npy",
+      "feature_sha256": "d86d979d52683eb8e794a01aa4c92d6c75c565a11e4cdd60f8f52611a8995e8c",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_metal_00000/track.npy",
+      "bundle_crc32": 4095791747,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_metal_00000.beats",
+      "annotation_sha256": "0c7e37259b187f307a405aaa67e3c16288af95922a95e9537f2af7942eb3f72a",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_metal_00000.beats"
+    },
+    {
+      "id": "gtzan_pop_00000",
+      "genre": "pop",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_pop_00000.npy",
+      "feature_sha256": "05ada147b399e002e82f3eed64d0b1ba08c06328aafdde15c078f1cc1ef42d69",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_pop_00000/track.npy",
+      "bundle_crc32": 2214695333,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_pop_00000.beats",
+      "annotation_sha256": "4e9e764fc2285d2e6ddd9fadcaae2fe4634d8a07500524666947dd5412728631",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_pop_00000.beats"
+    },
+    {
+      "id": "gtzan_reggae_00000",
+      "genre": "reggae",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_reggae_00000.npy",
+      "feature_sha256": "07cefb4605c2fea810f666f1f0e9c246f2311b8915d2e860c47f379d7f08ae80",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_reggae_00000/track.npy",
+      "bundle_crc32": 2324570374,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_reggae_00000.beats",
+      "annotation_sha256": "5ebed4f34e0a37a6e678ed559df4b803716b4c3461ba13bcc3db8a15e7a6e00d",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_reggae_00000.beats"
+    },
+    {
+      "id": "gtzan_rock_00000",
+      "genre": "rock",
+      "feature_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_rock_00000.npy",
+      "feature_sha256": "93cebc37582c7f2248f049a0fdf2de3bc76625c8f806f923dbe8f5e85cea2904",
+      "feature_shape": [
+        1501,
+        128
+      ],
+      "feature_dtype": "float16",
+      "bundle_member": "gtzan_rock_00000/track.npy",
+      "bundle_crc32": 1004584639,
+      "annotation_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan_rock_00000.beats",
+      "annotation_sha256": "2ff04475591eb04c6cce934e636b327e2e2c129ff14e252d8b822655562c824d",
+      "annotation_url": "https://raw.githubusercontent.com/CPJKU/beat_this_annotations/fd9fcc0896cb78730bae735102c8753ef3a3badd/gtzan/annotations/beats/gtzan_rock_00000.beats"
+    }
+  ],
+  "archive": {
+    "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\gtzan-features-pilot\\gtzan.zip",
+    "bytes": 306944985,
+    "md5": "39a7dfe6a6b0a5279a94d770506db879",
+    "sha256": "07c5e941e2033e1831390d38cdd9d03fe4f23385ce3d9a08e969e4c8d8891add",
+    "url": "https://zenodo.org/api/records/13922116/files/gtzan.zip/content",
+    "license": "CC-BY-4.0",
+    "publisher_record": "https://zenodo.org/records/13922116"
+  },
+  "bundle_sha256": "275aaa0dadd431dd1f3ceb624d11b031bedfe58f39a9544ecb36996718aa96e9",
+  "attribution": "Francesco Foscarin, Jan Schlueter and Gerhard Widmer, Beat This! (ISMIR 2024); source GTZAN by Tzanetakis and Cook.",
+  "scope": "Publisher features only. No original audio acquired. GTZAN excluded at dataset level from small0 training; song overlap unknown."
+}

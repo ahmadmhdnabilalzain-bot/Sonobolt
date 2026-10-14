@@ -1,0 +1,150 @@
+{
+  "schema": "jamalt-current-word-independent-controls-source-review-v1",
+  "status": "source_clear_for_bounded_red_controls_with_strict_known_driver_failure",
+  "reviewer": "cloud_ci_setup; independent of driver and control authors",
+  "scope": "Static source/API/AST and full literal metadata identity review only. No target imports, pytest, solver/DSP/media/model/reference-label reads, cloud/API/Git or dispatch.",
+  "source_freeze": {
+    "path": "development/jamalt-current-word-controls-candidate/SOURCE-FREEZE.json",
+    "bytes": 43644,
+    "sha256": "d8e3c05843b8c4c367ca92584b4668ac10a1a11b706a2d8080fb635d0fa5fc93"
+  },
+  "control_manifest": {
+    "path": "development/jamalt-current-word-controls-candidate/CONTROL-MANIFEST.json",
+    "bytes": 4931,
+    "sha256": "01c48ab37cbc102896e95a9ae77912e1eec793923302b39ef8282561669ae0aa"
+  },
+  "harness": {
+    "path": "development/jamalt-current-word-controls-candidate/harness.py",
+    "bytes": 15326,
+    "sha256": "8781bf4744505001551083417b2339be4d6de09e9b6eff7b893e7524f1009a56"
+  },
+  "tests": {
+    "path": "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+    "bytes": 20390,
+    "sha256": "15f4e91d92e049bb278b2aa9c337d29c114ba48dcbe5de45c9383ac2b396c42c"
+  },
+  "source_pins": {
+    "path": "development/jamalt-current-word-controls-candidate/SOURCE-PINS.json",
+    "bytes": 60357,
+    "sha256": "283bb47e6e844436536dc969f2d288f4500cf6b35c56ff4bd7af81ccafdd8abb"
+  },
+  "identity_checks": {
+    "owned": 5,
+    "external": 254,
+    "total": 259,
+    "all_full_byte_and_leaf_ancestor_pre_post_errors": [],
+    "source_members": 114,
+    "permanent_test_members": 125,
+    "source_pins_rows": 258,
+    "all_declared_pins_match": true,
+    "two_python_modules_ast_compile_only": true
+  },
+  "exact_cases": [
+    "test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open",
+    "test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions",
+    "test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read",
+    "test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget",
+    "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[frozen-prediction]",
+    "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[reference-buffer]",
+    "test_second_render_cannot_change_earlier_retained_automatic_map",
+    "test_terminal_writer_cannot_change_an_already_scored_first_render",
+    "test_terminal_deadline_failure_does_not_publish_completed_scores",
+    "test_genuine_selected_cut_refreshes_observation_and_both_original_word_guards",
+    "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[stale-hash]",
+    "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[forged-observation]",
+    "test_forged_baseline_word_record_refuses_before_selector",
+    "test_real_word_verifier_rejects_hostile_fade_after_actual_render",
+    "test_genuine_paired_verifier_rejects_increased_overlap_against_separate_original",
+    "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed",
+    "test_original_resource_floor_refuses_before_numerical_baseline_or_reference"
+  ],
+  "exact_case_count": 17,
+  "static_manifest_case_identity_match": true,
+  "duplicate_cases": false,
+  "no_xfail_or_skip_decorators": true,
+  "preserved_basis": "Six original function/decorator ASTs encode the seven recommended predecessor cases through the two declared reference-damage values. Both terminal function bodies/decorators are also exact. Fixture subject and publication hook change deliberately; old numerical/model qualification is not transferred.",
+  "scope_and_reach": [
+    "Source fixture binds complete original114/125 membership plus held driver/harness/test/rich-fixture sources before project imports and at module teardown; initial harness module import itself is stdlib-only.",
+    "Driver is loaded from the exact held J1-corrected new source. Genuine automatic lifecycle, request, planner/selector, renderer lifecycle, source/output hashes and frame finite scans execute under explicit controlled numerical adapters.",
+    "Synthetic baseline/rich lyrics/voice/note evidence is not inference from constant source WAVs. Optional provider discovery is unavailable; model execute is forbidden. Deck/mixer writes zeros and true peak remains unavailable. Constructed TEST clock/resource/guard is not actual controller-worker/grant acceptance.",
+    "Both word verifier wrappers call the original current canonical callable and append only after genuine successful return; arguments are compared before/after. Genuine-cut control asserts baseline bass and selected cut, exact observation refresh and digest, full original paired evidence for both labels and all terminal verifier passes.",
+    "Selected stale hash and coherently rehashed forged observation controls first require a real selected cut then refuse before render/reference. Forged baseline requires real planned output then refuses before selection.",
+    "Hostile master fade uses original accepted-word estimates, genuine observation and consistent digest. It explicitly requires actual render completion then genuine observed-word rejection, no successful verifier log/reference/scores.",
+    "Paired increased-overlap control uses separate fully bound six-second original versus changed incoming source-start plans, real two-render lifecycle and genuine observed/performance verifiers before paired refusal. This directly proves the original paired comparator seam; it does not claim a hostile selected plan reached the fixed60-second driver or add a third driver render.",
+    "Existing reference callback and earlier-map mutations remain reached attacks. New readback hook delegates genuine _read_json before invoking terminal hooks, so changed-render/deadline and same-byte owner attacks exercise actual exclusive summary boundary.",
+    "Foreign-summary test creates a distinct inode, copies identical completed bytes and atomically substitutes only after genuine summary readback. Strict result-failed/zero-score and surviving foreign owner assertions remain ordinary assertions, no expected-failure waiver.",
+    "Resource-floor control uses255 against original256 policy, requires no baseline/analysis/planner/render/reference, original context600/3072 unchanged. Actual suite resource enforcement remains the outer original guard."
+  ],
+  "confirmed_driver_defect": {
+    "id": "J2",
+    "driver": {
+      "path": "development/jamalt-current-word-connection-candidate/driver_candidate.py",
+      "bytes": 28887,
+      "sha256": "d3d8423eb9a6bda07e4cfc1978886f6cbebe718ef73a6e3fcd0f00720b27e29f"
+    },
+    "lines": [
+      278,
+      281,
+      284,
+      202,
+      205
+    ],
+    "conclusion": "Original descriptor owner is checked before _read_json, whose original returned stamp is discarded. A same-byte foreign replacement made after delegated readback can be adopted by retain(summary, observed). Final pure_authorities checks the adopted stamp but not summary_owner. Thus source predicts completion can survive the strict foreign-owner attack.",
+    "test": "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed",
+    "expected_outcome_status": "Source-predicted failure only, not an executed outcome or permission to call rc1 green. Other case outcomes remain unmeasured.",
+    "repair_boundary": "Preserve this259 packet and held driver. Future separate driver must bind original descriptor/parents through readback/retention and terminal pure proof, with same-original cleanup unchanged. Strict test expectation must remain."
+  },
+  "command_admission": {
+    "manifest_child_argv": [
+      ".venv/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+      "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-word17-3de015bc43a940cf8ab6919665e5775c",
+      "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-word17-3de015bc43a940cf8ab6919665e5775c.xml"
+    ],
+    "environment": {
+      "PYTHONPATH": "/workspaces/djai-engine/src",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "limits": {
+      "deadline_seconds": 600,
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "minimum_launch_mib": 1536
+    },
+    "scratch": {
+      "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-word17-3de015bc43a940cf8ab6919665e5775c",
+      "junit": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-word17-3de015bc43a940cf8ab6919665e5775c.xml",
+      "one_use": true,
+      "root_must_prove_absent_and_direct_before_dispatch": true,
+      "no_delete_or_reuse": true
+    },
+    "finding": "Command matches same relative guarded-check convention and original standard caps. Root must prove fresh basetemp/JUnit absent/direct in the same dispatch process; pytest may delete an existing basetemp, so retained paths must never be reused. No launcher or natural-model invocation is included."
+  },
+  "prior_reviews": {
+    "initial": {
+      "path": ".runtime/jamalt-current-word-independent/SOURCE-REVIEW.json",
+      "bytes": 12596,
+      "sha256": "c7755b009b4848b2dc968d36497f22a7f28570f0dfd319da1c69d6d73fdefb6c"
+    },
+    "j1_successor": {
+      "path": ".runtime/jamalt-current-word-independent/SOURCE-SUCCESSOR-REVIEW.json",
+      "bytes": 5210,
+      "sha256": "363693e15d1feedbf04d7f9b0473a35ddc4fb7da39db35fd5097cae08c7dc30a"
+    }
+  },
+  "remaining_control_source_blockers": [],
+  "claims": {
+    "actual_17_controls_qualified": false,
+    "new_driver_owner_safe_qualified": false,
+    "natural_launcher_release": false,
+    "authentic_pair_or_music_accuracy": false,
+    "arabic_or_intro_acceptance": false,
+    "provider_activation": false,
+    "merge_clearance": false,
+    "failed401_waveform_reclassified": false
+  }
+}

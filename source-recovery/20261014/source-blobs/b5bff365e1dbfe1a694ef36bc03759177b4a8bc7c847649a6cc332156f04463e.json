@@ -1,0 +1,900 @@
+{
+  "after_epoch_reference": {
+    "bytes": 62209,
+    "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/PROSPECTIVE-EPOCH.json",
+    "sha256": "89739c85ec88675f983e29d53643d1285ab9d0b824627880e4f3e69a79fdcf98"
+  },
+  "branch": "codex/prepared-entry-production-integration",
+  "conditions": [
+    "Require independently reviewed exactCI source proposal before any copy.",
+    "Reprove all21 installed foundation bodies,128/127/53 membership, original branch/HEAD and empty index; preserve unrelated changes by refusing mismatches.",
+    "Capture original41 owners and rollback bytes; exclusive same-filesystem staging and exact readback before each serialized replacement.",
+    "Reprove all62 proposed target bodies and complete308 source epoch; staged index remains untouched.",
+    "Mandatory genuine public positive gates remain unchanged; no canonical activation or mainmerge clearance from this source installation."
+  ],
+  "expected_after_dirty_paths": [
+    ".github/workflows/verify.yml",
+    "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json",
+    "development/adjacent-tempo-set-performance-candidate/reuse.py",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+    "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+    "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+    "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+    "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/ci-arabic-stems25-current-candidate/conftest.py",
+    "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+    "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+    "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/ci-selector-stems25-current-candidate/conftest.py",
+    "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+    "development/discovery-current-ci-candidate/prepare_epoch.py",
+    "development/generated-intro-public-connection-candidate/test_public_connection.py",
+    "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+    "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "development/pyin-production-ci-candidate/POLICY.json",
+    "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "development/pyin-production-ci-candidate/discover_and_qualify.py",
+    "development/pyin-production-ci-candidate/prepare_current_ci.py",
+    "development/pyin-production-ci-candidate/qualify.py",
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+    "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "development/pyin-production-integration-candidate/tests/conftest.py",
+    "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+    "development/technique-integration-candidate/harness.py",
+    "scripts/run_guarded_check.py",
+    "scripts/verify_autonomous_mix.py",
+    "scripts/verify_native_mix.py",
+    "src/djai/jobs.py",
+    "src/djai/mix_controller.py",
+    "src/djai/mix_execution.py",
+    "src/djai/mix_job.py",
+    "src/djai/prepared_set/__init__.py",
+    "src/djai/prepared_set/authority.py",
+    "src/djai/prepared_set/clock_plan.py",
+    "src/djai/prepared_set/component_deck.py",
+    "src/djai/prepared_set/decision_authority.py",
+    "src/djai/prepared_set/generated_intro.py",
+    "src/djai/prepared_set/intro_contract.py",
+    "src/djai/prepared_set/prepared_entry.py",
+    "src/djai/prepared_set/render_set.py",
+    "src/djai/prepared_set/set_clock.py",
+    "src/djai/prepared_set/tempo_clock.py",
+    "src/djai/prepared_set/word_clock.py",
+    "tests/test_analysis_obligation_queue.py",
+    "tests/test_canonical_prepared_refusal.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_mix_execution.py"
+  ],
+  "expected_before_dirty_paths": [
+    "development/technique-integration-candidate/harness.py",
+    "src/djai/jobs.py",
+    "src/djai/mix_controller.py",
+    "src/djai/mix_execution.py",
+    "src/djai/mix_job.py",
+    "src/djai/prepared_set/__init__.py",
+    "src/djai/prepared_set/authority.py",
+    "src/djai/prepared_set/clock_plan.py",
+    "src/djai/prepared_set/component_deck.py",
+    "src/djai/prepared_set/decision_authority.py",
+    "src/djai/prepared_set/generated_intro.py",
+    "src/djai/prepared_set/intro_contract.py",
+    "src/djai/prepared_set/prepared_entry.py",
+    "src/djai/prepared_set/render_set.py",
+    "src/djai/prepared_set/set_clock.py",
+    "src/djai/prepared_set/tempo_clock.py",
+    "src/djai/prepared_set/word_clock.py",
+    "tests/test_analysis_obligation_queue.py",
+    "tests/test_canonical_prepared_refusal.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_mix_execution.py"
+  ],
+  "foundation_reference": {
+    "bytes": 126676,
+    "path": ".runtime/canonical128-isolated-installation-preparation/MANIFEST.json",
+    "sha256": "8d0a63a70d181dcd1809d6a362d05c840fd917e76086e34e128d6d4818e3c098"
+  },
+  "head_unchanged": "799b02783963bfb45860f9eb19f8088c885f9ec9",
+  "new_file_count": 0,
+  "replacement_count": 41,
+  "schema": "canonical128-isolated-review-ci41-installation-delta-v1",
+  "scope": "Concrete next allowlist for the isolated review worktree only; no operator invoked, canonical checkout unchanged.",
+  "source_proposal_reference": {
+    "bytes": 56880,
+    "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/SOURCE-PROPOSAL.json",
+    "sha256": "98eadc75341cd086b470780ef7eae94d1095e401c9974ab4a648bf2b6714ceac"
+  },
+  "status": "source_plan_only_no_invocation",
+  "target_root": "C:/Users/Opera/Projects/DJAI-prepared-production-review",
+  "targets": [
+    {
+      "after": {
+        "bytes": 39092,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "9abf087c8e835d6caa091c92cb2e12e24a1d91f118507cf8816b500ce6965952"
+      },
+      "before": {
+        "bytes": 39092,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "7d0f723b1b9b9cb91d06a274e921611d2d081b30dd3e5bed883e53b16be0c6e5"
+      },
+      "proposed": {
+        "bytes": 39092,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/.github/workflows/verify.yml",
+        "sha256": "9abf087c8e835d6caa091c92cb2e12e24a1d91f118507cf8816b500ce6965952"
+      },
+      "reason": "Exact current adjacent manifest pin only; all selected jobs, flags, commands and positive behavior gates unchanged.",
+      "target": ".github/workflows/verify.yml"
+    },
+    {
+      "after": {
+        "bytes": 71767,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "1a520291db5383146aae2dd9f36531296d890274c1816dbfddc48acb6de8b80e"
+      },
+      "before": {
+        "bytes": 68937,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "7f9da6b3b1b5fdedd354fab78a69872239b01afb9a5eea09b8b7097abe5e00f6"
+      },
+      "proposed": {
+        "bytes": 71767,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "1a520291db5383146aae2dd9f36531296d890274c1816dbfddc48acb6de8b80e"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 537,
+        "path": "development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json",
+        "sha256": "d301852e2888e314d97bf22f360cba093a392aa05ae675dea4c86c0cd0ecf935"
+      },
+      "before": {
+        "bytes": 537,
+        "path": "development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json",
+        "sha256": "8d9bc6b22ae2fa0f26239ef597ffc3e89c1ac691736ff97f19773c2c5723a707"
+      },
+      "proposed": {
+        "bytes": 537,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json",
+        "sha256": "d301852e2888e314d97bf22f360cba093a392aa05ae675dea4c86c0cd0ecf935"
+      },
+      "reason": "Exact updated inherited-context setup source pin; source fixture and role mapping unchanged.",
+      "target": "development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 4596,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "143875a7d2aea3166f1cd66cb38da9ba503713ea6a33c09cd2d55d904140ee43"
+      },
+      "before": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "proposed": {
+        "bytes": 4596,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "143875a7d2aea3166f1cd66cb38da9ba503713ea6a33c09cd2d55d904140ee43"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-performance-candidate/reuse.py"
+    },
+    {
+      "after": {
+        "bytes": 25588,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "50c43a41f1644e6bada78c6a0ece2f4e0403cb90520e840391cc3f8d60d9db3f"
+      },
+      "before": {
+        "bytes": 25586,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      },
+      "proposed": {
+        "bytes": 25588,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "50c43a41f1644e6bada78c6a0ece2f4e0403cb90520e840391cc3f8d60d9db3f"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py"
+    },
+    {
+      "after": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "bef915d025ed1a654fc8b723db0337da9f9614bf1998015cabee2ff6c2f08013"
+      },
+      "before": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+      },
+      "proposed": {
+        "bytes": 24473,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "bef915d025ed1a654fc8b723db0337da9f9614bf1998015cabee2ff6c2f08013"
+      },
+      "reason": "Current library helper pins; historical source records unchanged.",
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 99531,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "8dac900b99c0300a906be858f59293ede2750743c94fecc218ac4c2fa8739688"
+      },
+      "before": {
+        "bytes": 96701,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "7ee76ec8cd913abe52c192e3beaec8ec734b94bb9369f4c11e34296f3ba0cee8"
+      },
+      "proposed": {
+        "bytes": 99531,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "8dac900b99c0300a906be858f59293ede2750743c94fecc218ac4c2fa8739688"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 11381,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "4d4d6249a9910e500497e551acf8dcc0505e24672070ff9d4fddd4910f214be0"
+      },
+      "before": {
+        "bytes": 11379,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+      },
+      "proposed": {
+        "bytes": 11381,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "4d4d6249a9910e500497e551acf8dcc0505e24672070ff9d4fddd4910f214be0"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py"
+    },
+    {
+      "after": {
+        "bytes": 28952,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "4c91e471cc72ee691079d25757fa741a8f6fa9a58c757f3b1a398acc621d0945"
+      },
+      "before": {
+        "bytes": 28952,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89"
+      },
+      "proposed": {
+        "bytes": 28952,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "4c91e471cc72ee691079d25757fa741a8f6fa9a58c757f3b1a398acc621d0945"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py"
+    },
+    {
+      "after": {
+        "bytes": 15336,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "bb0d80d2350c3851d9848952a510948a8f28e12db5ec85471ec0bef70f2cb6a6"
+      },
+      "before": {
+        "bytes": 15333,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      },
+      "proposed": {
+        "bytes": 15336,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "bb0d80d2350c3851d9848952a510948a8f28e12db5ec85471ec0bef70f2cb6a6"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "e57fc0ea614066da8202ae5a366db23fdccef42c0d534f8156bf172be212f038"
+      },
+      "before": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+      },
+      "proposed": {
+        "bytes": 2188,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "e57fc0ea614066da8202ae5a366db23fdccef42c0d534f8156bf172be212f038"
+      },
+      "reason": "Current helper/controller pins only; original20 prerequisite result retained.",
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json"
+    },
+    {
+      "after": {
+        "bytes": 102757,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b1cfa6c9dd0c3f2a02cf63ff0926dbc3057e21eaa63b8f8a5b44d7c2fe75ad91"
+      },
+      "before": {
+        "bytes": 99927,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "5c5885697c14c66b8f77b2966cf7ddac55d7587b42ffc123516eb901b0193f38"
+      },
+      "proposed": {
+        "bytes": 102757,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b1cfa6c9dd0c3f2a02cf63ff0926dbc3057e21eaa63b8f8a5b44d7c2fe75ad91"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 13541,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "58f1a43e01a54b262a27ea5fff9ec45e164f9f3944c37632f5327bc74d6fd0bd"
+      },
+      "before": {
+        "bytes": 13538,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+      },
+      "proposed": {
+        "bytes": 13541,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "58f1a43e01a54b262a27ea5fff9ec45e164f9f3944c37632f5327bc74d6fd0bd"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 5047,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+        "sha256": "9f0ccf970c50bb0051dacb7a420902e86d6328392b93cc49a79becf5f41a8b2f"
+      },
+      "before": {
+        "bytes": 4999,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+        "sha256": "0abfef53d4645f72bda7375feaec3ed44ccbb70fff55e9d5f559f49f40fe6f71"
+      },
+      "proposed": {
+        "bytes": 5047,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+        "sha256": "9f0ccf970c50bb0051dacb7a420902e86d6328392b93cc49a79becf5f41a8b2f"
+      },
+      "reason": "Same ten cases and historical subject/Q; updated setup source pin only.",
+      "target": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json"
+    },
+    {
+      "after": {
+        "bytes": 2030,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+        "sha256": "56ce31852e40437b4d5c99b98055f09bfd6f5620c85a9b4ff9ade9b4440a6e9f"
+      },
+      "before": {
+        "bytes": 2030,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+        "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+      },
+      "proposed": {
+        "bytes": 2030,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+        "sha256": "56ce31852e40437b4d5c99b98055f09bfd6f5620c85a9b4ff9ade9b4440a6e9f"
+      },
+      "reason": "Seven-row setup freeze updated only for current manifest and count-only fixture; external historical rows unchanged.",
+      "target": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json"
+    },
+    {
+      "after": {
+        "bytes": 17297,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+        "sha256": "9b20e450f67029c5d859e31fdda6be4c2db9a05db7a352149de2814955b9dae1"
+      },
+      "before": {
+        "bytes": 17297,
+        "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+        "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+      },
+      "proposed": {
+        "bytes": 17297,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+        "sha256": "9b20e450f67029c5d859e31fdda6be4c2db9a05db7a352149de2814955b9dae1"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py"
+    },
+    {
+      "after": {
+        "bytes": 57885,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "865d3cd576a10e9665b20a6a7397448c387b47d7ac46ca34553a78a0c1a42704"
+      },
+      "before": {
+        "bytes": 55237,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9c1c625a6e80858ae60125ff089b5f8342edd93b9eb8a4e26fbb93bfc27e8ecf"
+      },
+      "proposed": {
+        "bytes": 57885,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "865d3cd576a10e9665b20a6a7397448c387b47d7ac46ca34553a78a0c1a42704"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "435dfd20d3d048567a75b9d743d268705cd08a4274822e6275495bc97683bed0"
+      },
+      "before": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "proposed": {
+        "bytes": 1366,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "435dfd20d3d048567a75b9d743d268705cd08a4274822e6275495bc97683bed0"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/ci-arabic-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 78167,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b3fc375d226388b0f6046a70597a9b98cc01be1fe863a46a87a173b4b41c5c95"
+      },
+      "before": {
+        "bytes": 75517,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "5b77784e49674172eb7e976017bd971ef0519f3d6ac61e64e49d3f56e8782ac0"
+      },
+      "proposed": {
+        "bytes": 78167,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b3fc375d226388b0f6046a70597a9b98cc01be1fe863a46a87a173b4b41c5c95"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 38295,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "041a43903ee0c9fa2f6b1f9961730a04da44ebdd20744610353968960d4d8c37"
+      },
+      "before": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
+      },
+      "proposed": {
+        "bytes": 38295,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "041a43903ee0c9fa2f6b1f9961730a04da44ebdd20744610353968960d4d8c37"
+      },
+      "reason": "Fresh complete current source/test pins for existing controlled Connected fixture; no natural acceptance.",
+      "target": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 38295,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "041a43903ee0c9fa2f6b1f9961730a04da44ebdd20744610353968960d4d8c37"
+      },
+      "before": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
+      },
+      "proposed": {
+        "bytes": 38295,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "041a43903ee0c9fa2f6b1f9961730a04da44ebdd20744610353968960d4d8c37"
+      },
+      "reason": "Fresh complete current source/test pins for existing controlled Connected fixture; no natural acceptance.",
+      "target": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 49149,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6ed5654fff8deb5b31deb56675d6befa196066e8039305aa3be0f23adc271ac0"
+      },
+      "before": {
+        "bytes": 46500,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "735743da287affc17c7e4779eb60be7b124102b97730cb4b19a46515fb0f55b9"
+      },
+      "proposed": {
+        "bytes": 49149,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6ed5654fff8deb5b31deb56675d6befa196066e8039305aa3be0f23adc271ac0"
+      },
+      "reason": "Fresh current128/127 closure; retained historical origin and qualifications unchanged.",
+      "target": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 2680,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "d000a82992fdc890ea8a5f76eebe1080f15ef12eed8c088d18f4773542cf81a3"
+      },
+      "before": {
+        "bytes": 2680,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+      },
+      "proposed": {
+        "bytes": 2680,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "d000a82992fdc890ea8a5f76eebe1080f15ef12eed8c088d18f4773542cf81a3"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/ci-selector-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 51141,
+        "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+        "sha256": "217ecbbde59887c77022c8fd501b922cbb896dd6393891c56e08038026c76fc4"
+      },
+      "before": {
+        "bytes": 48311,
+        "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+        "sha256": "38467df2f203add7fdf52fbbaa98b9fedd531b4100071d45adb179492b8bc2e7"
+      },
+      "proposed": {
+        "bytes": 51141,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+        "sha256": "217ecbbde59887c77022c8fd501b922cbb896dd6393891c56e08038026c76fc4"
+      },
+      "reason": "Fresh complete255 current source/test snapshot; old242 template preserved in originals.",
+      "target": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json"
+    },
+    {
+      "after": {
+        "bytes": 12935,
+        "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
+        "sha256": "953c8aa646256bc1a52d3b5eef7573bd1840d9a936422a5e757f2cc12f1c6533"
+      },
+      "before": {
+        "bytes": 12935,
+        "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
+        "sha256": "195d83bbe23aad84afedf1a580537c71bcc4ed038fdcaf63e6d631e2a06126ec"
+      },
+      "proposed": {
+        "bytes": 12935,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/discovery-current-ci-candidate/prepare_epoch.py",
+        "sha256": "953c8aa646256bc1a52d3b5eef7573bd1840d9a936422a5e757f2cc12f1c6533"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/discovery-current-ci-candidate/prepare_epoch.py"
+    },
+    {
+      "after": {
+        "bytes": 19842,
+        "path": "development/generated-intro-public-connection-candidate/test_public_connection.py",
+        "sha256": "5c2ceb7b3737f85b85ae42f8ba0bc82e6e45ffc339e0da332c2ce17e8d413249"
+      },
+      "before": {
+        "bytes": 19500,
+        "path": "development/generated-intro-public-connection-candidate/test_public_connection.py",
+        "sha256": "98fb2a933503a8db92ebf06533032edda4c015ec39b02888c9e48299fe0c2290"
+      },
+      "proposed": {
+        "bytes": 19842,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/generated-intro-public-connection-candidate/test_public_connection.py",
+        "sha256": "5c2ceb7b3737f85b85ae42f8ba0bc82e6e45ffc339e0da332c2ce17e8d413249"
+      },
+      "reason": "Controlled inherited-context fixture now captures the genuine recursive128 source/archive physical records required by ExecutionContext; original positive, negative and PCM oracles unchanged.",
+      "target": "development/generated-intro-public-connection-candidate/test_public_connection.py"
+    },
+    {
+      "after": {
+        "bytes": 52387,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "d60408af9d6bcdfc34dc628f10004eec5794d940a5e5c1ef7410b8b01d8a4a69"
+      },
+      "before": {
+        "bytes": 49557,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "fab8a4f15d4b9827c11cd9fa6aa7788df868d5a087d93d5c6eaf61e4012cc077"
+      },
+      "proposed": {
+        "bytes": 52387,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "d60408af9d6bcdfc34dc628f10004eec5794d940a5e5c1ef7410b8b01d8a4a69"
+      },
+      "reason": "Complete current255 plus exact qualifier/setup/test sources; no historical outcome changes.",
+      "target": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 43455,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "710355650a13cd93c8713345387858884efe0df6d74becc5186325ba0976cfe0"
+      },
+      "before": {
+        "bytes": 41211,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "c5e46b3569b68378053e1150f6a033053be71021fb212595a9782acbb8172de7"
+      },
+      "proposed": {
+        "bytes": 43455,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "710355650a13cd93c8713345387858884efe0df6d74becc5186325ba0976cfe0"
+      },
+      "reason": "Current strict28 commit association; historical origin/adjacent manifest unchanged.",
+      "target": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "after": {
+        "bytes": 64961,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "bd23f986705de8cfef6317069c0ef07679d8b64acae25cfe3bde02e6810cbe61"
+      },
+      "before": {
+        "bytes": 64961,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "6707c71efe1f50c7b09751c6d2f9398b92f7ec6c94e7f3b0a865fe374cd95e03"
+      },
+      "proposed": {
+        "bytes": 64961,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "bd23f986705de8cfef6317069c0ef07679d8b64acae25cfe3bde02e6810cbe61"
+      },
+      "reason": "Current source hashes/counts and one durable Base refusal case; mandatory positive gates and skip rules unchanged.",
+      "target": "development/pyin-production-ci-candidate/POLICY.json"
+    },
+    {
+      "after": {
+        "bytes": 316842,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "b86d1f98575cc2ee850bb7dee3b6c9599c165357b825b6dc6c86c6ed0fd51166"
+      },
+      "before": {
+        "bytes": 311766,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "43ee97ee7f4cd5659c19d8fef1e6000a21d8cd687882eb3ce1540059b7d17a84"
+      },
+      "proposed": {
+        "bytes": 316842,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "b86d1f98575cc2ee850bb7dee3b6c9599c165357b825b6dc6c86c6ed0fd51166"
+      },
+      "reason": "Closed current547 snapshot; historical341+22 literal metadata+35 replay targets exact.",
+      "target": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json"
+    },
+    {
+      "after": {
+        "bytes": 10780,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "9935f282d6f6c16008df1a81312a81122ad879ebe41befeaed234608152e92ba"
+      },
+      "before": {
+        "bytes": 10780,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "cbf0be26d0168536d81664891651d2818a488abd454e18f1ee5edd31bfedebd8"
+      },
+      "proposed": {
+        "bytes": 10780,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "9935f282d6f6c16008df1a81312a81122ad879ebe41befeaed234608152e92ba"
+      },
+      "reason": "Exact qualifier and policy bootstrap pins only.",
+      "target": "development/pyin-production-ci-candidate/discover_and_qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 27027,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "a45c356a117684670a628f6f1f15596f63ff67d10b0c3a70f0538ac28644cf73"
+      },
+      "before": {
+        "bytes": 27026,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "49fa65da4cdce6e3b286270877b48e720c6baa79abd8a9f380753bcfba08d755"
+      },
+      "proposed": {
+        "bytes": 27027,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "a45c356a117684670a628f6f1f15596f63ff67d10b0c3a70f0538ac28644cf73"
+      },
+      "reason": "Exact547 current closure/342 code files and recursive128/127 membership; immutable341/22/35 history retained.",
+      "target": "development/pyin-production-ci-candidate/prepare_current_ci.py"
+    },
+    {
+      "after": {
+        "bytes": 65203,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "9650048153244412ca8c9e11067d9bf64f4e3a746bc165de9a88ff0a391dadf1"
+      },
+      "before": {
+        "bytes": 65123,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "4fedb24e0260c3dad18928915b6812a80134d2a03d3bc7864165fbc00312ab56"
+      },
+      "proposed": {
+        "bytes": 65203,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "9650048153244412ca8c9e11067d9bf64f4e3a746bc165de9a88ff0a391dadf1"
+      },
+      "reason": "Current128/127/255 admission; require genuine new public refusal case PASS, retaining all existing native/public positive requirements.",
+      "target": "development/pyin-production-ci-candidate/qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 12727,
+        "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "6ee67b7ca5e45fbcd2f88b18e6c271426d327107ae94986d1e73f1ef6ec6c505"
+      },
+      "before": {
+        "bytes": 12726,
+        "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "44841532d32d3010d3af5fbbff921f9636963dd20086e4cb6ebb5f86684ffb80"
+      },
+      "proposed": {
+        "bytes": 12727,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "6ee67b7ca5e45fbcd2f88b18e6c271426d327107ae94986d1e73f1ef6ec6c505"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/pyin-production-ci-candidate/test_current_gate_controls.py"
+    },
+    {
+      "after": {
+        "bytes": 11088,
+        "path": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+        "sha256": "8d4a8c77aae0532ddb6eeee57bf9dd800701d434cbc074f344feea02c36ca4d8"
+      },
+      "before": {
+        "bytes": 11087,
+        "path": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+        "sha256": "5cd03a868257dafe0b9a7fb9d9cac0e66b2ad43bfaf388d5bf597ddb4b3ecf7c"
+      },
+      "proposed": {
+        "bytes": 11088,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+        "sha256": "8d4a8c77aae0532ddb6eeee57bf9dd800701d434cbc074f344feea02c36ca4d8"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py"
+    },
+    {
+      "after": {
+        "bytes": 136224,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "e741bd90e31a1e0acb2d01162fd07b591cafb47a0dfb4dc7dab8f81807183e52"
+      },
+      "before": {
+        "bytes": 132606,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+      },
+      "proposed": {
+        "bytes": 136224,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "e741bd90e31a1e0acb2d01162fd07b591cafb47a0dfb4dc7dab8f81807183e52"
+      },
+      "reason": "Strict28 current complete128/127 setup, preserving historical baseline and private origin.",
+      "target": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "after": {
+        "bytes": 7245,
+        "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "7fd0ebbe7ca6e8c4ee70f38ff4c2785c47bdac7f4a8ab083a46bc1356e3a19f5"
+      },
+      "before": {
+        "bytes": 7244,
+        "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      },
+      "proposed": {
+        "bytes": 7245,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "7fd0ebbe7ca6e8c4ee70f38ff4c2785c47bdac7f4a8ab083a46bc1356e3a19f5"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/pyin-production-integration-candidate/tests/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 23356,
+        "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "74d57bfbf29ac37023292dfae37bd4dd1621c7e05823c4b092f22717e0bbb04b"
+      },
+      "before": {
+        "bytes": 23354,
+        "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      },
+      "proposed": {
+        "bytes": 23356,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "74d57bfbf29ac37023292dfae37bd4dd1621c7e05823c4b092f22717e0bbb04b"
+      },
+      "reason": "Current complete recursive128 production/127 permanent test admission.",
+      "target": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "after": {
+        "bytes": 5770,
+        "path": "scripts/run_guarded_check.py",
+        "sha256": "df913930b6191fbef1b745c2fc7cac35f99fc604fc9c3d78e38a0ba774bcbaaf"
+      },
+      "before": {
+        "bytes": 5768,
+        "path": "scripts/run_guarded_check.py",
+        "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+      },
+      "proposed": {
+        "bytes": 5770,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/scripts/run_guarded_check.py",
+        "sha256": "df913930b6191fbef1b745c2fc7cac35f99fc604fc9c3d78e38a0ba774bcbaaf"
+      },
+      "reason": "Include every nested production module in original launch/final source hashing; guard caps and genuine public positive expectations unchanged.",
+      "target": "scripts/run_guarded_check.py"
+    },
+    {
+      "after": {
+        "bytes": 29316,
+        "path": "scripts/verify_autonomous_mix.py",
+        "sha256": "2ca9f5b9ad03def900ce57e0ad850e18a9050a0491c190dfaf672a26be20bace"
+      },
+      "before": {
+        "bytes": 29209,
+        "path": "scripts/verify_autonomous_mix.py",
+        "sha256": "9c77e1070fb0a8c8d1edb36e2004d3d596fa428925c00400a9f1a804b3642ad5"
+      },
+      "proposed": {
+        "bytes": 29316,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/scripts/verify_autonomous_mix.py",
+        "sha256": "2ca9f5b9ad03def900ce57e0ad850e18a9050a0491c190dfaf672a26be20bace"
+      },
+      "reason": "Recursive128 inventory and collision-free repository-relative source archive; all original native/public positive oracles and hash checks retained.",
+      "target": "scripts/verify_autonomous_mix.py"
+    },
+    {
+      "after": {
+        "bytes": 18512,
+        "path": "scripts/verify_native_mix.py",
+        "sha256": "3b50babfb7686b8edc9ca32954e4496eeab1b4280d51f49c9680d18de7a45787"
+      },
+      "before": {
+        "bytes": 18405,
+        "path": "scripts/verify_native_mix.py",
+        "sha256": "44e8fc13891bff86df3c4b3a4c72607f6407d47727da3177f17a52d3aad25d5e"
+      },
+      "proposed": {
+        "bytes": 18512,
+        "path": ".runtime/canonical128-ci-migration-preparation/recursive-archive-successor/proposed/scripts/verify_native_mix.py",
+        "sha256": "3b50babfb7686b8edc9ca32954e4496eeab1b4280d51f49c9680d18de7a45787"
+      },
+      "reason": "Recursive128 inventory and collision-free repository-relative source archive; all original native/public positive oracles and hash checks retained.",
+      "target": "scripts/verify_native_mix.py"
+    }
+  ]
+}

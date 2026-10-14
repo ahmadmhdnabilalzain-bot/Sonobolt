@@ -1,0 +1,37 @@
+{
+  "status": "development-only",
+  "source_id": "SALAMI-1054",
+  "source_family": "cindywoolf2006-02-01.shnf",
+  "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054.mp3",
+  "sha256": "fe4c1c587c19d11e6bddf5e81fd20504329041435632d9d14614102179007f7d",
+  "bytes": 4420608,
+  "publisher_md5": "f1fc1cbd31e150ce8718710b6c130147",
+  "url": "https://archive.org/download/cindywoolf2006-02-01.shnf/cindywoolf2006-02-01d1t02.mp3",
+  "title": "You Done Me Wrong",
+  "creator": "Cindy Woolf with the Mark Bilyeu Band",
+  "source_collection": "Internet Archive Live Music Archive",
+  "audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+  "edition_note": "SALAMI indexed the former _vbr.mp3 URL; current archive metadata exposes .mp3 derived from the same named SHN original. Encoder/timeline equivalence is not independently proven.",
+  "archive_original": "cindywoolf2006-02-01d1t02.shn",
+  "annotations": [
+    {
+      "annotator": 1,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054-functions-1.txt",
+      "sha256": "0a5be321ee0deef60c47a9c63a4cbc4c023036bba78819f1a40b56e9c8593f83",
+      "url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1054/parsed/textfile1_functions.txt",
+      "license": "CC0"
+    },
+    {
+      "annotator": 2,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1054-functions-2.txt",
+      "sha256": "06a294b1c2aaa26f05bfb10bd8496168e11b473dfab78ae5dc4e0a743d54c19d",
+      "url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1054/parsed/textfile2_functions.txt",
+      "license": "CC0"
+    }
+  ],
+  "training_overlap": "unknown",
+  "limits": [
+    "Exact audio/annotation alignment must be checked before scoring.",
+    "Two annotations can disagree on function and boundaries; score them separately."
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "all14_after_bodies_match_reviewed_local_source568": true,
+  "all14_backups_and_stages_before_publication": true,
+  "all509_current_original_same_inputs_held": true,
+  "archive_reference": {
+    "bytes": 2181384,
+    "path": "/workspaces/djai-engine/.runtime/prepared-entry-reuse-bass-source568.zip",
+    "sha256": "5a89fd82de18b4188a8887713827e0ad1dc0931b40643ef20747f6d7fe3c6abd"
+  },
+  "basis_reference": {
+    "bytes": 15401,
+    "path": ".runtime/turbo-current-adjacent-operator-preparation/install_current_adjacent_once.py",
+    "sha256": "453856d123684fafef59d7549b820e4249d51cc2e9e57d62b01a59c00c9a9621"
+  },
+  "cloud_calls": false,
+  "first_FD_capture_before_reads_and_writes": true,
+  "foreign_rollback": false,
+  "inherited_helpers_AST_exact": [
+    "require",
+    "encoded",
+    "identity",
+    "fields",
+    "ancestry",
+    "hold",
+    "relative",
+    "decode",
+    "row_shape",
+    "reprove",
+    "owned_write",
+    "remove_owned"
+  ],
+  "inventory_reference": {
+    "bytes": 583865,
+    "path": ".runtime/prepared-entry568-cloud-inventory.json",
+    "sha256": "6021741793a91bbafdeecd06c401ce902ea955dcfea835b2e1d5ae97afb6270f"
+  },
+  "kernel_compare_and_swap_claimed": false,
+  "merge_clearance": false,
+  "missing46_absence_retained_until_existing_unpacker": true,
+  "operator_reference": {
+    "bytes": 19395,
+    "path": ".runtime/prepared-entry568-cloud-installation-preparation/install_once.py",
+    "sha256": "bf2edbe72ef25464ee9d0d433ca87eac49806ceacd078130c92b96a159511722"
+  },
+  "plan_reference": {
+    "bytes": 25833,
+    "path": ".runtime/prepared-entry568-cloud-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "93dcf924f7755a1e64fe683b3575c4b4b6fdf753fd49e03357e518ceb016bfca"
+  },
+  "predecessor_full_physical_and_parent_inventory_binding": true,
+  "production_activation": false,
+  "root_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/prepared-entry568-cloud-installation-preparation/install_once.py",
+    "--root",
+    "/workspaces/djai-engine",
+    "--self-bytes",
+    "19395",
+    "--self-sha256",
+    "bf2edbe72ef25464ee9d0d433ca87eac49806ceacd078130c92b96a159511722",
+    "--install"
+  ],
+  "schema": "prepared-entry568-fourteen-cloud-installer-source-association-v1",
+  "selected_targets": [
+    "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-performance-candidate/reuse.py",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+    "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+    "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "development/pyin-production-ci-candidate/prepare_current_ci.py",
+    "development/technique-integration-candidate/test_parent_publication.py"
+  ],
+  "serialized_writer_limited_CAS": true,
+  "source116_test126_membership_required": true,
+  "source_freeze_reference": {
+    "bytes": 122560,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-REUSE-BASS-SUCCESSOR-FREEZE.json",
+    "sha256": "93378f28bccf4ca0520dbc6de76f22808d43935ab816c91c68a2df1d9c2c857e"
+  },
+  "status": "source_only_unexecuted_pending_independent_peer",
+  "target_imports": false,
+  "targets_exact14_inventory_mismatches": true,
+  "tests_executed": false
+}

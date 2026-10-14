@@ -1,0 +1,119 @@
+{
+  "schema": "pyin-exact-viterbi-view-controls-manifest-v1",
+  "status": "held_source_only_unexecuted",
+  "purpose": "Same twelve strict original-reference parity controls; prospective C10 view-construction repair only. Original11PASS/1FAIL retained, no inherited successor pass.",
+  "expected_count": 12,
+  "expected_cases": [
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c1_ordinary_explicit_path_and_score"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c2_fixed_random_exact_parity"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c3_banded_with_finite_floor"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c4_dense_transitions_and_interior_minimum"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c5_equal_scores_choose_first_original_index"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c6_floor_transition_can_win"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c7_floor_argmax_occurs_after_rounded_addition"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c8_one_frame_and_one_state"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c9_extremes_subnormal_and_signed_zero"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c10_noncontiguous_array_views"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c11_outside_domain_uses_genuine_original_fallback"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-view-controls-successor.test_exact_viterbi",
+      "name": "test_c12_original_pyin_frontend_isolated_exact_parity"
+    }
+  ],
+  "fixed_sources": {
+    "exact_viterbi.py": {
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    "test_exact_viterbi.py": {
+      "bytes": 10185,
+      "sha256": "e7da029fc7c477df92e05d95dfa36d411191030e4c7c3532329d2ae7f2001e3d"
+    },
+    "DESIGN.json": {
+      "bytes": 4005,
+      "sha256": "cd883dd218f2b60f27e8471bcdc40f0f604c94d0048ec38e89e5a263f941b2c3"
+    },
+    "DESIGN-CLARIFICATION.md": {
+      "bytes": 1345,
+      "sha256": "38070187dc9467f47e2f3dd46989d115f0c0f3c8e396034d7fdb41fae41bde0d"
+    }
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "basetemp": "/workspaces/djai-engine/.runtime/temp/pyin-exact-view12-0f421aed34a44576951ae1f570f2942c",
+  "junit": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-exact-view12-0f421aed34a44576951ae1f570f2942c.xml",
+  "scratch_policy": "Root must prove direct ancestors and both exact leaves absent before the one authorized launch; no pytest default pruning, existing path reuse or deletion.",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/pyin-exact-viterbi-view-controls-successor/test_exact_viterbi.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/pyin-exact-view12-0f421aed34a44576951ae1f570f2942c",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/pyin-exact-view12-0f421aed34a44576951ae1f570f2942c.xml"
+  ],
+  "source_boundary": "All frozen candidate source and the original dense/pYIN source references must match before and after; root generic guard records canonical production source114. No new runtime composition.",
+  "claims_excluded": [
+    "Execution or pass before actual guard",
+    "Measured optimization or natural-job completion",
+    "Music/pitch accuracy",
+    "Installed module mutation or canonical integration"
+  ],
+  "predecessor": {
+    "source_freeze": {
+      "path": "development/pyin-exact-viterbi-candidate/SOURCE-FREEZE.json",
+      "bytes": 2409,
+      "sha256": "6ed69f84549e98ae080f00c099f9b67a4f05b0b69e0dad1ff8b135b3ce490bc7"
+    },
+    "outcome": "Actual11 passed/1 failed, soleC10 contiguous assertion before parity; independent complete actual qualification pending at authorship.",
+    "semantic_delta": "Apply unary minus to each whole base array before its unchanged slice; values, shapes, testnames, strict assertions and parity calls unchanged."
+  }
+}

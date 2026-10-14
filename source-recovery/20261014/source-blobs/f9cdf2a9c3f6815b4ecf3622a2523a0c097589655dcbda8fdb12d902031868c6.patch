@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/verify.yml b/.github/workflows/verify.yml
+index 8931cd6..1345df9 100644
+--- a/.github/workflows/verify.yml
++++ b/.github/workflows/verify.yml
+@@ -544,7 +544,7 @@ jobs:
+         scope: [library_sixteen, library_twenty, process_six, process_twenty]
+     env:
+       ADJACENT_SCOPE: ${{ matrix.scope }}
+-      ADJACENT_MANIFEST_SHA: be952c36ed8378c48cfe1150d9831523287893f9c1c6cfdebb3d4a6630a59547
++      ADJACENT_MANIFEST_SHA: 19c9c7e30f27ee77807879176de0f5a0bedf1cecaff85ec8141fb29af394d57d
+     steps:
+       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+         with:

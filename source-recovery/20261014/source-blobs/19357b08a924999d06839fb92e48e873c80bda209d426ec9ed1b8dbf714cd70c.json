@@ -1,0 +1,58 @@
+{
+  "attempt": "8d105f7bafaf4962bcacd464dd9545c6",
+  "candidate_metadata_root": "/tmp/djai-official-native-logits-8d105f7bafaf4962bcacd464dd9545c6",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-official-native-logits-8d105f7bafaf4962bcacd464dd9545c6/run_assessment.py"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-official-native-logits-8d105f7bafaf4962bcacd464dd9545c6:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_arithmetic_control_names": [
+    "C1_exact_eight_mixed_meter_cycles_and_ninth_boundary",
+    "C2_eight_pulses_do_not_satisfy_eight_cycles",
+    "C3_missing_explicit_ninth_predicted_boundary_refuses",
+    "C4_missing_reference_position_is_unavailable_not_pass",
+    "C5_extra_interior_predicted_event_breaks_complete_correspondence"
+  ],
+  "expected_software_controls": 5,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-official-native-logits-8d105f7bafaf4962bcacd464dd9545c6/run_assessment.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 0,
+  "maximum_model_calls": 0,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 32,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "reference_timing_barrier": "Official minimal and DBN on the exact same complete native-soxr float32 logits; no audio/decode/model/checkpoint/separation call. Both methods for both sources saved before JAMS or old scored qualification is parsed.",
+  "renders": 0,
+  "schema": "official-native-logit-command-v1",
+  "status": "source_only_requires_independent_peer"
+}

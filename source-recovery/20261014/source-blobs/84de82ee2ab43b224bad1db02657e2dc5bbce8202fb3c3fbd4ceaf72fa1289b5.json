@@ -1,0 +1,1288 @@
+{
+  "schema": "djai.independent-v5-boundary-pcm-diagnosis",
+  "status": "complete",
+  "rate": 44100,
+  "intro_frames": 613872,
+  "intro_end_seconds": 13.92,
+  "original_start_output_seconds": 13.92,
+  "original_frames": 10616832,
+  "original_has_appended_digital_gap": false,
+  "source_near_silence_runs_over_10ms_first4s": [
+    {
+      "source_start_seconds": 0.0,
+      "duration_seconds": 0.1946031746031746
+    }
+  ],
+  "source_band_peak_events_first4s": {
+    "low": [
+      {
+        "seconds": 0.29909,
+        "energy_dbfs": -37.303
+      },
+      {
+        "seconds": 0.45435,
+        "energy_dbfs": -36.201
+      },
+      {
+        "seconds": 0.5456,
+        "energy_dbfs": -35.753
+      },
+      {
+        "seconds": 0.61587,
+        "energy_dbfs": -37.05
+      },
+      {
+        "seconds": 0.69376,
+        "energy_dbfs": -37.527
+      },
+      {
+        "seconds": 0.78132,
+        "energy_dbfs": -29.583
+      },
+      {
+        "seconds": 0.89533,
+        "energy_dbfs": -29.671
+      },
+      {
+        "seconds": 1.03079,
+        "energy_dbfs": -27.696
+      },
+      {
+        "seconds": 1.1059,
+        "energy_dbfs": -31.03
+      },
+      {
+        "seconds": 1.18295,
+        "energy_dbfs": -35.36
+      },
+      {
+        "seconds": 1.27333,
+        "energy_dbfs": -36.467
+      },
+      {
+        "seconds": 1.37376,
+        "energy_dbfs": -36.295
+      },
+      {
+        "seconds": 1.46376,
+        "energy_dbfs": -36.954
+      },
+      {
+        "seconds": 1.54054,
+        "energy_dbfs": -39.113
+      },
+      {
+        "seconds": 1.61796,
+        "energy_dbfs": -42.872
+      },
+      {
+        "seconds": 1.70771,
+        "energy_dbfs": -30.474
+      },
+      {
+        "seconds": 1.79023,
+        "energy_dbfs": -31.585
+      },
+      {
+        "seconds": 1.87138,
+        "energy_dbfs": -31.17
+      },
+      {
+        "seconds": 1.95664,
+        "energy_dbfs": -31.796
+      },
+      {
+        "seconds": 2.03587,
+        "energy_dbfs": -31.669
+      },
+      {
+        "seconds": 2.11744,
+        "energy_dbfs": -31.526
+      },
+      {
+        "seconds": 2.19961,
+        "energy_dbfs": -31.325
+      },
+      {
+        "seconds": 2.27197,
+        "energy_dbfs": -32.186
+      },
+      {
+        "seconds": 2.38229,
+        "energy_dbfs": -32.297
+      },
+      {
+        "seconds": 2.51712,
+        "energy_dbfs": -31.658
+      },
+      {
+        "seconds": 2.60413,
+        "energy_dbfs": -31.132
+      },
+      {
+        "seconds": 2.67655,
+        "energy_dbfs": -31.474
+      },
+      {
+        "seconds": 2.81537,
+        "energy_dbfs": -31.751
+      },
+      {
+        "seconds": 2.89254,
+        "energy_dbfs": -31.853
+      },
+      {
+        "seconds": 2.96971,
+        "energy_dbfs": -31.262
+      },
+      {
+        "seconds": 3.04719,
+        "energy_dbfs": -30.86
+      },
+      {
+        "seconds": 3.119,
+        "energy_dbfs": -31.133
+      },
+      {
+        "seconds": 3.25358,
+        "energy_dbfs": -31.391
+      },
+      {
+        "seconds": 3.36907,
+        "energy_dbfs": -31.315
+      },
+      {
+        "seconds": 3.44175,
+        "energy_dbfs": -30.642
+      },
+      {
+        "seconds": 3.53361,
+        "energy_dbfs": -30.467
+      },
+      {
+        "seconds": 3.60533,
+        "energy_dbfs": -30.961
+      },
+      {
+        "seconds": 3.70138,
+        "energy_dbfs": -30.902
+      },
+      {
+        "seconds": 3.81646,
+        "energy_dbfs": -30.864
+      },
+      {
+        "seconds": 3.92791,
+        "energy_dbfs": -30.705
+      }
+    ],
+    "mid": [
+      {
+        "seconds": 0.24737,
+        "energy_dbfs": -37.638
+      },
+      {
+        "seconds": 0.31796,
+        "energy_dbfs": -33.89
+      },
+      {
+        "seconds": 0.40279,
+        "energy_dbfs": -35.514
+      },
+      {
+        "seconds": 0.47354,
+        "energy_dbfs": -33.481
+      },
+      {
+        "seconds": 0.61249,
+        "energy_dbfs": -32.979
+      },
+      {
+        "seconds": 0.70553,
+        "energy_dbfs": -33.155
+      },
+      {
+        "seconds": 0.80889,
+        "energy_dbfs": -23.982
+      },
+      {
+        "seconds": 0.88644,
+        "energy_dbfs": -25.339
+      },
+      {
+        "seconds": 0.97016,
+        "energy_dbfs": -26.032
+      },
+      {
+        "seconds": 1.04478,
+        "energy_dbfs": -26.7
+      },
+      {
+        "seconds": 1.1278,
+        "energy_dbfs": -29.273
+      },
+      {
+        "seconds": 1.24912,
+        "energy_dbfs": -29.26
+      },
+      {
+        "seconds": 1.32023,
+        "energy_dbfs": -31.752
+      },
+      {
+        "seconds": 1.40528,
+        "energy_dbfs": -32.222
+      },
+      {
+        "seconds": 1.48063,
+        "energy_dbfs": -33.783
+      },
+      {
+        "seconds": 1.56263,
+        "energy_dbfs": -36.746
+      },
+      {
+        "seconds": 1.71844,
+        "energy_dbfs": -27.509
+      },
+      {
+        "seconds": 1.85957,
+        "energy_dbfs": -28.801
+      },
+      {
+        "seconds": 1.95449,
+        "energy_dbfs": -29.891
+      },
+      {
+        "seconds": 2.0317,
+        "energy_dbfs": -30.227
+      },
+      {
+        "seconds": 2.11145,
+        "energy_dbfs": -30.637
+      },
+      {
+        "seconds": 2.18821,
+        "energy_dbfs": -31.161
+      },
+      {
+        "seconds": 2.26365,
+        "energy_dbfs": -31.389
+      },
+      {
+        "seconds": 2.40385,
+        "energy_dbfs": -32.153
+      },
+      {
+        "seconds": 2.48048,
+        "energy_dbfs": -31.904
+      },
+      {
+        "seconds": 2.55667,
+        "energy_dbfs": -31.727
+      },
+      {
+        "seconds": 2.68259,
+        "energy_dbfs": -32.538
+      },
+      {
+        "seconds": 2.76791,
+        "energy_dbfs": -32.802
+      },
+      {
+        "seconds": 2.8929,
+        "energy_dbfs": -32.625
+      },
+      {
+        "seconds": 2.99873,
+        "energy_dbfs": -31.82
+      },
+      {
+        "seconds": 3.09501,
+        "energy_dbfs": -31.267
+      },
+      {
+        "seconds": 3.1702,
+        "energy_dbfs": -30.708
+      },
+      {
+        "seconds": 3.24537,
+        "energy_dbfs": -30.716
+      },
+      {
+        "seconds": 3.37086,
+        "energy_dbfs": -31.016
+      },
+      {
+        "seconds": 3.4505,
+        "energy_dbfs": -30.37
+      },
+      {
+        "seconds": 3.52819,
+        "energy_dbfs": -29.578
+      },
+      {
+        "seconds": 3.60592,
+        "energy_dbfs": -29.344
+      },
+      {
+        "seconds": 3.6829,
+        "energy_dbfs": -29.324
+      },
+      {
+        "seconds": 3.77887,
+        "energy_dbfs": -29.561
+      },
+      {
+        "seconds": 3.8563,
+        "energy_dbfs": -29.511
+      },
+      {
+        "seconds": 3.93361,
+        "energy_dbfs": -29.58
+      }
+    ],
+    "high": [
+      {
+        "seconds": 0.46535,
+        "energy_dbfs": -38.84
+      },
+      {
+        "seconds": 0.68036,
+        "energy_dbfs": -35.297
+      },
+      {
+        "seconds": 0.83891,
+        "energy_dbfs": -23.059
+      },
+      {
+        "seconds": 0.96764,
+        "energy_dbfs": -29.659
+      },
+      {
+        "seconds": 1.11059,
+        "energy_dbfs": -34.564
+      },
+      {
+        "seconds": 1.2737,
+        "energy_dbfs": -30.6
+      },
+      {
+        "seconds": 1.39834,
+        "energy_dbfs": -36.719
+      },
+      {
+        "seconds": 1.70889,
+        "energy_dbfs": -37.663
+      }
+    ]
+  },
+  "source_rms_100ms_bins": [
+    {
+      "band": "low",
+      "source_seconds": 0.0,
+      "rms_dbfs": -110.922
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.1,
+      "rms_dbfs": -77.554
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.2,
+      "rms_dbfs": -43.248
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.3,
+      "rms_dbfs": -40.821
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.4,
+      "rms_dbfs": -39.881
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.5,
+      "rms_dbfs": -39.685
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.6,
+      "rms_dbfs": -39.884
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.7,
+      "rms_dbfs": -36.176
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.8,
+      "rms_dbfs": -33.959
+    },
+    {
+      "band": "low",
+      "source_seconds": 0.9,
+      "rms_dbfs": -33.196
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.0,
+      "rms_dbfs": -31.922
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.1,
+      "rms_dbfs": -35.706
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.2,
+      "rms_dbfs": -40.725
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.3,
+      "rms_dbfs": -39.024
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.4,
+      "rms_dbfs": -40.062
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.5,
+      "rms_dbfs": -42.145
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.6,
+      "rms_dbfs": -36.728
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.7,
+      "rms_dbfs": -31.716
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.8,
+      "rms_dbfs": -32.331
+    },
+    {
+      "band": "low",
+      "source_seconds": 1.9,
+      "rms_dbfs": -32.736
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.0,
+      "rms_dbfs": -32.29
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.1,
+      "rms_dbfs": -31.713
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.2,
+      "rms_dbfs": -32.25
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.3,
+      "rms_dbfs": -32.805
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.4,
+      "rms_dbfs": -32.552
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.5,
+      "rms_dbfs": -31.696
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.6,
+      "rms_dbfs": -31.532
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.7,
+      "rms_dbfs": -32.026
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.8,
+      "rms_dbfs": -32.063
+    },
+    {
+      "band": "low",
+      "source_seconds": 2.9,
+      "rms_dbfs": -31.639
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.0,
+      "rms_dbfs": -31.113
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.1,
+      "rms_dbfs": -31.425
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.2,
+      "rms_dbfs": -31.694
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.3,
+      "rms_dbfs": -31.486
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.4,
+      "rms_dbfs": -30.871
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.5,
+      "rms_dbfs": -30.849
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.6,
+      "rms_dbfs": -31.17
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.7,
+      "rms_dbfs": -31.193
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.8,
+      "rms_dbfs": -30.984
+    },
+    {
+      "band": "low",
+      "source_seconds": 3.9,
+      "rms_dbfs": -30.806
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.0,
+      "rms_dbfs": -107.37
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.1,
+      "rms_dbfs": -85.013
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.2,
+      "rms_dbfs": -38.91
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.3,
+      "rms_dbfs": -36.471
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.4,
+      "rms_dbfs": -36.039
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.5,
+      "rms_dbfs": -35.414
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.6,
+      "rms_dbfs": -33.802
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.7,
+      "rms_dbfs": -32.422
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.8,
+      "rms_dbfs": -26.115
+    },
+    {
+      "band": "mid",
+      "source_seconds": 0.9,
+      "rms_dbfs": -28.68
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.0,
+      "rms_dbfs": -29.216
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.1,
+      "rms_dbfs": -31.973
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.2,
+      "rms_dbfs": -32.343
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.3,
+      "rms_dbfs": -34.317
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.4,
+      "rms_dbfs": -35.132
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.5,
+      "rms_dbfs": -37.386
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.6,
+      "rms_dbfs": -33.466
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.7,
+      "rms_dbfs": -29.242
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.8,
+      "rms_dbfs": -29.859
+    },
+    {
+      "band": "mid",
+      "source_seconds": 1.9,
+      "rms_dbfs": -30.987
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.0,
+      "rms_dbfs": -31.261
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.1,
+      "rms_dbfs": -31.764
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.2,
+      "rms_dbfs": -32.567
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.3,
+      "rms_dbfs": -33.705
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.4,
+      "rms_dbfs": -32.765
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.5,
+      "rms_dbfs": -32.66
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.6,
+      "rms_dbfs": -33.367
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.7,
+      "rms_dbfs": -33.503
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.8,
+      "rms_dbfs": -33.484
+    },
+    {
+      "band": "mid",
+      "source_seconds": 2.9,
+      "rms_dbfs": -32.941
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.0,
+      "rms_dbfs": -32.54
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.1,
+      "rms_dbfs": -32.063
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.2,
+      "rms_dbfs": -31.977
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.3,
+      "rms_dbfs": -32.055
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.4,
+      "rms_dbfs": -31.7
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.5,
+      "rms_dbfs": -31.095
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.6,
+      "rms_dbfs": -30.89
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.7,
+      "rms_dbfs": -30.782
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.8,
+      "rms_dbfs": -31.063
+    },
+    {
+      "band": "mid",
+      "source_seconds": 3.9,
+      "rms_dbfs": -30.876
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.0,
+      "rms_dbfs": -101.014
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.1,
+      "rms_dbfs": -85.706
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.2,
+      "rms_dbfs": -44.203
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.3,
+      "rms_dbfs": -41.725
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.4,
+      "rms_dbfs": -40.133
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.5,
+      "rms_dbfs": -38.805
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.6,
+      "rms_dbfs": -36.876
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.7,
+      "rms_dbfs": -35.1
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.8,
+      "rms_dbfs": -27.613
+    },
+    {
+      "band": "high",
+      "source_seconds": 0.9,
+      "rms_dbfs": -31.593
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.0,
+      "rms_dbfs": -36.028
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.1,
+      "rms_dbfs": -37.09
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.2,
+      "rms_dbfs": -35.152
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.3,
+      "rms_dbfs": -37.214
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.4,
+      "rms_dbfs": -40.414
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.5,
+      "rms_dbfs": -43.566
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.6,
+      "rms_dbfs": -42.366
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.7,
+      "rms_dbfs": -41.69
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.8,
+      "rms_dbfs": -44.774
+    },
+    {
+      "band": "high",
+      "source_seconds": 1.9,
+      "rms_dbfs": -46.635
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.0,
+      "rms_dbfs": -48.789
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.1,
+      "rms_dbfs": -48.918
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.2,
+      "rms_dbfs": -51.546
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.3,
+      "rms_dbfs": -52.411
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.4,
+      "rms_dbfs": -53.269
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.5,
+      "rms_dbfs": -53.632
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.6,
+      "rms_dbfs": -54.351
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.7,
+      "rms_dbfs": -53.859
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.8,
+      "rms_dbfs": -54.361
+    },
+    {
+      "band": "high",
+      "source_seconds": 2.9,
+      "rms_dbfs": -55.546
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.0,
+      "rms_dbfs": -55.337
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.1,
+      "rms_dbfs": -54.039
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.2,
+      "rms_dbfs": -54.279
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.3,
+      "rms_dbfs": -55.297
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.4,
+      "rms_dbfs": -56.779
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.5,
+      "rms_dbfs": -56.084
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.6,
+      "rms_dbfs": -56.752
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.7,
+      "rms_dbfs": -56.745
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.8,
+      "rms_dbfs": -57.21
+    },
+    {
+      "band": "high",
+      "source_seconds": 3.9,
+      "rms_dbfs": -56.947
+    }
+  ],
+  "junction_rms_100ms_bins": [
+    {
+      "output_seconds": 12.0,
+      "rms_dbfs": -23.222,
+      "peak": 0.11547379195690155
+    },
+    {
+      "output_seconds": 12.1,
+      "rms_dbfs": -19.624,
+      "peak": 0.3512125611305237
+    },
+    {
+      "output_seconds": 12.2,
+      "rms_dbfs": -14.737,
+      "peak": 0.3602053225040436
+    },
+    {
+      "output_seconds": 12.3,
+      "rms_dbfs": -18.48,
+      "peak": 0.28704506158828735
+    },
+    {
+      "output_seconds": 12.4,
+      "rms_dbfs": -20.328,
+      "peak": 0.22017262876033783
+    },
+    {
+      "output_seconds": 12.5,
+      "rms_dbfs": -20.759,
+      "peak": 0.14429379999637604
+    },
+    {
+      "output_seconds": 12.6,
+      "rms_dbfs": -21.946,
+      "peak": 0.20007047057151794
+    },
+    {
+      "output_seconds": 12.7,
+      "rms_dbfs": -21.918,
+      "peak": 0.14448338747024536
+    },
+    {
+      "output_seconds": 12.8,
+      "rms_dbfs": -13.145,
+      "peak": 0.47109290957450867
+    },
+    {
+      "output_seconds": 12.9,
+      "rms_dbfs": -16.34,
+      "peak": 0.3701769709587097
+    },
+    {
+      "output_seconds": 13.0,
+      "rms_dbfs": -20.242,
+      "peak": 0.2331748753786087
+    },
+    {
+      "output_seconds": 13.1,
+      "rms_dbfs": -21.013,
+      "peak": 0.15807853639125824
+    },
+    {
+      "output_seconds": 13.2,
+      "rms_dbfs": -16.153,
+      "peak": 0.46217191219329834
+    },
+    {
+      "output_seconds": 13.3,
+      "rms_dbfs": -13.853,
+      "peak": 0.44066113233566284
+    },
+    {
+      "output_seconds": 13.4,
+      "rms_dbfs": -19.068,
+      "peak": 0.2675115466117859
+    },
+    {
+      "output_seconds": 13.5,
+      "rms_dbfs": -20.824,
+      "peak": 0.2528810203075409
+    },
+    {
+      "output_seconds": 13.6,
+      "rms_dbfs": -20.624,
+      "peak": 0.18378405272960663
+    },
+    {
+      "output_seconds": 13.7,
+      "rms_dbfs": -20.706,
+      "peak": 0.18409866094589233
+    },
+    {
+      "output_seconds": 13.8,
+      "rms_dbfs": -20.355,
+      "peak": 0.1886107325553894
+    },
+    {
+      "output_seconds": 13.9,
+      "rms_dbfs": -28.062,
+      "peak": 0.15627454221248627
+    },
+    {
+      "output_seconds": 14.0,
+      "rms_dbfs": -94.972,
+      "peak": 5.871432222193107e-05
+    },
+    {
+      "output_seconds": 14.1,
+      "rms_dbfs": -37.867,
+      "peak": 0.05664943903684616
+    },
+    {
+      "output_seconds": 14.2,
+      "rms_dbfs": -33.958,
+      "peak": 0.07247085869312286
+    },
+    {
+      "output_seconds": 14.3,
+      "rms_dbfs": -33.341,
+      "peak": 0.09248677641153336
+    },
+    {
+      "output_seconds": 14.4,
+      "rms_dbfs": -32.794,
+      "peak": 0.09502139687538147
+    },
+    {
+      "output_seconds": 14.5,
+      "rms_dbfs": -31.227,
+      "peak": 0.0963660404086113
+    },
+    {
+      "output_seconds": 14.6,
+      "rms_dbfs": -30.439,
+      "peak": 0.1289229393005371
+    },
+    {
+      "output_seconds": 14.7,
+      "rms_dbfs": -23.403,
+      "peak": 0.29382339119911194
+    },
+    {
+      "output_seconds": 14.8,
+      "rms_dbfs": -25.129,
+      "peak": 0.2393629252910614
+    },
+    {
+      "output_seconds": 14.9,
+      "rms_dbfs": -26.3,
+      "peak": 0.16291499137878418
+    },
+    {
+      "output_seconds": 15.0,
+      "rms_dbfs": -28.4,
+      "peak": 0.14152204990386963
+    },
+    {
+      "output_seconds": 15.1,
+      "rms_dbfs": -30.062,
+      "peak": 0.14243485033512115
+    },
+    {
+      "output_seconds": 15.2,
+      "rms_dbfs": -30.908,
+      "peak": 0.13142891228199005
+    },
+    {
+      "output_seconds": 15.3,
+      "rms_dbfs": -32.435,
+      "peak": 0.1054401695728302
+    },
+    {
+      "output_seconds": 15.4,
+      "rms_dbfs": -34.316,
+      "peak": 0.07551830261945724
+    },
+    {
+      "output_seconds": 15.5,
+      "rms_dbfs": -34.572,
+      "peak": 0.1350279301404953
+    },
+    {
+      "output_seconds": 15.6,
+      "rms_dbfs": -26.878,
+      "peak": 0.13865981996059418
+    },
+    {
+      "output_seconds": 15.7,
+      "rms_dbfs": -27.553,
+      "peak": 0.12803341448307037
+    },
+    {
+      "output_seconds": 15.8,
+      "rms_dbfs": -28.471,
+      "peak": 0.11512413620948792
+    },
+    {
+      "output_seconds": 15.9,
+      "rms_dbfs": -28.634,
+      "peak": 0.12009362131357193
+    },
+    {
+      "output_seconds": 16.0,
+      "rms_dbfs": -28.603,
+      "peak": 0.12108183652162552
+    },
+    {
+      "output_seconds": 16.1,
+      "rms_dbfs": -29.102,
+      "peak": 0.1108856052160263
+    },
+    {
+      "output_seconds": 16.2,
+      "rms_dbfs": -30.095,
+      "peak": 0.09627693146467209
+    },
+    {
+      "output_seconds": 16.3,
+      "rms_dbfs": -29.654,
+      "peak": 0.09326951205730438
+    },
+    {
+      "output_seconds": 16.4,
+      "rms_dbfs": -29.188,
+      "peak": 0.10558862239122391
+    },
+    {
+      "output_seconds": 16.5,
+      "rms_dbfs": -29.173,
+      "peak": 0.11222544312477112
+    },
+    {
+      "output_seconds": 16.6,
+      "rms_dbfs": -29.502,
+      "peak": 0.1013597920536995
+    },
+    {
+      "output_seconds": 16.7,
+      "rms_dbfs": -29.667,
+      "peak": 0.09216049313545227
+    },
+    {
+      "output_seconds": 16.8,
+      "rms_dbfs": -29.246,
+      "peak": 0.10266774892807007
+    },
+    {
+      "output_seconds": 16.9,
+      "rms_dbfs": -28.751,
+      "peak": 0.1257985383272171
+    },
+    {
+      "output_seconds": 17.0,
+      "rms_dbfs": -28.613,
+      "peak": 0.11438494175672531
+    },
+    {
+      "output_seconds": 17.1,
+      "rms_dbfs": -28.737,
+      "peak": 0.10011018067598343
+    },
+    {
+      "output_seconds": 17.2,
+      "rms_dbfs": -28.66,
+      "peak": 0.09274912625551224
+    },
+    {
+      "output_seconds": 17.3,
+      "rms_dbfs": -28.383,
+      "peak": 0.10147611796855927
+    },
+    {
+      "output_seconds": 17.4,
+      "rms_dbfs": -27.805,
+      "peak": 0.10927573591470718
+    },
+    {
+      "output_seconds": 17.5,
+      "rms_dbfs": -28.007,
+      "peak": 0.11023902893066406
+    },
+    {
+      "output_seconds": 17.6,
+      "rms_dbfs": -27.854,
+      "peak": 0.10780094563961029
+    },
+    {
+      "output_seconds": 17.7,
+      "rms_dbfs": -28.018,
+      "peak": 0.10701379179954529
+    },
+    {
+      "output_seconds": 17.8,
+      "rms_dbfs": -27.757,
+      "peak": 0.09895987063646317
+    },
+    {
+      "output_seconds": 17.9,
+      "rms_dbfs": -27.494,
+      "peak": 0.11127297580242157
+    }
+  ],
+  "limits": [
+    "No source stem inspection yet. Band peaks are not downbeat labels.",
+    "These actual PCM observations do not constitute subjective listening or certify musical phase."
+  ]
+}

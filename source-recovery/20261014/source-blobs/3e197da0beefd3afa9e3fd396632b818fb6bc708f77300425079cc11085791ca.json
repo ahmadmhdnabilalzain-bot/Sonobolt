@@ -1,0 +1,252 @@
+{
+  "count": 49,
+  "files": [
+    {
+      "bytes": 17451,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/CONSUMER-CONTRACT.json",
+      "sha256": "626a6f7ce48f5498573041911633fb4e681993462e1150fbeb3e6f57a6af5752"
+    },
+    {
+      "bytes": 1400,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/.github/workflows/qualify-integration.yml.txt",
+      "sha256": "ad50a219e2d87c31525af0ebcc1d38fcc75027fc202922fcb6a109a386e81cde"
+    },
+    {
+      "bytes": 39238,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/.github/workflows/verify.yml.txt",
+      "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+    },
+    {
+      "bytes": 9346,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/.runtime/queue-current-pyin-canonical28-preparation/CONTROL-MANIFEST.json.txt",
+      "sha256": "fba06421e58dc10945b68a68fd1737933c41fb8861fb2c70e49ea5de706da27f"
+    },
+    {
+      "bytes": 9587,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/.runtime/queue-current-pyin-canonical28-preparation/dispatch_once.py.txt",
+      "sha256": "6999317e354f2e95dc33780eecd4afe5f523f25556368958f719c8e34e19c826"
+    },
+    {
+      "bytes": 68937,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+    },
+    {
+      "bytes": 24473,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt",
+      "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+    },
+    {
+      "bytes": 96701,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+    },
+    {
+      "bytes": 2188,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt",
+      "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+    },
+    {
+      "bytes": 99927,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "b217b7b64d582ee4ef1da8a72fea506629cd9ed0e703c63f3aeab1279919a9c1"
+    },
+    {
+      "bytes": 4999,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json.txt",
+      "sha256": "0abfef53d4645f72bda7375feaec3ed44ccbb70fff55e9d5f559f49f40fe6f71"
+    },
+    {
+      "bytes": 2030,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json.txt",
+      "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+    },
+    {
+      "bytes": 17297,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py.txt",
+      "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+    },
+    {
+      "bytes": 55237,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "ccce5bf490234ddd68b2d8b999065c3f47a1b335acf2e99cc6e11a180513f297"
+    },
+    {
+      "bytes": 75517,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "782db4931f2a30ca3aa4d6e5f595055cba51935d65e69661a3b2f1d2c5450be8"
+    },
+    {
+      "bytes": 3212,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+    },
+    {
+      "bytes": 3212,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+    },
+    {
+      "bytes": 2680,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-selector-stems25-current-candidate/conftest.py.txt",
+      "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+    },
+    {
+      "bytes": 46500,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "87f7b89b5eb938de653b95142f8fc815a1a6f80e9271dd36d53ede88eb591c18"
+    },
+    {
+      "bytes": 48946,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
+    },
+    {
+      "bytes": 41211,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
+    },
+    {
+      "bytes": 10977,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "64cd36519f10ca59c004982f51ab3c5d17577c1fbeb0aec35e523274937e5c17"
+    },
+    {
+      "bytes": 57503,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "a4340779f13f5f46f25f36506bde96353d84cfab536c5d1f73c115fa7c2ecc81"
+    },
+    {
+      "bytes": 27527,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+      "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+    },
+    {
+      "bytes": 306980,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
+    },
+    {
+      "bytes": 57916,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/qualify.py.txt",
+      "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+    },
+    {
+      "bytes": 12726,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/test_current_gate_controls.py.txt",
+      "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+    },
+    {
+      "bytes": 39238,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-ci-candidate/verify.yml.txt",
+      "sha256": "745637e33dc528b3c729c1000697c6f28232b90b5b3dec741562655eee5e1c9a"
+    },
+    {
+      "bytes": 132606,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    {
+      "bytes": 7244,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-integration-candidate/tests/conftest.py.txt",
+      "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+    },
+    {
+      "bytes": 23354,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py.txt",
+      "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+    },
+    {
+      "bytes": 5181,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/originals/development/technique-integration-candidate/test_parent_publication.py.txt",
+      "sha256": "02a148fd517043e1aead76230fb4a8adf54315022f5af98574f615f6821e0797"
+    },
+    {
+      "bytes": 10985,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/prepare_projection.py",
+      "sha256": "c9e6cf9478da672d771e07aeacb8ee7108e11c0d8ebd57560c5a8bd4817aefc6"
+    },
+    {
+      "bytes": 68937,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "7f9da6b3b1b5fdedd354fab78a69872239b01afb9a5eea09b8b7097abe5e00f6"
+    },
+    {
+      "bytes": 96701,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "7ee76ec8cd913abe52c192e3beaec8ec734b94bb9369f4c11e34296f3ba0cee8"
+    },
+    {
+      "bytes": 99927,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "5c5885697c14c66b8f77b2966cf7ddac55d7587b42ffc123516eb901b0193f38"
+    },
+    {
+      "bytes": 55237,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "9c1c625a6e80858ae60125ff089b5f8342edd93b9eb8a4e26fbb93bfc27e8ecf"
+    },
+    {
+      "bytes": 75517,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "5b77784e49674172eb7e976017bd971ef0519f3d6ac61e64e49d3f56e8782ac0"
+    },
+    {
+      "bytes": 3212,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+      "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
+    },
+    {
+      "bytes": 3212,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+      "sha256": "d2a892a12e7945998c4b759f670990e991f93d2df3ffe274703c9556b3b5cb56"
+    },
+    {
+      "bytes": 46500,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "735743da287affc17c7e4779eb60be7b124102b97730cb4b19a46515fb0f55b9"
+    },
+    {
+      "bytes": 48946,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "sha256": "ee842be0a250c896e409c1e24360eaba010ace657282532d045e576c75d5f491"
+    },
+    {
+      "bytes": 41211,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "c5e46b3569b68378053e1150f6a033053be71021fb212595a9782acbb8172de7"
+    },
+    {
+      "bytes": 57503,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/pyin-production-ci-candidate/POLICY.json",
+      "sha256": "15521ca15a174165f81ae2aac45c0db9b974f7b3d44ee881a65660be26ef6dc3"
+    },
+    {
+      "bytes": 306980,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "4da1c48d049022ce0d4e2305fef78fbda5c057a374d09772df33728779577a44"
+    },
+    {
+      "bytes": 132606,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/projected/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+    },
+    {
+      "bytes": 48562,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/PROJECTED-CANONICAL-EPOCH.json",
+      "sha256": "5426c97f67b7d3e8258dbe0f86b7c16d2bd68894f92f33ff06bc164da0b9fdef"
+    },
+    {
+      "bytes": 40426,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/PROJECTION.json",
+      "sha256": "2404a25f602ccc6713b2f7b4c74d87d1b29e7d73366762a947f80fe181f36889"
+    },
+    {
+      "bytes": 4074,
+      "path": ".runtime/discovery-current-consumer-migration-preparation/README.md",
+      "sha256": "d83ea6bb613a5548832a85fc30a2b549b093bf57f10ddb2ed2ca1de1adb96661"
+    }
+  ],
+  "schema": "discovery-current-consumer-preparation-pins-v1",
+  "status": "inactive_source_only"
+}

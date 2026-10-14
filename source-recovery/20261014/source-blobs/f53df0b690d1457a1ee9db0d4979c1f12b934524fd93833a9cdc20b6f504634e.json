@@ -1,0 +1,39 @@
+{
+  "analysis_boundary": "Two genuine baseline automatic analyses use unchanged LocalAdapters unavailable-provider subclass; no learned optional provider invoked. Actual historical pair test is semantic metadata binding only, not an old full-report reconstruction.",
+  "canonical_activation": false,
+  "canonical_source_members": 116,
+  "case_names": [
+    "test_actual_unqualified_pair_cannot_compile_positive_contract",
+    "test_caller_qualified_flags_and_test_purpose_do_not_admit_natural",
+    "test_natural_source_substitution_refuses_before_planning",
+    "test_neutral_ramp_uses_midpoint_ratios_and_preserves_varied_cycles",
+    "test_genuine_create_mix_natural_branch_refuses_without_ordinary_fallback"
+  ],
+  "expected_cases": 5,
+  "limits": {
+    "available_floor_mib": 256,
+    "cpu_threads": 2,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 1,
+  "maximum_optional_model_workers": 0,
+  "maximum_renders": 0,
+  "natural_acceptance": false,
+  "permanent_test_members": 126,
+  "prospective_source_members": 130,
+  "required_future_positive_roles": [
+    "physical bars/unit/meter/ambiguity",
+    "same-source component/residual quality",
+    "full dry vocal occupancy",
+    "full wet-tail occupancy",
+    "word/phrase/duration feasibility"
+  ],
+  "schema": "natural-contract-successor-prospective-controls-v1",
+  "script_members": 53,
+  "selection": [
+    "tests/test_natural_contract.py"
+  ],
+  "status": "source_only_not_dispatched"
+}

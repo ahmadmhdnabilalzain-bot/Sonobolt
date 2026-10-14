@@ -1,0 +1,128 @@
+{
+  "files": [
+    {
+      "bytes": 8294,
+      "path": "development/generated-intro-nonzero-entry-candidate/generated_intro.py",
+      "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+    },
+    {
+      "bytes": 17773,
+      "path": "development/generated-intro-nonzero-entry-candidate/next_engine/clock_plan.py",
+      "sha256": "3cafeeca871e104d252f2c1d68cddd8d8c9b0b2d8f784f28b6c3bd8c80092dd2"
+    },
+    {
+      "bytes": 9909,
+      "path": "development/generated-intro-nonzero-entry-candidate/tempo_clock.py",
+      "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+    },
+    {
+      "bytes": 5404,
+      "path": "development/generated-intro-subprocess-candidate/authority.py",
+      "sha256": "3e51db04aaf6701699ad3a7f9a3d36aa711bf0c2cb8244f8c5f243df72d00555"
+    },
+    {
+      "bytes": 3814,
+      "path": "development/two-track-prepared-entry-adapter-candidate/PREREQUISITE.json",
+      "sha256": "ead7f238e287812b03e79c76c1fe6ddc9f6b8c7281e8796fe9257b0dd488244f"
+    },
+    {
+      "bytes": 1232,
+      "path": "development/two-track-prepared-entry-adapter-candidate/REUSE-PINS.json",
+      "sha256": "ee2e752bdd022bd2c712f095c054841be4890347d02787ef1c7bc6452581d96d"
+    },
+    {
+      "bytes": 70069,
+      "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-ORIGIN.json",
+      "sha256": "f5b04f1adbb4d94d914d4051b1ed55937f07b33872700a5d4dd2fdc28f572784"
+    },
+    {
+      "bytes": 11217,
+      "path": "development/two-track-prepared-entry-adapter-candidate/authority.py",
+      "sha256": "b86a7acbba049bd6f4c0bd631610dd066c2b6a6f5b8418400e0abc1b1822b33e"
+    },
+    {
+      "bytes": 2598,
+      "path": "development/two-track-prepared-entry-adapter-candidate/connection.py",
+      "sha256": "34ed14382693c6c59c9cb5018637e38488790536b14f8a23db43e7a0a3d3c1f7"
+    },
+    {
+      "bytes": 5015,
+      "path": "development/two-track-prepared-entry-adapter-candidate/controlled_provider.py",
+      "sha256": "2b119a8635ac899836f8a612268979771f998195c29f2a8725014c103985f9a7"
+    },
+    {
+      "bytes": 30659,
+      "path": "development/two-track-prepared-entry-adapter-candidate/controller.py",
+      "sha256": "3c4ddb27190aff82c52e93a1f013be06b1d5399b3774453e63f84ab46b9ca91e"
+    },
+    {
+      "bytes": 4327,
+      "path": "development/two-track-prepared-entry-adapter-candidate/fixtures.py",
+      "sha256": "6f0ebbc66f4b666c9eebb7847651ffbbb57fe4a2165bc85b52440c50ccd01b74"
+    },
+    {
+      "bytes": 13390,
+      "path": "development/two-track-prepared-entry-adapter-candidate/intro_contract.py",
+      "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+    },
+    {
+      "bytes": 19626,
+      "path": "development/two-track-prepared-entry-adapter-candidate/library_pipeline.py",
+      "sha256": "104082b898ad88d0dac64a374335157e02d8a3cb15806870862c1467d06be5ea"
+    },
+    {
+      "bytes": 1881,
+      "path": "development/two-track-prepared-entry-adapter-candidate/natural_profile.py",
+      "sha256": "12b87b54872c85b9ecd8adb3f68ddff6f038df2caab75fd4ca0bb3220067151b"
+    },
+    {
+      "bytes": 21406,
+      "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/component_deck.py",
+      "sha256": "b0cf6f4b8d369f9ca0af9970288d9a994898c2cbb0b04aab0f24927190f6660b"
+    },
+    {
+      "bytes": 3145,
+      "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/decision_authority.py",
+      "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+    },
+    {
+      "bytes": 10939,
+      "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/render_set.py",
+      "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+    },
+    {
+      "bytes": 16999,
+      "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/set_clock.py",
+      "sha256": "1a50076610afe44d2f95fe900644f6c6f74bf0c3164dc00f74f02377eb31a6a9"
+    },
+    {
+      "bytes": 8922,
+      "path": "development/two-track-prepared-entry-adapter-candidate/prepared_entry.py",
+      "sha256": "c11b4f9f1024e92957e76d1f1be2a07b28ad63f2a54c5b51ae284b9393d36060"
+    },
+    {
+      "bytes": 4594,
+      "path": "development/two-track-prepared-entry-adapter-candidate/reuse.py",
+      "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+    },
+    {
+      "bytes": 17995,
+      "path": "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py",
+      "sha256": "4233a6ffd3a3f676e4d8aa50de28702bc36de6060f66622246af911969225be0"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/two-track-prepared-entry-adapter-candidate/word_clock.py",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 4668,
+      "path": "development/two-track-prepared-entry-adapter-candidate/worker.py",
+      "sha256": "2eb2b4bac438495f8dbf7e5973da0a430f4113ebb92a19f1179fcf51b0997c1c"
+    }
+  ],
+  "historical_prerequisite_is_not_new_qualification": true,
+  "production_activation": false,
+  "schema": "two-track-prepared-entry-current-library-pins-v1",
+  "status": "source_only_private_candidate"
+}

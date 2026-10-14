@@ -1,0 +1,40 @@
+{
+  "schema": "public-intro-reuse-pins-v1",
+  "files": [
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/intro_contract.py",
+      "bytes": 12689,
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+    },
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/tempo_clock.py",
+      "bytes": 9909,
+      "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+    },
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/generated_intro.py",
+      "bytes": 8294,
+      "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+    },
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/next_engine/clock_plan.py",
+      "bytes": 17773,
+      "sha256": "3cafeeca871e104d252f2c1d68cddd8d8c9b0b2d8f784f28b6c3bd8c80092dd2"
+    },
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/next_engine/component_deck.py",
+      "bytes": 21067,
+      "sha256": "ca5f2ad42b87e8bd7012cf2939db810fe5bad9ff8c6c2553ff68f4f8af4a161f"
+    },
+    {
+      "path": "development/generated-intro-nonzero-entry-candidate/next_engine/render_pair.py",
+      "bytes": 9819,
+      "sha256": "e7e5a12dc841a682fa218d524c19912a279428870b470cf1f77d8451beb30267"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/next_engine/customer_mix.py",
+      "bytes": 14437,
+      "sha256": "d76aa255e21c9e9b7fe32878929c998e4d822fde99faf3f453266722ba413544"
+    }
+  ]
+}

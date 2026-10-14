@@ -1,0 +1,411 @@
+{
+  "attempt": "fdf3034248a341579291006e1867b33f",
+  "author_archive_reference": null,
+  "boot_id_required": "c5befbc5-e5d2-4eb7-9c17-5b8dcab3da4d",
+  "candidate_root": "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/pytest.ini",
+    "--rootdir=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_automatic_analysis.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_analysis_obligation_queue.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_learned_rhythm_bridge.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_natural_learned_observation.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_natural_learned_producer.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/pytest-temp",
+    "--junitxml=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests.xml"
+  ],
+  "component_proposals": [
+    {
+      "bytes": 15722,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/SOURCE-PROPOSAL.json",
+      "sha256": "0a97017fbbb28e318704cbe21cdeffa2346a63a43537a00ee6fd5dc713cf891f"
+    },
+    {
+      "bytes": 7283,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE-PROPOSAL.json",
+      "sha256": "7ba1e739888c65bdde4015695c530eae54e158d4242085bf80e9160cce3e9bb2"
+    },
+    {
+      "bytes": 11026,
+      "path": ".runtime/customer-readiness-next-step/natural-learned-selection-successor/SOURCE-PROPOSAL.json",
+      "sha256": "826b20438346ed0714cceb19c3286edfdcb12093161e14f2da3708e237930d37"
+    },
+    {
+      "bytes": 2641,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/prospective-eight-fixture/SOURCE-PROPOSAL.json",
+      "sha256": "491ea722601701efcb1796da8801fbba9d4e4865232e5c558a953ed52359e797"
+    },
+    {
+      "bytes": 3024,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/prospective-eight-queue/SOURCE-PROPOSAL.json",
+      "sha256": "dd539ea52f7fb13fb8d3ae2120bbd8789b5ca0f349006a15c5294fa607d9b7ba"
+    }
+  ],
+  "controlled_residual_adapter_calls": 2,
+  "duration_seconds": null,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/temporary"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_all_installed_branches_serially_reuse_dependencies_and_remain_partial"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_missing_sound_model_skips_lyrics_without_download_or_losing_baseline"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_failed_stems_prevent_hidden_duplicate_separation_for_sections"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[source]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[timeline]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[model]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[outside]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[persisted]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_changed_model_is_not_attached"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_original_mutation_aborts_with_durable_failed_record"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_low_optional_headroom_is_explicit_and_never_becomes_instrumental"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_job_resource_violation_prevents_baseline[255.0-64.0]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_job_resource_violation_prevents_baseline[4096.0-3073.0]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_shared_fairness_reserves_later_tracks_and_rendering"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_baseline_cannot_consume_render_reserve_then_claim_deliverable_map"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_invalid_remaining_tracks_fails_before_expensive_work"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_outer_supervisor_stop_is_not_converted_to_optional_success"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_local_adapter_registry_calls_only_installed_functions"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_existing_base_lyric_default_is_not_promoted_by_larger_name"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_one_shot_supervisor_stop_is_fatal_even_if_condition_later_clears"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_unavailable_resource_observation_after_registry_is_fatal"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_changed_then_restored_source_cannot_turn_observed_mutation_into_success"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_admission_headroom_is_rechecked_after_checkpoint_verification"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_later_attachment_cannot_mutate_earlier_completed_artifact"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_orchestrator_identity_is_rechecked_before_map_publication"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[map]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[source]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[orchestrator]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[manifest]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_last_registry_callback_cannot_mutate_orchestrator_then_publish_map"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_local_selection_records_fixed_verified_asset_files"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_last_registry_callback_cannot_mutate_earlier_selected_model_asset"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_shared_worker_fatal_type_is_not_swallowed_by_adapter"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_adapter_refuses_launch_without_shared_worker_failure_schema"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_map_identity_reads_cannot_consume_reserved_render_time"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_linked_supervised_original_mutation_invalidates_unchanged_derived_artifact[worker]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_linked_supervised_original_mutation_invalidates_unchanged_derived_artifact[journal]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_secondary_failed_journal_write_does_not_mask_primary_source_fatal"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q1_deferred_first_stems_is_revisited_without_worker_replay"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q2_pool_reserves_other_startups_and_charges_only_actual_time"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q3_discovery_and_final_resource_callbacks_consume_original_grant"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q7_late_second_map_observer_cannot_change_first_original_source"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q8_both_obligation_sets_settle_before_any_final_map_is_published"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q9_genuine_create_mix_retains_both_closures_before_planning"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_learned_rhythm_adds_one_obligation_without_reordering_original_seven"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_adapter_uses_full_source_worker_and_original_grant"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[missing]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[memory]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[time]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_beat_registry_integrity_failure_is_fatal_before_any_worker"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_attached_model_observation_leaves_baseline_and_its_cycles_unchanged"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[source]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[checkpoint]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[timeline]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[probability]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_source_mutation_still_aborts_the_eight_branch_job"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_full_source_worker_uses_engine_two_threads_and_refuses_late_same_byte_replacement[False]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_full_source_worker_uses_engine_two_threads_and_refuses_late_same_byte_replacement[True]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_exact_learned_artifact_runtime_retained_without_quality_promotion"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_missing_learned_observation_does_not_adopt_primary_baseline"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_changed_report_or_source_cannot_reuse_original_learned_artifact[report_prediction]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_changed_report_or_source_cannot_reuse_original_learned_artifact[source_identity]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_original_runtime_row_cannot_be_omitted"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_same_byte_foreign_artifact_owner_is_refused_and_preserved"
+    },
+    {
+      "classname": "tests.test_natural_learned_producer",
+      "name": "test_genuine_producer_uses_bound_learned_window_and_one_residual_call_per_source"
+    }
+  ],
+  "expected_count": 69,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--wait-headroom-seconds",
+    "0",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/pytest.ini",
+    "--rootdir=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_automatic_analysis.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_analysis_obligation_queue.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_learned_rhythm_bridge.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_natural_learned_observation.py",
+    "/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests/test_natural_learned_producer.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/pytest-temp",
+    "--junitxml=/tmp/djai-learned-producer-union-fdf3034248a341579291006e1867b33f/tests.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 1,
+  "maximum_final_renders": 0,
+  "maximum_optional_model_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 4194304,
+    "media_or_models": false,
+    "members": 64,
+    "total_bytes": 33554432
+  },
+  "natural_calibration_or_acceptance": false,
+  "runtime_admission": "Fresh root116/126/53 bytes and original owners, selected interpreter/three system tools and installed metadata. No old TMP outputs required; no full third-party-code inventory claim.",
+  "schema": "learned-producer-sixty-nine-command-v1",
+  "scope": "Sixty-nine controlled queue, learned observation binding and genuine producer orchestration cases; synthetic model/runtime/calibration/query fixtures, no real inference or final renders. First17 natural renderer/refusal controls remain separately held. No natural quality or public-positive acceptance.",
+  "source_freeze_reference": {
+    "bytes": 99535,
+    "path": ".runtime/automatic-learned-producer-union-preparation/packet/SOURCE-FREEZE.json",
+    "sha256": "a9b972b24e6aca0a2e1f18c289e0a42ce57889ba86737c8d597a4bcdba43050b"
+  },
+  "source_peer_reference": null,
+  "source_scope": {
+    "author_archive_members": 151,
+    "author_external_rows": 295,
+    "author_owned_rows": 150,
+    "candidate_python": 139,
+    "canonical_scripts": 53,
+    "canonical_source": 116,
+    "canonical_tests": 126
+  },
+  "sources_per_create_mix": 2
+}

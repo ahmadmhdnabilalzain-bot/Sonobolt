@@ -1,0 +1,32 @@
+{
+  "schema": "constrained-coherent-grid-controls-operator-independent-source-review-v1",
+  "status": "CLEAR_FOR_ROOT_EXACT_ONE_USE_TWELVE_CONTROL_DISPATCH",
+  "reviewer": "/root/cloud_ci_setup",
+  "operator_reference": {
+    "path": ".runtime/dispatch_constrained_coherent_controls.py",
+    "bytes": 1702,
+    "sha256": "b866e5c43f11cd9dcf92127d25823fd6801a011578eefd383f3e13da26a8b162"
+  },
+  "manifest_reference": {
+    "path": "development/constrained-coherent-grid-local-tempo-candidate/clock/CONTROL-MANIFEST.json",
+    "bytes": 12187,
+    "sha256": "c58fb0acbb50e95fa0a51cfcafb6e83292a13f3488df2fc5d7940aa7d7a63a9d"
+  },
+  "full_source_review_reference": {
+    "path": ".runtime/constrained-coherent-grid-independent/FULL-SOURCE-REVIEW.json",
+    "bytes": 7199,
+    "sha256": "613248b4c9d43a905597e761cc6922baa382c5de3252d843e32bc5fde1ece284"
+  },
+  "checks": [
+    "Exact new380/70842/670044de preflight check=True before dispatch",
+    "Exact12187/c58fb manifest pin fixes all12 cases and original guard argv/60030722561536 caps",
+    "Two manifest-selected one-use scratch/JUnit paths restricted to original temp/cloud-reports direct parents; every ancestor direct directory proof and lexists absence before exec",
+    "chdir original /workspaces/djai-engine then same-process os.execvpe manifest outer command; required absoluteSRC/PYTHONDONT environment matches",
+    "No retry, existing-path deletion, alternative case selector or original source mutation",
+    "AST compile only, no operator invocation by reviewer"
+  ],
+  "boundary": "Root must observe actual preflight0 and actual12 guard/JUnit outputs. Original source review is not outcome or clock/music acceptance.",
+  "actual_execution_claimed": false,
+  "clock_activation": false,
+  "merge_clearance": false
+}

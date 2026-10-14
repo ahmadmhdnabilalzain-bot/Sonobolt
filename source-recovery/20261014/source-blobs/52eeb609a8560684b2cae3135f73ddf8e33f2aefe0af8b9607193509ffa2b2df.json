@@ -1,0 +1,20 @@
+{
+  "protocol_sha256": "b994f28723c6bc2e001608d984275bb898a0e939cef3d9820bbd722c56b47285",
+  "result_sha256": "e40d3af16169546b4e7a9587ef7a3cf9607cfb94fec49855fea0587fc4d848b2",
+  "files": {
+    "src\\djai\\lyrics.py": "b7606a4f0d1be5c6f36e034a08e5884219d1c246d586cbfc8731a48742ea600f",
+    "src\\djai\\lyrics_worker.py": "7e4c17bce44cc4a55725f45d2c058712074dff3b2daf7ebed096d3e615f2fae1",
+    "src\\djai\\ct2_lyric_output.py": "a22587c12898ae1a3f060c5745fab64fe54f6d5f8fe1433006baa58ee5663c4a",
+    "src\\djai\\turbo_int8_model.py": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f",
+    "src\\djai\\lyric_model.py": "872975e1f70c51519dceacf95b63160ed651fc6c710f4cf6254332609787ee53",
+    "src\\djai\\fast_lyric_model.py": "5b62be2573750eabe7a07d6773334a93ff7c08f436a3743a6ec6a6ab88d4b6e2",
+    "src\\djai\\vocal_worker.py": "e8abd1580d6161e0338502ad235f41a09ae76259093c40e48c8a31ed152b1c39",
+    "src\\djai\\sound_tags.py": "3760d119ad75d5f025629c659d04ec993af033d81ee46d3a74df3a817879e1be",
+    "src\\djai\\tag_model.py": "d305a96c6fc3793976479ff4ece6cf66c63e231397d1138519751d868f5d0fdb",
+    "src\\djai\\audio.py": "34b2a2236574c598586cc69309f0a9d625c3e1d4abab52833f41c9b2120aa43c",
+    "src\\djai\\jobs.py": "5c4707922db51740df3e1d52cb90af25f95acb0bba741824fd56b72b07b45a52",
+    "src\\djai\\cache.py": "ce3933d0cc35f56e42ab8bf4e68576b0978c79f48adef306713f5f5d502d1502",
+    "src\\djai\\text_evaluation.py": "65dda6b05f99669dbed1a3632811ca777aff490a4c4bcced84a22d2a742c96ad",
+    "scripts\\evaluate_turbo_production_gates.py": "a87785beb428336426fbba9a8bb7a0c701a652b3317315de1c3ff0a65f94b7b9"
+  }
+}

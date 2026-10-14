@@ -1,0 +1,47 @@
+{
+  "expected_complete_automatic_result_count": 20,
+  "files": {
+    ".runtime/export_public20_selector_terminal.py": {
+      "bytes": 26257,
+      "sha256": "68102e0db05bc8f979e4678a3d886b1cee2a110289d70c2ee067ac1183fa829b"
+    },
+    ".runtime/import_public20_selector_terminal.py": {
+      "bytes": 23848,
+      "sha256": "4feec39a954c4fe07f8f31623e2befb5c01d5eb9dd91f45789da4cfae3cf2541"
+    },
+    ".runtime/public20-terminal-export-preparation/ADMISSION.json": {
+      "bytes": 2124,
+      "sha256": "bfcfa1e814f8d7a2b0ab95fe01e8fe749c78a3ba346ccafc3a0782b754eb193d"
+    },
+    ".runtime/public20-terminal-export-preparation/SOURCE-FREEZE.pre-chain-proof.json.txt": {
+      "bytes": 1627,
+      "sha256": "d0be95efd721b470cb75043cec7a88deb1ca9b89e889d70c97017e178ba5ec51"
+    },
+    ".runtime/public20-terminal-export-preparation/export_public20_selector_terminal.py.initial-proposal.txt": {
+      "bytes": 19442,
+      "sha256": "b3d3275ab6e146891784513f3097dccb9823ffb12ae1003666cb6c71dabcacdd"
+    },
+    ".runtime/public20-terminal-export-preparation/export_public20_selector_terminal.py.pre-chain-proof.txt": {
+      "bytes": 24850,
+      "sha256": "fc017edcb9de558b5133f4e276b0e6aed61d00a10ccd99d9acde72470dea1dda"
+    },
+    ".runtime/public20-terminal-export-preparation/import_public20_selector_terminal.py.initial-proposal.txt": {
+      "bytes": 19237,
+      "sha256": "611116f816db29f7dec047ff17c7376e4906c809fb45c53fb1fb4031b578ebe9"
+    },
+    ".runtime/public20-terminal-export-preparation/import_public20_selector_terminal.py.pre-chain-proof.txt": {
+      "bytes": 22441,
+      "sha256": "69b733a23d1ca6a19b9ccd9dfa60cd64b7240dca333aeb437996715ab62bf6c8"
+    }
+  },
+  "limits": {
+    "maximum_automatic_result_bytes_each": 1048576,
+    "maximum_literal_files": 48,
+    "maximum_zip_bytes": 33554432
+  },
+  "original_failure_helpers_preserved": true,
+  "schema": "public20-terminal-transport-source-freeze-v1",
+  "scope": "Literal outcome transport.20 automatic result records from pinned case artifact identities; no maps/audio/models/weights/native media decoding. Source/test current114/125 captured before and after. No numerical acceptance claims.",
+  "shared_validator_ast_equal": true,
+  "status": "source_review_pending_no_export_or_import_executed"
+}

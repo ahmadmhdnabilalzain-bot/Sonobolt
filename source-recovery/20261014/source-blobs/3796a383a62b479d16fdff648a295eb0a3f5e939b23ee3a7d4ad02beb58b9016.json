@@ -1,0 +1,184 @@
+{
+  "activation": false,
+  "freeze_reference": {
+    "bytes": 1888,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/RUNTIME-PREREQUISITES-FREEZE.json",
+    "sha256": "839d02e867ded0700a4a9b7149625fbe206d2328254f0595a84c930851be76e8"
+  },
+  "natural_acceptance": false,
+  "operator_reference": {
+    "bytes": 8814,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/dispatch_once.py",
+    "sha256": "7ba227bb9da53028adb08032c81219635ddf526e5eddb0cbb50bdb9cc37bd21c"
+  },
+  "original_cloud_dependencies_not_retransported": {
+    "canonical_full_suite": {
+      "additional_active_source_references": [
+        {
+          "bytes": 60874,
+          "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+          "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+        }
+      ],
+      "command_manifest_reference": {
+        "bytes": 4005,
+        "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/CONTROL-MANIFEST.json",
+        "sha256": "031fe9b13a7b89453ef8bba5471e1fff9d5cd9050a2fd15c5ee37e8d6e0bd75d"
+      },
+      "original_cloud_records": {
+        "result.json": {
+          "bytes": 15586,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-3c17480b205943cca6055b6a52f38323/result.json",
+          "sha256": "6c274bd88911ca2a52c88749a5686ffa524b4c45b5016604cfbb22483b9420d6"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-3c17480b205943cca6055b6a52f38323/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout.txt": {
+          "bytes": 2644,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-3c17480b205943cca6055b6a52f38323/stdout.txt",
+          "sha256": "32524fe445b47cb4eda6f4a7ec6358a4ac1c475f771a400a6aae51247b0a5afe"
+        },
+        "tests.xml": {
+          "bytes": 249411,
+          "path": "/workspaces/djai-engine/.runtime/cloud-reports/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa.xml",
+          "sha256": "5c650e611d4efda009628eb3d49a9639af363c907f2390b7548a06cff32f6686"
+        }
+      }
+    },
+    "canonical_pyin_twenty_eight": {
+      "additional_active_source_references": [
+        {
+          "bytes": 132606,
+          "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+          "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+        }
+      ],
+      "command_manifest_reference": {
+        "bytes": 9346,
+        "path": "/workspaces/djai-engine/.runtime/queue-current-pyin-canonical28-preparation/CONTROL-MANIFEST.json",
+        "sha256": "fba06421e58dc10945b68a68fd1737933c41fb8861fb2c70e49ea5de706da27f"
+      },
+      "original_cloud_records": {
+        "guard": {
+          "bytes": 15874,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-9fd5e2ac6c544ea99f5f336ae061bd21/result.json",
+          "sha256": "6e7b6407ca23f42ebc8ad36b09c8b0e10bc3102c5f2718593b072201d3610735"
+        },
+        "junit": {
+          "bytes": 3863,
+          "path": "/workspaces/djai-engine/.runtime/cloud-reports/queue-pyin-canonical28-07001903e6944e008027c04aac856c9c.xml",
+          "sha256": "0803281d8b1b3bde0d17abcfc78b0b46b56bd4e03cc9c7a865412fd9611073e4"
+        },
+        "stderr": {
+          "bytes": 0,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-9fd5e2ac6c544ea99f5f336ae061bd21/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 231,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-9fd5e2ac6c544ea99f5f336ae061bd21/stdout.txt",
+          "sha256": "59282827b9809ed74cef99507a9470f9fd6d38705876a24657095899065e000d"
+        }
+      }
+    },
+    "canonical_queue_ten_history": {
+      "additional_active_source_references": [],
+      "command_manifest_reference": {
+        "bytes": 5527,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/CONTROL-MANIFEST.json",
+        "sha256": "cc0cee2d3a71c84f5a2fce0cb84cc11d134b640f2ab2e8de4b2673ce34e8a537"
+      },
+      "original_cloud_records": {
+        "result.json": {
+          "bytes": 16765,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-7cfc6aa21b874d87a3623703c598a97d/result.json",
+          "sha256": "bfc96b3ecd5124b9cafd9327eca8b5260277f6180c3101a179c61d92d9042191"
+        },
+        "stderr.txt": {
+          "bytes": 0,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-7cfc6aa21b874d87a3623703c598a97d/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout.txt": {
+          "bytes": 228,
+          "path": "/workspaces/djai-engine/.runtime/verification/guarded-7cfc6aa21b874d87a3623703c598a97d/stdout.txt",
+          "sha256": "d4651eb3cff580144e6fb548cb5e4d8efb49baaf29cb44edf49777050f5ae773"
+        },
+        "tests.xml": {
+          "bytes": 1785,
+          "path": "/workspaces/djai-engine/.runtime/cloud-reports/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc.xml",
+          "sha256": "1cc966fa3f1d4c83af5b334846946c98b9658694885832038ebffe1c36dd441a"
+        }
+      }
+    }
+  },
+  "publication_scope": "Root-only one-use natural pair attempt remains unexecuted by this author. Independent qualification semantics retained; metadata-only association is not a new test run. Root transport refuses overwrite.",
+  "qualifications": {
+    "canonical_full_suite": {
+      "cloud_physical_proof": "Deferred to unchanged reviewed dispatcher/child; local copied bytes do not assert cloud physical continuity.",
+      "command_manifest_and_selection_exact": true,
+      "complete_guard_producer_stream_hashes_and_source116_exact": true,
+      "local_archive_reference": {
+        "bytes": 39535,
+        "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/actual-metadata.zip",
+        "sha256": "e87e3edd03924a358ad3de5453b2441fb093508222d542b258d28277c035fd5b"
+      },
+      "original_four_records_match_local_metadata_archive": true,
+      "qualification_reference": {
+        "bytes": 8578,
+        "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/QUALIFIED.json",
+        "sha256": "c761f557c97d6af513ea732013d6f3a5debee642651d1a00bf79d3dab3a4f34b"
+      },
+      "source_contract_predicates_exact": true
+    },
+    "canonical_pyin_twenty_eight": {
+      "cloud_physical_proof": "Deferred to unchanged reviewed dispatcher/child; local copied bytes do not assert cloud physical continuity.",
+      "command_manifest_and_selection_exact": true,
+      "complete_guard_producer_stream_hashes_and_source116_exact": true,
+      "local_archive_reference": {
+        "bytes": 11098,
+        "path": ".runtime/queue-current-pyin-canonical28-preparation/actual-metadata.zip",
+        "sha256": "22ec3db439f8e68eee0c6dfb829d56e3310eafa6d00aff02138346a3dec47778"
+      },
+      "original_four_records_match_local_metadata_archive": true,
+      "qualification_reference": {
+        "bytes": 8936,
+        "path": ".runtime/queue-current-pyin-canonical28-preparation/QUALIFIED.json",
+        "sha256": "151e2154a094418264d35d1767af8572259883707430173d9823906810c58155"
+      },
+      "source_contract_predicates_exact": true
+    },
+    "canonical_queue_ten_history": {
+      "cloud_physical_proof": "Deferred to unchanged reviewed dispatcher/child; local copied bytes do not assert cloud physical continuity.",
+      "command_manifest_and_selection_exact": true,
+      "complete_guard_producer_stream_hashes_and_source116_exact": true,
+      "local_archive_reference": {
+        "bytes": 10655,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/actual-metadata.zip",
+        "sha256": "6dc78e39c731a4e2a2364a89e23af9eb4d07e312d78f772c1ef29b9046450e51"
+      },
+      "original_four_records_match_local_metadata_archive": true,
+      "qualification_reference": {
+        "bytes": 6422,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/QUALIFIED.json",
+        "sha256": "f50e527f81ea600322889f827e42319b0b831e7338f6f0cd225d1c51ba8305e5"
+      },
+      "source_contract_predicates_exact": true
+    }
+  },
+  "schema": "jamalt-queued-pair-runtime-prerequisites-association-v1",
+  "selection_reference": {
+    "bytes": 1159,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/ACTUAL-QUALIFICATION-INPUT.json",
+    "sha256": "fda50dadbd28173eed4a25b31e725d9e7d13547cde1ab2133ccde020ad740124"
+  },
+  "source_membership": {
+    "permanent_python": 126,
+    "production": 116,
+    "whole_current_bytes_checked": true
+  },
+  "status": "metadata_source_contract_checked_only"
+}

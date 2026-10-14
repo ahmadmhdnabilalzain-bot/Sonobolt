@@ -1,0 +1,86 @@
+{
+  "CPU_threads": 2,
+  "attempt": "cc873f0bc2634a2c887f6ad47ee348fa",
+  "canonical_verification_earned": false,
+  "count_note": "Unfiltered actual XML owns counts; prior failed1634 is retained. Source unchanged except the controlled fixture import alias. No successful count is inferred.",
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "DJAI_QUEUE_TEST_MODE": "canonical",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_after_epoch_reference": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "expected_case_names": null,
+  "expected_classname": null,
+  "expected_count": null,
+  "failure_is_green": false,
+  "full_suite_no_filters": true,
+  "historical_failed_guard_id": "906959d2b86e4913bd08483e05ccce80",
+  "historical_four_target_installation_manifest": {
+    "bytes": 18663,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f3274d91df95bdbc566c5f166c86483c09dcccd7973f1ab2f63bdc2e9e360253"
+  },
+  "installation_manifest_reference": {
+    "bytes": 3143,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f6c4174315c01fff186734c0d88552ef308d73e14d656fbb7865ff665317044b"
+  },
+  "installation_receipt_path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/attempt-4a79c16d5a8341c194b728aba5d3dd62/INSTALLED.json",
+  "installer_reference": {
+    "bytes": 14642,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/install_fixture_once.py",
+    "sha256": "bce6c0e471777f5486644f549aa4cae0849daec296533257269e12ed51ff0c53"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "one_use_paths": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa.xml",
+    "reservation": "/workspaces/djai-engine/.runtime/cloud-reports/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa.xml.dispatch.json"
+  },
+  "parent_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/queue-integrity-fullsuite-cc873f0bc2634a2c887f6ad47ee348fa.xml"
+  ],
+  "private_qualification_reference": {
+    "bytes": 13401,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/QUALIFIED.json",
+    "sha256": "d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2"
+  },
+  "proposal_reference": {
+    "bytes": 3147,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/SOURCE-PROPOSAL.json",
+    "sha256": "3d66d8453eefa4abb8b11c0a7937801c51b6b280419d8a8274da125c480ac015"
+  },
+  "proposal_review_reference": {
+    "bytes": 2009,
+    "path": ".runtime/natural-analysis-queue-independent/INTEGRITY-FIXTURE-SOURCE-REVIEW.json",
+    "sha256": "434643ee2960e9a5832e8e26bf1cbf8f241d01a3fbdf5dc84f6337f1ccdea7d2"
+  },
+  "schema": "queue-canonical-postinstall-verification-command-v1",
+  "scope": "full_permanent_suite",
+  "status": "prospective_source_only_requires_root_pinned_actual_installation"
+}

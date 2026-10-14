@@ -1,0 +1,140 @@
+{
+  "change": "Only original runtime RECORD bytecode cache filter plus new freeze filename associations; predecessor17 reconstructs exactly; observer/math/authority and report semantics unchanged.",
+  "external_files": [
+    {
+      "bytes": 4606,
+      "path": "development/original-source-fine-phase-measurement-candidate/authority.py",
+      "sha256": "340876da074e0484b5796b55141d805ee93ed8664e4ec7e7b8c03b62b1446bea"
+    },
+    {
+      "bytes": 13717,
+      "path": "development/original-source-fine-phase-measurement-candidate/fine_phase.py",
+      "sha256": "a8df1f87ac8143652aa5f205ae869f51ce98330b3894cff07033e5d1e1629f3b"
+    },
+    {
+      "bytes": 7690,
+      "path": "development/original-source-fine-phase-measurement-candidate/observe_originals.py",
+      "sha256": "55458dda514801d4c9473735b99262e31fda192ec012538b4d217d998ef5dccb"
+    },
+    {
+      "bytes": 67019,
+      "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+      "sha256": "c4e28dca8e6fcab09581673f88914abda2dc7c385d41da131fa7ab0821e8ed69"
+    },
+    {
+      "bytes": 51036,
+      "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-PAIR-ORDER-SUCCESSOR-FREEZE.json",
+      "sha256": "106a7846cb605f100208b3460bc5427c19826d4108cbc5f9f93ea913b0c086d6"
+    },
+    {
+      "bytes": 12689,
+      "path": "development/generated-intro-tempo-candidate/intro_contract.py",
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+    },
+    {
+      "bytes": 347455,
+      "path": ".runtime/original-local-tempo335-positive-actual/QUALIFIED-FAILURE.json",
+      "sha256": "d885359a638654ab71ebc005256c0c0cba58afaed932a81f7ec510d58a24be9c"
+    },
+    {
+      "bytes": 7196,
+      "path": ".runtime/original-fine-phase277-controls-actual/QUALIFIED-FAILED.json",
+      "sha256": "7e9107f9ea922d9045db03d36d6ab26b0116d07f44a20d1f49de79ee5ad474ad"
+    },
+    {
+      "bytes": 2293,
+      "path": ".runtime/original-fine-phase277-controls-actual/PARENT-TRANSPORT-ASSOCIATION.json",
+      "sha256": "3e33139a2eee450bbd9339d3f5a0df76106362d31d9038cb56e93625fdd6f7a6"
+    },
+    {
+      "bytes": 18801,
+      "path": ".runtime/timing-extent-runtime429-independent-actual/QUALIFIED.json",
+      "sha256": "06221781b169b63a5da8de5ad5b21aa4c04d4b23270b0880a7e368243c00daf2"
+    },
+    {
+      "bytes": 5768,
+      "path": "scripts/run_guarded_check.py",
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 3934,
+      "path": "development/original-source-fine-phase-observation-design-candidate/DESIGN.md",
+      "sha256": "8bf9751416c6553a50ac2057219e8e76f15d92b7abd6013451eae8808aaab55a"
+    },
+    {
+      "bytes": 5013,
+      "path": "development/original-source-fine-phase-observation-design-candidate/EXECUTION.md",
+      "sha256": "a14b45308fe41e3f318d630f95c1c2a3108880597248c879ea660b528fa7dcf6"
+    },
+    {
+      "bytes": 4359,
+      "path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/EXECUTION.md.txt",
+      "sha256": "dc37b68afd1efe47e0db12c2ac0d458a0f91f439e19c29d4a72aa72fa224e2ba"
+    },
+    {
+      "bytes": 1196,
+      "path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/MANIFEST.json",
+      "sha256": "cfbbb3d5086546c4002cbe380d791370307e006861cdc9c9a5bdc9a62837ebce"
+    },
+    {
+      "bytes": 22708,
+      "path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/run_observation.py.txt",
+      "sha256": "6a27673c5974eeefb49e83f087332616e4048686717f37d2fdf735833dc3a164"
+    },
+    {
+      "bytes": 4604,
+      "path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/SOURCE-EXECUTABLE-FREEZE.json.txt",
+      "sha256": "44b61d9113fa6fcafe3d3c822c53dc431d6313c7fff8e1df7c7c4a8e2bd009d7"
+    },
+    {
+      "bytes": 9446,
+      "path": "development/original-source-fine-phase-observation-design-candidate/INPUTS.json",
+      "sha256": "2c7c1c4329d0ee73c2ee68349d4b97b0d377781be80bbe6c7521c6cc62a50551"
+    },
+    {
+      "bytes": 6783,
+      "path": "development/original-source-fine-phase-observation-design-candidate/NEXT-METHOD.md",
+      "sha256": "08dd9d7ec2adc30973cc7587c13de2dec0a4efe9ff7704d6d1bc10689375ecc0"
+    },
+    {
+      "bytes": 22828,
+      "path": "development/original-source-fine-phase-observation-design-candidate/run_observation.py",
+      "sha256": "c2236c540db8bfa21a345fb41c5caa15d914d784fbb863d72fa310118f72274b"
+    },
+    {
+      "bytes": 4604,
+      "path": "development/original-source-fine-phase-observation-design-candidate/SOURCE-EXECUTABLE-FREEZE.json",
+      "sha256": "44b61d9113fa6fcafe3d3c822c53dc431d6313c7fff8e1df7c7c4a8e2bd009d7"
+    },
+    {
+      "bytes": 2344,
+      "path": "development/original-source-fine-phase-observation-design-candidate/SOURCE-PROPOSAL.json",
+      "sha256": "38cd952e89d95f33d5899bc59f517e2be74fd2948119980aabf9c8d05aff4dd1"
+    }
+  ],
+  "local_validation": {
+    "all_direct_rows_fullhash": true,
+    "ast_in_memory_compile_only": true,
+    "original17_reconstructed": true,
+    "original_companion277_unchanged": true,
+    "original_design9_unchanged": true,
+    "target_imports_tests_audio_numeric_execution": false,
+    "wrapper_exact_reverse_bytes_except_new_filter_and_freeze_name": true
+  },
+  "predecessor": {
+    "bytes": 4604,
+    "path": "development/original-source-fine-phase-observation-design-candidate/SOURCE-EXECUTABLE-FREEZE.json",
+    "sha256": "44b61d9113fa6fcafe3d3c822c53dc431d6313c7fff8e1df7c7c4a8e2bd009d7"
+  },
+  "runtime_dependency_only": {
+    "bytes": 7880943,
+    "path": "/workspaces/djai-engine/.runtime/cloud-reports/artbeat-timing-diagnostic-extent-runtime-admission.json",
+    "sha256": "842ab4edac16ede5a5f901a25c4e8a5d0861e2153f9785deb9ab3df3ab2ef62d"
+  },
+  "schema": "fine-phase-retained-pair-wrapper-source-v1",
+  "scope": "One unchanged277 descriptive observation of retained constructed originals/genuine automatic reports. Failed precision remains explicit; no labels, clock, scorer, inference, source mutation or runtime role relabel. Full original277/runtime authority reopened at actual launch; no recursive historical cloning.",
+  "status": "source_only_unexecuted_exact_runtime_membership_filter_successor",
+  "total_members": 22
+}

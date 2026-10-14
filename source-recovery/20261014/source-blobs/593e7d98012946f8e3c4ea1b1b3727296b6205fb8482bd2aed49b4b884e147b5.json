@@ -1,0 +1,40 @@
+{
+  "current_source_count": 114,
+  "current_test_count": 125,
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "src"
+  },
+  "extra_environment_not_authorized": [
+    "HF_HUB_OFFLINE",
+    "TRANSFORMERS_OFFLINE",
+    "DJAI_TECHNIQUES_REAL"
+  ],
+  "fresh_integrated_gates_and_public_replay": "Not inferred from capture; root owns actual gates/admission.",
+  "integration_capture": {
+    "bytes": 79205,
+    "path": ".runtime/EARNED-ADMISSION-INTEGRATED-PINS.json",
+    "sha256": "80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234"
+  },
+  "old_failure_scope": "Historical public20 failed optional HDEMUCS time budget during analysis; preserve its259 epoch and records.",
+  "old_family": "development/public-twenty-selector-production-candidate",
+  "physical_scope": "Capture physical observations remain literal metadata; checker proves current-host originals independently.",
+  "public_exercise": "Exact original f601 twenty14-second sources/order/hashes;120.456seconds/5312110frames; no regeneration.",
+  "schema": "earned-admission-public20-origin-v1",
+  "sole_changes_from_prior_failed_family": {
+    "src/djai/automatic_analysis.py": {
+      "bytes": 43882,
+      "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+    },
+    "tests/test_hdemucs_admission.py": {
+      "bytes": 8598,
+      "sha256": "0a8a8ed2c835e6cd4ed5fe3b27a7f252e62d0940b8ca355a1adb9dc4a417e0a9"
+    }
+  },
+  "staged_admission_three_case_reference": {
+    "bytes": 4703,
+    "path": "development/hdemucs-earned-admission-repair-candidate/ACTUAL-GREEN.json",
+    "sha256": "d3506e4a6a8ee3f58ec52ff02f7e111e78fcde6380fc0759b191b62f06bf7e77"
+  },
+  "status": "fresh_actual_integrated_source_only_not_numerical_authorization"
+}

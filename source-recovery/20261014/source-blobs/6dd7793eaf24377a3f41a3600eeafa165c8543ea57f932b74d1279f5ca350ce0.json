@@ -1,0 +1,15 @@
+{
+  "no_execution": true,
+  "proposed_only_after_actual_RED": "stems minimum_startup_seconds=10.",
+  "schema": "staged-hdemucs-admission-source-origin-v1",
+  "source": {
+    "bytes": 43549,
+    "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+  },
+  "status": "RED_subject_byte_exact_production",
+  "test_derivation": {
+    "bytes": 8469,
+    "path": "tests/test_twenty_admission.py",
+    "sha256": "6e10a1b82412c648eb083efdd2b59ed13f8252231e532711c103c5ef58b6e16f"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "actual_public20_success": false,
+  "effects_focused_gate": "pending_separate_scope; fullsuite3effects_skipped",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "src"
+  },
+  "extra_environment_not_authorized": [
+    "HF_HUB_OFFLINE",
+    "TRANSFORMERS_OFFLINE",
+    "DJAI_TECHNIQUES_REAL"
+  ],
+  "gates": {
+    "focused": {
+      "cases": 48,
+      "errors": 0,
+      "failures": 0,
+      "guard_reference": {
+        "bytes": 15212,
+        "path": ".runtime/cloud-reports/hdemucs-admission-integrated-focused-result.json",
+        "sha256": "7101402554a310ed0fe10627628fe5e19a847f8bfb5d135983ed4ef812c6cc67"
+      },
+      "passed": 48,
+      "scope": "software only; not public20 or model/music qualification",
+      "skipped": 0,
+      "source_count": 114,
+      "source_inventory_unchanged": true,
+      "xml_reference": {
+        "bytes": 6979,
+        "path": ".runtime/cloud-reports/hdemucs-admission-integrated-focused-tests.xml",
+        "sha256": "04e63efc86038036fe78d1255dceced472cd8f7207ef6c38ca4254393b120162"
+      }
+    },
+    "full": {
+      "cases": 1616,
+      "errors": 0,
+      "failures": 0,
+      "guard_reference": {
+        "bytes": 15127,
+        "path": ".runtime/cloud-reports/hdemucs-admission-integrated-full-result.json",
+        "sha256": "a5b7e5c1013672c1846b11171fd961ebd99b4bc269aaf98a9b525b09cf86ae4a"
+      },
+      "passed": 1611,
+      "scope": "software only; not public20 or model/music qualification",
+      "skipped": 5,
+      "source_count": 114,
+      "source_inventory_unchanged": true,
+      "xml_reference": {
+        "bytes": 246680,
+        "path": ".runtime/cloud-reports/hdemucs-admission-integrated-full-tests.xml",
+        "sha256": "eca25814e86d7aceff5424324f3556b7c9c9940f8609d0cdaca21499489079fe"
+      }
+    }
+  },
+  "historical258_freeze_reference": {
+    "bytes": 48667,
+    "sha256": "2925dd8804d5564af642db912108cebea21aa28ba30a99a946608ded8bafe82d"
+  },
+  "historical_pending_metadata": "original-pending-metadata/",
+  "integration_receipt": {
+    "bytes": 204482,
+    "path": ".runtime/cloud-reports/hdemucs-admission-integrated-cloud-pins.json",
+    "sha256": "66c0f52bdc9ce3977e4f3e77c886a5af973b8c7a7047974e46a4a0e87dcce35a"
+  },
+  "no_media_reads_or_regeneration": true,
+  "production_sources": 114,
+  "production_tests": 124,
+  "schema": "public-twenty-stems-admission-current-source-v1",
+  "status": "prepared_source_only_not_numerically_admitted",
+  "unchanged_driver": {
+    "bytes": 30538,
+    "sha256": "f7552f80f1552cb851eeafcfcb04ad413cdbec70f162770bf17c06b9488aaf1a"
+  },
+  "unchanged_protocol": {
+    "bytes": 37015,
+    "sha256": "465f4fc194d1768858db06b9158ef477cde1fae13c223fad212c8e3f2b178721"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "closed_predecessor_epoch": {
+    "bytes": 27986,
+    "copied_as": "original-word-public20-143-freeze.json.txt",
+    "path": "development/public-twenty-word-production-candidate/CURRENT-FREEZE.json",
+    "qualifies_current_source": false,
+    "sha256": "76d9607a0a679f561b01f4208dae34f223d2342ef30268c994dac51d4f5a49af"
+  },
+  "driver_original": {
+    "adaptation": "byte_exact_all_function_AST_and_assertions_unchanged",
+    "bytes": 30538,
+    "path": "development/public-twenty-word-production-candidate/verify_public_twenty.py",
+    "sha256": "f7552f80f1552cb851eeafcfcb04ad413cdbec70f162770bf17c06b9488aaf1a"
+  },
+  "fixed_source_count": 20,
+  "fresh_cloud_source_receipt": {
+    "bytes": 203609,
+    "original_physical_platform": "cloud_linux_unchanged_literal",
+    "path": ".runtime/cloud-reports/paired-word-integrated-cloud-pins.json",
+    "sha256": "7f4f0f3d7ec07a56e1fcc786bb4b2ca2ffc52d27873cc61c57eb6d372bb345f1",
+    "source_count": 114,
+    "test_count": 123,
+    "total_declared_rows": 242
+  },
+  "metadata_helper_delta": "Exact original physical/digest functions. main additionally checks123currenttestmembership twice and reports123/two witnesses instead of old19selectedregression. No public driver function changes.",
+  "new_exact_integration_members": [
+    "src/djai/mix_job.py",
+    "src/djai/set_planner.py",
+    "src/djai/word_execution.py",
+    "tests/fixtures/paired-word/set_planner.py.txt",
+    "tests/fixtures/paired-word/word_execution.py.txt",
+    "tests/test_paired_word_overlap.py"
+  ],
+  "passed_source_gate": {
+    "errors": 0,
+    "failed": 0,
+    "guard": "/workspaces/djai-engine/.runtime/verification/guarded-497c43f6fcbb4a33be4d58f089030c58",
+    "junit_seconds": "252.986",
+    "junit_tests": 1606,
+    "passed": 1604,
+    "raw_records": {
+      ".runtime/cloud-reports/paired-word-integrated-full-result.json": {
+        "bytes": 15121,
+        "sha256": "584192a7740b7ca4c30b82a0cd846a1c5b741f4a3ee8d2b1d5dfbe4fe72f2ea7"
+      },
+      ".runtime/cloud-reports/paired-word-integrated-full-stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      ".runtime/cloud-reports/paired-word-integrated-full-stdout.txt": {
+        "bytes": 2253,
+        "sha256": "801c0037a9af520867ef90405fc7e57e5ef8a739aabc82c7d45e6613ff6ee478"
+      },
+      ".runtime/cloud-reports/paired-word-integrated-full-tests.xml": {
+        "bytes": 244444,
+        "sha256": "5fc3b909e6669794b71fcf62db2dcf3c23db1467329435180922e2efab233b6c"
+      }
+    },
+    "skipped": 2
+  },
+  "protocol_original": {
+    "adaptation": "byte_exact_original20carrier_hashes_and_order_unchanged",
+    "bytes": 37015,
+    "path": "development/public-twenty-word-production-candidate/ORIGINAL-PROTOCOL.json",
+    "sha256": "465f4fc194d1768858db06b9158ef477cde1fae13c223fad212c8e3f2b178721"
+  },
+  "request_seconds": 120.456,
+  "schema": "public-twenty-paired-production-source-origin-v1",
+  "scope": "New source-only derivative after exactpaired6 integration/full1606. No old143/source/map/result rebase, no runtime/model/media/native/artistic qualification.",
+  "source_generation_or_substitution": false,
+  "source_media_stat_hash_decode_reads": 0,
+  "status": "fresh_source_prepared_NOT_numerically_executed",
+  "target_frames": 5312110
+}

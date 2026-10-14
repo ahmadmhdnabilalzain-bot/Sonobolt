@@ -1,0 +1,44 @@
+{
+  "external_files": [
+    {
+      "bytes": 3160,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-PROTOCOL.json",
+      "sha256": "dbe5bbc3b379760a7e6f0a09c0504dd2b6938fce018f0f3229450ac3d4709670"
+    },
+    {
+      "bytes": 5101,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-DECODER-ASSESSMENT.json",
+      "sha256": "898e4ec612fec6345d8955ac26888685a2ffaa4cb9c890986111172233201ba2"
+    },
+    {
+      "bytes": 3992,
+      "path": "evidence/cloud/2026-10-09/post524b1de/b03-natural-initial/MANIFEST.json",
+      "sha256": "ae5d1c2f96ac4247c2cbf9027b8a0be6a54efa3362b2466c526e0f9f10873b81"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 15504,
+      "path": "compare_decoders.py",
+      "sha256": "4fdea95de2c653590efb78458b75b16a673d71de740f97729cb8547883a0857d"
+    },
+    {
+      "bytes": 22832,
+      "path": "original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 9388,
+      "path": "DESIGN.md",
+      "sha256": "157b93b809033cbb5f819c47ae0d32a11bf220f6e158ace062a7421363ab6edc"
+    },
+    {
+      "bytes": 3423,
+      "path": "PRIMARY-SOURCE-REFERENCES.json",
+      "sha256": "a8ffb91c926baa4dba931bad64e84e0db5c0a9d4559b8ec2c6a1d315872f0bd3"
+    }
+  ],
+  "schema": "fixed-temporal-comparison-preparation-freeze-v1",
+  "scope": "Original two sources and fixed official minimal/DBN comparison; fresh madmom native/runtime admission and software controls are required before root numerical measurement. No current source epoch or learned qualification inferred.",
+  "status": "source_only_not_runtime_admitted_not_executed"
+}

@@ -1,0 +1,162 @@
+{
+  "archive": {
+    "bytes": 39391,
+    "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE6.zip",
+    "sha256": "cfd63b116c870c01f859924b3667ca48eff50d816c58a40fe88c899d130a25cc"
+  },
+  "archive_members": [
+    {
+      "bytes": 89803,
+      "crc32": "a44e5036",
+      "name": "src/djai/automatic_analysis.py",
+      "sha256": "24317bd3a3f82401b564476982a95ade2bdea528c88414d0535742478f0060f4"
+    },
+    {
+      "bytes": 13170,
+      "crc32": "ddcfa915",
+      "name": "src/djai/engine.py",
+      "sha256": "ae3c1172cb2dea8bf2abd98d07e7b7a7f4d8d051e701b54c79426044820f5e7c"
+    },
+    {
+      "bytes": 30355,
+      "crc32": "1c7c2ef3",
+      "name": "src/djai/jobs.py",
+      "sha256": "e129b90cc70f7cc9e3a3c6de8cef2f046a231e8ddc1eaa697f3452c30c3e9341"
+    },
+    {
+      "bytes": 5521,
+      "crc32": "d9cfff91",
+      "name": "src/djai/models.py",
+      "sha256": "2a84dadc15fb85ff9fc855a1b4544085540490c8b262599052d14cd2f63c8daa"
+    },
+    {
+      "bytes": 7068,
+      "crc32": "65bbbfa1",
+      "name": "src/djai/rhythm_worker.py",
+      "sha256": "8c2a210a207f207ec908bb1a8111a5e0944f45c91288fbdd232a4d7d5c495784"
+    },
+    {
+      "bytes": 9237,
+      "crc32": "694b02db",
+      "name": "tests/test_learned_rhythm_bridge.py",
+      "sha256": "af6651883b5df820e7087520b3fb3bd4bc1b1a72890330c42c508ae1f62f9581"
+    }
+  ],
+  "expected_new_control_cases": 14,
+  "jobs_base": "Current first137 jobs.py equals isolated foundation e4100e55; sole proposed change is the rhythm_worker whitelist. Reconfirm this original before combining any later Path delta.",
+  "limits": {
+    "downloads": 0,
+    "full_source_seconds": 1200,
+    "new_worker_cpu_threads": 2,
+    "original_analysis_reserve_seconds": 90,
+    "original_job_seconds": 600,
+    "original_process_tree_mib": 3072
+  },
+  "references": [
+    {
+      "bytes": 7283,
+      "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/SOURCE-PROPOSAL.json",
+      "sha256": "7ba1e739888c65bdde4015695c530eae54e158d4242085bf80e9160cce3e9bb2"
+    },
+    {
+      "bytes": 15212,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-successor/SOURCE-PROPOSAL.json",
+      "sha256": "b18c6c455321cd87729d7f7cab72a51a587a169a84b3c3328358dff42837f205"
+    },
+    {
+      "bytes": 96586,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-successor/packet/SOURCE-FREEZE.json",
+      "sha256": "51a9524f362eb58a5f861f8aaf7ae27731d3898bfbc4b57cb1f34cc7ff18bead"
+    },
+    {
+      "bytes": 448299,
+      "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-successor/SOURCE-PACKET.zip",
+      "sha256": "2bc3428218d7e8102e1de1208a2de2a5f735222065efb4bfb2c5e76a620143aa"
+    },
+    {
+      "bytes": 25114,
+      "path": "tests/test_automatic_analysis.py",
+      "sha256": "3b6bce2296fb07a20a2033feb837b733d32d9b67e10e86aad0e2a75723bc15c0"
+    },
+    {
+      "bytes": 3311,
+      "path": ".runtime/automatic-learned-rhythm-bridge-root-independent/SOURCE-REVIEW.json",
+      "sha256": "d8675002b2036bf87b1e61904a52dd2e9fd3c3a59ec72703c37b0727fc551060"
+    }
+  ],
+  "schema": "automatic-learned-rhythm-six-source-freeze-v1",
+  "scope": "Six-file delta; first137 natural packet and original seven-branch historical controls unchanged. Root source peer reference is review only, not model/test/quality acceptance.",
+  "source_targets": [
+    {
+      "before": {
+        "bytes": 85159,
+        "path": "src/djai/automatic_analysis.py",
+        "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+      },
+      "source": {
+        "bytes": 89803,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/src/djai/automatic_analysis.py",
+        "sha256": "24317bd3a3f82401b564476982a95ade2bdea528c88414d0535742478f0060f4"
+      },
+      "target": "src/djai/automatic_analysis.py"
+    },
+    {
+      "before": {
+        "bytes": 12536,
+        "path": "src/djai/engine.py",
+        "sha256": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70"
+      },
+      "source": {
+        "bytes": 13170,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/src/djai/engine.py",
+        "sha256": "ae3c1172cb2dea8bf2abd98d07e7b7a7f4d8d051e701b54c79426044820f5e7c"
+      },
+      "target": "src/djai/engine.py"
+    },
+    {
+      "before": {
+        "bytes": 30295,
+        "path": "C:/Users/Opera/Projects/DJAI-prepared-production-review/src/djai/jobs.py",
+        "sha256": "e4100e551db9d575d42f7af347ec4ba063110fc1179508310ebda099b1c69dae"
+      },
+      "source": {
+        "bytes": 30355,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/src/djai/jobs.py",
+        "sha256": "e129b90cc70f7cc9e3a3c6de8cef2f046a231e8ddc1eaa697f3452c30c3e9341"
+      },
+      "target": "src/djai/jobs.py"
+    },
+    {
+      "before": {
+        "bytes": 5324,
+        "path": "src/djai/models.py",
+        "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+      },
+      "source": {
+        "bytes": 5521,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/src/djai/models.py",
+        "sha256": "2a84dadc15fb85ff9fc855a1b4544085540490c8b262599052d14cd2f63c8daa"
+      },
+      "target": "src/djai/models.py"
+    },
+    {
+      "before": null,
+      "source": {
+        "bytes": 7068,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/src/djai/rhythm_worker.py",
+        "sha256": "8c2a210a207f207ec908bb1a8111a5e0944f45c91288fbdd232a4d7d5c495784"
+      },
+      "target": "src/djai/rhythm_worker.py"
+    },
+    {
+      "before": null,
+      "source": {
+        "bytes": 9237,
+        "path": ".runtime/automatic-learned-rhythm-bridge-preparation/runtime-closure-successor/fixture-identity-successor/proposed/tests/test_learned_rhythm_bridge.py",
+        "sha256": "af6651883b5df820e7087520b3fb3bd4bc1b1a72890330c42c508ae1f62f9581"
+      },
+      "target": "tests/test_learned_rhythm_bridge.py"
+    }
+  ],
+  "status": "inactive_source_only_no_target_execution"
+}

@@ -1,0 +1,59 @@
+{
+  "external_prerequisite": {
+    "bytes": 1097,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/PACKET-ASSOCIATION.json",
+    "sha256": "30efcc99f6d4828c8ff44713810dd43b559e64dd78b38e9b5629b8119498e705"
+  },
+  "owned_files": [
+    {
+      "bytes": 1943,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/diffs/natural_program.py.patch",
+      "sha256": "53072445ba36daa552510ecbf07cf2636e4852fbf63d7fa0d6fa822e6ff59301"
+    },
+    {
+      "bytes": 1945,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/diffs/natural_render_contract.py.patch",
+      "sha256": "82048feb7c915d10c6000dc5b121627d14afe265df035750aa62a5d9188e4944"
+    },
+    {
+      "bytes": 8832,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/originals/natural_program.py",
+      "sha256": "b615ccdf31e003f01e74f70545476c2d08e1f07c26177263d68611c3eb381831"
+    },
+    {
+      "bytes": 16702,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/originals/natural_render_contract.py",
+      "sha256": "3907a6170e32a66b81c42a4435ab76aab946938a756217893ba8beac14edbf53"
+    },
+    {
+      "bytes": 1704,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/proposed/src/djai/prepared_set/natural_order.py",
+      "sha256": "af0ed4bc8d8e5bb26cf490006157ab242a447eed9cb731ca4358d3c5b91166c2"
+    },
+    {
+      "bytes": 8873,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/proposed/src/djai/prepared_set/natural_program.py",
+      "sha256": "b7f5bfb8ea55cbb487e5f7bdc89b61c772f7ed323f390221afdc45660cf40b9d"
+    },
+    {
+      "bytes": 17092,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/proposed/src/djai/prepared_set/natural_render_contract.py",
+      "sha256": "7250f1495d1048601b8d96b946950a663f934a7249076eec9899d3d18fb25b30"
+    },
+    {
+      "bytes": 4364,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/seal_source.py",
+      "sha256": "08b03251af629e9674c18c30df05c1cb4986deb41e3dfc80164b0249eddf56f2"
+    },
+    {
+      "bytes": 3930,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "7ebd8d71bd6909dc89e2d7417d63f2d78d0c27a90d33e943ba94bfe2d433e548"
+    },
+    {
+      "bytes": 4738,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/tests/test_natural_order.py",
+      "sha256": "5afb77e2958a3985ff778d66c5bb4bd817ab74aa9e7703013c986521ec31db81"
+    }
+  ]
+}

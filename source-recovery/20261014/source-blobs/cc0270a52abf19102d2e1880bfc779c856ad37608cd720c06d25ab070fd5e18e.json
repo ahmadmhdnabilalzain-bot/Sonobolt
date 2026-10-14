@@ -1,0 +1,90 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 21399,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/compose_runtime.py.txt",
+        "sha256": "8901b79ff55dd41885c7ac7a2988fa93918f102430cc6ae4f5b0d3058473e8ba"
+      },
+      "original": {
+        "bytes": 21399,
+        "path": "development/artbeat-timing-runtime-composition-candidate/compose_runtime.py",
+        "sha256": "8901b79ff55dd41885c7ac7a2988fa93918f102430cc6ae4f5b0d3058473e8ba"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 25722,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/originals/compose_artbeat_runtime.py.txt.txt",
+        "sha256": "63f680dacf992052bc8426c176a5e937bb89d997f982fadb0070e6a2bf334ca3"
+      },
+      "original": {
+        "bytes": 25722,
+        "path": "development/artbeat-timing-runtime-composition-candidate/originals/compose_artbeat_runtime.py.txt",
+        "sha256": "63f680dacf992052bc8426c176a5e937bb89d997f982fadb0070e6a2bf334ca3"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 22832,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/originals/original-measure_b03.py.txt.txt",
+        "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+      },
+      "original": {
+        "bytes": 22832,
+        "path": "development/artbeat-timing-runtime-composition-candidate/originals/original-measure_b03.py.txt",
+        "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 4498,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/README.md.txt",
+        "sha256": "5123274145bb13062ee7a576db4d31af47674059ddd29a596dc55923feb587f0"
+      },
+      "original": {
+        "bytes": 4498,
+        "path": "development/artbeat-timing-runtime-composition-candidate/README.md",
+        "sha256": "5123274145bb13062ee7a576db4d31af47674059ddd29a596dc55923feb587f0"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 1609,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/SELECTION-TEMPLATE.json.txt",
+        "sha256": "3bb158d517e42cfa82e06d487fdef8e73aaa92c3de1878173066dd4e44e3ba93"
+      },
+      "original": {
+        "bytes": 1609,
+        "path": "development/artbeat-timing-runtime-composition-candidate/SELECTION-TEMPLATE.json",
+        "sha256": "3bb158d517e42cfa82e06d487fdef8e73aaa92c3de1878173066dd4e44e3ba93"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 1413,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/SOURCE-ADAPTATION.json.txt",
+        "sha256": "df0299da9acd06b34d6e51d68dd3eb027fc014f32414ad19efeabfa0bfdef2ef"
+      },
+      "original": {
+        "bytes": 1413,
+        "path": "development/artbeat-timing-runtime-composition-candidate/SOURCE-ADAPTATION.json",
+        "sha256": "df0299da9acd06b34d6e51d68dd3eb027fc014f32414ad19efeabfa0bfdef2ef"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 60680,
+        "path": "development/artbeat-timing-runtime-composition-candidate/frozen-unexecuted341/SOURCE-FREEZE.json.txt",
+        "sha256": "3c4ec980c88b81f03bdc2a0ebd21206af928aa39cc7942a1409e02bd294c65b3"
+      },
+      "original": {
+        "bytes": 60680,
+        "path": "development/artbeat-timing-runtime-composition-candidate/SOURCE-FREEZE.json",
+        "sha256": "3c4ec980c88b81f03bdc2a0ebd21206af928aa39cc7942a1409e02bd294c65b3"
+      }
+    }
+  ],
+  "schema": "timing-runtime-unexecuted341-original-buffer-archive-v1",
+  "scope": "Source review closure omission found before any composer invocation; preserve exact original seven packet buffers."
+}

@@ -1,0 +1,77 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 3865,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/CONTRACT.json.txt",
+        "sha256": "f122adf6e72524f48add4d52f34a77d3881c30d5b5d77727ee036790e6421b67"
+      },
+      "original": {
+        "bytes": 3865,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/CONTRACT.json",
+        "sha256": "f122adf6e72524f48add4d52f34a77d3881c30d5b5d77727ee036790e6421b67"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 3274,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/SOURCE-PREPARATION-FREEZE.json.txt",
+        "sha256": "0061c6408dbf8d9aca7acac11b68b8ddc89cfdd73716d06936919977beac4013"
+      },
+      "original": {
+        "bytes": 3274,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/SOURCE-PREPARATION-FREEZE.json",
+        "sha256": "0061c6408dbf8d9aca7acac11b68b8ddc89cfdd73716d06936919977beac4013"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 145251,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/STAGE-PLAN.json.txt",
+        "sha256": "11c9e5e05a1195d93fb79ef3147687ea0e6c87051735e12d9c264fcfc1b6ad45"
+      },
+      "original": {
+        "bytes": 145251,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/STAGE-PLAN.json",
+        "sha256": "11c9e5e05a1195d93fb79ef3147687ea0e6c87051735e12d9c264fcfc1b6ad45"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 34643,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/STAGE-PATHS.nul.txt",
+        "sha256": "1ae13ea2dc2136ae1ef248f724320f6965f8f95cd386d4da1f2fa9d87118d16d"
+      },
+      "original": {
+        "bytes": 34643,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/STAGE-PATHS.nul",
+        "sha256": "1ae13ea2dc2136ae1ef248f724320f6965f8f95cd386d4da1f2fa9d87118d16d"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 13848,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/associate_once.py.txt",
+        "sha256": "30c4fa1490b0e1c931c3cf0476ff826b6de63b799f9cea5f46c12f0aa4aaf041"
+      },
+      "original": {
+        "bytes": 13848,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/associate_once.py",
+        "sha256": "30c4fa1490b0e1c931c3cf0476ff826b6de63b799f9cea5f46c12f0aa4aaf041"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 3761,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/unexecuted-initial-preparation/ACTIVATION.md.txt",
+        "sha256": "009473526994a7d6f64ba57abd6b0408fb22c6a2ef0525dd1da4edeed28faac7"
+      },
+      "original": {
+        "bytes": 3761,
+        "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/ACTIVATION.md",
+        "sha256": "009473526994a7d6f64ba57abd6b0408fb22c6a2ef0525dd1da4edeed28faac7"
+      }
+    }
+  ],
+  "scope": "Unexecuted source-only initial preparation before explicit1431publication association and root document stage paths."
+}

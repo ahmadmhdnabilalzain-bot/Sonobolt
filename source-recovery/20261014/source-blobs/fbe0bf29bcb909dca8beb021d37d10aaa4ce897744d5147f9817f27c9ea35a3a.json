@@ -1,0 +1,107 @@
+{
+  "current_source_capture_role": "preparation provenance only; root must compose fresh runtime after dependency installation",
+  "external_files": [
+    {
+      "bytes": 18785,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/compare_decoders.py",
+      "sha256": "03c06d63b995aac7a86923e18581767b9f25aaa7f8a57d994629aaaaf4a42141"
+    },
+    {
+      "bytes": 22832,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 3929,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/PUBLICATION-ASSOCIATION-FREEZE.json",
+      "sha256": "d496f9e7eab53d55f7194513871e7858c1e02b2d3156c8b123534d2a742375f2"
+    },
+    {
+      "bytes": 3160,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-PROTOCOL.json",
+      "sha256": "dbe5bbc3b379760a7e6f0a09c0504dd2b6938fce018f0f3229450ac3d4709670"
+    },
+    {
+      "bytes": 5101,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-DECODER-ASSESSMENT.json",
+      "sha256": "898e4ec612fec6345d8955ac26888685a2ffaa4cb9c890986111172233201ba2"
+    },
+    {
+      "bytes": 11255,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/run_b03.py",
+      "sha256": "1ac78918e18c1a5986e8598a43badffd7ca35c4ce78a71296e4a2cdab4c754f1"
+    },
+    {
+      "bytes": 5982,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/guard_b03.py",
+      "sha256": "4d88519bd96816fb5f095eb94f8f3f4330903930ff9352be0115d16de2370eb4"
+    },
+    {
+      "bytes": 9219,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/BUILD-PLAN.md",
+      "sha256": "3f19250445b5459b996737d655db63f0a9da1ea120f8467485ac5218f31b8d87"
+    },
+    {
+      "bytes": 5483,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/build_action/INSPECTED-WHEEL-SUCCESSOR-FREEZE.json",
+      "sha256": "d176d95a4b7410a4c0c48a2d74b82cab350396045747769e560949119bd2cd87"
+    },
+    {
+      "bytes": 6855,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/build_action/run_guarded_build.py",
+      "sha256": "0117275e646dbc09825e5262d7f5ec75ba017b0b0d533a16f6fe49b015495bf2"
+    },
+    {
+      "bytes": 2772,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/build_action/probe_actual_dbn.py",
+      "sha256": "defe204fa637d2453cd3e09276bd95a82423fb752f676aeb632430007366de9a"
+    },
+    {
+      "bytes": 1943,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/SELECTED40-METADATA-STDOUT.json",
+      "sha256": "86b386ce99e035b6498ad357a26e940d3e9a86d642a0e10bd525a13094b638ff"
+    },
+    {
+      "bytes": 79205,
+      "path": ".runtime/EARNED-ADMISSION-INTEGRATED-PINS.json",
+      "sha256": "80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 1673,
+      "path": "ADMISSION-REQUIREMENTS.json",
+      "sha256": "d90092e6ac73fa1b48ea8daf9ab16aeec5f2b7a6dadb76c5651f21471a2f7e30"
+    },
+    {
+      "bytes": 5541,
+      "path": "build_checks.py.txt",
+      "sha256": "b15201417ac9bb5c4eaa265b98aff371ebae574de16dc9a9ececff88878d6d89"
+    },
+    {
+      "bytes": 7495,
+      "path": "DESIGN.md",
+      "sha256": "8c28e1bdb99141b1d39a56cc5ba8b620d6eaac6fbbddfb90923b26cc8fa5c738"
+    },
+    {
+      "bytes": 11255,
+      "path": "original-run_b03.py.txt",
+      "sha256": "1ac78918e18c1a5986e8598a43badffd7ca35c4ce78a71296e4a2cdab4c754f1"
+    },
+    {
+      "bytes": 3694,
+      "path": "prepare_source.py",
+      "sha256": "6cc2bf14fcf0062e6ca13956ba4d6d2093093a3fc44ee50dda86119978f6b830"
+    },
+    {
+      "bytes": 17715,
+      "path": "run_dbn.py",
+      "sha256": "5d2c600cb231e5a6f98cedfb7f5109f98bd345675f1e871e9a7dad903c37df3a"
+    }
+  ],
+  "no_current_runtime_manifest_minted": true,
+  "original_prediction_logits_missing": true,
+  "previous_component_source_unchanged": true,
+  "schema": "finite-two-case-dbn-bootstrap-source-preparation-v1",
+  "status": "source_only_not_installed_not_runtime_admitted_not_numerically_executed"
+}

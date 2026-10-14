@@ -1,0 +1,38 @@
+{
+  "external_files": [
+    {
+      "bytes": 22027,
+      "path": "development/artbeat-timing-runtime-composition-candidate/compose_runtime.py",
+      "sha256": "f717ba04efcac81413e26bc79f1eebeb784abede1d9be0570c6a529690fdc0a7"
+    },
+    {
+      "bytes": 62862,
+      "path": "development/artbeat-timing-runtime-composition-candidate/SOURCE-FREEZE.json",
+      "sha256": "60c142bfaac6a9b84e537c99d8a671ffc317ff0b7b49518f0721924082dec2bf"
+    },
+    {
+      "bytes": 7850636,
+      "path": ".runtime/artbeat-timing-runtime349-actual/runtime.json",
+      "sha256": "557f1438393e29cf2cc2d711f5d678de852d790e74644c35cb3c6880f5842831"
+    },
+    {
+      "bytes": 59920,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-SUCCESSOR-FREEZE.json",
+      "sha256": "06d108f63ebcf1c30b7efb481c87cc7f2149881b78567caffdb55634a4358b1f"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 10556,
+      "path": ".runtime/artbeat-timing-runtime-successor-preparation/MINIMUM-CHANGES.json",
+      "sha256": "bf2e09243aded3476d9382bb3a14cb44bce3b746a51d24fe4d8036198218eebd"
+    },
+    {
+      "bytes": 3585,
+      "path": ".runtime/artbeat-timing-runtime-successor-preparation/MINIMUM-CHANGES.md",
+      "sha256": "7d6113e0baf40ec9be396e8b4af076ea253e533b00aceca2f0bc80031c135f22"
+    }
+  ],
+  "schema": "timing-extent-runtime-design-source-freeze-v1",
+  "status": "inactive_sealed_inputs_pending"
+}

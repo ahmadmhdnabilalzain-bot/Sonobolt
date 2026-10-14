@@ -1,0 +1,7 @@
+from pathlib import Path
+p=Path('.runtime/vocal-cue-fix-20261014/independent-origin-probe.py')
+s=p.read_text(encoding='utf-8')
+s=s.replace("        accepted=intro_preparation._vocal_entry_input(owned/'intro.json',src,canonical,stems,info,dependencies)\n        observations['invented_origin_without_worker_or_process']='accepted' if accepted else 'refused'", "        try:\n            accepted=intro_preparation._vocal_entry_input(owned/'intro.json',src,canonical,stems,info,dependencies)\n            observations['invented_origin_without_worker_or_process']='accepted' if accepted else 'refused'\n        except ValueError as error:\n            observations['invented_origin_without_worker_or_process']={'status':'refused','reason':str(error)}")
+s=s.replace("        intro_preparation.verify_vocal_entry_evidence_publication(result,owned,source)\n        observations['same_duration_wrong_native_frame_rate_channels']='accepted'", "        try:\n            intro_preparation.verify_vocal_entry_evidence_publication(result,owned,source)\n            observations['same_duration_wrong_native_frame_rate_channels']='accepted'\n        except ValueError as error:\n            observations['same_duration_wrong_native_frame_rate_channels']={'status':'refused','reason':str(error)}")
+s=s.replace("'scope':'synthetic validator negative controls", "'intro_preparation_sha256':file_hash(root/'src/djai/intro_preparation.py'),\n    'scope':'synthetic validator negative controls")
+p.write_text(s,encoding='utf-8')

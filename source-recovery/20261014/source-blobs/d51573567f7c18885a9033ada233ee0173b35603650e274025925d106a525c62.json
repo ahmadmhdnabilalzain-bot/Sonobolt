@@ -1,0 +1,25 @@
+{
+  "history": "Original552 failed before policy assertions. Source494 intendedRED remains prior2FAIL1PASS. No current GREEN evidence claimed.",
+  "original_limits": {
+    "available_floor_mib": 256,
+    "memory_mib": 3072,
+    "minimum_available_mib": 1536,
+    "timeout_seconds": 600
+  },
+  "predecessor": {
+    "bytes": 117349,
+    "path": "development/instrumental-entry-policy-order-green-successor/SOURCE-FREEZE.json",
+    "sha256": "90ba31f0deae6fedc1571fe8e45bed02ab2ab07f67db363ae6a87dd88ec77b11"
+  },
+  "production_activation": false,
+  "schema": "instrumental-entry-policy-compact-launch-source-delta-v1",
+  "status": "held_source_only_unexecuted",
+  "substantive_changes": [
+    {
+      "change": "Before publication enforce original2MiB cap on existing compact encoding; replace pretty atomic_json with original-FD-owned a.publish, retain returned original proof in existing private ledger, semantic a.read readback against original buffer; state records original publication SHA.",
+      "function": "IntroController._run",
+      "path": "development/instrumental-entry-policy-compact-launch-successor/controller.py"
+    }
+  ],
+  "unchanged": "Every other Python byte including worker, all3 tests, fixtures, provider, ordering/library pipeline and final proof/grant logic is predecessor552 literal. No removed fields, linked protocol, cap changes, callback or rebaseline. Test namespaces/UUID and exact current origin/library pins refreshed only."
+}

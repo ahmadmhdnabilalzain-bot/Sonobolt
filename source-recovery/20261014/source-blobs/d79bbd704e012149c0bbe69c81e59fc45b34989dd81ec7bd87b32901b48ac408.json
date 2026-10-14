@@ -1,0 +1,49 @@
+{
+  "changed_function_ASTs": [
+    "parent_case"
+  ],
+  "changes": {
+    "helper_insert": "    # Genuine original installed-source capture; keep mandatory terminal proof active.\n    from djai.pyin_frontend import capture_implementation_sources\n    pitch_sources = capture_implementation_sources()\n    controller._pitch_implementation_authority = json.dumps(pitch_sources, sort_keys=True,\n        separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')\n",
+    "import": "json"
+  },
+  "claims": {
+    "CI_success": false,
+    "installed": false,
+    "natural_acceptance": false,
+    "tests_executed": false
+  },
+  "failure_reference": {
+    "bytes": 7192,
+    "path": ".runtime/ci-d6c-adjacent-failed-originals/REPAIR-FAILED-DIAGNOSIS.json",
+    "sha256": "fe5e60f23cbc6eb60ffc634a50dad425132da3b62fbabbf64565fdbb9788c968"
+  },
+  "original": {
+    "bytes": 4633,
+    "path": "development/technique-integration-candidate/test_parent_publication.py",
+    "sha256": "cc9f90f14e3195e756b1d8a362cedbf4960074e7875efd123443292dae6f4390"
+  },
+  "original_read_physical": [
+    14155579135656211026,
+    8725724281017431,
+    33206,
+    1,
+    4633,
+    1791391299422000200,
+    1791391015298692500
+  ],
+  "preserved": "Mandatory canonical installed-source verifier and original successful/mutation assertions remain active; no source guard monkeypatch added.",
+  "proposed": {
+    "bytes": 5026,
+    "path": "development/ci-current116126-association-candidate/proposed/development/technique-integration-candidate/test_parent_publication.py",
+    "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+  },
+  "reverse_byte_exact": true,
+  "schema": "ci-current126-repair-parent-fixture-delta-v1",
+  "status": "source_only_no_execution",
+  "target": "development/technique-integration-candidate/test_parent_publication.py",
+  "test_function_ASTs_exact": [
+    "test_parent_accepts_actual_selected_core_receipt_and_retains_all_publication_authorities",
+    "test_parent_rejects_damaged_selected_execution_or_saved_planning",
+    "test_parent_terminal_writer_cannot_expose_changed_selected_planning"
+  ]
+}

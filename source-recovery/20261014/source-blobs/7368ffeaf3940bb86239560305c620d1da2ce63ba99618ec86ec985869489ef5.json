@@ -1,0 +1,25 @@
+{
+  "activation": false,
+  "driver": "development/pyin-canonical-full-worker-candidate/run_worker_once.py",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "input_reference": {
+    "bytes": 5857,
+    "path": "development/pyin-canonical-full-worker-candidate/INPUTS.json",
+    "sha256": "e4a8a930122d21fb5471ea9c85226580d71df64fe5a15eb8abc71c9e7d816f99"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "output_root": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-canonical-full-58d60d1f6ec143b1bbaa9d04a281601b",
+  "schema": "pyin-canonical-full-command-proposal-v1",
+  "semantics": "The independent root operator supplies literal frozen bytes/hash; original driver absolute deadline starts before its own source checks and cold imports, then only remaining time reaches genuine canonical supervisor.",
+  "status": "held_source_only_unexecuted",
+  "worker_absolute_allowance_seconds": 44.908077999250054
+}

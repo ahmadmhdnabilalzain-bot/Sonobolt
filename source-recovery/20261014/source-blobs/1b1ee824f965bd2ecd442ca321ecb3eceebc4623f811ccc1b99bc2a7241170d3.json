@@ -1,0 +1,32 @@
+{
+  "external_files": {
+    "development/natural-vocal-separation-qualification/DESIGN.md": {
+      "bytes": 5646,
+      "sha256": "97e7edb4e5acb46a5f89a28dc4c55d699d35be7c4a2e0692ad87ef24d8473262"
+    },
+    "development/natural-vocal-separation-qualification/METRICS.json": {
+      "bytes": 6761,
+      "sha256": "0a2c6db6b5a77bce12495ad3111c4815828ba26a87b2ad7d9e8c937d4f9a6203"
+    },
+    "development/natural-vocal-separation-qualification/REFERENCE.json": {
+      "bytes": 5457,
+      "sha256": "6ea884a4d24931d98ce5ffbbcadc6cced5e2aadd9528ada2920349223ff6ca8a"
+    },
+    "development/natural-vocal-separation-qualification/RESEARCH-FREEZE.json": {
+      "bytes": 4436,
+      "sha256": "d3b2c4d39c1462bb1f2341cff623cd3da01e1216ccd19d574bbc483a440ed4a4"
+    }
+  },
+  "files": {
+    "README.md": {
+      "bytes": 2009,
+      "sha256": "c89d6fa6f65166d01bbdb2ba0d8113456c466602c6f20694fa2730539e56d86a"
+    },
+    "acquire_ccmixter_33338.py": {
+      "bytes": 17579,
+      "sha256": "0326509e3717a80ad1872348a71ddfb85e1902f8f18e22b73100efb21978813d"
+    }
+  },
+  "schema": "ccmixter33338-acquisition-source-freeze-v1",
+  "scope": "Authorized exactonearchive/threeWAV cloud acquisition; no numerical execution. Original research4 unchanged."
+}

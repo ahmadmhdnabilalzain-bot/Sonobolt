@@ -1,0 +1,41 @@
+{
+  "basis_reference": {
+    "bytes": 7536,
+    "path": ".runtime/dispatch_two_track_prepared_entry_nine_once.py",
+    "sha256": "2441cf8d8d705a7afcae77489a9e8855e62056aedd804b25756d2fd012da0213"
+  },
+  "cloud_calls": false,
+  "control_manifest_reference": {
+    "bytes": 4963,
+    "path": "development/two-track-prepared-entry-adapter-candidate/CONTROL-MANIFEST.json",
+    "sha256": "fa96f003fc2538003799e777fd532ca549c3e5cc3f6445fdfd58fa53fbb925d9"
+  },
+  "genuine_guard_prefix_matches_manifest": true,
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "old549_operator_remains_unexecuted": true,
+  "operator_reference": {
+    "bytes": 7403,
+    "path": ".runtime/dispatch_two_track_prepared_entry_reuse_bass_once.py",
+    "sha256": "a940124a7e133b50e4ef21dcecdad251ae1ee9c54ad0311c479303b4125a3928"
+  },
+  "original_unused_UUID_preserved": true,
+  "product_source_peer_required": true,
+  "production_activation": false,
+  "row_count": 568,
+  "schema": "prepared-entry-reuse-bass-nine-operator-source-association-v1",
+  "selected_case_count": 9,
+  "source_freeze_reference": {
+    "bytes": 122560,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-REUSE-BASS-SUCCESSOR-FREEZE.json",
+    "sha256": "93378f28bccf4ca0520dbc6de76f22808d43935ab816c91c68a2df1d9c2c857e"
+  },
+  "status": "source_only_unexecuted_pending_independent_review",
+  "test_execution": false,
+  "three_helper_ASTs_exact": true
+}

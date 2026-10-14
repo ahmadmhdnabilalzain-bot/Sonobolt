@@ -1,0 +1,370 @@
+{
+  "each_public_case_separate_guard": true,
+  "no_combined_public_600_second_claim": true,
+  "predecessor_unexecuted_source": "SOURCE-PROPOSAL.json (initial286); exact buffers retained frozen-unexecuted286",
+  "schema": "original-source-local-tempo-controls-v1",
+  "scopes": [
+    {
+      "case_count": 13,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_near_pair_preserves_original_native_and_return_clock",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_distant_pair_refuses_without_global_tempo_substitution",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_unknown_and_quantized_duplicate_pulses_refuse",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_dense_ramp_native_shared_endpoints_monotone_target_and_actual_jump",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_dense_nonuniform_reported_intervals_retain_original_times",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_reported_hop_quantization_and_infeasible_ramp_rates_refuse",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_original_full_report_source_and_sealed_plan_bindings",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_exact_target_capacity_never_truncates_required_phases",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_piecewise_projection_has_independent_rational_oracle",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_accepted_word_crosses_ramp_knots_with_unknown_coverage",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_positive_cut_full_fade_and_master_fade_are_rejected",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_paired_positive_union_retains_unknown_without_duplicate_cost",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py::test_actual_execution_schema_and_relative_map_must_match_original_decision"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-clock-words-tests.xml"
+      ],
+      "dispatch_status": "pending_root_source_admission_and_guarded_execution",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-clock-words-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_near_pair_preserves_original_native_and_return_clock"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_distant_pair_refuses_without_global_tempo_substitution"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_unknown_and_quantized_duplicate_pulses_refuse"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_dense_ramp_native_shared_endpoints_monotone_target_and_actual_jump"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_dense_nonuniform_reported_intervals_retain_original_times"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_reported_hop_quantization_and_infeasible_ramp_rates_refuse"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_original_full_report_source_and_sealed_plan_bindings"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_exact_target_capacity_never_truncates_required_phases"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_piecewise_projection_has_independent_rational_oracle"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_accepted_word_crosses_ramp_knots_with_unknown_coverage"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_positive_cut_full_fade_and_master_fade_are_rejected"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_paired_positive_union_retains_unknown_without_duplicate_cost"
+        },
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.clock.test_clock_words",
+          "name": "test_actual_execution_schema_and_relative_map_must_match_original_decision"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Constructed metadata source controls; no actual analysis or PCM claim.",
+      "scope": "clock-words",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/clock/test_clock_words.py -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-clock-words-tests.xml"
+    },
+    {
+      "case_count": 1,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_two_originals_shared_tempo_return_and_exact_audio"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_two_originals_shared_tempo_return_and_exact_audio",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-two_originals_shared_tempo_return_and_exact_audio-tests.xml"
+      ],
+      "dispatch_status": "pending_root_source_admission_and_guarded_execution",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_two_originals_shared_tempo_return_and_exact_audio",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-two_originals_shared_tempo_return_and_exact_audio-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.test_public_route",
+          "name": "test_actual_two_originals_shared_tempo_return_and_exact_audio"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Genuine automatic reported grid must admit planning and actual native/global rendering. If quantization prevents rendering, waveform/late-owner controls are unreached failures, never qualified controls.",
+      "scope": "two_originals_shared_tempo_return_and_exact_audio",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_two_originals_shared_tempo_return_and_exact_audio -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-two_originals_shared_tempo_return_and_exact_audio-tests.xml"
+    },
+    {
+      "case_count": 1,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_distant_pair_refuses_before_preparation"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_distant_pair_refuses_before_preparation",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-distant_pair_refuses_before_preparation-tests.xml"
+      ],
+      "dispatch_status": "pending_root_source_admission_and_guarded_execution",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_distant_pair_refuses_before_preparation",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-distant_pair_refuses_before_preparation-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.test_public_route",
+          "name": "test_actual_distant_pair_refuses_before_preparation"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Both actual automatic reports must supply genuinely distant reported BPMs; a nearby detector alias fails visibly before distant-refusal credit.",
+      "scope": "distant_pair_refuses_before_preparation",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_distant_pair_refuses_before_preparation -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-distant_pair_refuses_before_preparation-tests.xml"
+    },
+    {
+      "case_count": 1,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_cancelled_worker_is_cleaned"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_cancelled_worker_is_cleaned",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-cancelled_worker_is_cleaned-tests.xml"
+      ],
+      "dispatch_status": "pending_root_source_admission_and_guarded_execution",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_cancelled_worker_is_cleaned",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-cancelled_worker_is_cleaned-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.test_public_route",
+          "name": "test_actual_cancelled_worker_is_cleaned"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Actual worker PID/birth exists; cancellation does not require completed rendering.",
+      "scope": "cancelled_worker_is_cleaned",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_cancelled_worker_is_cleaned -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-cancelled_worker_is_cleaned-tests.xml"
+    },
+    {
+      "case_count": 1,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_late_report_change_retracts_owned_output"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_late_report_change_retracts_owned_output",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-late_report_change_retracts_owned_output-tests.xml"
+      ],
+      "dispatch_status": "pending_deferred_until_actual_positive_render_prerequisite_is_qualified",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_late_report_change_retracts_owned_output",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-late_report_change_retracts_owned_output-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.test_public_route",
+          "name": "test_actual_late_report_change_retracts_owned_output"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Genuine automatic reported grid must admit planning and actual native/global rendering. If quantization prevents rendering, waveform/late-owner controls are unreached failures, never qualified controls.",
+      "scope": "late_report_change_retracts_owned_output",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_late_report_change_retracts_owned_output -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-late_report_change_retracts_owned_output-tests.xml"
+    },
+    {
+      "case_count": 1,
+      "case_ids": [
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_foreign_output_replacement_survives_retraction"
+      ],
+      "child_argv": [
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_foreign_output_replacement_survives_retraction",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-foreign_output_replacement_survives_retraction-tests.xml"
+      ],
+      "dispatch_status": "pending_deferred_until_actual_positive_render_prerequisite_is_qualified",
+      "environment": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONPATH": "src"
+      },
+      "guard_argv": [
+        ".venv/bin/python",
+        "-B",
+        "/workspaces/djai-engine/scripts/run_guarded_check.py",
+        "--minimum-launch-mib",
+        "1536",
+        "--",
+        ".venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_foreign_output_replacement_survives_retraction",
+        "-q",
+        "--junitxml=.runtime/cloud-reports/original-source-local-tempo-foreign_output_replacement_survives_retraction-tests.xml"
+      ],
+      "junit_identities": [
+        {
+          "classname": "development.original-source-local-tempo-public-candidate.test_public_route",
+          "name": "test_actual_foreign_output_replacement_survives_retraction"
+        }
+      ],
+      "limits": {
+        "available_memory_floor_mib": 256,
+        "memory_mib": 3072,
+        "minimum_launch_mib": 1536,
+        "timeout_seconds": 600
+      },
+      "reach_prerequisite": "Genuine automatic reported grid must admit planning and actual native/global rendering. If quantization prevents rendering, waveform/late-owner controls are unreached failures, never qualified controls.",
+      "scope": "foreign_output_replacement_survives_retraction",
+      "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-local-tempo-public-candidate/test_public_route.py::test_actual_foreign_output_replacement_survives_retraction -q --junitxml=.runtime/cloud-reports/original-source-local-tempo-foreign_output_replacement_survives_retraction-tests.xml"
+    }
+  ],
+  "status": "source_only_no_actual_guard",
+  "total_case_count": 18
+}

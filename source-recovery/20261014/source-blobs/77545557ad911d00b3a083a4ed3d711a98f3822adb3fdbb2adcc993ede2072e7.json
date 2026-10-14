@@ -1,0 +1,99 @@
+{
+  "activation": false,
+  "all574_before_after_rows_exact_unchanged": true,
+  "all574_localbytes_original_pre_post_stamps_verified": true,
+  "all_four_function_asts_exact": true,
+  "author": "cloud_ci_setup",
+  "canonical295_116_125_unchanged": true,
+  "expected_cases": 16,
+  "fresh_one_use_paths": {
+    "attempt": "current-library_sixteen-f389e01cb712453f9b67cf2960d0a616",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/pytest",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616.xml"
+  },
+  "isolation_boundary": "Only the selected library test directory plus canonical src are admitted on PYTHONPATH. No test/body/assertion/provider/math changes; exact helper bodies and explicit importlib mode retained. Bare sibling import resolves to the exact already-pinned test file; isolated library package/module fixture semantics remain unchanged.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "manifest_delta": [
+    "attempt",
+    "operator_sha256",
+    "declared_environment"
+  ],
+  "merge_clearance": false,
+  "new_manifest": {
+    "bytes": 236944,
+    "path": ".runtime/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/manifest.json",
+    "sha256": "4ba07731a4e956ca95db97ce0c5f49b50f5000afd6108a47ee759b2f7b510b62"
+  },
+  "new_operator": {
+    "bytes": 5566,
+    "path": ".runtime/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/run.py",
+    "sha256": "cd4ea639159cfcb2437bddeb1b9e5ac9fb21aac45efbc43b8df1fec5d4b9afd1"
+  },
+  "new_source_freeze": {
+    "bytes": 111561,
+    "path": ".runtime/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/SOURCE-FREEZE.json",
+    "sha256": "7e0d9604b87ac0129688679ee17683bde6b0e9070db39443c7dc9a8fceb229f7"
+  },
+  "original_failed_attempt_preserved": true,
+  "original_failed_qualification": {
+    "bytes": 5102,
+    "path": ".runtime/current-library_sixteen-c3f32a1dee54448281b25fadfc385086/QUALIFIED-SETUP-FAILED.json",
+    "sha256": "ef3ee9b12d79d351a6253a43546c26755dac15fa416bfbbb4f3c2f60505bf5f5"
+  },
+  "original_manifest": {
+    "bytes": 236750,
+    "path": ".runtime/current-library_sixteen-c3f32a1dee54448281b25fadfc385086/manifest.json",
+    "sha256": "6495d745c34c3534f72589ae905a2b539830958a2a3d52374fdcf683f5f884fd"
+  },
+  "original_operator": {
+    "bytes": 5490,
+    "path": ".runtime/current-library_sixteen-c3f32a1dee54448281b25fadfc385086/run.py",
+    "sha256": "0062132c2876ea477a45009c1bf2776c7741dc31eba3cdef50c17e2a9eafda5a"
+  },
+  "pinned_sibling_dependency": {
+    "bytes": 25586,
+    "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+    "sha256": "ed7d1fe132fb21dd6d73221077603504ba71f99e9b286b4eac120fc25c5428eb"
+  },
+  "pytest_namespace_correction": "JUnit classname uses nodeid file path. Prepend could also address lookup; earlier claim that prepend itself changes namespaces was overbroad. This successor keeps existing importlib mode and expected16 identities.",
+  "review_execution": {
+    "cloud_actions": false,
+    "target_imports": false,
+    "tests_run": false
+  },
+  "root_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/run.py",
+    "4ba07731a4e956ca95db97ce0c5f49b50f5000afd6108a47ee759b2f7b510b62"
+  ],
+  "schema": "current-library-sixteen-pinned-sibling-path-source-delta-v1",
+  "selection": [
+    "--import-mode=importlib",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_three_continuous_tracks_have_two_local_tempos_and_one_middle_body",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_twenty_tracks_use_all_intermediates_and_refuse_120_seconds",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_input_order_is_distinct_from_explicit_full_compatible_path",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_far_pair_cannot_skip_required_middle_track_or_choose_alias",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_resealed_missing_track_and_forged_event_are_rejected",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_middle_protection_requires_original_body_and_full_fade_avoidance",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[crossing]",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_positive_words_outside_declared_coverage_retain_strict_cut_endpoints[exact_touch]",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[3-75]",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_real_automatic_unknown_has_all_maps_and_no_playable_set",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_late_map_mutation_after_actual_all_set_pcm_retracts_owned_completion",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_second_reservation_collision_retracts_first_owned_leaf_only",
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_replaced_output_after_real_all_set_publication_is_preserved_and_not_accepted",
+    "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_resealed_event_cannot_replace_the_original_bound_decision",
+    "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_bound_decision_rejects_current_original_report_mutation",
+    "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py::test_duplicate_original_contradiction_rejects_before_any_hash"
+  ],
+  "status": "held_prospective_root_only_no_execution",
+  "substantive_code_substitutions": 1,
+  "whole_byte_reverse_matches_original": true
+}

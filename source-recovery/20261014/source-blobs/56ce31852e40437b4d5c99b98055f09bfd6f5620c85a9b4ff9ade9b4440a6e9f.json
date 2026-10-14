@@ -1,0 +1,52 @@
+{
+  "activation": false,
+  "canonical_subject_reference": {
+    "bytes": 85159,
+    "path": "src/djai/automatic_analysis.py",
+    "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+  },
+  "external_files": [
+    {
+      "bytes": 14929,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/test_discovery_proof_reuse.py",
+      "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+    },
+    {
+      "bytes": 52421,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/SOURCE-FREEZE.json",
+      "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+    },
+    {
+      "bytes": 9498,
+      "path": ".runtime/discovery-retention262-actual/QUALIFIED.json",
+      "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+    }
+  ],
+  "owned_files": [
+    {
+      "bytes": 77008,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/automatic_analysis.original.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 5047,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+      "sha256": "9f0ccf970c50bb0051dacb7a420902e86d6328392b93cc49a79becf5f41a8b2f"
+    },
+    {
+      "bytes": 1629,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/README.md",
+      "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
+    },
+    {
+      "bytes": 17297,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+      "sha256": "9b20e450f67029c5d859e31fdda6be4c2db9a05db7a352149de2814955b9dae1"
+    }
+  ],
+  "parent_associations_not_rebased": true,
+  "row_count": 7,
+  "schema": "automatic-discovery-canonical-controls-source-freeze-v1",
+  "status": "held_source_only_requires_root_current_epoch",
+  "whole_current_epoch_is_required_separately": true
+}

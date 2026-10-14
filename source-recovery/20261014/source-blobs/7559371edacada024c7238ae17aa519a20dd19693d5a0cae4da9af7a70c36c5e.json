@@ -1,0 +1,54 @@
+{
+  "mapping": [
+    {
+      "archive": {
+        "bytes": 12162,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-semantics16/local_clock.py.txt",
+        "sha256": "34870f80fe97a734c3554249611c4c4fdf97dd36626e182cc174b1e92bd74159"
+      },
+      "original": {
+        "bytes": 12162,
+        "path": "development/original-source-local-tempo-public-candidate/clock/local_clock.py",
+        "sha256": "34870f80fe97a734c3554249611c4c4fdf97dd36626e182cc174b1e92bd74159"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 14627,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-semantics16/test_clock_words.py.txt",
+        "sha256": "33944245997eee7bd8648aa28c57902bb531d1f8e9851b2799997d8fac6e17b9"
+      },
+      "original": {
+        "bytes": 14627,
+        "path": "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py",
+        "sha256": "33944245997eee7bd8648aa28c57902bb531d1f8e9851b2799997d8fac6e17b9"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 7059,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-semantics16/CONTRACT.json.txt",
+        "sha256": "9d671d4ad3dcd5beb8c82bd90eda9db0012a009a59bbbca83afd12f9859437f4"
+      },
+      "original": {
+        "bytes": 7059,
+        "path": "development/original-source-local-tempo-public-candidate/clock/CONTRACT.json",
+        "sha256": "9d671d4ad3dcd5beb8c82bd90eda9db0012a009a59bbbca83afd12f9859437f4"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 4110,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-semantics16/SOURCE-SEMANTICS-FREEZE.json.txt",
+        "sha256": "d4bbaf16aef986d14f406052a829df8a1cd14f401c7a973b811be5a38e397501"
+      },
+      "original": {
+        "bytes": 4110,
+        "path": "development/original-source-local-tempo-public-candidate/clock/SOURCE-SEMANTICS-FREEZE.json",
+        "sha256": "d4bbaf16aef986d14f406052a829df8a1cd14f401c7a973b811be5a38e397501"
+      }
+    }
+  ],
+  "schema": "original-local-clock-finite-preservation-v1",
+  "status": "unexecuted_source_only"
+}

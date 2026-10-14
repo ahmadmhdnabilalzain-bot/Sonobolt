@@ -1,0 +1,62 @@
+{
+  "attempt": "fc04eeee74b64617882a50dd8788725a",
+  "candidate_metadata_root": "/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a/run_calibration.py"
+  ],
+  "diagnostic_output_root": "/tmp/djai-residual-six-fc04eeee74b64617882a50dd8788725a",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_case_ids": [
+    "C1_guitar_only",
+    "C2_singing_only",
+    "C3_equal_RMS_singing",
+    "C4_minus20dB_singing",
+    "C5_damaged_accompaniment_same_voice",
+    "C6_minus20dB_Arabic_speech"
+  ],
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a/run_calibration.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 0,
+  "maximum_model_calls": 6,
+  "maximum_voice_calls": 6,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 48,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "production_activation": false,
+  "protocol": "Six dependent development recipes from three recordings; no frame-level activity labels, accuracy calibration, singing-language generalization or natural entry eligibility.",
+  "reference_arithmetic_controls": "unchanged reference_metrics.self_check before any model calls",
+  "renders": 0,
+  "required_runtime_preflight": "All three fixed original recordings and acquired model refs present with exact bytes; no fallback/download/substitute.",
+  "schema": "natural-residual-six-calibration-command-v1",
+  "separation_calls": 0,
+  "status": "source_only_requires_independent_peer",
+  "vocal_absence_certified": false
+}

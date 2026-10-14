@@ -1,0 +1,39 @@
+{
+  "external_files": [
+    {
+      "bytes": 11472,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/SELECTION-TEMPLATE.json",
+      "sha256": "b4028c3a3539c1e8e01ec5c85c72d0499aef80b867dccec0727fa9a26a5bf593"
+    },
+    {
+      "bytes": 29440,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/run_diagnostic.py",
+      "sha256": "24db92ce3d6b07b464fc2d4450e760599c1ff1d2e6f73d179305d3a8cc92cef2"
+    },
+    {
+      "bytes": 59920,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-SUCCESSOR-FREEZE.json",
+      "sha256": "06d108f63ebcf1c30b7efb481c87cc7f2149881b78567caffdb55634a4358b1f"
+    },
+    {
+      "bytes": 3836,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/RUNTIME-REQUIREMENTS.json",
+      "sha256": "8dd7fbe08421b2b303464d1936361f8e672164536f9928ac5925dfad52cadb54"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 4640,
+      "path": ".runtime/draft-artbeat-timing-diagnostic-dispatch/INSTRUCTIONS.md",
+      "sha256": "fd12577307f0b1ed8823cd06c95738bd12db451c909c75b2933a6bb1eccba646"
+    },
+    {
+      "bytes": 2592,
+      "path": ".runtime/draft-artbeat-timing-diagnostic-dispatch/DISPATCH-TEMPLATE.json",
+      "sha256": "0b2e455360612d58766dab6e512109fd0bbc0944673f2638d5be827182ae7bb7"
+    }
+  ],
+  "schema": "timing-diagnostic-root-dispatch-preparation-source-v1",
+  "scope": "Metadata instructions only; no helper invocation, selection/runtime mutation, target imports/cloud/numerical/Git action.",
+  "status": "source_only_future_runtime_pins_null"
+}

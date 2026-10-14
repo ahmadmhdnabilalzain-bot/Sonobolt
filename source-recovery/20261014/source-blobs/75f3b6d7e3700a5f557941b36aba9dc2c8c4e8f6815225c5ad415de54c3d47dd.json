@@ -1,0 +1,15 @@
+{
+  "audit_source_freeze": {
+    "bytes": 48476,
+    "path": "/workspaces/djai-engine/development/beat-unit-pareto-audit-candidate/SOURCE-FREEZE.json",
+    "sha256": "c4b39141f2434f534ac1a87b87144a2e7206b445f88faaa19ea84640320afeb8"
+  },
+  "records": {
+    "guard": null,
+    "junit": null,
+    "stderr": null,
+    "stdout": null
+  },
+  "schema": "saved-logit-pareto-audit-controls-selection-v1",
+  "status": "pending_root_selection_of_independently_qualified_actual_sixteen_controls_do_not_execute"
+}

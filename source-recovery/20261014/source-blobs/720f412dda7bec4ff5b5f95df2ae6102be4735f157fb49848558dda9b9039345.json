@@ -1,0 +1,81 @@
+{
+  "files": [
+    {
+      "bytes": 3600,
+      "path": ".runtime/turbo-offline-restore-preparation/diffs/test_turbo_int8_model.patch",
+      "sha256": "7b9f2ce31952985d164f17ba894837a54e0d8e36064a30e4b285085c8a3c89ca"
+    },
+    {
+      "bytes": 3557,
+      "path": ".runtime/turbo-offline-restore-preparation/diffs/test_turbo_lyric_model.patch",
+      "sha256": "c71e27a1789fc34ad57753cf676156135f0caeaff44629a1f0cffa8537457d48"
+    },
+    {
+      "bytes": 1353,
+      "path": ".runtime/turbo-offline-restore-preparation/diffs/turbo_int8_model-source.patch",
+      "sha256": "bed1d3df30be64cdd77fbc8651690d389ea9abdb748dcedbd11d05ab91ef9ef9"
+    },
+    {
+      "bytes": 1345,
+      "path": ".runtime/turbo-offline-restore-preparation/diffs/turbo_lyric_model-source.patch",
+      "sha256": "b282e04fefe2356947997e6d2b1b560bcb47a2ebfe59dbf944c1010736594bd1"
+    },
+    {
+      "bytes": 8880,
+      "path": ".runtime/turbo-offline-restore-preparation/originals/src/djai/turbo_int8_model.py",
+      "sha256": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f"
+    },
+    {
+      "bytes": 8810,
+      "path": ".runtime/turbo-offline-restore-preparation/originals/src/djai/turbo_lyric_model.py",
+      "sha256": "1cc2a1bbed06be62e421de75f5b1a67cb5473abc7f1e29cf10386c0a458a1a90"
+    },
+    {
+      "bytes": 4442,
+      "path": ".runtime/turbo-offline-restore-preparation/originals/tests/test_turbo_int8_model.py",
+      "sha256": "6734e57769f8e361e329f3bf55b278ec168dfe68faa1b557d86a174ba9efadae"
+    },
+    {
+      "bytes": 3967,
+      "path": ".runtime/turbo-offline-restore-preparation/originals/tests/test_turbo_lyric_model.py",
+      "sha256": "c06864db45df9dba69e51c0a4dd6035a2137b98db9ed11c2d94b7ab90a125983"
+    },
+    {
+      "bytes": 2401,
+      "path": ".runtime/turbo-offline-restore-preparation/README.md",
+      "sha256": "7b8906b6729c390c2538611072db03c3e4a49fc44c09123c35244a7ba99d9b57"
+    },
+    {
+      "bytes": 8910,
+      "path": ".runtime/turbo-offline-restore-preparation/source-fix/src/djai/turbo_int8_model.py",
+      "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+    },
+    {
+      "bytes": 8840,
+      "path": ".runtime/turbo-offline-restore-preparation/source-fix/src/djai/turbo_lyric_model.py",
+      "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+    },
+    {
+      "bytes": 2717,
+      "path": ".runtime/turbo-offline-restore-preparation/SOURCE-FIX-PROPOSAL.json",
+      "sha256": "0bf9c419326e1250a11f5d153ecb6fd14877f31855d02e46bd4e446f5082482f"
+    },
+    {
+      "bytes": 7675,
+      "path": ".runtime/turbo-offline-restore-preparation/test-only/tests/test_turbo_int8_model.py",
+      "sha256": "bc123114ecd8876ceff0ac74b3114477617a2aee8b25d29a3104cae2c0e13eb4"
+    },
+    {
+      "bytes": 7180,
+      "path": ".runtime/turbo-offline-restore-preparation/test-only/tests/test_turbo_lyric_model.py",
+      "sha256": "735f3c50b03acb80e9f0403138c7480c17d0b3696fc0b6a85617d251f221e9c5"
+    },
+    {
+      "bytes": 3727,
+      "path": ".runtime/turbo-offline-restore-preparation/TEST-ONLY-PROPOSAL.json",
+      "sha256": "de3e98a0a7e0216d636c7eded86d38248ebc1938e2b6c9340ce9a9178ee72c81"
+    }
+  ],
+  "schema": "turbo-offline-restore-preparation-source-freeze-v1",
+  "status": "unexecuted_separate_red_and_fix_bodies"
+}

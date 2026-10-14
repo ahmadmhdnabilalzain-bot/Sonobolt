@@ -1,0 +1,42 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 4507,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-default-scratch265/CONTROL-MANIFEST.json.txt",
+        "sha256": "d2fb5a76d4b52d82f4933ac6129c39597651a4a562ffbf5abb883cd0ef79c07a"
+      },
+      "original": {
+        "bytes": 4507,
+        "path": "development/original-source-fine-phase-measurement-candidate/CONTROL-MANIFEST.json",
+        "sha256": "d2fb5a76d4b52d82f4933ac6129c39597651a4a562ffbf5abb883cd0ef79c07a"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 62661,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-default-scratch265/SOURCE-ORIGIN.json.txt",
+        "sha256": "0d68f45251df811434a34adcf4afd21ab3f8c856850679c618df7f4aa2067428"
+      },
+      "original": {
+        "bytes": 62661,
+        "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+        "sha256": "0d68f45251df811434a34adcf4afd21ab3f8c856850679c618df7f4aa2067428"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 46363,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-default-scratch265/SOURCE-FREEZE.json.txt",
+        "sha256": "edde00c013d23aad2d7afb2abb847a7f28adfb1d6ed8a983188625c4dc882fbc"
+      },
+      "original": {
+        "bytes": 46363,
+        "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-FREEZE.json",
+        "sha256": "edde00c013d23aad2d7afb2abb847a7f28adfb1d6ed8a983188625c4dc882fbc"
+      }
+    }
+  ],
+  "schema": "fine-phase-unexecuted-default-scratch265-archive-v1",
+  "status": "unexecuted_source_only_before_one_use_scratch_command"
+}

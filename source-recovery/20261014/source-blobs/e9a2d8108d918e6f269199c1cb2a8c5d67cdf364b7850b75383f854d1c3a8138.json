@@ -1,0 +1,51 @@
+{
+  "attempt": "be4714bd8ce249ebb2a2c7abcc2bc067",
+  "candidate_metadata_root": "/tmp/djai-joint-logit-decoder-be4714bd8ce249ebb2a2c7abcc2bc067",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-joint-logit-decoder-be4714bd8ce249ebb2a2c7abcc2bc067/run_assessment.py"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-joint-logit-decoder-be4714bd8ce249ebb2a2c7abcc2bc067:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_software_controls": 5,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-joint-logit-decoder-be4714bd8ce249ebb2a2c7abcc2bc067/run_assessment.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 0,
+  "maximum_model_calls": 0,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 32,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "reference_timing_barrier": "Decode both NPZs and publish all predictions before parsing either JAMS or the historical Q that includes reference scores. Original minimal model predictions are historical comparator only.",
+  "renders": 0,
+  "schema": "joint-logit-decoder-command-v1",
+  "status": "source_only_requires_independent_peer"
+}

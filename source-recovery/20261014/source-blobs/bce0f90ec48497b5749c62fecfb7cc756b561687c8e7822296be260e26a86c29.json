@@ -1,0 +1,18 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 1877,
+      "sha256": "7f0797068f0867fb9d700c48ce5740acd0adc1850fa50f0df253a88b82eae06a"
+    },
+    "capture_integrated_admission.py": {
+      "bytes": 5616,
+      "sha256": "679c7a4b96308dd6a30e8c4d04f157ec574e1caaf0ee1ff429ba58bec9d5284c"
+    }
+  },
+  "no_project_imports_or_numerical_execution": true,
+  "original_integration_packet": "development/paired-word-production-integration-candidate/ARCHIVE-FREEZE.json",
+  "original_integration_packet_sha256": "e30c90fc7fd239d402f5aff16b598fb50944d44c1a98f17dbd87d75fde41e375",
+  "owned_count": 2,
+  "schema": "paired-word-production-admission-template-freeze-v1",
+  "status": "source_only_unexecuted_after_integration_required"
+}

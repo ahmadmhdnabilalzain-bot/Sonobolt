@@ -1,0 +1,14 @@
+# Inactive final current contract fixture preparation
+
+The reviewed287 predecessor and its actual63 command remain immutable. This folder
+contains identical test/conftest payloads and a metadata-only finalizer. No current
+SOURCE-FREEZE exists until root explicitly finalizes after complete63 and exact
+core20646/ccb7 + permanent4 integration. Root must provide literal reviewed guard/XML
+SHA values and permanent125 test pin. The finalizer permits only that one production
+source delta and new test; the other113 and original124 remain exact. It executes
+no tests, imports no project code, edits no production/test buffer, and exclusively
+publishes new admission metadata. Fresh exact-commit CI remains mandatory.
+
+Use the final current file in ordinary Repair after finalization; retain original
+technique parent-publication and real-selection-render files explicitly. Old287
+will correctly refuse the integrated core instead of silently rebaselining it.

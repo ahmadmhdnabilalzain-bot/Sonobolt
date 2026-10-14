@@ -1,0 +1,54 @@
+# Fixed final0 acquisition proposal
+
+This packet is source-only. No checkpoint has been requested, downloaded, loaded,
+or evaluated. Root owns the one cloud acquisition and later inference admission.
+
+The [pinned publisher README](https://github.com/CPJKU/beat_this/blob/b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c/README.md)
+names `final0` as the inference default and main model (about 78 MB), while
+`small0` is the smaller model (about 8.1 MB). Both main and small models were
+trained on all publisher data except GTZAN. This declaration selects `final0`
+once before observing results; it performs no seed search or tuning. Existing
+two GuitarSet sources remain development overlap, and this selection provides
+no held-out evaluation or musical-quality guarantee.
+
+The README explicitly releases published weights and code under MIT. The
+exact pinned 1,113-byte publisher license is retained here with its Git blob
+identity. No publisher SHA-256 for this checkpoint was found in the reviewed
+metadata. The eventual receipt records observed transfer and readback SHA-256,
+not a publisher-certified digest. The cloud-share resource is mutable; the
+publisher Git revision pins documentation and license, not checkpoint bytes.
+
+## Root-only command after source review and cloud preflight
+
+```sh
+cd /workspaces/djai-engine
+.venv/bin/python -I -B /workspaces/djai-engine/development/beat-this-final0-acquisition-candidate/acquire_final0.py --acquire
+```
+
+The helper uses only Python's standard library, rejects local/Windows execution,
+uses a fixed HTTPS URL without proxy environment or redirects, and enforces an
+original 120-second monotonic deadline plus Linux wall-clock alarm. The same
+deadline covers preflight, download, full independent readback, and receipt
+publication/proof. Actual bytes cannot exceed 128 MiB. Standard TLS certificate
+verification remains active. HTTP metadata is descriptive, not a trusted digest.
+
+The exclusive cache is `/workspaces/djai-engine/.runtime/beat-this-final0-acquisition`.
+It is separate from the existing `models/beat-this-small0` cache. The helper
+refuses every existing destination; no retry, replacement, model loading,
+project import, or package installation is provided. A failure may leave a
+partial isolated file or a receipt whose terminal proof failed. Such data is
+unadmitted: require exit zero and the literal `terminal_acquisition_complete`
+footer plus its exact receipt/checkpoint identities. Never accept a receipt
+alone. Failed partial files are retained for root inspection; no helper cleanup
+or deletion is performed.
+
+The physical proof checks original regular single-link leaves, open file
+identities, and physical directory ancestry. Both the checkpoint and retained
+source authorities are rechecked after publication under the same deadline.
+The root must bind the reviewed SOURCE-FREEZE bytes before launching. The local
+freeze is a review aid, not a self-authenticating signature.
+
+Keep raw weights on the cloud only and outside Git. A new model-aware runtime
+admission must bind the actual checkpoint and publisher notice before any
+future `Audio2Beats`/DBN inference. Existing installed-model admissions and their
+closed observations remain unchanged and cannot admit this larger checkpoint.

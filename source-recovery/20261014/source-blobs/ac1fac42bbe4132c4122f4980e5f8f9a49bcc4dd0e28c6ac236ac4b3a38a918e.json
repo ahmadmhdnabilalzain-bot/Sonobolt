@@ -1,0 +1,85 @@
+{
+  "attempt": "72ab8e077f6d4928a26783a0658a1e49",
+  "candidate_metadata_root": "/tmp/djai-natural-entry-diagnostic-72ab8e077f6d4928a26783a0658a1e49",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-natural-entry-diagnostic-72ab8e077f6d4928a26783a0658a1e49/run_diagnostic.py"
+  ],
+  "diagnostic_budget": "Single runnerclock beforeimports/preflight/software8/admission/models; original600-minus90 analysis reserve and last fullproof remainscharged. No prior failedcustomerdeadline reused.",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-natural-entry-diagnostic-72ab8e077f6d4928a26783a0658a1e49:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p1_existing_retain_preserves_original_digest_and_one_terminal_full_pass"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p2_changed_content_with_restored_mtime_is_refused"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p3_same_bytes_foreign_inode_never_becomes_original"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p4_replaced_ancestor_is_refused_without_rebasing"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p5_semantic_and_source_membership_mutation_are_refused"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p6_caller_digest_claim_cannot_replace_captured_digest"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p7_last_clock_semantic_mutation_is_caught_before_full_proof"
+    },
+    {
+      "classname": "test_retained_proofs",
+      "name": "test_p8_original_analysis_deadline_and_terminal_publication_are_enforced"
+    }
+  ],
+  "expected_software_count": 8,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-natural-entry-diagnostic-72ab8e077f6d4928a26783a0658a1e49/run_diagnostic.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 2,
+  "maximum_model_calls": 4,
+  "maximum_voice_calls": 2,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 64,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "renders": 0,
+  "schema": "natural-entry-branch-diagnostic-command-v1",
+  "status": "source_only_requires_independent_peer"
+}

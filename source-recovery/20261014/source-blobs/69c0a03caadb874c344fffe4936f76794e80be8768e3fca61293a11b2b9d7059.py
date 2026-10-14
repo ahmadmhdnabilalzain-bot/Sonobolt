@@ -1,0 +1,43 @@
+"""One-use post-exit metadata collection; no audio opens or native execution."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import zipfile
+
+ROOT = Path('/workspaces/djai-engine')
+BASE = ROOT / '.runtime/verification-workspaces/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52'
+OUT = ROOT / '.runtime/rubberband-anchor-waveform-terminal-metadata.zip'
+FIELDS = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+rows = []
+payloads = []
+for path in sorted(BASE.rglob('*')):
+    if not path.is_file() or path.suffix not in ('.json', '.txt'):
+        continue
+    assert path.resolve(strict=True) == path
+    for parent in path.parents:
+        assert stat.S_ISDIR(parent.lstat().st_mode) and not stat.S_ISLNK(parent.lstat().st_mode)
+    before = path.lstat()
+    stamp = tuple(getattr(before, key) for key in FIELDS)
+    assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size <= 16*1024*1024
+    with path.open('rb') as stream:
+        assert tuple(getattr(os.fstat(stream.fileno()), key) for key in FIELDS) == stamp
+        body = stream.read(before.st_size + 1)
+        assert tuple(getattr(os.fstat(stream.fileno()), key) for key in FIELDS) == stamp
+    assert tuple(getattr(path.lstat(), key) for key in FIELDS) == stamp and len(body) == before.st_size
+    name = path.relative_to(BASE).as_posix()
+    rows.append({'path': str(path), 'member': name, 'bytes': len(body),
+                 'sha256': hashlib.sha256(body).hexdigest()})
+    payloads.append((name, body))
+assert 1 <= len(rows) <= 500 and sum(row['bytes'] for row in rows) <= 32*1024*1024
+with zipfile.ZipFile(OUT, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
+    for name, body in payloads:
+        archive.writestr(name, body)
+manifest = OUT.with_suffix('.json')
+raw = (json.dumps({'scope': 'post-exit original JSON/text only; no media', 'rows': rows}, indent=2)+'\n').encode()
+manifest.open('xb').write(raw)
+print(json.dumps({'archive': str(OUT), 'bytes': OUT.stat().st_size,
+    'sha256': hashlib.sha256(OUT.read_bytes()).hexdigest(), 'members': len(rows),
+    'manifest_bytes': len(raw), 'manifest_sha256': hashlib.sha256(raw).hexdigest(),
+    'audio_read': False, 'native_execution': False}))

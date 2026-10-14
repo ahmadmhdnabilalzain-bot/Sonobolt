@@ -1,0 +1,22 @@
+{
+  "changes": "Only top-level candidate directory/proposal/word/core pin constants. All original function ASTs/decorators/assertions unchanged. Prior7 and29 packets retained; no source mutation.",
+  "files": {
+    "development/paired-word-overlap-green-tests/test_paired_word_overlap.py": {
+      "bytes": 29818,
+      "sha256": "84bf518bb7e471e3f1bb6163fbadb28c44aeb1cdc7be054edcbf9aa9b7bc5f4c"
+    },
+    "development/paired-word-overlap-regression-tests/test_accepted_word_projection.py": {
+      "bytes": 9608,
+      "sha256": "ff33504ad12b8d97e420e9047948d9ad1dc84da2a670b31e7f1e61a328bd8913"
+    },
+    "development/paired-word-overlap-regression-tests/test_observed_word_planner.py": {
+      "bytes": 29059,
+      "sha256": "9ec128c99f255c5ada99943b0690080a2e2d103e7fa35cea125d2ab6b0d8f1b1"
+    },
+    "development/paired-word-overlap-regression-tests/test_observed_word_unknown_coverage.py": {
+      "bytes": 9403,
+      "sha256": "03cc6901b2d60419407e1b4a65cf87f4a7feb7017aaf5c13625dcbdca55ba67b"
+    }
+  },
+  "schema": "paired-v2-same-assertion-loader-origin-v1"
+}

@@ -1,0 +1,110 @@
+{
+  "after_source_scope": {
+    "candidate_python": 248,
+    "permanent": 126,
+    "production": 116,
+    "rows": 494
+  },
+  "all_twelve_safety_helpers_AST_exact": true,
+  "attempt": "2e8488b5565b44669a2db7007a539e2c",
+  "basis": {
+    "bytes": 20803,
+    "path": ".runtime/discovery-retention-tmp-installation-successor/packet/install_once.py",
+    "sha256": "02aac56bf9651be8291a4ded7ad91d8a72aee5a633774e80dfa13cda6aede461"
+  },
+  "disk_metadata": {
+    "actual_disk_capacity_verified": false,
+    "additional_final_4KiB_allocation_including_retained_new_stages": 86016,
+    "all_six_stage_4KiB_allocation": 94208,
+    "all_six_stage_payload_bytes": 83474,
+    "net_six_target_4KiB_allocation_change": 49152,
+    "note": "TMP metadata/backups separate. Three new-leaf stages retained; actual available workspace capacity including directory/journal/quota overhead must be root-checked before this sync and later canonical85159 stage. No deletion to recover space.",
+    "retained_three_new_leaf_stages_4KiB_allocation": 36864
+  },
+  "execution": {
+    "Git_mutation": false,
+    "cloud": false,
+    "invoked": false,
+    "target_imports": false,
+    "tests": false
+  },
+  "existing_predecessors": 3,
+  "installation_manifest": {
+    "bytes": 4816,
+    "path": "inputs/INSTALLATION-MANIFEST.json",
+    "sha256": "de85e4f0e91760b746988d375b1185fb948b3932239b0a4d8f5850b81f2c69bb"
+  },
+  "installer": {
+    "bytes": 14793,
+    "path": "install_once.py",
+    "sha256": "bb348ec277629668b2ebe794f68b904a2cbcd4c7a45acea398655b82aaf9a0ae"
+  },
+  "metadata_root": "/tmp/djai-full-repair-six-sync-2e8488b5565b44669a2db7007a539e2c",
+  "original_absences": 3,
+  "schema": "full-repair-six-cloud-sync-source-association-v1",
+  "scope": [
+    "Fixed six cloud predecessor/absence leaves only; matching current local source epoch, no assertion or production code changes.",
+    "All494 root expected rows held before any write with declared old three overrides and absent three; other488 exact.",
+    "All3 original backups then all6 original stages before publication; new targets exclusive xb, no overwrite of foreign leaves.",
+    "Full staged/original/published/backups/absence/directory/membership/receipt proofs beforeafter each publish and footer.",
+    "Partial failure preserves originals/backups/stages/partial successor leaves and foreign leaves; success receipt retracted only original owner."
+  ],
+  "source_freeze": {
+    "bytes": 1662,
+    "path": "SOURCE-FREEZE.json",
+    "sha256": "8cbe9fbd8c78e8e0511510d9cb37842f7e2a489a3625a616b1fba46c125c3b6c"
+  },
+  "status": "held_source_only_uninvoked",
+  "transfer_allowlist": [
+    {
+      "bytes": 1662,
+      "path": "SOURCE-FREEZE.json",
+      "sha256": "8cbe9fbd8c78e8e0511510d9cb37842f7e2a489a3625a616b1fba46c125c3b6c"
+    },
+    {
+      "bytes": 123859,
+      "path": "inputs/EXPECTED-SOURCE.json",
+      "sha256": "9bf89b59ccaec5119b2b281dc9d4443eff2b76589472c35b6c58b9ed6b7d14cb"
+    },
+    {
+      "bytes": 4816,
+      "path": "inputs/INSTALLATION-MANIFEST.json",
+      "sha256": "de85e4f0e91760b746988d375b1185fb948b3932239b0a4d8f5850b81f2c69bb"
+    },
+    {
+      "bytes": 14793,
+      "path": "install_once.py",
+      "sha256": "bb348ec277629668b2ebe794f68b904a2cbcd4c7a45acea398655b82aaf9a0ae"
+    },
+    {
+      "bytes": 39238,
+      "path": "payload/00.txt",
+      "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+    },
+    {
+      "bytes": 1366,
+      "path": "payload/01.txt",
+      "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+    },
+    {
+      "bytes": 9799,
+      "path": "payload/02.txt",
+      "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+    },
+    {
+      "bytes": 19336,
+      "path": "payload/03.txt",
+      "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+    },
+    {
+      "bytes": 9747,
+      "path": "payload/04.txt",
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    {
+      "bytes": 3988,
+      "path": "payload/05.txt",
+      "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+    }
+  ]
+}

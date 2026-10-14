@@ -1,0 +1,148 @@
+{
+  "schema": "automatic-musical-qualification-design-freeze-v1",
+  "status": "source_only_proposal",
+  "files": [
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/DESIGN.md",
+      "bytes": 14222,
+      "sha256": "13a3516b525b922325bc3635fa4970aeb8f23c905012b64527865120e02db676"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/REVIEW-EVIDENCE.json",
+      "bytes": 6768,
+      "sha256": "b71b55e9fcdd42ee64ac0585fd45d3209c07c93769ac9b54d165263f9522297b"
+    }
+  ],
+  "external_review_inputs": [
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/mix_job.py",
+      "bytes": 26083,
+      "sha256": "13f93e132d631becd67b8d74a774a41d51c1cf1331fa43b2df346ec6796b6a92"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/intro_rhythm_producer.py",
+      "bytes": 17224,
+      "sha256": "d8253480cc99470922230cf113e8524d4bca66706292a87113d78158f13d88b4"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/test_customer_core.py",
+      "bytes": 14347,
+      "sha256": "f5abd6032db1cdb7526152ee2ac257e1689d7bea751dddd89ea8f81ff7a11dde"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/originals/paired-v2-mix_job.py.txt",
+      "bytes": 18808,
+      "sha256": "d1c80bce4c5bed2e19b60179deabff2bb14a22e2f34025cc71ca9f2461fffa4d"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/originals/intro_rhythm_producer.py.txt",
+      "bytes": 17176,
+      "sha256": "31fc391fd13b6aabf55f673d1a844ce629316f2c0290fe21b23db1fd08b6ef62"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/SOURCE-SELECTION.json",
+      "bytes": 1130,
+      "sha256": "0165f8bc4736c028592d6250b842915fb19b69b01e02a68f209361787c853132"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/customer-core/DESIGN.md",
+      "bytes": 4440,
+      "sha256": "f75d33216e9b136fd6b6275eb461fa5d476ff452a18b55e307d9c59b3eb48d2a"
+    },
+    {
+      "path": "PLAN.md",
+      "bytes": 41015,
+      "sha256": "a4b9e986b57c508ca32cc8d5f3e12f7557cd04e75a4484b3f68d7c2704d50bb3"
+    },
+    {
+      "path": "docs/BEAT-THIS-PARITY-REVIEW.md",
+      "bytes": 12227,
+      "sha256": "27a1bbefa8355eee92f2ace114e16d4bf2980131549483c887f4c402cb92b7f4"
+    },
+    {
+      "path": "docs/DOWNBEAT-CONSTRAINTS.md",
+      "bytes": 8257,
+      "sha256": "98dc8cd8c2f38452048657a5682f5ce68da3adc088c7aadea0a285e325578050"
+    },
+    {
+      "path": "docs/ACCOMPANIED-VOCAL-GATES.md",
+      "bytes": 3249,
+      "sha256": "d5e61f0221b20027dc27e33748a8c582763f0cefd7d1dffea4a20f7dde9074b9"
+    },
+    {
+      "path": "docs/VERACITY-VOCAL-COMPARISON.md",
+      "bytes": 12326,
+      "sha256": "f23e8d9dfc3ec83fbfaf90895c7cef51fb1b0cdd661baa162ac82fab4ef8e912"
+    },
+    {
+      "path": "docs/DJ-REFERENCE-READINESS.md",
+      "bytes": 9427,
+      "sha256": "23299d6b805da1e70e883ee1714aa4d807bf430f4946e6227b15f8ee01b186ad"
+    },
+    {
+      "path": "docs/DJCUE-ANNOTATIONS.md",
+      "bytes": 5025,
+      "sha256": "c06e1a97216298cb5bf451e9692fb2ee5600c8aa53273e836e4115b2193768dd"
+    },
+    {
+      "path": "development/ARTISTIC-REFERENCE-READINESS.md",
+      "bytes": 9953,
+      "sha256": "d251943e0e855c551b6211410be40e99ed21b7922f80960ffdc8c9c2fdd839ef"
+    },
+    {
+      "path": "development/structure-reference-evaluation-candidate/README.md",
+      "bytes": 14312,
+      "sha256": "82fc7b04e5020781c6846cd2cbca46014114db78338bc8da50acf2ca251016d1"
+    },
+    {
+      "path": "development/structure-reference-evaluation-candidate/owned-reference-inventory.json",
+      "bytes": 7962,
+      "sha256": "86c55719f1125186fa50d9cb088812aaa8e70e4dbc6f2b27840a9b9181e11d7d"
+    },
+    {
+      "path": "development/optional-adapter-evaluation/STEM-RIGHTS-SETUP-REVIEW.md",
+      "bytes": 10121,
+      "sha256": "f1b304c7ba22cbb084d19dfbc20db8091065c9d4ca2b569b7c5126f6f4dfd269"
+    },
+    {
+      "path": "benchmarks/guitarset-pilot/manifest.json",
+      "bytes": 12112,
+      "sha256": "7030b9813ae825cf81d406c024093f7da92d67093e77a289a1751d937f25d089"
+    },
+    {
+      "path": "benchmarks/gtzan-features-pilot/manifest.json",
+      "bytes": 9640,
+      "sha256": "4733f3967b6e408e6e558e432fc7b8c1d1bf00a7466c569ec57f8d1de6a3af2b"
+    },
+    {
+      "path": "benchmarks/vocalset-pilot/manifest.json",
+      "bytes": 8514,
+      "sha256": "0d18df8221618713b7236c2de66469553fe6ff1bedd25aeb12c37d5119f662eb"
+    },
+    {
+      "path": "benchmarks/stem-vocal-development/evaluation-8145f3953f34427da1d1800a08e97ece/results.json",
+      "bytes": 262944,
+      "sha256": "246403fd88b1b7b79ac70e6ed9b5d8e7eb0360d21e1a83ff0a4943a67f25a6ec"
+    },
+    {
+      "path": "src/djai/models.py",
+      "bytes": 5324,
+      "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+    },
+    {
+      "path": "src/djai/pulse_cycles.py",
+      "bytes": 10674,
+      "sha256": "f64e512aabeaa8995fe245d98101798057a8c3f8648fa88bc136483fc59cec3e"
+    },
+    {
+      "path": "src/djai/structure_evaluation.py",
+      "bytes": 12559,
+      "sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    {
+      "path": "src/djai/passage_activity.py",
+      "bytes": 2473,
+      "sha256": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5"
+    }
+  ]
+}

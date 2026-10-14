@@ -1,0 +1,141 @@
+{
+  "schema": "jamalt-hostile-fade-control-independent-diagnosis-v1",
+  "status": "confirmed_invalid_control_geometry_before_render",
+  "scope": "Metadata and source only; no tests, project imports, feature or DSP recomputation. Separate CI owner qualifies the full RED epoch.",
+  "literal_references": [
+    {
+      "path": ".runtime/jamalt-current-word17-red-actual/guarded-6f6ff591150e4b10b9e80d4bc1fbcb4d/result.json",
+      "bytes": 15262,
+      "sha256": "55f24df9ccfd01f70aadae82e44a3f5ad945373b20274758a3510b394bc0bdc9"
+    },
+    {
+      "path": ".runtime/jamalt-current-word17-red-actual/guarded-6f6ff591150e4b10b9e80d4bc1fbcb4d/stdout.txt",
+      "bytes": 4677,
+      "sha256": "2336af4ded577fe488f81eafacc8f65d740652ec761342e8cd49a43b8e7585fe"
+    },
+    {
+      "path": ".runtime/jamalt-current-word17-red-actual/guarded-6f6ff591150e4b10b9e80d4bc1fbcb4d/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".runtime/jamalt-current-word17-red-actual/junit.xml",
+      "bytes": 7927,
+      "sha256": "53b00e4a1a847abc6c95969a1d61288e9491139fad809ecc170fdac886a1f78a"
+    },
+    {
+      "path": ".runtime/jamalt-current-word17-red-actual/hostile-fade-summary.json",
+      "bytes": 17307,
+      "sha256": "913f2f9ac19558fdcee1142d7f6b4911f1983754c6a12001d727b77071fb867c"
+    },
+    {
+      "path": "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+      "bytes": 20390,
+      "sha256": "15f4e91d92e049bb278b2aa9c337d29c114ba48dcbe5de45c9383ac2b396c42c"
+    },
+    {
+      "path": "development/jamalt-current-word-controls-candidate/harness.py",
+      "bytes": 15326,
+      "sha256": "8781bf4744505001551083417b2339be4d6de09e9b6eff7b893e7524f1009a56"
+    },
+    {
+      "path": "development/jamalt-current-word-connection-candidate/driver_candidate.py",
+      "bytes": 28887,
+      "sha256": "d3d8423eb9a6bda07e4cfc1978886f6cbebe718ef73a6e3fcd0f00720b27e29f"
+    },
+    {
+      "path": "src/djai/technique_selection.py",
+      "bytes": 14882,
+      "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+    },
+    {
+      "path": "src/djai/scheduled_render.py",
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    {
+      "path": "src/djai/word_execution.py",
+      "bytes": 15541,
+      "sha256": "7a5558347aeb8fe361fd10a60931d9fed6129f5d333aeb6fb28b5653f5c90f18"
+    }
+  ],
+  "actual": {
+    "guard": "6f6ff591150e4b10b9e80d4bc1fbcb4d",
+    "status": "failed",
+    "returncode": 1,
+    "elapsed_seconds": 79.38871100699998,
+    "peak_process_tree_rss_mib": 231.859375,
+    "cases": 17,
+    "passed": 15,
+    "failed": [
+      {
+        "classname": "development.jamalt-current-word-controls-candidate.test_connected_word",
+        "name": "test_real_word_verifier_rejects_hostile_fade_after_actual_render"
+      },
+      {
+        "classname": "development.jamalt-current-word-controls-candidate.test_connected_word",
+        "name": "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed"
+      }
+    ],
+    "stream_hash_fields": {
+      "stdout_sha256": {
+        "present_in_failed_guard": false,
+        "association": "not_recorded_in_original_failed_guard",
+        "literal_intake_sha256": "2336af4ded577fe488f81eafacc8f65d740652ec761342e8cd49a43b8e7585fe"
+      },
+      "stderr_sha256": {
+        "present_in_failed_guard": false,
+        "association": "not_recorded_in_original_failed_guard",
+        "literal_intake_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "current_source_launch_rows": 114,
+    "current_source_mismatches": [],
+    "hostile_summary_status": "failed",
+    "error": {
+      "message": "master_fade_in_frames must be an integer in 0..22050.",
+      "type": "ValueError"
+    },
+    "prediction_references": {},
+    "evaluated_transitions": 0,
+    "scores": {},
+    "source_postproof_in_failed_guard": "not_recorded; current local114 equals original launch114, not an original execution postproof"
+  },
+  "precise_cause": {
+    "injected_master_fade_in_frames": 44100,
+    "canonical_maximum": 22050,
+    "source": "src/djai/scheduled_render.py:97",
+    "stage": "driver_candidate.run_pair _validate_plan(plan) immediately before renderer, line394",
+    "selector_attribution": "Selector returned successfully. harness.observe appends select after genuine return; actual trace select1/render0. Calling it a selector refusal would be inaccurate.",
+    "word_verifier_reached": false,
+    "safety_meaning": "Legitimate earlier schedule geometry rejection; no weakening is warranted. The original test cannot establish its intended post-render word-verifier coverage."
+  },
+  "minimal_successor": {
+    "only_control_change": "plan[master_fade_in_frames] = f.RATE // 2",
+    "frames": 22050,
+    "seconds": 0.5,
+    "accepted_word_interval_seconds": [
+      0.02,
+      0.04
+    ],
+    "explanation": "The valid canonical maximum still intersects the same original accepted word. Genuine selector preserves baseline fades; full re-observation and plan digest remain mandatory.",
+    "preserve_assertions": [
+      "hostile hook reached once",
+      "genuine selector returns once",
+      "renderer lifecycle returns exactly once",
+      "final canonical verifier rejects with Master fade intersects",
+      "word_calls empty because genuine verifier did not return successfully",
+      "reference_open zero",
+      "scores empty",
+      "rendered result complete"
+    ],
+    "preserve_source_and_history": true,
+    "tests_or_successor_executed": false
+  },
+  "limits": {
+    "no_final_verifier_coverage_from_this_failed_case": true,
+    "no_green_owner_successor_claim": true,
+    "no_music_or_lyric_quality_acceptance": true,
+    "no_source_edits": true
+  }
+}

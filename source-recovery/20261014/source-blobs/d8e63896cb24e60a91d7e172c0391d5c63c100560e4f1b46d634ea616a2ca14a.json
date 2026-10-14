@@ -1,0 +1,58 @@
+{
+  "external_files": [],
+  "no_canonical_mutation": true,
+  "original_archive_required_separately": {
+    "bytes": 961839,
+    "sha256": "04fd59fc2de9765ecf24f7b55a3299ad4e57e2bbf8a690ab194535dd55b5f5fe"
+  },
+  "owned_files": [
+    {
+      "bytes": 48508,
+      "path": ".runtime/public-deadline-addition-successor/AFTER-EPOCH.json",
+      "sha256": "35a7c5c60a5e9b7a3a7cb5bab3066affddfa8e15f771eda85228d5ed24ee071a"
+    },
+    {
+      "bytes": 48316,
+      "path": ".runtime/public-deadline-addition-successor/BEFORE-EPOCH.json",
+      "sha256": "5cefa1c3aa165582e701f9ade63ee2da93b49e0a4359bb3979ab0301d9ecfb23"
+    },
+    {
+      "bytes": 745,
+      "path": ".runtime/public-deadline-addition-successor/DELTA.patch",
+      "sha256": "76973a7732258c5697a51911b7dc40b83cf5a5daf7c7c864bb4f94804db5d55c"
+    },
+    {
+      "bytes": 13970,
+      "path": ".runtime/public-deadline-addition-successor/installation/install_once.py",
+      "sha256": "3d6c8139776e1e4f764f2052dd48f4ec1024726273c94ceefa2c6bc108bd60ff"
+    },
+    {
+      "bytes": 2640,
+      "path": ".runtime/public-deadline-addition-successor/installation/INSTALLATION-MANIFEST.json",
+      "sha256": "c8368c1e35b491a69e7af150da4ef1fecead428151cffac12f7daae35203b648"
+    },
+    {
+      "bytes": 29209,
+      "path": ".runtime/public-deadline-addition-successor/original/verify_autonomous_mix.py.txt",
+      "sha256": "6a22100f053b57bd451bc4e2b3b8df5a31bbbb1678d8d637b7cd5e82bcdca152"
+    },
+    {
+      "bytes": 29209,
+      "path": ".runtime/public-deadline-addition-successor/proposed/verify_autonomous_mix.py",
+      "sha256": "9c77e1070fb0a8c8d1edb36e2004d3d596fa428925c00400a9f1a804b3642ad5"
+    },
+    {
+      "bytes": 3049,
+      "path": ".runtime/public-deadline-addition-successor/SOURCE-PROPOSAL.json",
+      "sha256": "ae1c6aa9c165debccdf0415e02be78601c734df31e3b5475b2e7b6e255cf6795"
+    },
+    {
+      "bytes": 1017,
+      "path": ".runtime/public-deadline-addition-successor/STDLIB-ARITHMETIC.json",
+      "sha256": "e0415cced423a7f6a670e340f2ff691c0f7048f5d7eb82be91cea5dd75f7acac"
+    }
+  ],
+  "schema": "public-deadline-one-verifier-source-freeze-v1",
+  "source_scope": "Nine inactive proposal/installer bodies. Complete original116/126 + original verifier are admitted and re-proved by the pinned before/after epoch within the installer, not duplicated in this transfer packet.",
+  "status": "held_source_only_unexecuted"
+}

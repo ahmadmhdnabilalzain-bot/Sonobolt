@@ -1,0 +1,15 @@
+# Queued fixed natural-pair candidate
+
+This is an inactive, separately declared source candidate. The original supervisor, two full recordings, protocol, publisher parser and line-envelope scorer remain byte-identical. The queued driver is the reviewed 29,830-byte derivative; it is not the old word17-qualified body.
+
+The original supervisor still creates one 600-second grant, with CPU2, 3072 MiB tree cap, 256 MiB floor and 1536 MiB launch minimum. The pair remains 60 seconds, at most two renders, no worker retry, cropping, substituted recording, new model or deadline extension. The driver calls the canonical two-source queue directly; this is not an actual create-mix process invocation.
+
+## Required actual admission
+
+The child will require a root-pinned runtime qualification input, retained as original bytes/physical identity through the final operation. Its inputs are a prior canonical-ten qualification at unchanged production/selected-test bytes, a fresh successful full permanent-suite qualification at the repaired whole116/126 epoch including the same ten actual cases, and fresh canonical pYIN28 at the separately admitted three setup files. No future qualification hashes are invented.
+
+Old word17/loader14/child12, old canonical28 and full-worker310 remain literal historical results. Historical full-worker performance is compared only with the unchanged four pitch implementation bodies and original full-source/configuration; its old whole-source inventory is never relabeled current. It does not prove the new scheduler or pair fits the deadline.
+
+The source contract now binds the separately reviewed three-file strict setup and the repaired whole116/126 epoch. Dispatch still requires independently earned fresh fullsuite and canonical28 qualifications, supplied in one root-pinned runtime JSON. The PENDING-QUALIFICATION-INPUT file is deliberately incomplete and is never an admitted runtime input. The failed first permanent suite remains failed; this candidate does not infer a later pass.
+
+No target imports, tests, audio access, numerical processing or cloud invocation occurred during preparation.

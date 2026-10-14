@@ -1,0 +1,126 @@
+{
+  "authority_helper_ASTs_unchanged": [
+    "encoded",
+    "physical",
+    "reference",
+    "prove",
+    "verify",
+    "read",
+    "publish",
+    "remove_owned"
+  ],
+  "continuation_differences": "No controller or input regeneration. Catch each original waveform AssertionError to retain truthful outcomes and continue remaining independent probes; overall test fails if any failure/unreached. Same 882/88 frame and2Hz bounds, no fitted offsets.",
+  "helper_ASTs_unchanged": [
+    "estimated_transient_position",
+    "measured_shared_pulses",
+    "measured_rate_transition"
+  ],
+  "operator_deltas": [
+    {
+      "count": 4,
+      "new": "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532",
+      "old": "/tmp/djai-natural-variable-clock-association-06d4c78d717e4ff29f00aebe2418ba79"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_prepared_waveform_continuation_once_0a0d55ecce294ecfaa1b388643992532.py",
+      "old": "/tmp/dispatch_natural_variable_clock_association_once_06d4c78d717e4ff29f00aebe2418ba79.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/prepared-waveform-continuation-source-0a0d55ecce294ecfaa1b388643992532.zip",
+      "old": "/tmp/natural-variable-clock-association-source-06d4c78d717e4ff29f00aebe2418ba79.zip"
+    },
+    {
+      "count": 2,
+      "new": "variable-clock-0a0d55ecce294ecfaa1b388643992532",
+      "old": "variable-clock-06d4c78d717e4ff29f00aebe2418ba79"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=61687",
+      "old": "FREEZE_BYTES=101210"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='27cc174d7577035ce4eb9a1e9745f857b2d02a3d0d09727f26c60bde45b1e03b'",
+      "old": "FREEZE_SHA='ac819ab40053c56d755076f4204365dbff6923475e52e8b34701e3788f58b8e5'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=4371",
+      "old": "MANIFEST_BYTES=4606"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='e6ce528a5dccd268368bc208d24a3dccfddab8b996cc03c735312a8bc3ada257'",
+      "old": "MANIFEST_SHA='d5b004d55c36241905ea03d79c621123e5be00c71b36de8b1ae79b42cd2eb544'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=40376",
+      "old": "ARCHIVE_BYTES=132989"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='e5d9f7bd8d4d2cd75acba2453e4221a3e9ac7f9ce7433fbcf4acc7f61971e1cf'",
+      "old": "ARCHIVE_SHA='5f5dcadeb38166ea6858cc30aa2dbb4ca0c94bbbeab59ce0a654faf99c75e1bc'"
+    },
+    {
+      "count": 1,
+      "new": "freeze['row_count']==303 and len(freeze['owned_files'])==7 and len(freeze['external_files'])==296",
+      "old": "freeze['row_count']==474 and len(freeze['owned_files'])==24 and len(freeze['external_files'])==450"
+    },
+    {
+      "count": 1,
+      "new": "len(rows)==8 and len({row['path'] for row in rows})==8",
+      "old": "len(rows)==25 and len({row['path'] for row in rows})==25"
+    },
+    {
+      "count": 1,
+      "new": "expected_zip_names=['CONTROL-MANIFEST.json', 'EXPECTED.json', 'ORIGINAL-ORACLE.py.txt', 'WORKER-TRANSPORT.json', 'authority.py', 'pytest.ini', 'test_continuation.py', 'SOURCE-FREEZE.json']",
+      "old": "expected_zip_names=['CONTROL-MANIFEST.json', 'NATIVE-BACKEND.json', 'README.md', 'REUSE-PINS.json', 'SOURCE-DELTA.json', 'SOURCE-ORIGIN.json', 'authority.py', 'backend.py', 'clock/CONTROL-MANIFEST.json', 'clock/coherent_grid.py', 'clock/local_clock.py', 'clock/test_coherent_grid.py', 'clock/word_projection.py', 'clock_authority.py', 'controller.py', 'grid_admission.py', 'native_admission.py', 'pipeline.py', 'publish_historical_models.py', 'pytest.ini', 'reuse.py', 'scheduled_backend.py', 'test_public_route.py', 'worker.py', 'SOURCE-FREEZE.json']"
+    },
+    {
+      "count": 1,
+      "new": "len(expected_zip_names)==8",
+      "old": "len(expected_zip_names)==25"
+    },
+    {
+      "count": 1,
+      "new": "len(z.infolist())==8",
+      "old": "len(z.infolist())==25"
+    },
+    {
+      "count": 1,
+      "new": "plan['schema']=='prepared-waveform-continuation-one-command-v1'",
+      "old": "plan['schema']=='current-variable-clock-original-case-command-v1'"
+    },
+    {
+      "count": 1,
+      "new": "assert plan['expected_cases']==[{'classname': 'test_continuation', 'name': 'test_original_prepared_assets_shared_phase_ramps_and_pitch'}]",
+      "old": "assert plan['expected_cases']==[{'classname': 'test_public_route', 'name': 'test_retained_two_originals_shared_tempo_return_and_exact_audio'}]"
+    },
+    {
+      "count": 1,
+      "new": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/pytest.ini', '--rootdir=/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532', '/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/test_continuation.py::test_original_prepared_assets_shared_phase_ramps_and_pitch', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532', '--junitxml=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532.xml']",
+      "old": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/pytest.ini', '--rootdir=/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532', '/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532', '--junitxml=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532.xml']"
+    },
+    {
+      "count": 2,
+      "new": "'rows':303",
+      "old": "'rows':474"
+    },
+    {
+      "count": 2,
+      "new": "'exact_guard_script_references':1",
+      "old": "'exact_guard_script_references':2"
+    }
+  ],
+  "operator_helper_ASTs_unchanged": 10,
+  "original_oracle": {
+    "bytes": 18851,
+    "path": ".runtime/natural-variable-clock-successor-preparation/model-association-successor/packet/test_public_route.py",
+    "sha256": "35c5f4ffbedf2597a39702be935b9a32825a82087bb88a6782c8e033678df3c0"
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "status": "complete",
+  "acquired_at_utc": "2026-09-16T01:46:40.461072+00:00",
+  "repository": "https://github.com/CPJKU/veracity",
+  "revision": "0983900f136173015f3c5d0b116be014edd33905",
+  "commit_time": "2023-03-07T14:50:39Z",
+  "git_tree_sha1": "ff1e9d66f1fcfa34d1291ed2c7ad371c01765915",
+  "scope": "Explicit allowlist acquisition only; no downloaded source execution, checkpoint deserialization, model loading, inference, audio acquisition or package changes.",
+  "limits": {
+    "max_retained_bytes_including_manifest": 16777216,
+    "max_measured_download_bytes_plus_reserve": 16777216,
+    "additional_metadata_download_budget_reserve": 262144,
+    "allowlist": [
+      "LICENSE",
+      "README.md",
+      "environment.yml",
+      "dataset/jamendo/models/model_log_0mean/model.vars",
+      "svd/core/__init__.py",
+      "svd/core/model.py",
+      "svd/core/audio.py",
+      "svd/utils/__init__.py",
+      "svd/utils/config.py",
+      "svd/utils/io.py",
+      "svd/utils/labels.py",
+      "svd/utils/progress.py",
+      "svd/default.vars",
+      "svd/path_config.py",
+      "svd/predict.py",
+      "svd/eval.py",
+      "svd/train.py",
+      "dataset/jamendo/models/model_log_0mean/model.pt"
+    ],
+    "unexpected_redirects": "rejected",
+    "hash_or_size_mismatch": "stop"
+  },
+  "license": {
+    "repository_license": "MIT",
+    "license_path": "LICENSE",
+    "copyright": "2021 Institute of Computational Perception",
+    "checkpoint_license_evidence": "Checkpoint distributed in this repository; complete pinned Git tree contains no separate checkpoint license or model card.",
+    "training_data_rights": "Not independently audited."
+  },
+  "checkpoint_inspection": {
+    "deserialized": false,
+    "tensor_shapes_verified": false,
+    "model_executed": false,
+    "format_evidence": "Retained svd/utils/io.py saves state_dict and loads it into SingingVoiceDetector; checkpoint bytes remain opaque."
+  },
+  "metadata": [
+    {
+      "path": "metadata/git-commit.json",
+      "bytes": 1821,
+      "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54",
+      "source_url": "https://api.github.com/repos/CPJKU/veracity/git/commits/0983900f136173015f3c5d0b116be014edd33905",
+      "cumulative_retained_bytes": 1821
+    },
+    {
+      "path": "metadata/acquisition-attempt-1.json",
+      "bytes": 769,
+      "sha256": "12921662da9dffba0e2d647ebb51ab55879c391c1addec3a690a0f0f8fcf2e69",
+      "cumulative_retained_bytes": 2590
+    },
+    {
+      "path": "metadata/git-tree.json",
+      "bytes": 13581,
+      "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223",
+      "cumulative_retained_bytes": 16171,
+      "source_url": "https://api.github.com/repos/CPJKU/veracity/git/trees/ff1e9d66f1fcfa34d1291ed2c7ad371c01765915?recursive=1"
+    }
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 1094,
+      "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56",
+      "cumulative_retained_bytes": 17265,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/LICENSE",
+      "expected_bytes": 1094,
+      "git_blob_sha1": "bd9cf8f807eb9a0a265793441bb60070f529adf5",
+      "expected_git_blob_sha1": "bd9cf8f807eb9a0a265793441bb60070f529adf5",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "README.md",
+      "bytes": 13037,
+      "sha256": "0a1bcaac0976e16d3011caabd541d6a930a60e059b69b63c8353862336d9eedd",
+      "cumulative_retained_bytes": 30302,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/README.md",
+      "expected_bytes": 13037,
+      "git_blob_sha1": "90c249c096b434066cfb40e84ee12ac99c2d2366",
+      "expected_git_blob_sha1": "90c249c096b434066cfb40e84ee12ac99c2d2366",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "environment.yml",
+      "bytes": 5512,
+      "sha256": "e768ce377614d20ed8e2c81a4e3fb1d9f6c013f61586df3c2f88f878c0af07b5",
+      "cumulative_retained_bytes": 35814,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/environment.yml",
+      "expected_bytes": 5512,
+      "git_blob_sha1": "e93b8fa5c088fc3a8e9a1a69e0ec2f1115d2e3b3",
+      "expected_git_blob_sha1": "e93b8fa5c088fc3a8e9a1a69e0ec2f1115d2e3b3",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "dataset/jamendo/models/model_log_0mean/model.vars",
+      "bytes": 541,
+      "sha256": "3e27dd2bf027ac10998add291b33fac77bb9f53822b1dab3601f902a89086f77",
+      "cumulative_retained_bytes": 36355,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/dataset/jamendo/models/model_log_0mean/model.vars",
+      "expected_bytes": 541,
+      "git_blob_sha1": "50de6c41eb685c830404326be26502b045a5af30",
+      "expected_git_blob_sha1": "50de6c41eb685c830404326be26502b045a5af30",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/core/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cumulative_retained_bytes": 36355,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/core/__init__.py",
+      "expected_bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "expected_git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/core/model.py",
+      "bytes": 9823,
+      "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c",
+      "cumulative_retained_bytes": 46178,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/core/model.py",
+      "expected_bytes": 9823,
+      "git_blob_sha1": "22c4fab492eddcebf9db4414a566752daa222e71",
+      "expected_git_blob_sha1": "22c4fab492eddcebf9db4414a566752daa222e71",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/core/audio.py",
+      "bytes": 10601,
+      "sha256": "f6ab7eb67a6a0a2237709c43651d41b8d0063a7b4a458b9841dd1c6a75f763e9",
+      "cumulative_retained_bytes": 56779,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/core/audio.py",
+      "expected_bytes": 10601,
+      "git_blob_sha1": "c6c6f59ffb7334a353d1546b70f77067fb6df649",
+      "expected_git_blob_sha1": "c6c6f59ffb7334a353d1546b70f77067fb6df649",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/utils/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "cumulative_retained_bytes": 56779,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/utils/__init__.py",
+      "expected_bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "expected_git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/utils/config.py",
+      "bytes": 1165,
+      "sha256": "3695cc4f26bd41076e4296573b1c0f4e1e1aa5cbd0354955bc4d05b9ea8dd246",
+      "cumulative_retained_bytes": 57944,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/utils/config.py",
+      "expected_bytes": 1165,
+      "git_blob_sha1": "6a6b1e92477b4d3d14f0b728861bb634a4632813",
+      "expected_git_blob_sha1": "6a6b1e92477b4d3d14f0b728861bb634a4632813",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/utils/io.py",
+      "bytes": 1228,
+      "sha256": "c7d1e2ef383fbb2d529dab11f1882b212e739769aaca5db15ddabba4afa5264d",
+      "cumulative_retained_bytes": 59172,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/utils/io.py",
+      "expected_bytes": 1228,
+      "git_blob_sha1": "a018f572a113788f10900df11ee4b637d237b7bb",
+      "expected_git_blob_sha1": "a018f572a113788f10900df11ee4b637d237b7bb",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/utils/labels.py",
+      "bytes": 586,
+      "sha256": "786b7414726f0dfd437c87b27de4f17bdbf6d803e60f7a569036590b3b140f8b",
+      "cumulative_retained_bytes": 59758,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/utils/labels.py",
+      "expected_bytes": 586,
+      "git_blob_sha1": "00619f96669f0f761db0af4aa052f7b40e61e9cc",
+      "expected_git_blob_sha1": "00619f96669f0f761db0af4aa052f7b40e61e9cc",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/utils/progress.py",
+      "bytes": 1685,
+      "sha256": "94dd08eb07532593970290108c8a73e5694cda536982594da7bc05afe78fd147",
+      "cumulative_retained_bytes": 61443,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/utils/progress.py",
+      "expected_bytes": 1685,
+      "git_blob_sha1": "7a21d7a37c4d8bfea9e670169f3418715b87e993",
+      "expected_git_blob_sha1": "7a21d7a37c4d8bfea9e670169f3418715b87e993",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/default.vars",
+      "bytes": 1281,
+      "sha256": "2172330a97efd19b8cd696ac133cadff2b2938a19ecabbcd1a9818afdb526df2",
+      "cumulative_retained_bytes": 62724,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/default.vars",
+      "expected_bytes": 1281,
+      "git_blob_sha1": "7b45938aee323269fa25c49328e7a4c815048f5c",
+      "expected_git_blob_sha1": "7b45938aee323269fa25c49328e7a4c815048f5c",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/path_config.py",
+      "bytes": 3362,
+      "sha256": "17f7e748e8879d873eefc4fa81f9c9be42f60d5c6b568854853455e02735cfb5",
+      "cumulative_retained_bytes": 66086,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/path_config.py",
+      "expected_bytes": 3362,
+      "git_blob_sha1": "01387182467874093dfd7f412c065be9d4d495bc",
+      "expected_git_blob_sha1": "01387182467874093dfd7f412c065be9d4d495bc",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/predict.py",
+      "bytes": 7077,
+      "sha256": "1c51990b96852851efe5c58aff97567dc4bb71e936f1414daa04048536b0d75f",
+      "cumulative_retained_bytes": 73163,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/predict.py",
+      "expected_bytes": 7077,
+      "git_blob_sha1": "f6456288f17085b160196e54a122a2612fb0f767",
+      "expected_git_blob_sha1": "f6456288f17085b160196e54a122a2612fb0f767",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/eval.py",
+      "bytes": 9778,
+      "sha256": "ddd0fccf74fc3af37edd55b3c489ff071feee1bfad62800167f96f41a86475e4",
+      "cumulative_retained_bytes": 82941,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/eval.py",
+      "expected_bytes": 9778,
+      "git_blob_sha1": "6c491dd0c23743ecd69fedb397455902152cff37",
+      "expected_git_blob_sha1": "6c491dd0c23743ecd69fedb397455902152cff37",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "svd/train.py",
+      "bytes": 11309,
+      "sha256": "b430f86b50ce2b4faee42e0876d21f1f5aa23569f90f4924e29e39101eae3c0e",
+      "cumulative_retained_bytes": 94250,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/train.py",
+      "expected_bytes": 11309,
+      "git_blob_sha1": "ec5c8b134aa2921946ffd9ff4e365cb59f97508c",
+      "expected_git_blob_sha1": "ec5c8b134aa2921946ffd9ff4e365cb59f97508c",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    },
+    {
+      "path": "dataset/jamendo/models/model_log_0mean/model.pt",
+      "bytes": 7433173,
+      "sha256": "f09cd6a55c83c13640622ce67480443ce282e3124dd22fccee8a898bb2ba9dee",
+      "cumulative_retained_bytes": 7527423,
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/dataset/jamendo/models/model_log_0mean/model.pt",
+      "expected_bytes": 7433173,
+      "git_blob_sha1": "6d8a4434482615b142e45b8220ff5a0462a9fee6",
+      "expected_git_blob_sha1": "6d8a4434482615b142e45b8220ff5a0462a9fee6",
+      "verification": "exact_size_and_git_blob_sha1_match"
+    }
+  ],
+  "counts": {
+    "verified_repository_files": 18,
+    "metadata_files": 3,
+    "measured_acquisition_response_bytes": 7540235,
+    "conservative_download_budget_consumed": 7802379,
+    "repository_file_bytes": 7511252,
+    "metadata_bytes": 16171,
+    "retained_bytes_without_manifest": 7527423,
+    "manifest_bytes": 13325,
+    "retained_bytes_including_manifest": 7540748
+  }
+}

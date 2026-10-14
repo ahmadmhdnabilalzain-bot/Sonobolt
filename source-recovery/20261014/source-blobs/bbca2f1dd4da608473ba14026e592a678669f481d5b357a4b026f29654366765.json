@@ -1,0 +1,80 @@
+{
+  "schema": "rubberband-anchor-waveform-controls-successor-source-review-v1",
+  "status": "CLEAR_source_setup_only",
+  "scope": "Independent narrow successor35 source/hash/AST review; no target imports, tests, signal generation, media reads, numeric experiments, native execution or cloud.",
+  "source_freeze": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SOURCE-FREEZE.json",
+    "bytes": 8183,
+    "sha256": "a974ca0736117b75d77dcb388c5c77083b84152a55e9f1388d431d3f995d7bcf"
+  },
+  "prior_review": {
+    "path": ".runtime/rubberband-anchor-aligned-independent/WAVEFORM-CONTROLS-SOURCE-REVIEW.json",
+    "bytes": 16746,
+    "sha256": "27f3d91c8d42849af85059ca1d21b1ab8887cac40d959d9899dcae60e57ead7c"
+  },
+  "test": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+    "bytes": 16105,
+    "sha256": "aef1fbd8c19360c91516f07a41bff70fd4aa183f33e6b08de1c2c08956bb5c02"
+  },
+  "manifest": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/CONTROL-MANIFEST.json",
+    "bytes": 5727,
+    "sha256": "783540e81df3280c9d8d6cd831c1c3cd0ee56c1b91d30733726a7087fed24dd3"
+  },
+  "prospective_supplement": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SUCCESSOR-SPECIFICATION.json",
+    "bytes": 1273,
+    "sha256": "65d067f57cbd44fd66860cc6f3dbb8ea4b15db110eccb8caa04c56b01450bec4"
+  },
+  "rows": {
+    "owned": 13,
+    "external": 22,
+    "total": 35
+  },
+  "verification": {
+    "all35_full_bytes_SHA_twice": true,
+    "local_meaningful_stamps_before_after_exact": true,
+    "archived_initial27_reconstructed_exact": true,
+    "original_specification3810_and_oracle580_unchanged": true,
+    "exact_declared_text_transform_reconstructs_entire_new_test": true,
+    "changed_function_AST_names": [
+      "run_cli",
+      "waveform_oracle",
+      "test_compress_nonzero_entry_ramp",
+      "test_expand_nonzero_entry_ramp",
+      "test_distinct_holdout_ramp"
+    ],
+    "all_other_functions_AST_exact": true,
+    "six_original_unparameterized_case_IDs": true,
+    "seven_native_invocations": true,
+    "original_caps_unchanged": true,
+    "fresh_distinct_scratch_and_JUnit": true,
+    "buildq_triplet_unchanged": true,
+    "AST_compile_only_two_subjects": true
+  },
+  "finding_closure": [
+    {
+      "id": "W1",
+      "status": "closed_source",
+      "reason": "Every run_cli now reads its retained original stderr through Ledger.read_original after rc0 and rejects Clipping detected/restarting with/reduced gain before output acceptance. This covers the exact gain-retry diagnostics in the pinned C++ paths, including the minimum-gain branch, without changing CLI flags or fixture amplitude. The check is source-proposed, not actual waveform evidence."
+    },
+    {
+      "id": "W2",
+      "status": "closed_source",
+      "reason": "Compression, expansion and declared holdout retain original source1.5s pitch window and add4/6/8s interior ramp plus12s post-ramp, each projected through actual integer keyframe secants. Every window uses exactly44100 outputframes, the same Hann FFT/carrier selection and strict<2Hz. Identity/paired/frequency scope unchanged. Fixed declared ramp2..10s and positive bounded mapping keep these windows in their intended interior/tail regions; no target calculation was executed."
+    }
+  ],
+  "unchanged_mechanical_scope": "No source signal, source entry, marker labels/estimator, inverse-rate map, integer rounding,88frame position,176interval/null discrimination,882paired bound, native CLI flags, output duration assertion or caller gain/pad/trim policy changed. All initial review authority and original single parentbirth deadline conclusions carry forward.",
+  "remaining_limits": [
+    "This clears source/setup for the finite root-only experiment after its fresh cloud source/native/original raw4 proof and scratch absence admission; it is not an actual pass.",
+    "Seven native invocations across six deterministic synthetic controls remain unexecuted in this review. The alternate signal is a declared engineering holdout, not unseen natural music.",
+    "Pitch windows and marker locations are finite sampled waveform oracles, not continuous instantaneous-rate proof.",
+    "Frequency case remains official realtime supplied-counter/prefix-pitch scope; native realtime padding/drop behavior is not a new Python tail correction and no offline duration88 claim is made there.",
+    "The old public97.612-frame failure remains failed. Compile qualification and this source clearance grant no public-route remedy, natural timing or production activation.",
+    "Existing NumPy/SoundFile runtime dependency disclosure remains; no expanded runtime composition or whole-OS closure is claimed."
+  ],
+  "blockers": [],
+  "source_modified_by_reviewer": false,
+  "actual_execution": null
+}

@@ -1,0 +1,119 @@
+{
+  "schema": "pyin-exact-viterbi-view-controls-source-freeze-v1",
+  "status": "held_source_only_unexecuted",
+  "files": [
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/CONTROL-MANIFEST.json",
+      "bytes": 5073,
+      "sha256": "459e11769faf7c71e2bf83205caa8e5d18323e38ad47937c9b04577d00065825"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/DESIGN-CLARIFICATION.md",
+      "bytes": 1345,
+      "sha256": "38070187dc9467f47e2f3dd46989d115f0c0f3c8e396034d7fdb41fae41bde0d"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/DESIGN.json",
+      "bytes": 4005,
+      "sha256": "cd883dd218f2b60f27e8471bcdc40f0f604c94d0048ec38e89e5a263f941b2c3"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/exact_viterbi.py",
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/README.md",
+      "bytes": 1624,
+      "sha256": "517ce91ce63a50235be9fe2fc0695fea1092eb08ba90ad2e4150e811983bead8"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/SOURCE-PINS.json",
+      "bytes": 3859,
+      "sha256": "7f94f7bb6aaab486d39bc691bfe99277debf0de13a8687abdadb603fbec1a962"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-view-controls-successor/test_exact_viterbi.py",
+      "bytes": 10185,
+      "sha256": "e7da029fc7c477df92e05d95dfa36d411191030e4c7c3532329d2ae7f2001e3d"
+    }
+  ],
+  "external_files": [
+    {
+      "path": "development/pyin-exact-viterbi-candidate/CONTROL-MANIFEST.json",
+      "bytes": 4270,
+      "sha256": "3310a45a4b63250301f55a3c4070bfeb9b1632b2cc95f22ca6ce6aaeb7830303"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/DESIGN-CLARIFICATION.md",
+      "bytes": 1345,
+      "sha256": "38070187dc9467f47e2f3dd46989d115f0c0f3c8e396034d7fdb41fae41bde0d"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/DESIGN.json",
+      "bytes": 4005,
+      "sha256": "cd883dd218f2b60f27e8471bcdc40f0f604c94d0048ec38e89e5a263f941b2c3"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/exact_viterbi.py",
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/README.md",
+      "bytes": 3409,
+      "sha256": "6354cfc1617fc88b505e7ee490691bd561b16a7705062281909e574ec2787ef2"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/SOURCE-PINS.json",
+      "bytes": 2016,
+      "sha256": "20e3755432d5a19cb20e0c03c031031322f583448303937cd56222aafcff0b78"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/test_exact_viterbi.py",
+      "bytes": 10179,
+      "sha256": "5da1abf7eb4c0efb88db454e9fca6bd0541b80cff9b2d57a05dccb8190dfcc39"
+    },
+    {
+      "path": ".runtime/observed-librosa011-sequence.py",
+      "bytes": 69164,
+      "sha256": "1253a1427630506928873c82d00ae0fdf1a6a35ba7653252d3bad8f2d37052e6"
+    },
+    {
+      "path": ".runtime/observed-librosa011-pitch.py",
+      "bytes": 34438,
+      "sha256": "f45cc429f9daa2276d750fa4f100641eae45991daf6e70050073088b86516b87"
+    },
+    {
+      "path": "scripts/run_guarded_check.py",
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/SOURCE-FREEZE.json",
+      "bytes": 2409,
+      "sha256": "6ed69f84549e98ae080f00c099f9b67a4f05b0b69e0dad1ff8b135b3ce490bc7"
+    },
+    {
+      "path": ".runtime/pyin-exact12-red-actual/stdout.txt",
+      "bytes": 1704,
+      "sha256": "c92c53ab81687a98d65a29043df60e94a8a3ce431ab2dc71ed6d1b290b304ac6"
+    },
+    {
+      "path": ".runtime/pyin-exact12-red-junit.xml",
+      "bytes": 3721,
+      "sha256": "5ad9aecde15fe56dff120a8071b8425d9b10993966d99326a5227dc8af537006"
+    }
+  ],
+  "owned_count": 7,
+  "external_count": 13,
+  "total_count": 20,
+  "delta": "Only three C10 expression arrangements; kernel exact409cd976, assertion suffix and all other functions AST-exact, entire test reverse-byte exact. New association/path metadata only.",
+  "local_validation": {
+    "python_ast_and_compile_only": 2,
+    "exact_case_names": 12,
+    "target_imports": 0,
+    "tests": 0,
+    "numerical_runs": 0
+  }
+}

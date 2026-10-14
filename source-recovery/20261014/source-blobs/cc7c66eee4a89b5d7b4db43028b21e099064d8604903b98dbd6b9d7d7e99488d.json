@@ -1,0 +1,25 @@
+{
+  "schema": "generated-intro-initial-reuse-only-archive-v1",
+  "files": {
+    "TEST-DESIGN.md": {
+      "bytes": 9587,
+      "sha256": "95e020904923a7cce1af6bf4527a69d9bd0a6ca01c7c7f439b43fab9c2c444f0"
+    },
+    "test_existing_deck_reuse.py": {
+      "bytes": 3755,
+      "sha256": "b416ebb2d1b1b1064482637ee3a681755516c4a12ea2be7d9d0c344c693e3bfc"
+    },
+    "REUSE-SOURCE-FREEZE.json": {
+      "bytes": 1896,
+      "sha256": "975439fa05f8a1bae59852b1d25a5570529a41ab9a2007be4d90898902668d47"
+    },
+    "initial-reuse-design.md.txt": {
+      "bytes": 7378,
+      "sha256": "21fac25d74fe81043cdcfee8be51e062aa03168b8bdd80bf4701246ea158f7e8"
+    },
+    "initial-reuse-source-freeze.json": {
+      "bytes": 1450,
+      "sha256": "ffc8899621e43a6d40ffa5dd424ab1d645048f113354cadb97cc1fabdc4ca3d8"
+    }
+  }
+}

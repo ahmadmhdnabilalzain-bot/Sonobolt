@@ -1,0 +1,5 @@
+Publisher declaration: Creative Commons Attribution 4.0 International (CC BY 4.0).
+License: https://creativecommons.org/licenses/by/4.0/
+Publisher record: https://zenodo.org/records/13922116
+Attribution: Francesco Foscarin, Jan Schlueter, Gerhard Widmer. Beat This! Accurate Beat Tracking Without DBN Postprocessing, ISMIR 2024. Underlying GTZAN dataset: George Tzanetakis and Perry Cook.
+These acquired files are publisher-provided spectrograms; this declaration does not claim a license for the original recordings, which were not acquired.

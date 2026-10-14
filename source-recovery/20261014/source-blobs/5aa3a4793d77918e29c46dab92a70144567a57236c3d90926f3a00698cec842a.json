@@ -1,0 +1,111 @@
+{
+  "changes": [
+    {
+      "count": 1,
+      "new": "\"\"\"Root-only four software controls then two saved-entry preparations; no inference or render.\"\"\"",
+      "old": "\"\"\"Root-only eight software controls then four natural diagnostic workers; no activation.\"\"\""
+    },
+    {
+      "count": 1,
+      "new": "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70",
+      "old": "/tmp/djai-natural-entry-diagnostic-72ab8e077f6d4928a26783a0658a1e49"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_natural_saved_entry_once_c6a00a7979ea4a86afc032b0dbab7a70.py",
+      "old": "/tmp/dispatch_natural_entry_diagnostic_once_72ab8e077f6d4928a26783a0658a1e49.py"
+    },
+    {
+      "count": 1,
+      "new": "assert args.archive==Path('/tmp/natural-saved-entry-source-c6a00a7979ea4a86afc032b0dbab7a70.zip')",
+      "old": "assert args.archive.is_absolute() and args.archive.parent==Path('/tmp')"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=65000",
+      "old": "FREEZE_BYTES=61629"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='f8559ec11114f3ceeacdcbb88aaa39d3b7e380f634b0ca03139d464053626ec0'",
+      "old": "FREEZE_SHA='33d5674555e13cc49c0d4746fa76422e3f80d770a2b21e15e2a4c2dfe47d69e9'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=3626",
+      "old": "MANIFEST_BYTES=2906"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='fe4c0a6c0f3ffb3699a3040cb4d90c258d35817f59d9743d1a162f328536fbff'",
+      "old": "MANIFEST_SHA='ac1fac42bbe4132c4122f4980e5f8f9a49bcc4dd0e28c6ac236ac4b3a38a918e'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=103199",
+      "old": "ARCHIVE_BYTES=64224"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='dd210a876350e283ed3307bbcaac00201c78f672804470e5ca8c59b76f89569b'",
+      "old": "ARCHIVE_SHA='c482d0f80631a790869ffd26415282b41aa7b7a9a48cf0fee6390f8141853795'"
+    },
+    {
+      "count": 2,
+      "new": "natural-saved-entry-diagnostic",
+      "old": "natural-entry-branch-diagnostic"
+    },
+    {
+      "count": 1,
+      "new": "natural-saved-entry-dispatch",
+      "old": "natural-entry-diagnostic-dispatch"
+    },
+    {
+      "count": 1,
+      "new": "natural-saved-entry-terminal",
+      "old": "natural-entry-diagnostic-terminal"
+    },
+    {
+      "count": 1,
+      "new": "natural-saved-entry-original-metadata-stream",
+      "old": "natural-entry-original-metadata-stream"
+    },
+    {
+      "count": 1,
+      "new": "plan['expected_software_count']==4",
+      "old": "plan['expected_software_count']==8"
+    },
+    {
+      "count": 1,
+      "new": "plan['attempt']=='c6a00a7979ea4a86afc032b0dbab7a70'",
+      "old": "plan['attempt']=='72ab8e077f6d4928a26783a0658a1e49'"
+    },
+    {
+      "count": 1,
+      "new": "==(0,0,0,0,0) and plan['maximum_prepared_assets']==2",
+      "old": "==(4,2,2,0,0)"
+    },
+    {
+      "count": 1,
+      "new": "    assert plan['expected_cases']==[{'classname': 'test_saved_entries', 'name': 'test_variable_observed_cycles_keep_counts_and_exact_nine_endpoints'}, {'classname': 'test_saved_entries', 'name': 'test_unaligned_or_short_cycles_abstain_without_filling_boundaries'}, {'classname': 'test_saved_entries', 'name': 'test_actual_component_writer_preserves_all_six_channels_and_canonical_slice'}, {'classname': 'test_saved_entries', 'name': 'test_late_same_byte_component_replacement_refuses_without_adopting_foreign_owner'}]\n",
+      "old": "    names=['test_p1_existing_retain_preserves_original_digest_and_one_terminal_full_pass',\n      'test_p2_changed_content_with_restored_mtime_is_refused','test_p3_same_bytes_foreign_inode_never_becomes_original',\n      'test_p4_replaced_ancestor_is_refused_without_rebasing','test_p5_semantic_and_source_membership_mutation_are_refused',\n      'test_p6_caller_digest_claim_cannot_replace_captured_digest','test_p7_last_clock_semantic_mutation_is_caught_before_full_proof',\n      'test_p8_original_analysis_deadline_and_terminal_publication_are_enforced']\n    assert plan['expected_cases']==[{'classname':'test_retained_proofs','name':n} for n in names]\n"
+    },
+    {
+      "count": 1,
+      "new": "    fixed=[(HERE/'proof-controls.xml','proof-controls.xml'),(HERE/'DIAGNOSTIC-RESULT.json','DIAGNOSTIC-RESULT.json'),\n           (HERE/'entries/prepared-natural-diagnostic.json','entries/prepared-natural-diagnostic.json')]\n    if os.path.lexists(HERE/'entries'):graph_dirs[HERE/'entries']=parents(HERE/'entries')\n    for path,name in fixed:\n        if os.path.lexists(path):retain_metadata(path,name)\n        else:omissions.append({'path':str(path),'reason':'original_saved_entry_diagnostic_did_not_publish_leaf'})\n    if 'DIAGNOSTIC-RESULT.json' in metadata:\n        value=json.loads(metadata['DIAGNOSTIC-RESULT.json'])\n        assert value['schema']=='natural-saved-entry-diagnostic-runner-v1' and value['deadline_monotonic']==value['started_monotonic']+600\n        assert value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['natural_acceptance'] is False and value['production_activation'] is False and value['render_performed'] is False\n        assert value['new_model_calls']==value['new_separation_calls']==0 and value['entry_eligible'] is False\n        if value['status']=='complete_saved_entry_diagnostic_only':\n            assert value['software_controls']=={'passed':4,'failed':0,'errors':0,'skipped':0} and value['source_entries_considered']==2\n            assert type(value['prepared_assets']) is int and 0<=value['prepared_assets']<=2 and value['automatic_candidate_selected'] is None\n            prepared=metadata['entries/prepared-natural-diagnostic.json'];row=value['preparation_reference']\n            assert (row['path'],row['bytes'],row['sha256'])==(str(HERE/'entries/prepared-natural-diagnostic.json'),len(prepared),hashlib.sha256(prepared).hexdigest())\n            prepared=json.loads(prepared)\n            assert prepared['status']=='conditional_prepared_entries_and_planner_abstention'\n            assert prepared['new_worker_calls']==prepared['render_count']==0 and prepared['separation_repeated'] is False\n            assert len(prepared['source_entries'])==2 and prepared['entry_eligible'] is False and prepared['production_activation'] is False and prepared['render_authorized'] is False\n            assert sum(r['prepared_entry'] is not None for r in prepared['source_entries'])==value['prepared_assets']\n            for name,key in [('BRANCH-INPUTS.json','original_branch_reference'),('SAVED-OBSERVATIONS.json','saved_observation_reference'),('OBSERVATION-QUALIFIED.json','original_qualification_transport_reference')]:\n                row=value[key];held_copy=generated[HERE/name]\n                assert (row['path'],row['bytes'],row['sha256'])==(str(HERE/name),held_copy[2],held_copy[3])\n",
+      "old": "    fixed=[(HERE/'proof-controls.xml','proof-controls.xml'),(HERE/'DIAGNOSTIC-RESULT.json','DIAGNOSTIC-RESULT.json')]\n    for leaf in ('natural-entry-observations.json','residual-observation-0.json','residual-observation-1.json'):\n        fixed.append((HERE/'observations'/leaf,'observations/'+leaf))\n    for path,name in fixed:\n        if os.path.lexists(path):retain_metadata(path,name)\n        else:omissions.append({'path':str(path),'reason':'original_diagnostic_did_not_publish_leaf'})\n    if 'DIAGNOSTIC-RESULT.json' in metadata:\n        value=json.loads(metadata['DIAGNOSTIC-RESULT.json'])\n        assert value['schema']=='natural-entry-diagnostic-runner-v1' and value['deadline_monotonic']==value['started_monotonic']+600\n        assert value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['natural_acceptance'] is False and value['production_activation'] is False and value['render_performed'] is False\n        if value['status']=='complete_diagnostic_observations_only':\n            assert value['software_controls']=={'passed':8,'failed':0,'errors':0,'skipped':0} and value['completed_obligations']==4\n    allowed=('job.json','job-status.json','beat-frontends.json','voice-activity.json','worker-error.json','worker.log')\n    for kind in ('beat-0','voice-0','beat-1','voice-1'):\n        folder=HERE/'observations'/kind\n        if not os.path.lexists(folder):continue\n        graph_dirs[folder]=parents(folder)\n        jobs=sorted(folder.glob('job-*'));assert len(jobs)<=1\n        for job in jobs:\n            assert job.parent==folder and len(job.name)==36 and all(c in '0123456789abcdef' for c in job.name[4:])\n            graph_dirs[job]=parents(job)\n            for leaf in allowed:\n                path=job/leaf\n                if os.path.lexists(path):retain_metadata(path,'workers/'+kind+'/'+job.name+'/'+leaf)\n"
+    },
+    {
+      "count": 2,
+      "new": "NATURAL_SAVED_ENTRY_METADATA",
+      "old": "NATURAL_ENTRY_METADATA"
+    }
+  ],
+  "predecessor": {
+    "bytes": 19089,
+    "path": ".runtime/natural-entry-provider-preparation/stream-preparation/dispatch_once.py",
+    "sha256": "42af421354b3faf37d8fe67cc3aa3ce219dc5e3233e3741f026dd80298b65088"
+  },
+  "reverse_exact": true,
+  "ten_helper_ASTs_exact": true
+}

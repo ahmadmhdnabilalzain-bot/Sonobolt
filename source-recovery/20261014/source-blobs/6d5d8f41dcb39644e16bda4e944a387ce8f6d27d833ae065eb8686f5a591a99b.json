@@ -1,0 +1,168 @@
+{
+  "schema": "natural-analysis-queue-source-delta-v1",
+  "status": "held_source_only_unexecuted",
+  "scope": "Two supervised uploads only; generic per-slot session/obligation mechanics. No 3/20 route activation.",
+  "source_changes": [
+    {
+      "original": {
+        "path": ".runtime/natural-analysis-queue-preparation/originals/src__djai__automatic_analysis.py.txt",
+        "bytes": 45682,
+        "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      },
+      "proposal": {
+        "path": ".runtime/natural-analysis-queue-preparation/proposed/src/djai/automatic_analysis.py",
+        "bytes": 74289,
+        "sha256": "ab2bd739a7c986eed1f599b8f6244be24bd973183f8a4187ff301d20560f0b71"
+      },
+      "all_original_prefix_bytes_and_30_ast_nodes_exact": true,
+      "new_symbols": [
+        "PAIR_QUEUE_POLICY",
+        "_queue_parents",
+        "_queue_file_identity",
+        "_queue_publish",
+        "_AutomaticAnalysisSession",
+        "_run_obligation_queue",
+        "analyze_automatic_pair"
+      ],
+      "mechanical_original_method_lifts": [
+        "verify_source",
+        "verify_snapshots",
+        "verify_completed"
+      ],
+      "new_publication_and_final_physical_proof": "Original FD/leaf/ancestor and SHA retained; custom clock runs before final callback-free original-authority pass."
+    },
+    {
+      "original": {
+        "path": ".runtime/natural-analysis-queue-preparation/originals/src__djai__mix_job.py.txt",
+        "bytes": 20646,
+        "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+      },
+      "proposal": {
+        "path": ".runtime/natural-analysis-queue-preparation/proposed/src/djai/mix_job.py",
+        "bytes": 21091,
+        "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+      },
+      "only_changed_function": "create_mix",
+      "hunks": "Import pair API; exactly-two supervised dispatch before loop; consume returned maps. All downstream loop/planning/word/render/finality remains."
+    },
+    {
+      "original": {
+        "path": ".runtime/natural-analysis-queue-preparation/originals/development__jamalt-pyin-current116-pair-successor__driver_candidate.py.txt",
+        "bytes": 29708,
+        "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+      },
+      "proposal": {
+        "path": ".runtime/natural-analysis-queue-preparation/proposed/driver_candidate.py",
+        "bytes": 29830,
+        "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+      },
+      "only_changed_function": "run_pair",
+      "hunks": "Import pair API; one pair call before original retention loop; use corresponding returned map. Original protocol/scorer/word/summary logic retained."
+    }
+  ],
+  "tests": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+    "bytes": 19794,
+    "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+  },
+  "test_first": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/TEST-ONLY-FIRST.json",
+    "bytes": 2183,
+    "sha256": "0871a9e683ea501b8f6925f9650784b0fc5cbe7d5ee2d157ce25e45f44b9b5e3"
+  },
+  "setup_correction": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/TEST-SETUP-CORRECTION.json",
+    "bytes": 760,
+    "sha256": "30741a417e2f0d9904a9bbe90b746a6bed1536a2e9f7b3328c6a41ee2a81eee7"
+  },
+  "final_barrier_preservation": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/history/pre-final-barrier-draft/PRESERVED.json",
+    "bytes": 1214,
+    "sha256": "b5527dbcfbd4203646d917ffde8e316f85b3f68b7bf2a1ff8313809a5c98bad1"
+  },
+  "all_original_assertions_retained": true,
+  "additive_fault_controls": "Q6 foreign same-byte manifest; Q10 original custom-clock callback after final old snapshot mutates artifact; proposed mode only. No extra test IDs.",
+  "historical_baseline": {
+    "path": ".runtime/natural-analysis-queue-preparation/BASELINE.json",
+    "bytes": 53381,
+    "sha256": "ad2147d055db06cf723b1a67266e810d17eea99bab4ef4aa620d9e5f2effe71a"
+  },
+  "current_drift": [
+    {
+      "original": {
+        "path": "src/djai/turbo_int8_model.py",
+        "bytes": 8880,
+        "sha256": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f"
+      },
+      "current": {
+        "path": "src/djai/turbo_int8_model.py",
+        "bytes": 8910,
+        "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+      }
+    },
+    {
+      "original": {
+        "path": "src/djai/turbo_lyric_model.py",
+        "bytes": 8810,
+        "sha256": "1cc2a1bbed06be62e421de75f5b1a67cb5473abc7f1e29cf10386c0a458a1a90"
+      },
+      "current": {
+        "path": "src/djai/turbo_lyric_model.py",
+        "bytes": 8840,
+        "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+      }
+    }
+  ],
+  "current_scope_bases_still_exact": [
+    "src/djai/automatic_analysis.py",
+    "src/djai/mix_job.py",
+    "development/jamalt-pyin-current116-pair-successor/driver_candidate.py"
+  ],
+  "static_check": {
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/STATIC-CHECK.json",
+    "bytes": 3160,
+    "sha256": "b943651c0554d5f1a0ffe0d41d3f705ec65f56592e8ff6787db2bbf6d624e347"
+  },
+  "not_claimed": [
+    "actual RED or GREEN",
+    "natural performance",
+    "source separation quality",
+    "render success",
+    "canonical installation",
+    "3/20 scheduling acceptance"
+  ],
+  "need_before_dispatch": "Root-authorized current epoch successor, source peer, exact original-guard one-use argv. Do not modify this historical baseline or inherit old outcomes.",
+  "final_budget_signature_revision": {
+    "reason": "The final supplied clock can mutate the original budget after its entry check; perform a callback-free value/identity comparison before the last full file proof.",
+    "previous_packet": {
+      "path": ".runtime/natural-analysis-queue-preparation/preserved-unexecuted-source30/SOURCE-FREEZE.json.txt",
+      "bytes": 7198,
+      "sha256": "985b65e68009f087c40c7d44334240dd89148074a6729aaef00bb5fa9744c1d0"
+    },
+    "preserved_changed_buffers": [
+      {
+        "path": ".runtime/natural-analysis-queue-preparation/preserved-unexecuted-source30/src__djai__automatic_analysis.py.txt",
+        "bytes": 73972,
+        "sha256": "379e1146b8e1c15feadf1069c4bf4c005b7ff0bfbbd2cf05ffaf80810300760e"
+      },
+      {
+        "path": ".runtime/natural-analysis-queue-preparation/preserved-unexecuted-source30/STATIC-CHECK.json.txt",
+        "bytes": 3160,
+        "sha256": "ef9f7bffa721133a08719c4ef4c617fd896c7b7f5094f2a1159e6cd09494650c"
+      },
+      {
+        "path": ".runtime/natural-analysis-queue-preparation/preserved-unexecuted-source30/SOURCE-DELTA.json.txt",
+        "bytes": 5689,
+        "sha256": "1ead59db8b201210d6e686469484056f416800fcacd59c01d7eee16fa8dd29c8"
+      },
+      {
+        "path": ".runtime/natural-analysis-queue-preparation/preserved-unexecuted-source30/SOURCE-FREEZE.json.txt",
+        "bytes": 7198,
+        "sha256": "985b65e68009f087c40c7d44334240dd89148074a6729aaef00bb5fa9744c1d0"
+      }
+    ],
+    "exact_reverse_hunk": true,
+    "test_body_unchanged": true,
+    "static_attempt_note": "First reverse-byte check rejected incidental Windows-default text decoding; no target execution. Final revision applied as ASCII byte hunk to original preserved bytes and reverse proof passes."
+  }
+}

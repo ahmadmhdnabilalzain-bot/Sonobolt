@@ -1,0 +1,46 @@
+{
+  "all_28_cases_preserved": "Other two test files remain literal, closure eight complete case ASTs exact; existing P8 integrated-label assertion unchanged.",
+  "association_target": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+  "canonical_mode": "Exact projected116/126 integrated epoch and genuine canonical module path+bytes; no private body equality required for intentionally changed automatic_analysis.",
+  "changes": [
+    {
+      "after": {
+        "bytes": 7244,
+        "path": ".runtime/queue-current-pyin-admission-preparation/proposed/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      },
+      "before": {
+        "bytes": 6091,
+        "path": ".runtime/queue-current-pyin-admission-preparation/originals/tests__conftest.py.txt",
+        "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+      },
+      "changed_fixture_functions": [
+        "subjects"
+      ],
+      "diff": "--- original\n\n+++ prospective\n\n@@ -58,11 +58,28 @@\n\n \n @pytest.fixture(scope=\"module\")\n def subjects():\n-    origin_path = CANDIDATE / \"SOURCE-ORIGIN.json\"\n-    origin_held = _hold(origin_path)\n-    origin_raw = origin_held[2]\n-    origin = json.loads(origin_raw)\n-    held = [origin_held]\n+    association_path = CANDIDATE / \"CURRENT-SOURCE-ASSOCIATION.json\"\n+    association_held = _hold(association_path)\n+    association = json.loads(association_held[2])\n+    assert association[\"schema\"] == \"queue-current-pyin-canonical-admission-v1\"\n+    mode = os.environ.get(\"DJAI_PYIN_CANONICAL\")\n+    assert mode in (None, \"1\"), \"No implicit fallback between control modes\"\n+    canonical = mode == \"1\"\n+    historical_path = CANDIDATE / \"SOURCE-ORIGIN.json\"\n+    historical_held = _hold(historical_path)\n+    assert _matches(association[\"historical_private_origin\"], historical_path, historical_held[2])\n+    historical = json.loads(historical_held[2])\n+    setup_names = {\"development/pyin-production-integration-candidate/tests/conftest.py\",\n+                   \"development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py\"}\n+    assert set(association[\"setup_files\"]) == setup_names\n+    if canonical:\n+        origin = association\n+        assert len(origin[\"production_epochs\"][\"integrated\"][\"members\"]) == 116\n+        assert len(origin[\"permanent_test_epochs\"][\"integrated\"][\"members\"]) == 126\n+    else:\n+        # Only setup authority changes; whole historical private epochs stay literal.\n+        origin = {**historical, \"files\": {**historical[\"files\"], **association[\"setup_files\"]}}\n+    held = [association_held, historical_held]\n     files = origin[\"files\"]\n     assert isinstance(files, dict)\n     for name, row in files.items():\n@@ -93,15 +110,14 @@\n\n                        \"test\": sorted((CANDIDATE/\"tests\").glob(\"*.py\"))}\n     required = private_members[\"source\"] + private_members[\"test\"]\n     assert all(p.relative_to(ROOT).as_posix() in files for p in required)\n-    mode = os.environ.get(\"DJAI_PYIN_CANONICAL\")\n-    assert mode in (None, \"1\"), \"No implicit fallback between control modes\"\n-    canonical = mode == \"1\"\n     name = \"djai\" if canonical else \"_pyin_production_connection_controls\"\n     if canonical:\n         assert selected_epoch == \"integrated\"\n         for path in (CANDIDATE/\"src/djai\").glob(\"*.py\"):\n             canonical_path = ROOT/\"src/djai\"/path.name\n-            assert current[canonical_path.relative_to(ROOT).as_posix()][2] == path.read_bytes()\n+            relative = canonical_path.relative_to(ROOT).as_posix()\n+            assert _matches(origin[\"production_epochs\"][selected_epoch][\"files\"][relative],\n+                            canonical_path, current[relative][2])\n     else:\n         assert name not in sys.modules\n         package = types.ModuleType(name)",
+      "target": "development/pyin-production-integration-candidate/tests/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 23354,
+        "path": ".runtime/queue-current-pyin-admission-preparation/proposed/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      },
+      "before": {
+        "bytes": 21838,
+        "path": ".runtime/queue-current-pyin-admission-preparation/originals/tests__test_pyin_implementation_closure.py.txt",
+        "sha256": "5d9aa8e162ace3aff5d82e27d2e27014f3441b4480f32e6b935cf6124529296e"
+      },
+      "changed_fixture_functions": [
+        "source_epoch",
+        "subjects"
+      ],
+      "diff": "--- original\n\n+++ prospective\n\n@@ -50,9 +50,26 @@\n\n \n @pytest.fixture(autouse=True)\n def source_epoch():\n+    association_path=FOLDER/'CURRENT-SOURCE-ASSOCIATION.json'\n+    association_raw,association_identity,association_physical,association_parents=_hold(association_path)\n+    association=json.loads(association_raw)\n+    assert association['schema']=='queue-current-pyin-canonical-admission-v1'\n+    canonical_mode=os.environ.get('DJAI_PYIN_CANONICAL')\n+    assert canonical_mode in (None,'1')\n     origin_path=FOLDER/'SOURCE-ORIGIN.json'\n     raw,identity,physical,parents=_hold(origin_path)\n-    origin=json.loads(raw)\n+    historical=json.loads(raw)\n+    assert identity=={**association['historical_private_origin'],'path':str(origin_path)}\n+    setup_names={'development/pyin-production-integration-candidate/tests/conftest.py',\n+                 'development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py'}\n+    assert set(association['setup_files'])==setup_names\n+    if canonical_mode=='1':\n+        origin=association\n+        assert len(origin['production_epochs']['integrated']['members'])==116\n+        assert len(origin['permanent_test_epochs']['integrated']['members'])==126\n+    else:\n+        # No historical subject or whole epoch is substituted in private mode.\n+        origin={**historical,'files':{**historical['files'],**association['setup_files']}}\n     source_members=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))\n     test_members=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))\n     assert set(origin['production_epochs'])==set(origin['permanent_test_epochs'])=={'baseline','integrated'}\n@@ -88,6 +105,7 @@\n\n         for path,body,actual,stamp,chain in held:\n             assert _hold(path)==(body,actual,stamp,chain)\n         assert _hold(origin_path)==(raw,identity,physical,parents)\n+        assert _hold(association_path)==(association_raw,association_identity,association_physical,association_parents)\n         assert sorted(p.relative_to(ROOT).as_posix() for p in (FOLDER/'src/djai').glob('*.py'))==private_source_members\n         assert sorted(p.relative_to(ROOT).as_posix() for p in (FOLDER/'tests').glob('*.py'))==private_test_members\n         assert sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))==source_members\n@@ -106,7 +124,10 @@\n\n         for module in (frontend,automatic,controller):\n             name=module.__name__.split('.')[-1]+'.py'\n             assert Path(module.__file__).resolve()==ROOT/'src/djai'/name\n-            assert (ROOT/'src/djai'/name).read_bytes()==(FOLDER/'src/djai'/name).read_bytes()\n+            # source_epoch already retains the entire current canonical epoch.\n+            association=json.loads(_hold(FOLDER/'CURRENT-SOURCE-ASSOCIATION.json')[0])\n+            expected=association['production_epochs']['integrated']['files']['src/djai/'+name]\n+            assert _hold(ROOT/'src/djai'/name)[1]=={**expected,'path':str(ROOT/'src/djai'/name)}\n     else:\n         assert not before\n         package=types.ModuleType(NAMESPACE)",
+      "target": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    }
+  ],
+  "private_mode": "Literal historical whole epochs and subjects; only two setup authority rows updated explicitly. Historical SOURCE-ORIGIN.json remains unchanged/pinned/read/reproved.",
+  "schema": "queue-current-pyin-setup-only-delta-v1",
+  "status": "held_prospective_source_only",
+  "target_imports_or_tests": false
+}

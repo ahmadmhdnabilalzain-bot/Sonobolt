@@ -1,0 +1,9 @@
+{
+  "status": "unexecuted_source_review_predecessor",
+  "bytes": 12840,
+  "sha256": "bc6cd795251985ae47e433a8c9a53ed8fc0b3aede4209032778118b69e73e279",
+  "findings": [
+    "known-log rename archive-name collision",
+    "validate held ZIP member payloads before terminal proofs"
+  ]
+}

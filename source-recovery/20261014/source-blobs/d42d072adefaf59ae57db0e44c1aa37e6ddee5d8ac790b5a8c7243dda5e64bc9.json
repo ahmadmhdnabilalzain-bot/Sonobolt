@@ -1,0 +1,64 @@
+{
+  "all_other_original_function_ASTs_exact": true,
+  "candidate_reference": {
+    "bytes": 85040,
+    "path": "development/automatic-discovery-proof-reuse-candidate/automatic_analysis.py",
+    "sha256": "5b65e8bbd327051a80735e2783327bec113fda0b8dac8470ff1e44a5a9266942"
+  },
+  "canonical_mutations": false,
+  "changed_original_function_ASTs": [
+    "LocalAdapters._registry",
+    "LocalAdapters._local_assets",
+    "LocalAdapters.discover",
+    "_AutomaticAnalysisSession.attempt"
+  ],
+  "custom_adapter_clock_call_sequence_preservation_has_explicit_original_comparison_control": true,
+  "literal_original_copy": {
+    "bytes": 77008,
+    "path": "development/automatic-discovery-proof-reuse-candidate/automatic_analysis.original.py.txt",
+    "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+  },
+  "natural_failure_reference": {
+    "bytes": 19035,
+    "path": ".runtime/queued318-pair-actual/FAILED-QUALIFIED.json",
+    "sha256": "f9262f77a156ccf42d1eee4dd28c278ac7c82aaa161c97ad87d5efc1e6de1a66"
+  },
+  "new_function_ASTs": [
+    "_AutomaticAnalysisSession.retain_discovery",
+    "_DiscoveryCapture.__init__",
+    "_DiscoveryCapture.charge",
+    "_DiscoveryCapture.read",
+    "_DiscoveryCapture.sample",
+    "_builtin_discovery_eligible",
+    "_captured_discovery",
+    "_discovery_physical_continuity",
+    "_initial_discovery"
+  ],
+  "numerical_execution": false,
+  "original_canonical_reference": {
+    "bytes": 77008,
+    "path": "src/djai/automatic_analysis.py",
+    "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+  },
+  "registry_worker_postobserver_final_proofs_retained": true,
+  "schema": "automatic-discovery-proof-reuse-source-delta-v1",
+  "status": "source_only_unexecuted",
+  "target_imports": false,
+  "test_names": [
+    "test_d1_builtin_reuses_original_read_and_keeps_exact_selection",
+    "test_d2_same_byte_foreign_inode_before_adoption_is_refused",
+    "test_d3_changed_asset_bytes_before_adoption_are_refused",
+    "test_d4_resource_callback_after_adoption_cannot_replace_original_model",
+    "test_d5_original_source_mutation_during_discovery_remains_fatal",
+    "test_d6_subclass_and_instance_fake_proofs_never_bypass_original_read",
+    "test_d7_custom_adapter_clock_and_grant_match_preserved_original",
+    "test_d8_builtin_stage_costs_use_original_clock_and_reduce_actual_allowance",
+    "test_d9_postworker_registry_and_final_full_byte_proofs_are_retained",
+    "test_d10_primary_fatal_identity_and_discovery_context_cleanup_are_preserved"
+  ],
+  "test_reference": {
+    "bytes": 13581,
+    "path": "development/automatic-discovery-proof-reuse-candidate/test_discovery_proof_reuse.py",
+    "sha256": "29c864f32bbf6e4dd5a0057ebe8f59cfadc0b7e5a37950be0a22f156b377d7bf"
+  }
+}

@@ -1,0 +1,26 @@
+# Fixed-eight timing diagnostic implementation
+
+This is a new private implementation of the immutable parent50 method. Source-only status: no controls or diagnostic measurement have run. All earlier ART311, fixed predictions, assessment scores, source114/test125 and research packets remain literal.
+
+## Files and roles
+
+- `diagnostic_core.py`: rational original-coordinate match assignments, both nearest-direction tie tables, every interval, bracketing phase, fixed native thirds, saved-clock validation and per-channel descriptive support. It never selects events, shifts clocks or calls a decoder.
+- `measure_diagnostic.py`: genuine fixed-eight source/header/decoded-frame association, exact original closed-outcome reader, all-eight reference-free observation publication, original parser/scorer comparison, same original typed context and publication/retraction. Native decoding uses the existing `decoded_stream` bytes API; no neural forward or postprocessor is called.
+- `run_diagnostic.py`: a new source epoch derived from the preserved original bootstrap, retaining the standard-library pre-import runtime proof, original parent guard/start/deadline/PID/birth/streams, canonical114 archive and genuine `ExecutionContext.from_launch` route. Its early source stamps cannot be rebased during runtime admission.
+- `assessment_core.py`, `bar_audit.py`, `authority.py`, `original-measure_b03.py.txt`, `PROTOCOL.json` and `ADMISSION-REQUIREMENTS.json` are byte-exact source/data copies. Only `maxima`, `extract_features` and `neighborhood` from the bar helper are called; no Pareto, alternative hypothesis, decoder or old score path is invoked.
+- `original-phase.py.txt` and `original-run_artbeat.py.txt` preserve the original source buffers. The original closed-phase reader has one explicit path adaptation: its expected command still points to the original ART311 `run_artbeat.py`, not this new directory.
+- `SELECTION-TEMPLATE.json` binds original closed outcomes but remains inactive. `RUNTIME-REQUIREMENTS.json` describes the future root-only admission. Neither file fabricates a runtime or allows a numerical launch.
+
+The actual diagnostic writes eight `ID-observation.json` files before any numerical CSV access, then one `results.json`. Full per-channel rows and original logit-peak tables are preserved. Result scores must equal the already-qualified original scores exactly. Nearest rows are many-to-one descriptions and never replace the one-to-one score. Feature support at source boundaries is unknown. The feature center is not an exact onset and the model-head value is not a calibrated probability.
+
+## Method and exclusions
+
+No new forward, model, decoder, checkpoint, threshold, fitted lag, tempo alias, timestamp interpolation/insertion, score correction or reference repair. The per-channel feature view can expose competing sound events and avoid waveform cancellation; it cannot select correct perceptual phase or prove the publisher's timestamp origin. Provider qualification and origin/phase diagnosis remain unknown in every result.
+
+The original input PCM was not saved during prediction. A native source re-decode establishes this new observation's exact frame count; it cannot certify equality with an absent original model-input buffer. The odd-frame analysis duration residual remains recorded rather than fitted away. Existing labels have already been assessed; the study is outcome-informed and is not held out even though all new reference-free features precede its reference reads.
+
+## Verification boundary
+
+Eight controls are authored separately in `test_timing_controls.py` using pure toy event tables, controlled samples and genuine retained-byte/authority/publication helpers. Model/audio-corpus/typed-launch boundaries are disclosed; controls do not establish actual corpus diagnosis or music quality. Source-only AST/compile/hash checks are local. Root alone will execute the controls and, only after qualification plus a fresh runtime and selection, one actual diagnostic under the original600/3072/256/1536 guard.
+
+No tests, target imports, numerical feature extraction, media/CSV reads, cloud jobs or Git actions have been executed by the implementation authors.

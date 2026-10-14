@@ -1,0 +1,102 @@
+{
+  "canonical_writes_performed": false,
+  "current_source_epoch_not_fabricated": true,
+  "external_files": [
+    {
+      "bytes": 85159,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    },
+    {
+      "bytes": 14929,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/test_discovery_proof_reuse.py",
+      "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+    },
+    {
+      "bytes": 52421,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/SOURCE-FREEZE.json",
+      "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+    },
+    {
+      "bytes": 9498,
+      "path": ".runtime/discovery-retention262-actual/QUALIFIED.json",
+      "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+    },
+    {
+      "bytes": 4059,
+      "path": ".runtime/automatic-discovery-proof-reuse-independent/RETENTION262-SOURCE-REVIEW.json",
+      "sha256": "7172563da45af6e228addd1b3b56b83c15f5b2fd2809fad9374aeba6778224a1"
+    },
+    {
+      "bytes": 18267,
+      "path": ".runtime/discovery-retention-canonical-integration-preparation/PLAN.json",
+      "sha256": "7d8bab28a454f4d4f7df7d7c56113f91c9447e3bdeba0880345e3b8b9c368a0d"
+    },
+    {
+      "bytes": 77008,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/automatic_analysis.original.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 4999,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+      "sha256": "0abfef53d4645f72bda7375feaec3ed44ccbb70fff55e9d5f559f49f40fe6f71"
+    },
+    {
+      "bytes": 1629,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/README.md",
+      "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
+    },
+    {
+      "bytes": 2030,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+      "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+    },
+    {
+      "bytes": 17297,
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+      "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+    }
+  ],
+  "owned_files": [
+    {
+      "bytes": 1464,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/EPOCH-CONTRACT.json",
+      "sha256": "5bf8b0f123cd7b052d4e7d0b3ad04a36395ec94eece58b35375341f9f0f80b7c"
+    },
+    {
+      "bytes": 16392,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/install_once.py",
+      "sha256": "831761dde30b085e9e916d921d68292b3f7b1e6f3f640f91e714255236225d7e"
+    },
+    {
+      "bytes": 3108,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+      "sha256": "5b89b47f3161d7df171e2bba81c9daf095a0acaeaad6fa142a394b8c0264103a"
+    },
+    {
+      "bytes": 77008,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/original/automatic_analysis.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 85159,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/proposed/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    },
+    {
+      "bytes": 2680,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/README.md",
+      "sha256": "b239d9fb80150768c1b07ca712e412e2b1ce5b2c626a428d97617faa63b69595"
+    },
+    {
+      "bytes": 3081,
+      "path": ".runtime/discovery-retention-canonical-installation-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "bfa25f56b012e2617287852abbe83ad39518f4aad684abf85463715f6d20a46f"
+    }
+  ],
+  "row_count": 18,
+  "schema": "discovery-retention-canonical-installation-source-freeze-v1",
+  "status": "held_source_only_requires_fresh_before_epoch",
+  "target_imports_or_numerical_runs": false
+}

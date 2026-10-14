@@ -1,0 +1,136 @@
+{
+  "changes": [
+    {
+      "count": 1,
+      "new": "\"\"\"One private integrated eight-control run, genuine worker and full-bar renders.\"\"\"",
+      "old": "\"\"\"One private connected-controller GREEN, genuine worker; metadata-only stream.\"\"\""
+    },
+    {
+      "count": 1,
+      "new": "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2",
+      "old": "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_connected_range_eight_once_cf22b4bed40c465a8223009ff2b23ca2.py",
+      "old": "/tmp/dispatch_connected_prepared_green_once_bec4d7d8c9f24839bf6cb51b622b0991.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/connected-range-eight-source-cf22b4bed40c465a8223009ff2b23ca2.zip",
+      "old": "/tmp/connected-prepared-green-source-bec4d7d8c9f24839bf6cb51b622b0991.zip"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=189922",
+      "old": "FREEZE_BYTES=90576"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='e5fa31c0ee53cad3f2e11dd2e7ee62a1f61a6963ad601a4b7d00ab725d350633'",
+      "old": "FREEZE_SHA='4adf69b2d0eedc2f554834240b4a2cf97081a63ab37bcde96c7ecfe2d1dfc572'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=5044",
+      "old": "MANIFEST_BYTES=4078"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='3934254607233d4b7a8ab830597ceaf156022a92cb2e678ee4a516c47e00973f'",
+      "old": "MANIFEST_SHA='e23b9d21a6081eb332569201bd8ed3c8d1e9af0a8029168d34ec27c744ff99d4'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=455193",
+      "old": "ARCHIVE_BYTES=418290"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='4fea4f649217a737fecf7bafdf3665fc58719ae3ae04b81616384c3cecc08f93'",
+      "old": "ARCHIVE_SHA='ad8dc23af229ae771a7272a59d7ab30245f625889fa9fa967dc47a5a52926f36'"
+    },
+    {
+      "count": 5,
+      "new": "prepared-connected-range-eight",
+      "old": "connected-prepared-controller-green"
+    },
+    {
+      "count": 1,
+      "new": "len(freeze['candidate_files'])==137",
+      "old": "len(freeze['candidate_files'])==135"
+    },
+    {
+      "count": 1,
+      "new": "assert len(rows)==138 and len({row['path'] for row in rows})==138",
+      "old": "assert len(rows)==136 and len({row['path'] for row in rows})==136"
+    },
+    {
+      "count": 1,
+      "new": "assert len(z.infolist())==138 and len(set(z.namelist()))==138",
+      "old": "assert len(z.infolist())==136 and len(set(z.namelist()))==136"
+    },
+    {
+      "count": 1,
+      "new": "plan['expected_count']==8",
+      "old": "plan['expected_count']==5"
+    },
+    {
+      "count": 1,
+      "new": "assert plan['maximum_final_renders']==4",
+      "old": "assert plan['maximum_renders_this_color']==1 and plan['maximum_renders_RED_and_GREEN_combined']==2"
+    },
+    {
+      "count": 1,
+      "new": "    assert plan['expected_cases']==[{'classname': 'tests.test_connected_prepared_controller', 'name': 'test_connected_controller_returns_original_prepared_test_result'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[natural-label]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[production-promotion]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]'}, {'classname': 'tests.test_whole_bar_range', 'name': 'test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]'}]",
+      "old": "    assert plan['expected_cases']==[{'classname': 'tests.test_connected_prepared_controller', 'name': 'test_connected_controller_returns_original_prepared_test_result'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[natural-label]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[production-promotion]'}, {'classname': 'tests.test_private_test_status_contract', 'name': 'test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]'}]"
+    },
+    {
+      "count": 2,
+      "new": "'candidate_rows':137",
+      "old": "'candidate_rows':135"
+    },
+    {
+      "count": 1,
+      "new": "str(HERE/'tests/test_private_test_status_contract.py'),str(HERE/'tests/test_whole_bar_range.py'),\n        '--import-mode=importlib'",
+      "old": "str(HERE/'tests/test_private_test_status_contract.py'),\n        '--import-mode=importlib'"
+    },
+    {
+      "count": 1,
+      "new": "len(metadata)<47",
+      "old": "len(metadata)<32"
+    },
+    {
+      "count": 1,
+      "new": "        assert len(freeze['candidate_production_members'])==129\n        # Both unchanged test epoch interfaces describe one identical source set.\n        assert freeze['row_count']==451\n        assert freeze['external_files']==freeze['canonical_external_files']\n        assert freeze['production_members']==freeze['canonical_production_members']\n        assert freeze['permanent_test_members']==freeze['canonical_permanent_test_members']\n        assert len(freeze['owned_files'])==137\n        assert [{'path':r['candidate_path'],'bytes':r['bytes'],'sha256':r['sha256']} for r in freeze['owned_files']]==freeze['candidate_files']\n",
+      "old": "        assert len(freeze['candidate_production_members'])==129\n"
+    },
+    {
+      "count": 1,
+      "new": "    basetemp=Path(next(arg.split('=',1)[1] for arg in child if arg.startswith('--basetemp=')))\n    # Only the declared reached bass observation files, never recursive media.\n    bass=sorted(basetemp.rglob('bass-handoff-*.json')) if os.path.lexists(basetemp) else []\n    assert len(bass)<=6\n    for i,path in enumerate(bass):\n        assert path.is_relative_to(basetemp)\n        retain_metadata(path,'observations/bass-handoff-'+str(i)+'.json')\n    # Only three original per-case refusal envelopes and reached finite PCM\n    # observations. No media, model body or general dependency graph is read.\n    observed=sorted(basetemp.rglob('WHOLE-BAR-OBSERVED.json')) if os.path.lexists(basetemp) else []\n    assert len(observed)<=3\n    observed_bars=set()\n    for i,path in enumerate(observed):\n        assert path.is_relative_to(basetemp)\n        name='observations/whole-bar-observed-'+str(i)+'.json'\n        retain_metadata(path,name)\n        value=json.loads(metadata[name]);bars=value['mix_bars']\n        assert type(bars) is int and bars in (5,6,7) and bars not in observed_bars\n        observed_bars.add(bars)\n        actual=value['result'];folder=Path(actual['output_directory'])\n        assert folder.is_absolute() and folder.is_relative_to(basetemp)\n        for leaf in ('result.json','request.json'):\n            original=folder/leaf\n            if os.path.lexists(original):retain_metadata(original,'case-'+str(bars)+'/'+leaf)\n            else:omissions.append({'path':str(original),'reason':'original_case_did_not_publish_leaf'})\n    reached=sorted(basetemp.rglob('WHOLE-BAR-PCM-CHECKS.json')) if os.path.lexists(basetemp) else []\n    assert len(reached)<=3\n    for i,path in enumerate(reached):\n        assert path.is_relative_to(basetemp)\n        retain_metadata(path,'observations/whole-bar-pcm-checks-'+str(i)+'.json')\n    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n",
+      "old": "    for leaf in ('DISPATCH.json','TERMINAL.json','guard-parent-stdout.txt','guard-parent-stderr.txt'):\n"
+    },
+    {
+      "count": 1,
+      "new": "    metadata['COLLECTION.json']=encode(collection)\n    assert len(metadata)<=48 and sum(map(len,metadata.values()))<=16*1024**2",
+      "old": "    metadata['COLLECTION.json']=encode(collection)\n    assert sum(map(len,metadata.values()))<=16*1024**2"
+    },
+    {
+      "count": 2,
+      "new": "CONNECTED_RANGE_EIGHT_METADATA",
+      "old": "CONNECTED_PREPARED_GREEN_METADATA"
+    }
+  ],
+  "predecessor": {
+    "bytes": 22538,
+    "path": ".runtime/prepared-public-controller-integration-preparation/operator/dispatch_green_once.py",
+    "sha256": "8322d45d8b83a340949c3ec0691aa78d38ab0eeff4728fc1fcbadf2165d13c55"
+  },
+  "range_collector_source": {
+    "bytes": 21651,
+    "path": ".runtime/prepared-whole-bar-range-preparation/dispatch_green_once.py",
+    "sha256": "df3ccd02b07ad433036dec77bcebd471a1fe89a117f5e69c83d1197487ee042f"
+  },
+  "reverse_exact": true,
+  "ten_helper_ASTs_exact": true
+}

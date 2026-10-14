@@ -1,0 +1,51 @@
+{
+  "schema": "pyin-exact-viterbi-source-pins-v1",
+  "files": [
+    {
+      "path": "development/pyin-exact-viterbi-candidate/CONTROL-MANIFEST.json",
+      "bytes": 4270,
+      "sha256": "3310a45a4b63250301f55a3c4070bfeb9b1632b2cc95f22ca6ce6aaeb7830303"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/DESIGN-CLARIFICATION.md",
+      "bytes": 1345,
+      "sha256": "38070187dc9467f47e2f3dd46989d115f0c0f3c8e396034d7fdb41fae41bde0d"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/DESIGN.json",
+      "bytes": 4005,
+      "sha256": "cd883dd218f2b60f27e8471bcdc40f0f604c94d0048ec38e89e5a263f941b2c3"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/exact_viterbi.py",
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/README.md",
+      "bytes": 3409,
+      "sha256": "6354cfc1617fc88b505e7ee490691bd561b16a7705062281909e574ec2787ef2"
+    },
+    {
+      "path": "development/pyin-exact-viterbi-candidate/test_exact_viterbi.py",
+      "bytes": 10179,
+      "sha256": "5da1abf7eb4c0efb88db454e9fca6bd0541b80cff9b2d57a05dccb8190dfcc39"
+    },
+    {
+      "path": ".runtime/observed-librosa011-sequence.py",
+      "bytes": 69164,
+      "sha256": "1253a1427630506928873c82d00ae0fdf1a6a35ba7653252d3bad8f2d37052e6"
+    },
+    {
+      "path": ".runtime/observed-librosa011-pitch.py",
+      "bytes": 34438,
+      "sha256": "f45cc429f9daa2276d750fa4f100641eae45991daf6e70050073088b86516b87"
+    },
+    {
+      "path": "scripts/run_guarded_check.py",
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  ],
+  "scope": "Literal current control/subject/design/command source plus two observed original library texts and existing guard; installed library sources are independently verified by the fixture before original invocation. No historical runtime or dataset closure expansion."
+}

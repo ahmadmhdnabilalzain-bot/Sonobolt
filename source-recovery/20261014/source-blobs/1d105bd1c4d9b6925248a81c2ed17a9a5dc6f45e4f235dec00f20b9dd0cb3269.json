@@ -1,0 +1,85 @@
+{
+  "claims": {
+    "canonical_installed": false,
+    "cloud_execution": false,
+    "installer_invoked": false,
+    "tests_executed": false
+  },
+  "inherited_operator_reference": {
+    "bytes": 18267,
+    "path": ".runtime/ci-current116-fixture-repair-installation-preparation/install_fixture_admissions_once.py",
+    "sha256": "64fd80c2cb42a8439ca1dab9efcb05347d91fafcb24ca73a7644f534a4fbdc58"
+  },
+  "installation_manifest_reference": {
+    "bytes": 18663,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f3274d91df95bdbc566c5f166c86483c09dcccd7973f1ab2f63bdc2e9e360253"
+  },
+  "invoke_linux": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/canonical-installation-preparation/install_queue_once.py",
+    "--root",
+    "/workspaces/djai-engine",
+    "--self-bytes",
+    "20021",
+    "--self-sha256",
+    "7d7da914e16795eb0e7463d67e9e0ee5323860c6f934aff07d0b5298a435d41c",
+    "--install"
+  ],
+  "mutation_scope": "Only four fixed canonical targets plus original backups/stages/receipt in declared attempt. No development/CI/workflow/Git changes. All four stages and three backups precede first publication. Failure preserves completed/foreign files and backups, removes only owned stages/receipt. Serialized original proof, not kernel CAS.",
+  "operator_reference": {
+    "bytes": 20021,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/install_queue_once.py",
+    "sha256": "7d7da914e16795eb0e7463d67e9e0ee5323860c6f934aff07d0b5298a435d41c"
+  },
+  "preconditions": {
+    "absent_new_targets": 1,
+    "baseline_rows": 241,
+    "existing_targets": 3,
+    "private_green10_reference": {
+      "bytes": 13401,
+      "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/QUALIFIED.json",
+      "sha256": "d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2"
+    },
+    "proposal_owned_count": 15,
+    "whole_permanent_after": 126,
+    "whole_permanent_before": 125,
+    "whole_source_count": 116
+  },
+  "proposal_independent_review_reference": {
+    "bytes": 5178,
+    "path": ".runtime/natural-analysis-queue-independent/CANONICAL-INTEGRATION-SOURCE-REVIEW.json",
+    "sha256": "ac226b2f7b535639aa17432fb5a60105540adb0b41b2159b05bfba8680cf6786"
+  },
+  "proposal_reference": {
+    "bytes": 4837,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/SOURCE-PROPOSAL.json",
+    "sha256": "1bf243ef1e82ca0a237a0e1ba0ad4bedec38917b7f276579c859d4c005ff77af"
+  },
+  "safety_helper_AST_count": 12,
+  "schema": "queue-canonical-four-target-installer-source-association-v1",
+  "source_runtime": "Python3.11 required; no target imports. Exact root cwd, self path and root-supplied self size/SHA. This source was AST-compiled only.",
+  "status": "held_source_only_unexecuted",
+  "targets": [
+    "src/djai/automatic_analysis.py",
+    "src/djai/mix_job.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_analysis_obligation_queue.py"
+  ],
+  "unchanged_safety_helpers": [
+    "ancestry",
+    "decode",
+    "encoded",
+    "fields",
+    "hold",
+    "identity",
+    "owned_write",
+    "relative",
+    "remove_owned",
+    "reprove",
+    "require",
+    "row_shape"
+  ]
+}

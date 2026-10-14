@@ -1,0 +1,86 @@
+{
+  "cloud_probed": false,
+  "dispatch_streams": {
+    "stderr": {
+      "bytes": 1223,
+      "path": ".runtime/JAMALT-DISCOVERY-OPERATOR-stderr.txt",
+      "sha256": "d407a91206345552255ea749af6eab1818aeab02b4fa1ccf2e98c0ade8bffa38"
+    },
+    "stdout": {
+      "bytes": 0,
+      "path": ".runtime/JAMALT-DISCOVERY-OPERATOR-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "limit": "These original byte copies support historical evidence review only. They do not establish continued cloud path/inode ownership and cannot be silently copied back as an original. Missing original live paths remain missing; any recovery requires an explicit source-admission successor distinguishing retained evidence copies.",
+  "natural_attempt_executed": false,
+  "original_raw_local_associations": [
+    {
+      "cloud_current_existence_or_physical_continuity_established": false,
+      "literal_bytes_sha_equal": true,
+      "original_cloud_reference": {
+        "bytes": 15678,
+        "path": "/tmp/djai-guarded-verification/guarded-8eb6b1da37764cef9c120f4da9911703/result.json",
+        "sha256": "b0bf84124329df4a13ae41c2c220fd884d946c3832237a9d5c345c9528653779"
+      },
+      "retained_local_copy": {
+        "bytes": 15678,
+        "path": ".runtime/DISCOVERY-CANONICAL10-result.json",
+        "sha256": "b0bf84124329df4a13ae41c2c220fd884d946c3832237a9d5c345c9528653779"
+      },
+      "role": "result.json"
+    },
+    {
+      "cloud_current_existence_or_physical_continuity_established": false,
+      "literal_bytes_sha_equal": true,
+      "original_cloud_reference": {
+        "bytes": 0,
+        "path": "/tmp/djai-guarded-verification/guarded-8eb6b1da37764cef9c120f4da9911703/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "retained_local_copy": {
+        "bytes": 0,
+        "path": ".runtime/DISCOVERY-CANONICAL10-stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "role": "stderr.txt"
+    },
+    {
+      "cloud_current_existence_or_physical_continuity_established": false,
+      "literal_bytes_sha_equal": true,
+      "original_cloud_reference": {
+        "bytes": 2436,
+        "path": "/tmp/djai-guarded-verification/guarded-8eb6b1da37764cef9c120f4da9911703/stdout.txt",
+        "sha256": "a8411cb99f5cfaf447706ab8a35de10e4583d438ec15088625def52f4335e87a"
+      },
+      "retained_local_copy": {
+        "bytes": 2436,
+        "path": ".runtime/DISCOVERY-CANONICAL10-stdout.txt",
+        "sha256": "a8411cb99f5cfaf447706ab8a35de10e4583d438ec15088625def52f4335e87a"
+      },
+      "role": "stdout.txt"
+    },
+    {
+      "cloud_current_existence_or_physical_continuity_established": false,
+      "literal_bytes_sha_equal": true,
+      "original_cloud_reference": {
+        "bytes": 1629,
+        "path": "/tmp/djai-guarded-temp/discovery-canonical10-3521e6fc33444753b5d3427024ee51f0.xml",
+        "sha256": "51d742e9ff45de808862f1c1995909b8372800f843946b853bb9f4b87ebeab16"
+      },
+      "retained_local_copy": {
+        "bytes": 1629,
+        "path": ".runtime/DISCOVERY-CANONICAL10-tests.xml",
+        "sha256": "51d742e9ff45de808862f1c1995909b8372800f843946b853bb9f4b87ebeab16"
+      },
+      "role": "tests.xml"
+    }
+  ],
+  "qualification_reference": {
+    "bytes": 13089,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/sealed-family/qualifications/canonical_discovery_ten.json",
+    "sha256": "e5cc1af706e852289ae366b3a5a24fa2b5cd68808927727871de064763238eb1"
+  },
+  "schema": "jamalt-discovery-original-prerequisite-local-evidence-v1",
+  "status": "local_retained_bytes_confirmed_no_cloud_restore"
+}

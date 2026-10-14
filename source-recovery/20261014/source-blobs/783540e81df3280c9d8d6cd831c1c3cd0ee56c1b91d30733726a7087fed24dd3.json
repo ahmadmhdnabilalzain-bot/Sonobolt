@@ -1,0 +1,123 @@
+{
+  "schema": "rubberband-anchor-cli-waveform-controls-manifest-v1",
+  "status": "held_source_only_unexecuted",
+  "expected_case_count": 6,
+  "expected_cases": [
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_identity_arbitrary_anchors_and_eof"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_compress_nonzero_entry_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_expand_nonzero_entry_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_distinct_holdout_ramp"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_paired_shared_marker_alignment"
+    },
+    {
+      "classname": "development.rubberband-anchor-cli-waveform-controls-candidate.test_native_waveforms",
+      "name": "test_frequency_map_supplied_counter_splitting"
+    }
+  ],
+  "expected_native_invocations": 7,
+  "test": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+    "bytes": 16105,
+    "sha256": "aef1fbd8c19360c91516f07a41bff70fd4aa183f33e6b08de1c2c08956bb5c02"
+  },
+  "specification": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SPECIFICATION.json",
+    "bytes": 3810,
+    "sha256": "5649dbe84ae552a7fd382b0f44f7259fe02d6d06b329f8cbeaae317d4131d062"
+  },
+  "oracle": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/oracle.py",
+    "bytes": 580,
+    "sha256": "f1405c5191f3608fe463be974a0be17d427880a51f72b2ca4f3fed81fc338bb8"
+  },
+  "build_qualification": {
+    "path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+    "bytes": 35370,
+    "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+  },
+  "environment": {
+    "RUBBERBAND_BUILD_QUALIFICATION_PATH": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+    "RUBBERBAND_BUILD_QUALIFICATION_BYTES": "35370",
+    "RUBBERBAND_BUILD_QUALIFICATION_SHA256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52.xml"
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52.xml"
+  ],
+  "working_directory": "/workspaces/djai-engine",
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "scratch": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52.xml",
+    "one_use": true,
+    "root_must_prove_absent_and_original_direct_ancestors": true
+  },
+  "scope": "Seven real native subprocess experiments/six synthetic controls only. Frequency case is realtime supplied-counter/pitch scope. No complete publiccase rerender, natural quality, remedy, production activation or merge clearance.",
+  "prerequisites": [
+    "Independent source review.",
+    "Root proves independentbuild q +original producing raw4 paths.",
+    "Fresh sourcefreeze/projection +binary/native input proof.",
+    "Original guard terminal resources/stdio, exact6JUnit identities and sourcepostflight required."
+  ],
+  "actual_execution": null,
+  "successor_specification": {
+    "path": "development/rubberband-anchor-cli-waveform-controls-candidate/SUCCESSOR-SPECIFICATION.json",
+    "bytes": 1273,
+    "sha256": "65d067f57cbd44fd66860cc6f3dbb8ea4b15db110eccb8caa04c56b01450bec4"
+  },
+  "history": {
+    "initial_unexecuted_source_freeze": {
+      "path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/SOURCE-FREEZE.json.txt",
+      "bytes": 5869,
+      "sha256": "4de396507d664e6f16822e2ed0b70b79c5d72c24b25fccb0c13daf14e4932e81"
+    },
+    "preservation_manifest": {
+      "path": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/MANIFEST.json",
+      "bytes": 2173,
+      "sha256": "1b4a206719677f3c41f77a0d460ed1bfb521392812081f1c42d15fb1956f6152"
+    },
+    "review_changes": "Native gain-retry rejection +fixed added interior/tail pitch windows. Allsix case IDs and otherASTs unchanged."
+  }
+}

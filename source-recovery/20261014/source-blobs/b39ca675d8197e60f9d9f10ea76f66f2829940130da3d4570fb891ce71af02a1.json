@@ -1,0 +1,103 @@
+{
+  "external_files": [
+    {
+      "bytes": 5060,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/READY-SUCCESSOR-FREEZE.json",
+      "sha256": "3be36666f44488b74e7cb5ee0c349405bcab67341281fa7ee5e3a83342cec69b"
+    },
+    {
+      "bytes": 6198,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/MISSING-DEPENDENCY-PROPOSAL.json",
+      "sha256": "c73ead5fcf2d4b19c768fd40ca614725e2afd3c2483a1b4e1688a55fbfc53570"
+    },
+    {
+      "bytes": 1052,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/DEPENDENCIES.txt",
+      "sha256": "174a521667489bdf5d88a77342ff4b96bfd14d95d7959cb06d77761ba951f093"
+    },
+    {
+      "bytes": 6647,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/prepare_code_only_tree.py",
+      "sha256": "584a60c8c73abd6b348161c81425d78af07eb2707fb1fb6b7f2a1d700bd0443d"
+    },
+    {
+      "bytes": 1349151,
+      "path": ".runtime/madmom-fixed-build-wheels/cython-3.3.0-py3-none-any.whl",
+      "sha256": "9b24b5c8cd536946b62086fcafee6d5509d3f549f72d553d2336af87ffbe0da1"
+    },
+    {
+      "bytes": 54614,
+      "path": ".runtime/madmom-fixed-build-wheels/mido-1.3.3-py3-none-any.whl",
+      "sha256": "01033c9b10b049e4436fca2762194ca839b09a4334091dd3c34e7f4ae674fd8a"
+    },
+    {
+      "bytes": 7186,
+      "path": ".runtime/madmom-fixed-build-wheels/pytest_runner-6.0.1-py3-none-any.whl",
+      "sha256": "ea326ed6f6613992746062362efab70212089a4209c08d67177b3df1c52cd9f2"
+    },
+    {
+      "bytes": 33320,
+      "path": ".runtime/madmom-fixed-build-wheels/wheel-0.48.0-py3-none-any.whl",
+      "sha256": "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 756,
+      "path": "Cython-3.3.0-COPYING.txt",
+      "sha256": "e1eb1c49a8508e8173dac30157e4a6439a44ad8846194746c424fbc3fc2b95d7"
+    },
+    {
+      "bytes": 10174,
+      "path": "Cython-3.3.0-LICENSE.txt",
+      "sha256": "9568a2b155e66ac3e0ba1fd80b52b827b9460e6cf6f233125e7cbca8e206ddc3"
+    },
+    {
+      "bytes": 1169,
+      "path": "CYTHON-NOTICE-REFERENCES.json",
+      "sha256": "7e6480e89df12d24c9720ca2bb2d8e2034d485071305066de3a71385f96d8fd6"
+    },
+    {
+      "bytes": 612,
+      "path": "frozen-first-inspection/ATTEMPT.json",
+      "sha256": "a3ed0df15ea71253d8d0aeb5404ad295461a9185e6130d0dbcabd681f0e3cfe2"
+    },
+    {
+      "bytes": 6656,
+      "path": "frozen-first-inspection/inspect_fixed_wheels.py.txt",
+      "sha256": "9dda16520c76435460c5fc6203a0de89c43777bf3a31f17e3a0ad26145a10ad9"
+    },
+    {
+      "bytes": 7244,
+      "path": "inspect_fixed_wheels.py",
+      "sha256": "44ea69bf80e2e21255b0d09b19891673c399b4e402847f45269f88243096b620"
+    },
+    {
+      "bytes": 1078,
+      "path": "mido-1.3.3-py3-none-any.whl-mido-1.3.3.dist-info_LICENSE.txt",
+      "sha256": "bd038e5ad24b8d703970b51c070669e8ab0d06f4efb008665261b0183af7eb1c"
+    },
+    {
+      "bytes": 9123,
+      "path": "OBSERVATION.json",
+      "sha256": "a77d1ff44507c23dcdb00e738a6b296109380601dd3d887f1fe64135afe137e9"
+    },
+    {
+      "bytes": 1050,
+      "path": "pytest_runner-6.0.1-py3-none-any.whl-pytest_runner-6.0.1.dist-info_LICENSE.txt",
+      "sha256": "db3f0246b1f9278f15845b99fec478b8b506eb76487993722f8c6e254285faf8"
+    },
+    {
+      "bytes": 4696,
+      "path": "READY-BUILD-CHECKLIST.md",
+      "sha256": "4f4b59901600c7612531487ab7de952277b6901d88657fde80876754192c7722"
+    },
+    {
+      "bytes": 1107,
+      "path": "wheel-0.48.0-py3-none-any.whl-wheel-0.48.0.dist-info_licenses_LICENSE.txt.txt",
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654"
+    }
+  ],
+  "schema": "fixed-madmom-wheel-license-and-static-import-inspection-freeze-v1",
+  "status": "exact_artifacts_inspected_no_build_install_target_import_or_numerics"
+}

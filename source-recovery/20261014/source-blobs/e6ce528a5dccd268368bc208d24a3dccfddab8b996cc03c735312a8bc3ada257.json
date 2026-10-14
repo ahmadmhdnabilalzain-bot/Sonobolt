@@ -1,0 +1,108 @@
+{
+  "activation": false,
+  "admitted_backend_descriptor": {
+    "bytes": 15607,
+    "path": "development/constrained-coherent-anchor-cli-public-candidate/NATIVE-BACKEND.json",
+    "sha256": "1f1f6490d108ba1f8bdf28251d8beea8f7d3e782f1bdb635806f1de10443ec87"
+  },
+  "attempt": "0a0d55ecce294ecfaa1b388643992532",
+  "build_qualification": {
+    "bytes": 35370,
+    "path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+    "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+  },
+  "candidate_metadata_root": "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532",
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532",
+    "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/test_continuation.py::test_original_prepared_assets_shared_phase_ramps_and_pitch",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532",
+    "--junitxml=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532.xml"
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532",
+    "/tmp/djai-prepared-waveform-continuation-0a0d55ecce294ecfaa1b388643992532/test_continuation.py::test_original_prepared_assets_shared_phase_ramps_and_pitch",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532",
+    "--junitxml=/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532.xml"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_case_count": 1,
+  "expected_cases": [
+    {
+      "classname": "test_continuation",
+      "name": "test_original_prepared_assets_shared_phase_ramps_and_pitch"
+    }
+  ],
+  "expected_failures": [],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_model_calls": 0,
+  "maximum_renders": 0,
+  "merge_clearance": false,
+  "model_admission": {
+    "bytes": 1109,
+    "path": ".runtime/coherent-grid-model-publications/pair-a174072f74e34d1caa56f5814e9482d3/ADMISSION.json",
+    "sha256": "f7f49c772feff28b45cc6208e0ebd55192d5f5b9bdfc2ee87f4e8f29ae0e4c19"
+  },
+  "old_failed_case_reclassified": false,
+  "oracle_scope": "Three unchanged waveform helper bodies and unchanged tolerance values on exact original prepared WAVs. Original controller positive remains failed, final master missing and not recreated.",
+  "retained_original_test": {
+    "bytes": 18889,
+    "path": "development/constrained-coherent-anchor-cli-public-candidate/test_public_route.py",
+    "sha256": "1c6573d04bd97626dab2dcc8507e48a047c521591f480ccc78f911f3b1697c9f"
+  },
+  "schema": "prepared-waveform-continuation-one-command-v1",
+  "scratch": {
+    "basetemp": "/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532",
+    "junit": "/tmp/djai-guarded-temp/variable-clock-0a0d55ecce294ecfaa1b388643992532.xml",
+    "no_delete_or_reuse": true,
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true
+  },
+  "status": "source_only_retained_prepared_asset_waveform_diagnostic",
+  "waveform_qualification": {
+    "bytes": 37833,
+    "path": ".runtime/rubberband-anchor-waveforms-actual/QUALIFIED.json",
+    "sha256": "4a235bb24f6862c97443fe2039a76d548a12adbace7696685770a822149f19c2"
+  },
+  "working_directory": "/workspaces/djai-engine"
+}

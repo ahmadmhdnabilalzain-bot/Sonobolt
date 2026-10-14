@@ -1,0 +1,180 @@
+{
+  "schema": "instrumental-entry-policy-corrected-acceptance-source-freeze-v1",
+  "status": "source_only_corrected_interpretation_unexecuted",
+  "owned_files": [
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/POLICY-ERRATUM.json",
+      "bytes": 3785,
+      "sha256": "0e0eb4fe4d3d490cabc845f6d4f65aafdc70e74276cc2ff645e046f2a090a232"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/ACCEPTANCE-SUCCESSOR.md",
+      "bytes": 9798,
+      "sha256": "331e6caaab41f95e3b380149ac79ac41599da4df1ae1e5b931c8bc35eaf94954"
+    }
+  ],
+  "external_files": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 3167,
+      "sha256": "a0df34ac12820a2e8eea43c6d69da3a0af129c075869bd3fb2ab96a8ad695f2c"
+    },
+    {
+      "path": "PLAN.md",
+      "bytes": 43847,
+      "sha256": "ab93c8a284b0d8b0c61da675e39a203246759b4012fac89adf38c6b96f5cb0c5"
+    },
+    {
+      "path": "docs/PRODUCT-ACCEPTANCE.md",
+      "bytes": 21808,
+      "sha256": "84646a0f486f5bd320185178aa1cc64f0e0ea91f763c0964d5475c17e62868c2"
+    },
+    {
+      "path": "src/djai/mix_job.py",
+      "bytes": 20646,
+      "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+    },
+    {
+      "path": "src/djai/set_planner.py",
+      "bytes": 17497,
+      "sha256": "9ba0136a9f97d4426e99c0e1c5c4d2b536f7ae1665bdfcde42f34320202e7dd6"
+    },
+    {
+      "path": "src/djai/word_execution.py",
+      "bytes": 15541,
+      "sha256": "7a5558347aeb8fe361fd10a60931d9fed6129f5d333aeb6fb28b5653f5c90f18"
+    },
+    {
+      "path": "src/djai/word_overlap.py",
+      "bytes": 7631,
+      "sha256": "d088dfb2267084b89040f6c11cdd706702e3eb617dcacda3ef14eb918f826a29"
+    },
+    {
+      "path": "src/djai/voice_activity_query.py",
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/intro_contract.py",
+      "bytes": 12689,
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/generated_intro.py",
+      "bytes": 8294,
+      "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+    },
+    {
+      "path": "development/generated-intro-audio-tests/test_intro_primitives.py",
+      "bytes": 23127,
+      "sha256": "2194af35226e354462247121cd89b75e67314ea9c2eb00ebada33943a752fa3f"
+    },
+    {
+      "path": "development/generated-intro-connected-tests/test_connected_intro.py",
+      "bytes": 21720,
+      "sha256": "d8e8a288c560a6929702d03ad2ee72f83e26d1294189f9316b1247e89c24ed05"
+    },
+    {
+      "path": "development/generated-intro-public-connection-candidate/connection.py",
+      "bytes": 19524,
+      "sha256": "b06f329d0dee5c1b413ccf413398f69659348a24edf82c45ed6e95055b150635"
+    },
+    {
+      "path": "development/generated-intro-public-connection-candidate/decision.py",
+      "bytes": 3183,
+      "sha256": "968a1b9fe71e6c5e717de3b425fc78e6fb500dfd10bdb096b16a8ea520dfd92f"
+    },
+    {
+      "path": "development/generated-intro-public-connection-candidate/test_public_connection.py",
+      "bytes": 19500,
+      "sha256": "98fb2a933503a8db92ebf06533032edda4c015ec39b02888c9e48299fe0c2290"
+    },
+    {
+      "path": "development/generated-intro-subprocess-candidate/test_subprocess_connection.py",
+      "bytes": 12178,
+      "sha256": "5c550f4fd3056618aebe7b810b83004e8b5b28d7bc9fe7fcee2fad12a1e05591"
+    },
+    {
+      "path": "development/generated-intro-subprocess-candidate/README.md",
+      "bytes": 8203,
+      "sha256": "d546c44fbcdd87fedc81b2a7bb63cdf87183e9f026dee3124082c0b17ae9b2b2"
+    },
+    {
+      "path": "development/real-separation-intro-adapter-candidate/generated_intro.py",
+      "bytes": 11019,
+      "sha256": "9bfd6560f3369eb79549f63f1a7bd1e586fb679b5aa8a5473d3b8e0c2b9ad040"
+    },
+    {
+      "path": "development/real-separation-intro-adapter-candidate/README.md",
+      "bytes": 4135,
+      "sha256": "3754f8356be6f38ad217437bb039b23361db6f74214fa37777cc73d860d83806"
+    },
+    {
+      "path": "development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py",
+      "bytes": 15185,
+      "sha256": "0c225fd91568ef73b0d8d09a884445d452dae69b49c0a72e87e316bc2c1939b8"
+    },
+    {
+      "path": "tests/test_paired_word_overlap.py",
+      "bytes": 27701,
+      "sha256": "a64f1c1d368cbddeeeab457d9589eb6ddaffb5ff0663b8d4256007f499ad250f"
+    },
+    {
+      "path": "tests/test_word_overlap.py",
+      "bytes": 4516,
+      "sha256": "91ab1ff0a21c06317379e84eac2b8c96b7e9abee1d8b1bbbc38fc0a5436b00f1"
+    },
+    {
+      "path": "tests/test_observed_word_unknown_coverage.py",
+      "bytes": 9403,
+      "sha256": "03cc6901b2d60419407e1b4a65cf87f4a7feb7017aaf5c13625dcbdca55ba67b"
+    },
+    {
+      "path": "tests/test_selector_word_authority.py",
+      "bytes": 3902,
+      "sha256": "475711349dd43fa3deaf4bb54e91a02e5d1d18567ad39588f166d48cf48b98e4"
+    },
+    {
+      "path": "tests/test_voice_activity_query.py",
+      "bytes": 4519,
+      "sha256": "3913e01136c94f0f7ae67b20e46e390d174ef33236dd6cb8e8e218bb1db72669"
+    },
+    {
+      "path": "development/pyin-installed-regression-selection/SOURCE-FREEZE.json",
+      "bytes": 103782,
+      "sha256": "1503668b11faaef3fd6073224b683eba0f48799e06e1d98919695da410b3b909"
+    },
+    {
+      "path": "docs/INSTRUMENTAL-INTRO-POLICY.md",
+      "bytes": 4698,
+      "sha256": "542d12a99bafdb300645f72e0ce33d7d0cd39c7b39b06156b76152b205916a91"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/COVERAGE.json",
+      "bytes": 8451,
+      "sha256": "7f380836c06dfaf22622ba7f0ebec6ca365951443d9ec5191d4e441cc7caf430"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/ACCEPTANCE.md",
+      "bytes": 10689,
+      "sha256": "9963d0bdb1a0adb6cab88b7319b93867f82af1df79c956b86e058fea69c5467e"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/SOURCE-PINS.json",
+      "bytes": 21654,
+      "sha256": "9e208068991a6cc8695ca2f952783bd38f86a5e3e7a850a3fce9efece398116c"
+    },
+    {
+      "path": "development/instrumental-intro-policy-acceptance-candidate/SOURCE-FREEZE.json",
+      "bytes": 5656,
+      "sha256": "820b662e716cc7de76bbc0298f2971b336d1f37bed1d9e881f4a2e619d3eaffa"
+    }
+  ],
+  "owned_count": 2,
+  "external_count": 31,
+  "total_count": 33,
+  "historical_packet_retained": true,
+  "historical_external_docs_are_point_in_time_not_current_claim": true,
+  "activation": false,
+  "merge_clearance": false
+}

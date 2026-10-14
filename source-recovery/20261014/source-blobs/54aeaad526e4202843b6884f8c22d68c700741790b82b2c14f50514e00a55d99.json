@@ -1,0 +1,173 @@
+{
+  "all_ten_helper_ASTs_exact": true,
+  "changes": [
+    {
+      "new": "Root-only six fixed residual-voice recipes; diagnostic observations, no vocal-absence decision.",
+      "occurrences": 1,
+      "old": "Root-only two whole-source GuitarSet calls and development assessment; no activation."
+    },
+    {
+      "new": "HERE=Path('/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a')\nOUTPUT=Path('/tmp/djai-residual-six-fc04eeee74b64617882a50dd8788725a')\nCASES=('C1_guitar_only','C2_singing_only','C3_equal_RMS_singing','C4_minus20dB_singing','C5_damaged_accompaniment_same_voice','C6_minus20dB_Arabic_speech')",
+      "occurrences": 1,
+      "old": "HERE=Path('/tmp/djai-guitarset-eight-bar-214fbc00db56440da18451a32b9d3864')"
+    },
+    {
+      "new": "SELF=Path('/tmp/dispatch_residual_six_once_fc04eeee74b64617882a50dd8788725a.py')",
+      "occurrences": 1,
+      "old": "SELF=Path('/tmp/dispatch_guitarset_eight_bar_once_214fbc00db56440da18451a32b9d3864.py')"
+    },
+    {
+      "new": "FREEZE_BYTES=70857",
+      "occurrences": 1,
+      "old": "FREEZE_BYTES=60874"
+    },
+    {
+      "new": "FREEZE_SHA='4162f8df95b82dcdfd262355451d5a727d5655ce1484a3160f683e4604e6ba7a'",
+      "occurrences": 1,
+      "old": "FREEZE_SHA='e46c6fb0d11b9b7d5d1671dca590901e37b73678a3217c8429f3f995a09952f7'"
+    },
+    {
+      "new": "MANIFEST_BYTES=2300",
+      "occurrences": 1,
+      "old": "MANIFEST_BYTES=1717"
+    },
+    {
+      "new": "MANIFEST_SHA='8f3de8438c5b4cf89f73f27c4d46ea4ac4e99a0433fd7789f245f57789be64ee'",
+      "occurrences": 1,
+      "old": "MANIFEST_SHA='88b61512592c9785e40bd23353793230632f98ee6d867440809c46cbafeecbe9'"
+    },
+    {
+      "new": "ARCHIVE_BYTES=37506",
+      "occurrences": 1,
+      "old": "ARCHIVE_BYTES=32599"
+    },
+    {
+      "new": "ARCHIVE_SHA='12108abb67be23d625b45fe4da9be534ecc58ebd7edaca1a5ee8b66cd99e655e'",
+      "occurrences": 1,
+      "old": "ARCHIVE_SHA='6a80fa76a4df46fcd70eb41cd91a4735fc042c3a15c247de66384633b59a9493'"
+    },
+    {
+      "new": "freeze['schema']=='natural-residual-six-calibration-source-v1'",
+      "occurrences": 1,
+      "old": "freeze['schema']=='guitarset-eight-bar-executable-source-freeze-v1'"
+    },
+    {
+      "new": "freeze['row_count']==312 and len(freeze['owned_files'])==5 and len(freeze['external_files'])==307",
+      "occurrences": 1,
+      "old": "freeze['row_count']==303 and len(freeze['owned_files'])==7 and len(freeze['external_files'])==296"
+    },
+    {
+      "new": "assert freeze['candidate_root']==str(HERE) and freeze['output_root']==str(OUTPUT)",
+      "occurrences": 1,
+      "old": "assert freeze['candidate_root']==str(HERE)"
+    },
+    {
+      "new": "len(rows)==6 and len({row['path'] for row in rows})==6",
+      "occurrences": 1,
+      "old": "len(rows)==8 and len({row['path'] for row in rows})==8"
+    },
+    {
+      "new": "len(z.infolist())==6",
+      "occurrences": 1,
+      "old": "len(z.infolist())==8"
+    },
+    {
+      "new": "plan['schema']=='natural-residual-six-calibration-command-v1' and tuple(plan['expected_case_ids'])==CASES",
+      "occurrences": 1,
+      "old": "plan['schema']=='guitarset-whole-source-assessment-command-v1' and plan['expected_arithmetic_controls']==5"
+    },
+    {
+      "new": "plan['attempt']=='fc04eeee74b64617882a50dd8788725a' and plan['diagnostic_output_root']==str(OUTPUT)",
+      "occurrences": 1,
+      "old": "plan['attempt']=='214fbc00db56440da18451a32b9d3864'"
+    },
+    {
+      "new": "assert plan['production_activation'] is False and plan['natural_acceptance'] is False and plan['vocal_absence_certified'] is False",
+      "occurrences": 1,
+      "old": "assert plan['production_activation'] is False and plan['natural_acceptance'] is False"
+    },
+    {
+      "new": "(plan['maximum_model_calls'],plan['maximum_beat_calls'],plan['maximum_voice_calls'],plan['renders'],plan['separation_calls'])==(6,0,6,0,0)",
+      "occurrences": 1,
+      "old": "(plan['maximum_model_calls'],plan['maximum_beat_calls'],plan['maximum_voice_calls'],plan['renders'],plan['original_analysis_or_separation_calls'])==(2,2,0,0,0)"
+    },
+    {
+      "new": "'members':48,'total_bytes':32*1024**2",
+      "occurrences": 1,
+      "old": "'members':32,'total_bytes':32*1024**2"
+    },
+    {
+      "new": "assert HERE.parent==OUTPUT.parent==Path('/tmp') and not os.path.lexists(HERE) and not os.path.lexists(OUTPUT)",
+      "occurrences": 1,
+      "old": "assert HERE.parent==Path('/tmp') and not os.path.lexists(HERE)"
+    },
+    {
+      "new": "str(HERE/'run_calibration.py')",
+      "occurrences": 1,
+      "old": "str(HERE/'run_assessment.py')"
+    },
+    {
+      "new": "'natural-residual-six-dispatch-v1'",
+      "occurrences": 1,
+      "old": "'guitarset-eight-bar-dispatch-v1'"
+    },
+    {
+      "new": "post={'rows':312,",
+      "occurrences": 1,
+      "old": "post={'rows':303,"
+    },
+    {
+      "new": "'natural-residual-six-terminal-v1'",
+      "occurrences": 1,
+      "old": "'guitarset-eight-bar-terminal-v1'"
+    },
+    {
+      "new": "len(metadata)<47",
+      "occurrences": 1,
+      "old": "len(metadata)<31"
+    },
+    {
+      "new": "fixed=[(OUTPUT/leaf,leaf) for leaf in ('RECIPES-SEALED.json','RESULT.json')]\n    if os.path.lexists(OUTPUT):graph_dirs[OUTPUT]=parents(OUTPUT)",
+      "occurrences": 1,
+      "old": "fixed=[(HERE/leaf,leaf) for leaf in ('PREDICTIONS-SEALED.json','ASSESSMENT-RESULT.json','ASSESSMENT-ERROR.json')]"
+    },
+    {
+      "new": "'original_calibration_did_not_publish_leaf'",
+      "occurrences": 1,
+      "old": "'original_assessment_did_not_publish_leaf'"
+    },
+    {
+      "new": "    if 'RESULT.json' in metadata:\n        value=json.loads(metadata['RESULT.json'])\n        assert value['schema']=='natural-residual-six-calibration-result-v1'\n        assert value['deadline_monotonic']==value['started_monotonic']+600 and value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['natural_acceptance'] is False and value['production_activation'] is False and value['vocal_absence_certified'] is False\n        assert value['separation_calls']==0 and value['case_order']==list(CASES) and value['attempted_model_calls']<=6\n        if value['status']=='complete_six_diagnostic_observations_only':\n            assert value['attempted_model_calls']==value['completed_model_calls']==6 and len(value['cases'])==6\n            assert [row['id'] for row in value['cases']]==list(CASES) and all(row['status']=='complete_diagnostic_only' for row in value['cases'])\n            assert value['reference_metric_controls']['status']=='arithmetic_controls_passed' and value['final_full_source_model_input_reproof'] is True\n            assert 'RECIPES-SEALED.json' in metadata\n    allowed=('job.json','job-status.json','voice-activity.json','worker-error.json','worker-progress.json','worker.log')\n    for kind in CASES:\n        folder=OUTPUT/kind",
+      "occurrences": 1,
+      "old": "    if 'ASSESSMENT-RESULT.json' in metadata:\n        value=json.loads(metadata['ASSESSMENT-RESULT.json'])\n        assert value['schema']=='whole-guitarset-eight-bar-assessment-runner-v1'\n        assert value['deadline_monotonic']==value['started_monotonic']+600 and value['analysis_deadline_monotonic']==value['started_monotonic']+510\n        assert value['natural_acceptance'] is False and value['production_activation'] is False and value['renders']==0\n        if value['status']=='complete_development_assessment_only':\n            assert value['model_calls']==2 and value['arithmetic_controls']['passed']==5 and len(value['cases'])==2\n            assert value['reference_timing_read_before_prediction_seal'] is False\n            assert 'PREDICTIONS-SEALED.json' in metadata\n    allowed=('job.json','job-status.json','beat-frontends.json','worker-error.json','worker-progress.json','worker.log')\n    for kind in ('worker-0','worker-1'):\n        folder=HERE/kind"
+    },
+    {
+      "new": "'natural-residual-six-original-metadata-stream-v1'",
+      "occurrences": 1,
+      "old": "'guitarset-eight-bar-original-metadata-stream-v1'"
+    },
+    {
+      "new": "assert len(metadata)<=48",
+      "occurrences": 1,
+      "old": "assert len(metadata)<=32"
+    },
+    {
+      "new": "RESIDUAL_SIX_METADATA_BEGIN",
+      "occurrences": 1,
+      "old": "GUITARSET_EIGHT_BAR_METADATA_BEGIN"
+    },
+    {
+      "new": "RESIDUAL_SIX_METADATA_END",
+      "occurrences": 1,
+      "old": "GUITARSET_EIGHT_BAR_METADATA_END"
+    }
+  ],
+  "exact_reverse_to_original": true,
+  "no_invocation": true,
+  "original_reference": {
+    "bytes": 18148,
+    "path": ".runtime/guitarset-eight-bar-development-preparation/executable-preparation/dispatch_once.py",
+    "sha256": "3b56ccfa626c003f7f04568fe90aa395597873bd99323d9ae2a9213e24ec4f32"
+  },
+  "schema": "natural-residual-six-stream-source-delta-v1"
+}

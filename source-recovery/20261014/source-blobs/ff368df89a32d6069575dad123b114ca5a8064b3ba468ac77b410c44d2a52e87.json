@@ -1,0 +1,746 @@
+{
+  "schema": "djai.three-song.base.v1",
+  "files": [
+    {
+      "name": "src/djai/__init__.py",
+      "bytes": 101,
+      "sha256": "6e31f85dda6d95b40af04cb264421830ed1cc3d7bec08b094330660509634bc7"
+    },
+    {
+      "name": "src/djai/__main__.py",
+      "bytes": 48,
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d"
+    },
+    {
+      "name": "src/djai/activation_max.py",
+      "bytes": 1902,
+      "sha256": "d2e28b0cd3c3fabb4a6cb77a19eb3f0ae01b286b7f8d1e4e16d8b9abc65992e1"
+    },
+    {
+      "name": "src/djai/audio.py",
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    {
+      "name": "src/djai/audio_text_similarity.py",
+      "bytes": 1409,
+      "sha256": "9b9e6f029a30d98faeefe12a1ef7a96debcd9b378bb2d5e2fffaf9bcf229269e"
+    },
+    {
+      "name": "src/djai/automatic_analysis.py",
+      "bytes": 89803,
+      "sha256": "24317bd3a3f82401b564476982a95ade2bdea528c88414d0535742478f0060f4"
+    },
+    {
+      "name": "src/djai/basic_pitch_model.py",
+      "bytes": 4010,
+      "sha256": "e67b52d4282f5d163abf959708ce0ba5efcde70188b4f549c586052029f9dec7"
+    },
+    {
+      "name": "src/djai/basic_pitch_notes.py",
+      "bytes": 11945,
+      "sha256": "1e992978ea0f5504e7f67f522a1cacbdda150405aa6026dde96cdf15e89dbf75"
+    },
+    {
+      "name": "src/djai/basic_pitch_worker.py",
+      "bytes": 10604,
+      "sha256": "a9075fa8d9ee06d649249cc127588fcbb32f00cefaf5e9f1043ebaedf4bb3ea8"
+    },
+    {
+      "name": "src/djai/batch.py",
+      "bytes": 1602,
+      "sha256": "119d7efe542cc7e7e88b8175be5851d4f2f95b8fdfcd4f4f9f78006e63a389b9"
+    },
+    {
+      "name": "src/djai/beat_frontend_worker.py",
+      "bytes": 10375,
+      "sha256": "e45edc71906cf5a15a5b975de67df5410b544d39881f8a916f97e46639dcfb28"
+    },
+    {
+      "name": "src/djai/cache.py",
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    {
+      "name": "src/djai/candidate_comparison.py",
+      "bytes": 8922,
+      "sha256": "682e1c04e933f3f0bebfe0da8ba301bbc27a927201f2aee518d1d5bdbf04aeea"
+    },
+    {
+      "name": "src/djai/candidate_proposals.py",
+      "bytes": 21080,
+      "sha256": "dd86e2ebe16cec9fdb8ea00855a49a7db7053b12ff118fe92b954a8bae56c333"
+    },
+    {
+      "name": "src/djai/candidates.py",
+      "bytes": 12469,
+      "sha256": "b1ad1bcf086d5c0b3d29a1ce95eda6a425d35ea634d3471c31c10c5689721060"
+    },
+    {
+      "name": "src/djai/chunks.py",
+      "bytes": 1533,
+      "sha256": "64ae6ee836d1d3a256d458b513c40be3a813b5d3eadae522705e69a58dc1a1ac"
+    },
+    {
+      "name": "src/djai/clap_model.py",
+      "bytes": 7095,
+      "sha256": "183c16d24818e81c93cc5b637f93fbe50aa2c5e31bd33c900aeac2f54eabec6e"
+    },
+    {
+      "name": "src/djai/clap_worker.py",
+      "bytes": 6402,
+      "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
+    },
+    {
+      "name": "src/djai/cli.py",
+      "bytes": 38146,
+      "sha256": "99f5e5e5c4a0212f409588f2f08c2a7e53ea4ec1890e761cc9c51ad872561885"
+    },
+    {
+      "name": "src/djai/contracts.py",
+      "bytes": 13080,
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    {
+      "name": "src/djai/ct2_lyric_output.py",
+      "bytes": 4898,
+      "sha256": "caab1a38e93b911326a605631e82a5aacd7054147eb29df5b4698254e9d856f9"
+    },
+    {
+      "name": "src/djai/cue_observations.py",
+      "bytes": 8149,
+      "sha256": "778c860bd3d27a97b9b95346c627d4400e75bc60d315aa61626b764f40d75ecb"
+    },
+    {
+      "name": "src/djai/cut_boundaries.py",
+      "bytes": 14731,
+      "sha256": "2d339e3eeddd8972ae37d1c4dbfbe33aa6e9433dd98b959f4f2278b45b6edd24"
+    },
+    {
+      "name": "src/djai/deck.py",
+      "bytes": 6447,
+      "sha256": "6b3462316548e6ac72f7da789221c93d618b41ec378779b82604fed714205d67"
+    },
+    {
+      "name": "src/djai/deck_filter.py",
+      "bytes": 4754,
+      "sha256": "99d5921344be31cd77b82379a021533490391d6ff21890daed2c47fc89d4687e"
+    },
+    {
+      "name": "src/djai/dedicated_voice_activity.py",
+      "bytes": 2038,
+      "sha256": "97b4f77b3c9c2499fecc6c4c25bc5a0005a3b9d96f238138d045c0e14fa3c6ec"
+    },
+    {
+      "name": "src/djai/demo.py",
+      "bytes": 1149,
+      "sha256": "207e356f3d0eeebb5e93b8b8a09fc6610df43c99259644381dfbbd2c6a94da1c"
+    },
+    {
+      "name": "src/djai/downbeat_constraints.py",
+      "bytes": 7823,
+      "sha256": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa"
+    },
+    {
+      "name": "src/djai/duration.py",
+      "bytes": 2327,
+      "sha256": "c4c570bfa8f75243aa7871d555d296dec3ad3ce36dd93840452db8249b08168a"
+    },
+    {
+      "name": "src/djai/effects.py",
+      "bytes": 10556,
+      "sha256": "7dd9b37d07fff565d007a93419abc614ee5d97a4f7412a30eb65057879655623"
+    },
+    {
+      "name": "src/djai/engine.py",
+      "bytes": 13170,
+      "sha256": "ae3c1172cb2dea8bf2abd98d07e7b7a7f4d8d051e701b54c79426044820f5e7c"
+    },
+    {
+      "name": "src/djai/evaluation.py",
+      "bytes": 10650,
+      "sha256": "8fd0e54a782b669c62d4cddc64aa14532585b5175f1a8ca7240d2ad039f1aa5f"
+    },
+    {
+      "name": "src/djai/evaluation_uncertainty.py",
+      "bytes": 2423,
+      "sha256": "3020346806eb5f1f37e300070259ab2c98b4b5b1775a140653eb98b9d619f2ff"
+    },
+    {
+      "name": "src/djai/fast_lyric_model.py",
+      "bytes": 3326,
+      "sha256": "5b62be2573750eabe7a07d6773334a93ff7c08f436a3743a6ec6a6ab88d4b6e2"
+    },
+    {
+      "name": "src/djai/features.py",
+      "bytes": 11607,
+      "sha256": "638b7f238a8628927f04052712c04355e1da362988228a00ac3feef8d0e4a465"
+    },
+    {
+      "name": "src/djai/filter_sweep.py",
+      "bytes": 6025,
+      "sha256": "082f7a5f6e2dcd3ad8ccb2415d0c6d91abb4ec04e82e156b8e6dc27a7c6d0ad2"
+    },
+    {
+      "name": "src/djai/fusion.py",
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    {
+      "name": "src/djai/harmony.py",
+      "bytes": 2417,
+      "sha256": "f4b840b5b394cef63a56e70c32b855f48871b8a266e5c21cafe86c0c54260890"
+    },
+    {
+      "name": "src/djai/htdemucs_model.py",
+      "bytes": 5423,
+      "sha256": "50f3eea971867e72df69dc916fe0705d1f6896ad1f58e2b3b85ea7c56db2167f"
+    },
+    {
+      "name": "src/djai/htdemucs_worker.py",
+      "bytes": 7480,
+      "sha256": "2b70b2dae5529a95f4d77ce5ec02a991cb55e0b18d16cbd44ea3822ff23f5d7b"
+    },
+    {
+      "name": "src/djai/instrument_evaluation.py",
+      "bytes": 6012,
+      "sha256": "1642aa54c07bb3e0237075bcd39e7d354e46213e86c24f7bb83f5f0ec5fd0fbb"
+    },
+    {
+      "name": "src/djai/instrument_profile.py",
+      "bytes": 5698,
+      "sha256": "24f9acb6f5cd2715cfa7b1e65196c6dd81ba6fd1d0f554fa096ad5b784be5c61"
+    },
+    {
+      "name": "src/djai/instrument_thresholds.py",
+      "bytes": 6951,
+      "sha256": "df36d914f31cb3ec72aa76e3a0a0e8e69502f09792dd693b7a70e6ff744acf52"
+    },
+    {
+      "name": "src/djai/jobs.py",
+      "bytes": 30423,
+      "sha256": "878c130e3e5c1f5ef9781de9fe0b26f6a5c9e3954d1d3fa197a0bbc03443aa20"
+    },
+    {
+      "name": "src/djai/loop_regions.py",
+      "bytes": 19434,
+      "sha256": "2515bdc417e3bd9552cb7cf44d6e533fe5955d721ec8f714879beea4b6a4e3a4"
+    },
+    {
+      "name": "src/djai/lyric_comparison_summary.py",
+      "bytes": 5434,
+      "sha256": "93814fc70475583f9994c60a2075b8967d9ef583b4a11adf1af11d2fb77ad773"
+    },
+    {
+      "name": "src/djai/lyric_model.py",
+      "bytes": 3051,
+      "sha256": "872975e1f70c51519dceacf95b63160ed651fc6c710f4cf6254332609787ee53"
+    },
+    {
+      "name": "src/djai/lyric_recurrence.py",
+      "bytes": 20566,
+      "sha256": "54fa811cf4e886faf46043ccf4ee9b5acfa7eff98a3cb763d04ebc9aba0bf250"
+    },
+    {
+      "name": "src/djai/lyrics.py",
+      "bytes": 2349,
+      "sha256": "d938bc2dc022df8b45d41b9aee806508414d01b143d111cf1bfb1f3764f63458"
+    },
+    {
+      "name": "src/djai/lyrics_policy_diagnostic_worker.py",
+      "bytes": 3596,
+      "sha256": "c2302075378f3aed1bdd30404fdec36603aa7197d0eb94aec0ffdd787245f270"
+    },
+    {
+      "name": "src/djai/lyrics_worker.py",
+      "bytes": 16487,
+      "sha256": "7907b1b7a1772c72973217aae61081f790dd66241b8dc8364e143bd020566281"
+    },
+    {
+      "name": "src/djai/mix_controller.py",
+      "bytes": 51908,
+      "sha256": "500657a25df15f588ba5a7d2f8ad298e22473497e07b2ac15c721f3a1419d98c"
+    },
+    {
+      "name": "src/djai/mix_execution.py",
+      "bytes": 11902,
+      "sha256": "151090e16e680b9d4e56fa3757495f9d064520ecbce60a5291d50496a76ab78a"
+    },
+    {
+      "name": "src/djai/mix_gui.py",
+      "bytes": 15671,
+      "sha256": "d084e8f1e84ea1ef9e397148cb63aeb3a4fe30516453b158e623487059e5c3d8"
+    },
+    {
+      "name": "src/djai/mix_instructions.py",
+      "bytes": 3095,
+      "sha256": "5c9f8985cbd5676bda3e78c6206ab1fc2bdc37617219ca27ea8651bde64c608f"
+    },
+    {
+      "name": "src/djai/mix_job.py",
+      "bytes": 23617,
+      "sha256": "73f61adf3118c4388ddf552a05668c106431d1402832920648e91694fbf5528e"
+    },
+    {
+      "name": "src/djai/mix_job_worker.py",
+      "bytes": 1352,
+      "sha256": "8f0eba42c23543867070b97a61f99df6e617a71297492ddb9795712856d7b7b0"
+    },
+    {
+      "name": "src/djai/mix_request.py",
+      "bytes": 3405,
+      "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
+    },
+    {
+      "name": "src/djai/models.py",
+      "bytes": 5521,
+      "sha256": "2a84dadc15fb85ff9fc855a1b4544085540490c8b262599052d14cd2f63c8daa"
+    },
+    {
+      "name": "src/djai/music_reference.py",
+      "bytes": 5316,
+      "sha256": "1586dba76f1fde4d85be852c8efd4afdb82b4e0ec276845ad6a37474d6139716"
+    },
+    {
+      "name": "src/djai/note_evaluation.py",
+      "bytes": 2649,
+      "sha256": "78d96e6560fe294547733bcba5e73b2c9b4da266806e9453825ea166f0bfe436"
+    },
+    {
+      "name": "src/djai/optional_branches.py",
+      "bytes": 1901,
+      "sha256": "483d48a7376b330681f6516282ae249aafe1fd74d717f81d828e29d4c90e6461"
+    },
+    {
+      "name": "src/djai/passage_activity.py",
+      "bytes": 2473,
+      "sha256": "8694a49c6045240433881562e47897700c84529028623260bbc52e5e60d672b5"
+    },
+    {
+      "name": "src/djai/passages.py",
+      "bytes": 3229,
+      "sha256": "85a1e45a8a8da9108f58cf6b086d744c9f75d388d6d956370753c9d7ed5d7973"
+    },
+    {
+      "name": "src/djai/pcm_normalize_worker.py",
+      "bytes": 6519,
+      "sha256": "06e41be41cd189332861f57efae2116072e60898913fd01f85fbcf42c8a30711"
+    },
+    {
+      "name": "src/djai/performance_contract.py",
+      "bytes": 5298,
+      "sha256": "3e4fd2329cbb936162543bc41ccedb0d8fc75820024e9dd25ad459ae2a57f21f"
+    },
+    {
+      "name": "src/djai/pitch.py",
+      "bytes": 1638,
+      "sha256": "6da13481e5738b501f0e76d100869bd989fa22d14436faae84bef9345d5abc66"
+    },
+    {
+      "name": "src/djai/pitch_distribution.py",
+      "bytes": 4803,
+      "sha256": "1e934cf4d184f602793fc424188a13580e76f7024596b1634d7935fa7c11e2cb"
+    },
+    {
+      "name": "src/djai/pitch_evaluation.py",
+      "bytes": 3687,
+      "sha256": "d897b2f08cc48e8e67041e072f3bd0f0f2d2139f4ad3437a9b0057f8556d4fb9"
+    },
+    {
+      "name": "src/djai/pitch_expression.py",
+      "bytes": 5098,
+      "sha256": "18ff0a04b41302828d17e53ef73d7a618453bc445c3382f163ed378a5d44c2ef"
+    },
+    {
+      "name": "src/djai/pitch_tracking.py",
+      "bytes": 4010,
+      "sha256": "26b5b2c8aae73da6da0a192dc605c5abdb2fdb3f430235d1a50a578efdae5cf9"
+    },
+    {
+      "name": "src/djai/pitch_worker.py",
+      "bytes": 5054,
+      "sha256": "9e0c183d0ee15efe775c665b7455660fc507a5362aa7f50b470ea6df7594fa71"
+    },
+    {
+      "name": "src/djai/prepared_set/__init__.py",
+      "bytes": 22724,
+      "sha256": "486e22c73dd78f27ce135cf75ba4aa89a559738c51b93eaf286bc454d7419690"
+    },
+    {
+      "name": "src/djai/prepared_set/authority.py",
+      "bytes": 6779,
+      "sha256": "4fb3e8d4de444b5f587b73eb6b878b7052ac2471e1f86d198a0060291d7e5e26"
+    },
+    {
+      "name": "src/djai/prepared_set/clock_plan.py",
+      "bytes": 17771,
+      "sha256": "d7ddeb684be23583d13d8eebbebb50cf730ea1eb144f6327281199cc4678859b"
+    },
+    {
+      "name": "src/djai/prepared_set/component_deck.py",
+      "bytes": 23046,
+      "sha256": "d02b341e6d16ba40aa3370f7e7fd006b0835f5d26b7729d1d9615121739f1a0b"
+    },
+    {
+      "name": "src/djai/prepared_set/decision_authority.py",
+      "bytes": 3145,
+      "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+    },
+    {
+      "name": "src/djai/prepared_set/decoded_source.py",
+      "bytes": 3980,
+      "sha256": "384eb0adde252d0af0eb65f6ed58c49fc024bd75adb891cc55f0abe37810539c"
+    },
+    {
+      "name": "src/djai/prepared_set/generated_intro.py",
+      "bytes": 8294,
+      "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+    },
+    {
+      "name": "src/djai/prepared_set/intro_contract.py",
+      "bytes": 13390,
+      "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_admission.py",
+      "bytes": 12644,
+      "sha256": "cca50cb5f19e33731bbc7de4d7e24f27127dc8338dde61f56e9a7bd4af0053b4"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_clock.py",
+      "bytes": 2681,
+      "sha256": "687ac9015fe8ee727fbee6241a1d5d15327767359595880a26e2cb28dd87a6ea"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_contract.py",
+      "bytes": 6709,
+      "sha256": "6cd72df48ad91e6600c9f9523d9d8e2e97646238dcf2d0cc77bcd44c365b0924"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_execution.py",
+      "bytes": 16081,
+      "sha256": "ecc838d8f25b7ccb972d1b4ae1b2ea070b54d22e6e4051defd1ef0e9474faae4"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_learned_observation.py",
+      "bytes": 4246,
+      "sha256": "2e1c477c5e69b766f839b2def9251b626cb5eef614d1baa1470bc80e74f0de0c"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_order.py",
+      "bytes": 1704,
+      "sha256": "af0ed4bc8d8e5bb26cf490006157ab242a447eed9cb731ca4358d3c5b91166c2"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_producer.py",
+      "bytes": 17773,
+      "sha256": "10b34cd4881a9add4695334493a995fd54931b96b0774868b8a4d28324a75184"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_program.py",
+      "bytes": 8873,
+      "sha256": "b7f5bfb8ea55cbb487e5f7bdc89b61c772f7ed323f390221afdc45660cf40b9d"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_render_contract.py",
+      "bytes": 17247,
+      "sha256": "9bf28892dc56eb320bfb15bf9110aef897c3c84ee297a2c8785d3e2083920240"
+    },
+    {
+      "name": "src/djai/prepared_set/natural_roles.py",
+      "bytes": 11212,
+      "sha256": "f015f76c49ed828b5b3d9d49671e0135041ed40b3db6bfdbf755497967974648"
+    },
+    {
+      "name": "src/djai/prepared_set/prepared_entry.py",
+      "bytes": 8910,
+      "sha256": "7db40e3834183d18ecd1ad7c3a4fd739d18010a4ea54e7b14fec1436e4fb1e4b"
+    },
+    {
+      "name": "src/djai/prepared_set/render_set.py",
+      "bytes": 11867,
+      "sha256": "c0554e4e00cd32933d9d6672cbb36853dbf084b445b894373517f08934eb2d27"
+    },
+    {
+      "name": "src/djai/prepared_set/set_clock.py",
+      "bytes": 16974,
+      "sha256": "9f9096a49cf8e6788dae27cef0034de3066822a64e3f3561cb2b4b14ce3fef95"
+    },
+    {
+      "name": "src/djai/prepared_set/tempo_clock.py",
+      "bytes": 9909,
+      "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+    },
+    {
+      "name": "src/djai/prepared_set/word_clock.py",
+      "bytes": 4528,
+      "sha256": "af1d15b86a991fe6c94292753037e0184e3ee4e2fba9a6933aba373916bebc6d"
+    },
+    {
+      "name": "src/djai/pulse_cycles.py",
+      "bytes": 10674,
+      "sha256": "f64e512aabeaa8995fe245d98101798057a8c3f8648fa88bc136483fc59cec3e"
+    },
+    {
+      "name": "src/djai/pulse_lattice.py",
+      "bytes": 10290,
+      "sha256": "a9299fa232d541b84c7eca417bbfa987f3e2f75f9e3713566e294e1b2ead292d"
+    },
+    {
+      "name": "src/djai/pyin_exact.py",
+      "bytes": 5946,
+      "sha256": "68b426446d63ef374987a73937cc59338455b54d78b89fb5a4a9f99056dce292"
+    },
+    {
+      "name": "src/djai/pyin_frontend.py",
+      "bytes": 11347,
+      "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
+    },
+    {
+      "name": "src/djai/quality.py",
+      "bytes": 2632,
+      "sha256": "fa1899f82e22df4ba859205760ad99562f7656915cdea826f313b6a4e0919458"
+    },
+    {
+      "name": "src/djai/render.py",
+      "bytes": 6716,
+      "sha256": "88cab7c9b14a0cd1e4cf03b242e7b1c194ba30e049b7ae4b7c07bff8bf930864"
+    },
+    {
+      "name": "src/djai/render_audit.py",
+      "bytes": 17544,
+      "sha256": "a88e4dd5bf29c65edfaa22bf1e317c5c7a2f73b606cce2620703ca273f622889"
+    },
+    {
+      "name": "src/djai/repetition.py",
+      "bytes": 2779,
+      "sha256": "aefc9a9220d0b54756e33396cfaa31679f13507144973dbd16d0b75cbaf570e6"
+    },
+    {
+      "name": "src/djai/report.py",
+      "bytes": 37260,
+      "sha256": "00b2b2ee25e1a0f2220455c739a47cfd9c1eeffcf7e52c5855b5f99e35b26116"
+    },
+    {
+      "name": "src/djai/resources.py",
+      "bytes": 945,
+      "sha256": "135f33952a815f26dac6a6f726fae64e8eefa734c1c97c43855e272f5144d1a5"
+    },
+    {
+      "name": "src/djai/rhythm_worker.py",
+      "bytes": 7068,
+      "sha256": "8c2a210a207f207ec908bb1a8111a5e0944f45c91288fbdd232a4d7d5c495784"
+    },
+    {
+      "name": "src/djai/scheduled_render.py",
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    {
+      "name": "src/djai/semantic.py",
+      "bytes": 2128,
+      "sha256": "8795c372c18f4edecd67ea8aa687e059e9fd758277b7d8c7c28d5879434af524"
+    },
+    {
+      "name": "src/djai/semantic_chunks.py",
+      "bytes": 3348,
+      "sha256": "6eab0d3632b55558434f70e23bec741875402b5e1616bc5fdce12595b2e19b70"
+    },
+    {
+      "name": "src/djai/separation.py",
+      "bytes": 1369,
+      "sha256": "7767171f232340fcf203d92b91f66ac813311b45adc6786e8a0574885be39e4f"
+    },
+    {
+      "name": "src/djai/set_planner.py",
+      "bytes": 17497,
+      "sha256": "9ba0136a9f97d4426e99c0e1c5c4d2b536f7ae1665bdfcde42f34320202e7dd6"
+    },
+    {
+      "name": "src/djai/set_render.py",
+      "bytes": 6443,
+      "sha256": "bb69665394c0df064bfc11058392d9c7fbda3f4be17623a5ffb2d48d7696ceae"
+    },
+    {
+      "name": "src/djai/sound_tags.py",
+      "bytes": 5433,
+      "sha256": "3760d119ad75d5f025629c659d04ec993af033d81ee46d3a74df3a817879e1be"
+    },
+    {
+      "name": "src/djai/source_activity.py",
+      "bytes": 5839,
+      "sha256": "a5373b13ff2dbf3c2be44065cab2a2ebcdcfa1a4f0523b58af5da69b1450d864"
+    },
+    {
+      "name": "src/djai/source_pitch.py",
+      "bytes": 3691,
+      "sha256": "f21c6b6b2c498f358db40a39038b02d639bd04e8d600ff30d05291f7847959d7"
+    },
+    {
+      "name": "src/djai/stem_model.py",
+      "bytes": 3383,
+      "sha256": "dadcf094975b9e4158a41fad407a31bc8c91a5c235e51ae78609c05204e671d4"
+    },
+    {
+      "name": "src/djai/stems_worker.py",
+      "bytes": 5482,
+      "sha256": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e"
+    },
+    {
+      "name": "src/djai/structure.py",
+      "bytes": 2025,
+      "sha256": "ec0ab705754d67497f1718f02b5a1bd0c066338d8f25b32e697767bc3e214ad4"
+    },
+    {
+      "name": "src/djai/structure_evaluation.py",
+      "bytes": 12559,
+      "sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    {
+      "name": "src/djai/structure_features.py",
+      "bytes": 3416,
+      "sha256": "4344a2c97d484dd85f758cb64598afdcaa2b89b6449156f6188cb8be7f04f792"
+    },
+    {
+      "name": "src/djai/structure_model.py",
+      "bytes": 7662,
+      "sha256": "3edba732a4e6a254ed9fb594a2ef27e41b823aafd2f1ee51a726d6eb0505af31"
+    },
+    {
+      "name": "src/djai/structure_worker.py",
+      "bytes": 5837,
+      "sha256": "b5ed751cec7d03b9654193081a8326a6c699c3aa9a8f8106497b938a9e2933e3"
+    },
+    {
+      "name": "src/djai/tag_model.py",
+      "bytes": 5699,
+      "sha256": "d305a96c6fc3793976479ff4ece6cf66c63e231397d1138519751d868f5d0fdb"
+    },
+    {
+      "name": "src/djai/tag_model_cnn14.py",
+      "bytes": 9011,
+      "sha256": "4a529440674bf23cfb8e03c64ee0248e0ed5eafd5356921854515eb0373ae9bc"
+    },
+    {
+      "name": "src/djai/technique_controls.py",
+      "bytes": 10025,
+      "sha256": "a065d88b13a57ce1d367f451798785ae42ebf40b168260248edd5d88da2470d1"
+    },
+    {
+      "name": "src/djai/technique_selection.py",
+      "bytes": 14882,
+      "sha256": "f8fb5a8bfeee4d7fdfe4637405833602673a9320f0f8abcad865afe9a686c9d6"
+    },
+    {
+      "name": "src/djai/text_evaluation.py",
+      "bytes": 3647,
+      "sha256": "65dda6b05f99669dbed1a3632811ca777aff490a4c4bcced84a22d2a742c96ad"
+    },
+    {
+      "name": "src/djai/timing.py",
+      "bytes": 4741,
+      "sha256": "5392edd4c9faf4d496b96e0a4228a988af95eacec6feabfc35d2b9d5b6e63283"
+    },
+    {
+      "name": "src/djai/transition.py",
+      "bytes": 3643,
+      "sha256": "1919c5b6db6025e2f7d122bd4a4e40d99a3114a3b5e4c3a477b96f43f849f630"
+    },
+    {
+      "name": "src/djai/turbo_int8_model.py",
+      "bytes": 8910,
+      "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+    },
+    {
+      "name": "src/djai/turbo_lyric_model.py",
+      "bytes": 8840,
+      "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+    },
+    {
+      "name": "src/djai/turbo_probe_worker.py",
+      "bytes": 10787,
+      "sha256": "68e6971206cfa564bbb55dee8e756148aadd5399b45deb8823e2b38c5a5006c4"
+    },
+    {
+      "name": "src/djai/veracity_activity_worker.py",
+      "bytes": 5302,
+      "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+    },
+    {
+      "name": "src/djai/veracity_model.py",
+      "bytes": 4079,
+      "sha256": "c59219f463e185733423cc1e903fcf11ecd2e0db9b0d1a3bf2763bc7d5954ab2"
+    },
+    {
+      "name": "src/djai/veracity_network.py",
+      "bytes": 8611,
+      "sha256": "16925821a0fcea9c3ec6b89bf6f5d7f6cd052cd44c14c87cf2facd445b5db21a"
+    },
+    {
+      "name": "src/djai/veracity_probe_worker.py",
+      "bytes": 5625,
+      "sha256": "67efce675e638ac962c067ae0a3378d6d3b135d1d1867906b6b808e0635ac759"
+    },
+    {
+      "name": "src/djai/veracity_streaming.py",
+      "bytes": 5198,
+      "sha256": "79e7964058cea27a5bfb6300633c86054cbeb05aaf3d6fd7837003b9096d8707"
+    },
+    {
+      "name": "src/djai/vocal_worker.py",
+      "bytes": 1598,
+      "sha256": "e11417f24b2e66a6e8ac713f199b08ee9509444953898d967d53d91588b7ae39"
+    },
+    {
+      "name": "src/djai/voice_activity_query.py",
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    },
+    {
+      "name": "src/djai/word_execution.py",
+      "bytes": 15541,
+      "sha256": "7a5558347aeb8fe361fd10a60931d9fed6129f5d333aeb6fb28b5653f5c90f18"
+    },
+    {
+      "name": "src/djai/word_overlap.py",
+      "bytes": 7631,
+      "sha256": "d088dfb2267084b89040f6c11cdd706702e3eb617dcacda3ef14eb918f826a29"
+    },
+    {
+      "name": "src/djai/worker_publication.py",
+      "bytes": 7014,
+      "sha256": "c119c574275a2c8c89779cd09ae188e7b85901d500463cb6c178126ca5a87691"
+    },
+    {
+      "name": "inputs/already-there.mp3",
+      "bytes": 8850392,
+      "sha256": "a0d4d4dfd9247db0323831862bb80fcc9353370d85fb5c3893eb28b46ee9941c"
+    },
+    {
+      "name": "inputs/rebound.mp3",
+      "bytes": 6965376,
+      "sha256": "a77809b535b15579abdfd68673dc38478ce9d00df32b82421239068a59cfcc11"
+    },
+    {
+      "name": "inputs/the-vagabond.mp3",
+      "bytes": 6972915,
+      "sha256": "8f0c2cd3f2e26e478af5cc296b318018b7f0b20eb2a9f24ba9a49d89a9110026"
+    },
+    {
+      "name": "ACQUISITION.json",
+      "bytes": 11868,
+      "sha256": "367775ee8e50deaa6df9c9f9988ac3c8f12c208e3ef2516acd0ddd7dcd156d11"
+    },
+    {
+      "name": "scripts/run_guarded_check.py",
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  ],
+  "production_python_files": 142,
+  "original_media_count": 3,
+  "models_read_from_existing_cloud_root": true,
+  "source_is_experimental_candidate": true,
+  "local_git_head": "799b02783963bfb45860f9eb19f8088c885f9ec9",
+  "cloud_head_observed": "d6bd40df73700ace9a5b6f9b5a8a6617d9d4d73d"
+}

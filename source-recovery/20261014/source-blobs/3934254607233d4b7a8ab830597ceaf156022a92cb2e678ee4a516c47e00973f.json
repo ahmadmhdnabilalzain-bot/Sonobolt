@@ -1,0 +1,126 @@
+{
+  "attempt": "cf22b4bed40c465a8223009ff2b23ca2",
+  "candidate_production_count": 129,
+  "candidate_root": "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2",
+  "canonical_activation": false,
+  "canonical_production_count": 116,
+  "canonical_test_count": 126,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/pytest.ini",
+    "--rootdir=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_connected_prepared_controller.py",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_private_test_status_contract.py",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/pytest-temp",
+    "--junitxml=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests.xml"
+  ],
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_connected_prepared_controller",
+      "name": "test_connected_controller_returns_original_prepared_test_result"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[natural-label]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[production-promotion]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[five-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[six-bars]"
+    },
+    {
+      "classname": "tests.test_whole_bar_range",
+      "name": "test_full_eight_bar_entry_supports_each_interior_whole_bar_blend[seven-bars]"
+    }
+  ],
+  "expected_count": 8,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/pytest.ini",
+    "--rootdir=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_connected_prepared_controller.py",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_private_test_status_contract.py",
+    "/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests/test_whole_bar_range.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/pytest-temp",
+    "--junitxml=/tmp/djai-connected-range-cf22b4bed40c465a8223009ff2b23ca2/tests.xml"
+  ],
+  "historical_qualified_sources": [
+    {
+      "bytes": 31772,
+      "path": ".runtime/connected-prepared-green-actual-independent/QUALIFIED.json",
+      "sha256": "40806f837c57e1b8f4075e506221985f3a9dd5fdd80a5af29ebc9f506b0ac7f7"
+    },
+    {
+      "bytes": 10665,
+      "path": ".runtime/prepared-whole-bars-green-actual-independent/QUALIFIED.json",
+      "sha256": "13095938e1eb5ea4c2fe40afd83eabde6ea0c67fcc47f940124ca4bff3aa6255"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_final_renders": 4,
+  "natural_or_product_acceptance": false,
+  "schema": "prepared-connected-range-eight-command-v1",
+  "scope": "One connected eight-bar render and original four receipt refusals, then three original five/six/seven-bar renders using exactly the same private djai implementation. TEST qualification only.",
+  "source_count": 3,
+  "status": "source_only_actual_integrated_eight_controls_required",
+  "unchanged_old356_source_freeze": {
+    "bytes": 104190,
+    "path": ".runtime/prepared-entry-public-integration-successor/SOURCE-FREEZE.json",
+    "sha256": "38012486ac6eb8efbffc52ed2eeb334424691acd3d9958e7cd6025c597205419"
+  }
+}

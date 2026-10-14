@@ -1,0 +1,41 @@
+{
+  "schema": "artbeat-timing-coordinate-research-source-freeze-v1",
+  "status": "source_only_no_measurement_or_activation",
+  "owned": [
+    {
+      "path": "development/artbeat-timing-coordinate-research-candidate/RESEARCH.md",
+      "bytes": 4355,
+      "sha256": "7c3a3f0fe900450bf669477fb4ce7ff9de46de2b63457ec65312d5273f8dbf1d"
+    },
+    {
+      "path": "development/artbeat-timing-coordinate-research-candidate/EVIDENCE.json",
+      "bytes": 3663,
+      "sha256": "953a22f446fc72e7e354cef46fa064079a81b4be540349fc3e5d57d81bd871f8"
+    }
+  ],
+  "external": [
+    {
+      "path": ".runtime/cloud-reports/artbeat-reference-acquisition-link.json",
+      "bytes": 84140,
+      "sha256": "5b70b1c12659f80d1539c36d9b69964ba7f5de2b40be98c14f7949345df63c32"
+    },
+    {
+      "path": ".runtime/cloud-reports/artbeat-publisher-failure-observation.html",
+      "bytes": 61578,
+      "sha256": "ea294aa9b30c5c159f798590f3bf7901c1c95e137ada0902f1ae94d3ed76db38"
+    },
+    {
+      "path": ".runtime/artbeat-link-actual-qualification/REFERENCE-SEMANTICS.json",
+      "bytes": 4284,
+      "sha256": "631207957bc476434b156d5ec55f39f6d8d6106de109fdb298b3eb3f9abc89a3"
+    },
+    {
+      "path": "development/artbeat-reference-acquisition-link-candidate/FIXED-SOURCE.json",
+      "bytes": 2329,
+      "sha256": "4b8924698b84fd105b77ab6ec21993b573440689960dd9f3dedddb865a4d6fa5"
+    }
+  ],
+  "meaningful_original_physical_and_full_bytes_reproved": true,
+  "external_notice_retention": "Original package README remains in the literal receipt, not re-downloaded or relabeled.",
+  "pre_handoff_link_check": "Source 23 anchor verified against original publisher HTML h3 id=audio23."
+}

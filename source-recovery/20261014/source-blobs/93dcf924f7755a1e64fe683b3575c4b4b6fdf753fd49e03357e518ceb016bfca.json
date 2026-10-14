@@ -1,0 +1,861 @@
+{
+  "archive_reference": {
+    "bytes": 2181384,
+    "path": "/workspaces/djai-engine/.runtime/prepared-entry-reuse-bass-source568.zip",
+    "sha256": "5a89fd82de18b4188a8887713827e0ad1dc0931b40643ef20747f6d7fe3c6abd"
+  },
+  "attempt_id": "e2c7c5f0fcf64aa7a36c18ece7a6e8db",
+  "canonical_source_count": 116,
+  "counts": {
+    "mismatch": 14,
+    "missing": 46,
+    "same": 509
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 68937,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+      },
+      "before": {
+        "bytes": 68715,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f64fa1f0ae8ec9d33869a2bbea34a7f80ab98999ecac8e4ecab38be9c5c558e7"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004822,
+        33206,
+        1,
+        68715,
+        1791597476373909939,
+        1791597477094909909
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972924,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "before": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004823,
+        33206,
+        1,
+        4594,
+        1791597476382909939,
+        1791597477393909896
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972924,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-candidate/reuse.py"
+    },
+    {
+      "after": {
+        "bytes": 25586,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      },
+      "before": {
+        "bytes": 25586,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "ed7d1fe132fb21dd6d73221077603504ba71f99e9b286b4eac120fc25c5428eb"
+      },
+      "original_cloud_owner": [
+        1796,
+        1982686,
+        33206,
+        1,
+        25586,
+        1791589281266259892,
+        1791589281269259892
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972924,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py"
+    },
+    {
+      "after": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+      },
+      "before": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "07bd013c2f2507d8f4dced9525626e4ac780b68a59f515ee97cf7a1e8b2834ab"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004825,
+        33206,
+        1,
+        24473,
+        1791597476398909938,
+        1791597477959909872
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972559,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 96701,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+      },
+      "before": {
+        "bytes": 96479,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f15b9ecdda60928019eb0fb6906da54904b81bda52552b29b09e5305c37c7abd"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004826,
+        33206,
+        1,
+        96479,
+        1791597476407909938,
+        1791597478245909859
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972559,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 11379,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+      },
+      "before": {
+        "bytes": 11379,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      },
+      "original_cloud_owner": [
+        1796,
+        1975495,
+        33206,
+        1,
+        11379,
+        1791589281278259892,
+        1791589281280259892
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972559,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py"
+    },
+    {
+      "after": {
+        "bytes": 15333,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      },
+      "before": {
+        "bytes": 15333,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "a5befd9e9a6945752b3ec96e6a23416b25d7428e13f3718ab380c32ff3802bde"
+      },
+      "original_cloud_owner": [
+        1796,
+        1973932,
+        33206,
+        1,
+        15333,
+        1791589281270259892,
+        1791589281273259892
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1972559,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-performance-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+      },
+      "before": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "7bf9115cdefef98136d0f52e64e19f72d24dd56990d250b22a66067dd68e8816"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004827,
+        33206,
+        1,
+        2188,
+        1791597476416909938,
+        1791597478530909847
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1975489,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-twenty-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json"
+    },
+    {
+      "after": {
+        "bytes": 99927,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b217b7b64d582ee4ef1da8a72fea506629cd9ed0e703c63f3aeab1279919a9c1"
+      },
+      "before": {
+        "bytes": 99705,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9d83fe91f1f458baa5f380bd198d49463e31b88befff96af917a59aa7aa9e5a9"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004828,
+        33206,
+        1,
+        99705,
+        1791597476425909937,
+        1791597478813909835
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1975489,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-twenty-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 13538,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+      },
+      "before": {
+        "bytes": 13538,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "7eb803c9848b319103832ff58af5e3cf7d44025f636a8fd09a9d283d1bc50d6c"
+      },
+      "original_cloud_owner": [
+        1796,
+        1972681,
+        33206,
+        1,
+        13538,
+        1791589281274259892,
+        1791589281277259892
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1975489,
+          "mode": 16832,
+          "path": "/workspaces/djai-engine/development/adjacent-tempo-set-twenty-subprocess-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 48946,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
+      },
+      "before": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004829,
+        33206,
+        1,
+        48519,
+        1791597476436909937,
+        1791597479102909823
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1982923,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development/pyin-production-ci-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 41211,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
+      },
+      "before": {
+        "bytes": 40782,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "4ac18144bb5262f13b62e5207021648002a940e6373796553030735de1097d3c"
+      },
+      "original_cloud_owner": [
+        1796,
+        2004830,
+        33206,
+        1,
+        40782,
+        1791597476444909936,
+        1791597479388909811
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1982923,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development/pyin-production-ci-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "after": {
+        "bytes": 27527,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+      },
+      "before": {
+        "bytes": 27527,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "4844974e145296db81b0c0f21194684e90ae881b56bf3b512815255ec7fc1863"
+      },
+      "original_cloud_owner": [
+        1796,
+        1982928,
+        33206,
+        1,
+        27527,
+        1791590926709189628,
+        1791590926709189628
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1982923,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development/pyin-production-ci-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/pyin-production-ci-candidate/prepare_current_ci.py"
+    },
+    {
+      "after": {
+        "bytes": 5026,
+        "path": "development/technique-integration-candidate/test_parent_publication.py",
+        "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+      },
+      "before": {
+        "bytes": 4633,
+        "path": "development/technique-integration-candidate/test_parent_publication.py",
+        "sha256": "cc9f90f14e3195e756b1d8a362cedbf4960074e7875efd123443292dae6f4390"
+      },
+      "original_cloud_owner": [
+        1796,
+        1615754,
+        33206,
+        1,
+        4633,
+        1791400688587982839,
+        1791400688587982839
+      ],
+      "original_cloud_parents": [
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1614868,
+          "mode": 16877,
+          "path": "/workspaces/djai-engine/development/technique-integration-candidate"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1442004,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine/development"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441945,
+          "mode": 16895,
+          "path": "/workspaces/djai-engine"
+        },
+        {
+          "dev": 1796,
+          "direct_directory": true,
+          "ino": 1441797,
+          "mode": 16879,
+          "path": "/workspaces"
+        },
+        {
+          "dev": 45,
+          "direct_directory": true,
+          "ino": 1501908,
+          "mode": 16877,
+          "path": "/"
+        }
+      ],
+      "target": "development/technique-integration-candidate/test_parent_publication.py"
+    }
+  ],
+  "expected_archive_members": 569,
+  "inventory_reference": {
+    "bytes": 583865,
+    "path": ".runtime/prepared-entry568-cloud-inventory.json",
+    "sha256": "6021741793a91bbafdeecd06c401ce902ea955dcfea835b2e1d5ae97afb6270f"
+  },
+  "kernel_compare_and_swap_claimed": false,
+  "missing46_policy": "Remain absent; only existing missing-only unpacker may create after reviewed14 installation.",
+  "permanent_test_count": 126,
+  "production_activation": false,
+  "schema": "prepared-entry568-fourteen-cloud-installation-plan-v1",
+  "source_freeze_reference": {
+    "bytes": 122560,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-REUSE-BASS-SUCCESSOR-FREEZE.json",
+    "sha256": "93378f28bccf4ca0520dbc6de76f22808d43935ab816c91c68a2df1d9c2c857e"
+  },
+  "status": "prospective_source_only_root_installation_required",
+  "target_imports": false,
+  "tests_executed": false
+}

@@ -1,0 +1,73 @@
+{
+  "archive_namespace": "Every payload name is relative to fixed BASE /tmp/djai-autonomous-mix/evaluation-88087d958a4a4b2492afd186a26d14d3, including results.json. Canonical source member spellings remain relative to project ROOT.",
+  "checks": {
+    "AST_compile_only": true,
+    "owned_ZIP_readback_finality_tail_exact": true,
+    "seven_safety_helpers_AST_exact": true,
+    "whole_buffer_reverse_to_original": true
+  },
+  "literal_replacements": [
+    [
+      "Root-only original public eb3 metadata collection",
+      "Root-only original public88087 metadata collection"
+    ],
+    [
+      "BASE=ROOT/'benchmarks/autonomous-mix/evaluation-eb3c8c426e7e4a9a804cb665e91b27e8'",
+      "BASE=Path('/tmp/djai-autonomous-mix/evaluation-88087d958a4a4b2492afd186a26d14d3')"
+    ],
+    [
+      "OUTPUT=Path('/tmp/djai-public-eb3-actual-metadata.zip')",
+      "OUTPUT=Path('/tmp/djai-public-88087-actual-metadata.zip')"
+    ],
+    [
+      "VERIFIER=(ROOT/'scripts/verify_autonomous_mix.py',29209,\n          '9c77e1070fb0a8c8d1edb36e2004d3d596fa428925c00400a9f1a804b3642ad5')",
+      "VERIFIER=(ROOT/'.runtime/verify_autonomous_mix_tmp.py',29209,\n          'a29764e2b6bf8a24f5e408c9671f2305cc1f696ce452bf00ad885413319f3edb')"
+    ],
+    [
+      "INVENTORY_SHA='4f62bf1300a63a75988c87c3bfb5bde20c5d903328d39aba7321b0e742215c66'",
+      "INVENTORY_SHA='227b2e4bc9a1e9402aaf12e4474ab714a01d946e9855366db3d71b7852ffe3a8'"
+    ],
+    [
+      "Path(__file__)!=ROOT/'.runtime/collect_public_eb3_metadata.py'",
+      "Path(__file__)!=ROOT/'.runtime/collect_public_88087_metadata.py'"
+    ],
+    [
+      "raw,row=hold(path,expected);name=path.relative_to(ROOT).as_posix()",
+      "raw,row=hold(path,expected);name=path.relative_to(BASE).as_posix()"
+    ],
+    [
+      "'schema':'public-eb3-original-metadata-intake-v1'",
+      "'schema':'public-88087-original-metadata-intake-v1'"
+    ],
+    [
+      "'result_reference':rows[(BASE/'results.json').relative_to(ROOT).as_posix()]",
+      "'result_reference':rows[(BASE/'results.json').relative_to(BASE).as_posix()]"
+    ]
+  ],
+  "original_reference": {
+    "bytes": 17993,
+    "path": ".runtime/collect_public_eb3_metadata.py",
+    "sha256": "9038b40da3855bd2d32046851348dd5640621cd5300acffb07f98916d544c7e5"
+  },
+  "production_count": 116,
+  "required_terminal_CLI": [
+    "--result-bytes (unknown until original terminal)",
+    "--result-sha256 (unknown until original terminal)",
+    "--self-sha256 (exact successor)"
+  ],
+  "schema": "fixed-tmp-public88087-metadata-collector-source-delta-v1",
+  "scope": "Metadata JSON/TXT/LOG only. Same complete/failed literal producer handling,1500members/64MiB/16MiB/300seconds/500000containers and fixed2/3/20 protocol. No expected outcome or payload count fabricated. No media/model/frozen-code reads; no target imports, execution or cloud actions.",
+  "source_inventory_count": 117,
+  "source_inventory_sha256": "227b2e4bc9a1e9402aaf12e4474ab714a01d946e9855366db3d71b7852ffe3a8",
+  "status": "held_source_only_unexecuted",
+  "successor_reference": {
+    "bytes": 18005,
+    "path": ".runtime/collect_public_88087_metadata.py",
+    "sha256": "87ea92c33105d73705986a026fbe48ac6daf87fc6e72810f17836cc1168e0ba9"
+  },
+  "verifier_reference": {
+    "bytes": 29209,
+    "path": ".runtime/verify_autonomous_mix_tmp.py",
+    "sha256": "a29764e2b6bf8a24f5e408c9671f2305cc1f696ce452bf00ad885413319f3edb"
+  }
+}

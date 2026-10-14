@@ -1,0 +1,33 @@
+{
+  "schema": "instrumental-entry-policy-order-green-source-delta-v1",
+  "status": "held_source_only_after_observed_intended_RED",
+  "observed_RED": {
+    "guard_id": "c91b0c5fc7a94f97b8507308f191a7c4",
+    "failures": 2,
+    "passed": 1,
+    "errors": 0,
+    "skips": 0,
+    "scope": "E1 missing first prepared entry; E2 genuine audio passed; E3 unknown-tail wrongly accepted."
+  },
+  "changes": [
+    "Control.resolve carries vocal_tail_authority; validator binds original ordered minimal source references and declared TEST dry/no-effects scope.",
+    "Pipeline saves durable source-bound tail decision; missing/unknown tail refuses unsupported before clock/assets.",
+    "Pipeline prepares first qualified eight-bar entry+six-channel pack without adding any audible event. Existing incoming entries prepared once through one cached per-source preparer.",
+    "All prepared packs including unused first retain original dependency and semantic seals through existing guard/final proof.",
+    "No clock, renderer, controller, worker, tests, fixtures, grant, thresholds, optional inference or natural eligibility changes.",
+    "Only additional semantic correction: prepare the first clock-ordered source, not request ordinal0. This retains inherited compatible-order behavior; the three existing tests still exercise input_order only."
+  ],
+  "historical_source_freeze": {
+    "path": "development/instrumental-entry-current116-route-successor/SOURCE-FREEZE.json",
+    "bytes": 104646,
+    "sha256": "081aa00537778e2debe19ab809091be2b872f1b4db9f80bdb2a76f2bf1d4effd"
+  },
+  "activation": false,
+  "natural_quality_qualified": false,
+  "execution_by_author": false,
+  "predecessor_source_freeze": {
+    "path": "development/instrumental-entry-policy-green-successor/SOURCE-FREEZE.json",
+    "bytes": 113396,
+    "sha256": "9466e482ba4b3fffa217a83b2572464d400b0ee35adb4eb6f15c588c160d8196"
+  }
+}

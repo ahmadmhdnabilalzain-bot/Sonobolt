@@ -1,0 +1,69 @@
+{
+  "all28_case_ASTs_unchanged": true,
+  "all_other_association_fields_exact": true,
+  "both_python_setup_bytes_exact": true,
+  "changed_association_fields": [
+    "permanent_test_epochs.integrated.files.tests/test_mix_job_integrity.py",
+    "integrity_fixture_successor"
+  ],
+  "claims": {
+    "activation": false,
+    "cloud": false,
+    "imports": false,
+    "tests": false
+  },
+  "history_rule": "Original284 packet and original SOURCE-ORIGIN stay literal. Future canonical admission uses exact116/126 including repaired integrity row; no old result inheritance.",
+  "old_setup_association": {
+    "bytes": 131560,
+    "path": ".runtime/queue-current-pyin-admission-preparation/proposed/CURRENT-SOURCE-ASSOCIATION.json",
+    "sha256": "b33aa563e1d247422fd701c30dfbe1b4fbe3d33b3bccf068be896c72e345866b"
+  },
+  "old_setup_freeze": {
+    "bytes": 50563,
+    "path": ".runtime/queue-current-pyin-admission-preparation/SOURCE-FREEZE.json",
+    "sha256": "f7009ad0726084c9428ed39b8d5b0dca3e876116993f5e4bffb9aa722bf51080"
+  },
+  "schema": "queue-current-pyin-integrity-row-rebind-delta-v1",
+  "status": "setup_uninstalled_source_only",
+  "targets": [
+    {
+      "proposed": {
+        "bytes": 7244,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      },
+      "target": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "target_after": {
+        "bytes": 7244,
+        "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      }
+    },
+    {
+      "proposed": {
+        "bytes": 23354,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      },
+      "target": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+      "target_after": {
+        "bytes": 23354,
+        "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      }
+    },
+    {
+      "proposed": {
+        "bytes": 132606,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+      },
+      "target": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "target_after": {
+        "bytes": 132606,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+      }
+    }
+  ]
+}

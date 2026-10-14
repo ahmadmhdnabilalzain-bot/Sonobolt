@@ -1,0 +1,201 @@
+{
+  "schema": "pyin-production-ci-final-population-successor-v4",
+  "status": "held_source_only_prospective_metadata_installation_and_independent_review_pending",
+  "files": [
+    {
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION-TEMPLATE.json",
+      "bytes": 597,
+      "sha256": "926476a491a1137ddeb1463497a5dc8607101046c8004d31fbc1bce4203e00e5"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "bytes": 10977,
+      "sha256": "df806ff457886ce21b3ef9b85528cb41e33f57a0b88dfc3cf785d284eccbd83b"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA.json",
+      "bytes": 5903,
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA2.json",
+      "bytes": 6177,
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA3.json",
+      "bytes": 7231,
+      "sha256": "558f823e062aa214c3b9a6f13773e721ecb229bebb48da7b7200890f8aa8782e"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/DRAFT-DELTA.json.txt",
+      "bytes": 5903,
+      "sha256": "b73cf8e88a781544aed1c6f5e2d232b80e341f913a3ec329bd137f5f435aad94"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-delta1/qualify.py.txt",
+      "bytes": 52173,
+      "sha256": "20a91d800c23cf06e11376be61afe1caad1ed8eecddb176e0aef04cdb4671b6a"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/DRAFT-DELTA2.json.txt",
+      "bytes": 6177,
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/frozen-draft-fixture-capture2/test_current_gate_controls.py.txt",
+      "bytes": 12680,
+      "sha256": "2167dfb0274dc03d9ece0e9b69d7662219fc5b944f19b90702eaa27082339c14"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/discover_and_qualify.py.txt",
+      "bytes": 10691,
+      "sha256": "f56a7f24105f808955533f6982b8a7afc990acf20adeaacdeaf7c64b737d240e"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/POLICY.json.txt",
+      "bytes": 46936,
+      "sha256": "9a5ee907e91c016935fefe3d036bdb024e0369655ded20f822aaee0c87566582"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/prepare_ci.py.txt",
+      "bytes": 23466,
+      "sha256": "3f18fc14afd43fe5bf42173ec6cc0e94068cbcbae5002dca3856443d20bb51d9"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/qualify-integration.yml.txt",
+      "bytes": 1368,
+      "sha256": "018802f7fa260edea960005440a6ccf4ba7dbf892f5b5b83f0ee249e9d87caa4"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/qualify.py.txt",
+      "bytes": 43038,
+      "sha256": "1a7d8ce2713d9562c5a5b0f69c8b59e112e395b3017b476eba6d9fe87f15f458"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/run_scope.py.txt",
+      "bytes": 12189,
+      "sha256": "992c94b1568807f1a8f7be3e4d9d5e2d7b3dcb8820a8e146349128f2640ad429"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/originals/verify.yml.txt",
+      "bytes": 37612,
+      "sha256": "96fffd95ca970d508a8b8a0b474b41405e8c429107b9278d01bfa2a24f9e0927"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/POLICY.json",
+      "bytes": 54936,
+      "sha256": "d1d7e4f498b374ec625e2180dd43d7e757532ee59bc685664c85a3f0e7325129"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "bytes": 27529,
+      "sha256": "70f5cf85d335ba19e3f484cd6a39824e447a2e8ca5f231c4964af5efd5377aa2"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST-TEMPLATE.json",
+      "bytes": 103437,
+      "sha256": "4f3f6ed26c3f5b73a293aed47bcf947a46199f564a0014d0495566f657950978"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/qualify-integration.yml",
+      "bytes": 1400,
+      "sha256": "ad50a219e2d87c31525af0ebcc1d38fcc75027fc202922fcb6a109a386e81cde"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/qualify.py",
+      "bytes": 54368,
+      "sha256": "08da184b7182cd690fb3bc1208e6d74b295edfc8c1348bc5dc500310bdc68e10"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/README.md",
+      "bytes": 3118,
+      "sha256": "0a211b588dda04649ae6a63f404aa13c9f141fd5df4d861ab01a4160c7c0cbce"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/run_scope.py",
+      "bytes": 12391,
+      "sha256": "0eb4e8d12931baaf0978dd2d1702cc87ef93380d873f2bfd46467bc547f53b1a"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "bytes": 12726,
+      "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+    },
+    {
+      "path": "development/pyin-production-ci-candidate/verify.yml",
+      "bytes": 39238,
+      "sha256": "d25952c42edc226352f630330c45bfc8bed08b7a88c63f2ab206d9adfe0e6514"
+    }
+  ],
+  "root_generated_future_installation_references": {
+    "CONTROL-SOURCE-ORIGIN.json": {
+      "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "bytes": 48519,
+      "sha256": "dfebeebd2edba22a094cdf245fe7834276a697e41f2b49014965c557269f6185"
+    },
+    "CURRENT-SOURCE-ASSOCIATION.json": {
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "bytes": 40782,
+      "sha256": "b2c0298cda3c094c2c0b9036add01abb6c3eacd34d42f29287722ba328b0e625"
+    },
+    "PUBLICATION-MANIFEST.json": {
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "bytes": 305737,
+      "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+    },
+    "prepare_current_ci.py": {
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "bytes": 27527,
+      "sha256": "4844974e145296db81b0c0f21194684e90ae881b56bf3b512815255ec7fc1863"
+    }
+  },
+  "preserved_draft_reference": {
+    "path": ".runtime/frozen-unexecuted-pyin-ci-draft3/PRESERVED.json",
+    "bytes": 11758,
+    "sha256": "7806898171184792ecd05719d80c40f602f13934caa4913a316866df6c91d9e6"
+  },
+  "changed_active_files": [
+    "POLICY.json",
+    "discover_and_qualify.py",
+    "verify.yml",
+    "README.md"
+  ],
+  "qualifier_functions_unchanged": true,
+  "bootstrap_function_asts_unchanged": true,
+  "workflow_change_only_manifest_sha": true,
+  "policy_unchanged_fields_checked": [
+    "case_counts",
+    "base_excluded_skips",
+    "cpu_excluded_skips",
+    "candidate_excluded_skips",
+    "adjacent_software_controls",
+    "connected_case_identities",
+    "adjacent_scopes",
+    "historical_adjacent_publication_manifest",
+    "skip_semantics",
+    "source_count",
+    "permanent_test_count"
+  ],
+  "expected_new_cases": {
+    "canonical": 28,
+    "current_ci_software": 10
+  },
+  "source_counts": {
+    "current_closure": 520,
+    "code_files": 325,
+    "production": 116,
+    "permanent_tests": 125
+  },
+  "actual_private_qualification_historical_reference": {
+    "path": ".runtime/pyin-private28-actual/QUALIFIED.json",
+    "bytes": 24297,
+    "sha256": "e6347f6aef94de2542039a1149cf7fd0af5087a00a5f563d594f17dc1b8e4c28"
+  },
+  "private_acceptance_not_transferred": true,
+  "tests_executed": false,
+  "cloud_dispatch": false,
+  "git_mutations": false,
+  "activation": false,
+  "merge_clearance": false
+}

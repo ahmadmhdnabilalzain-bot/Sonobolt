@@ -1,0 +1,94 @@
+{
+  "all_private_algorithm_and_test_bodies_exact": true,
+  "model_count_correction": {
+    "automatic_analysis_calls": 2,
+    "branch_selection": "Unchanged seven branches per source; original shared deadline/resource budget applies.",
+    "existing_prepublished_grid_models_reused": 2,
+    "expected_learned_model_branches": 12,
+    "expected_optional_branch_workers": 14,
+    "expected_pyin_workers": 2,
+    "input_count": 2,
+    "maximum_final_renders": 1,
+    "model_calls_not_relabelled_as_four": true,
+    "native_prepared_assets": 2,
+    "new_downloads_or_paid_services": false,
+    "original_final_mix_seconds": 30,
+    "original_input_duration_seconds": 48,
+    "saved_asset_reuse_API_added": false
+  },
+  "operator_deltas": [
+    {
+      "count": 10,
+      "new": "/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b",
+      "old": "/tmp/djai-variable-transport-schema-fe96c1c8c1424cb4af5bd98218687dd0"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_variable_connected_schema_once_3a90fe6a84f44ec8aa47b90e2777c02b.py",
+      "old": "/tmp/dispatch_variable_transport_schema_once_fe96c1c8c1424cb4af5bd98218687dd0.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/variable-connected-schema-source-3a90fe6a84f44ec8aa47b90e2777c02b.zip",
+      "old": "/tmp/variable-transport-schema-source-fe96c1c8c1424cb4af5bd98218687dd0.zip"
+    },
+    {
+      "count": 2,
+      "new": "variable-clock-3a90fe6a84f44ec8aa47b90e2777c02b",
+      "old": "variable-clock-fe96c1c8c1424cb4af5bd98218687dd0"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=101495",
+      "old": "FREEZE_BYTES=101527"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='abfaa9df0468cb7cdb589ce46f1d8dc2a6d60bea60225ac06c40c07d4c2e3cb5'",
+      "old": "FREEZE_SHA='bf4209e6439ea644ca92461a9790a9a3e57937515f3f37659d81fed69eac5ebf'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=8654",
+      "old": "MANIFEST_BYTES=7529"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='3dc45212b15c6633e22df48ee43e2ee7464f60925de84a76ff91c5a63c6cacc8'",
+      "old": "MANIFEST_SHA='6825343b9664293b5958147aec5db3531d57a341f22f0f47cf875ed4326ead5a'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=136101",
+      "old": "ARCHIVE_BYTES=135786"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='7f59a07eaf70f705ee827cf891dfed8b028d172052face4f3c28db1bcfabcafc'",
+      "old": "ARCHIVE_SHA='3fda1a33a90e7c328e47570c72ffc3165e0193406516d403ab7f444b03a248c9'"
+    },
+    {
+      "count": 1,
+      "new": "plan['schema']=='variable-connected-schema-eight-command-v1' and plan['expected_case_count']==8",
+      "old": "plan['schema']=='variable-native-transport-seven-command-v1' and plan['expected_case_count']==7"
+    },
+    {
+      "count": 1,
+      "new": "assert plan['expected_cases']==[{'classname': 'test_public_route', 'name': 'test_retained_two_originals_shared_tempo_return_and_exact_audio'}, {'classname': 'test_automatic_transport', 'name': 'test_original_installed_closure_converts_without_replacing_native_authority'}, {'classname': 'test_automatic_transport', 'name': 'test_same_byte_leaf_replacement_is_refused_without_rebaseline'}, {'classname': 'test_automatic_transport', 'name': 'test_changed_content_digest_is_refused_even_with_current_physical_fields'}, {'classname': 'test_automatic_transport', 'name': 'test_real_parent_replacement_is_refused_without_adopting_new_ancestor'}, {'classname': 'test_automatic_transport', 'name': 'test_malformed_native_schema_and_ancestry_order_are_refused'}, {'classname': 'test_automatic_transport', 'name': 'test_canonical_closure_still_rejects_changed_installed_original'}, {'classname': 'test_automatic_transport', 'name': 'test_ordinary_private_authority_retains_existing_verification'}]",
+      "old": "assert plan['expected_cases']==[{'classname': 'test_automatic_transport', 'name': 'test_original_installed_closure_converts_without_replacing_native_authority'}, {'classname': 'test_automatic_transport', 'name': 'test_same_byte_leaf_replacement_is_refused_without_rebaseline'}, {'classname': 'test_automatic_transport', 'name': 'test_changed_content_digest_is_refused_even_with_current_physical_fields'}, {'classname': 'test_automatic_transport', 'name': 'test_real_parent_replacement_is_refused_without_adopting_new_ancestor'}, {'classname': 'test_automatic_transport', 'name': 'test_malformed_native_schema_and_ancestry_order_are_refused'}, {'classname': 'test_automatic_transport', 'name': 'test_canonical_closure_still_rejects_changed_installed_original'}, {'classname': 'test_automatic_transport', 'name': 'test_ordinary_private_authority_retains_existing_verification'}]"
+    },
+    {
+      "count": 1,
+      "new": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/pytest.ini', '--rootdir=/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_original_installed_closure_converts_without_replacing_native_authority', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_same_byte_leaf_replacement_is_refused_without_rebaseline', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_changed_content_digest_is_refused_even_with_current_physical_fields', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_real_parent_replacement_is_refused_without_adopting_new_ancestor', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_malformed_native_schema_and_ancestry_order_are_refused', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_canonical_closure_still_rejects_changed_installed_original', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_ordinary_private_authority_retains_existing_verification', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-3a90fe6a84f44ec8aa47b90e2777c02b', '--junitxml=/tmp/djai-guarded-temp/variable-clock-3a90fe6a84f44ec8aa47b90e2777c02b.xml']",
+      "old": "assert child==['/workspaces/djai-engine/.venv/bin/python', '-B', '-m', 'pytest', '-q', '-vv', '-c', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/pytest.ini', '--rootdir=/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_original_installed_closure_converts_without_replacing_native_authority', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_same_byte_leaf_replacement_is_refused_without_rebaseline', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_changed_content_digest_is_refused_even_with_current_physical_fields', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_real_parent_replacement_is_refused_without_adopting_new_ancestor', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_malformed_native_schema_and_ancestry_order_are_refused', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_canonical_closure_still_rejects_changed_installed_original', '/tmp/djai-variable-connected-schema-3a90fe6a84f44ec8aa47b90e2777c02b/test_automatic_transport.py::test_ordinary_private_authority_retains_existing_verification', '--import-mode=importlib', '-p', 'no:cacheprovider', '--basetemp=/tmp/djai-guarded-temp/variable-clock-3a90fe6a84f44ec8aa47b90e2777c02b', '--junitxml=/tmp/djai-guarded-temp/variable-clock-3a90fe6a84f44ec8aa47b90e2777c02b.xml']"
+    }
+  ],
+  "predecessor": {
+    "bytes": 135786,
+    "path": ".runtime/natural-variable-clock-successor-preparation/transport-schema-successor/SOURCE26.zip",
+    "sha256": "3fda1a33a90e7c328e47570c72ffc3165e0193406516d403ab7f444b03a248c9"
+  },
+  "selection": "Original full connected case added before the same seven schema controls; original resource caps unchanged.",
+  "sole_Python_change": "authority fixed TMP root literal only",
+  "ten_operator_helper_ASTs_exact": true
+}

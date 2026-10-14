@@ -1,0 +1,83 @@
+{
+  "activation": false,
+  "all_three_safety_helper_ASTs_exact": true,
+  "control_manifest": {
+    "bytes": 4601,
+    "path": "development/two-track-prepared-entry-adapter-candidate/CONTROL-MANIFEST.json",
+    "sha256": "2395db6b6bd45d12ee42832945395a46decb05cad9a9a4b843e6a1353057bd01"
+  },
+  "expected_cases": [
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P4_unknown_wet_tail_refuses_without_playable_output"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[8]"
+    }
+  ],
+  "literal_source_packet_unchanged": true,
+  "manifest_prefix_erratum": {
+    "actual_operator_prefix": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "-B",
+      "scripts/run_guarded_check.py",
+      "--minimum-launch-mib",
+      "1536",
+      "--"
+    ],
+    "incorrect_unexecuted_field": "guard_command_prefix",
+    "manifest_child_command_limits_IDs_unchanged": true,
+    "numerical_attempt_occurred": false,
+    "reason": "Original run_guarded_check.py argparse accepts only minimum-launch-mib and wait-headroom-seconds;600/3072/256 are fixed producer defaults."
+  },
+  "merge_clearance": false,
+  "music_accuracy": false,
+  "operator": {
+    "bytes": 7536,
+    "path": ".runtime/dispatch_two_track_prepared_entry_nine_once.py",
+    "sha256": "2441cf8d8d705a7afcae77489a9e8855e62056aedd804b25756d2fd012da0213"
+  },
+  "original_operator": {
+    "bytes": 6910,
+    "path": ".runtime/instrumental-entry-policy-compact-launch-operator-preparation/dispatch_instrumental_entry_policy_compact_launch_once.py",
+    "sha256": "4a6f2422c753050929db51ce15f15c1b7e45900e4c392305b29994cee01a8b6f"
+  },
+  "required_peer_before_root_dispatch": true,
+  "schema": "two-track-prepared-entry-nine-operator-source-association-v1",
+  "source_freeze": {
+    "bytes": 117493,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-FREEZE.json",
+    "sha256": "7fd1956f3de99ecb0239b85e0287e62465cff718b30a42a2c39609779808b6a6"
+  },
+  "source_rows": 549,
+  "status": "source_only_unexecuted"
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "adjacent-set-bridge-prerequisite-v1",
+  "status": "pending_actual_fourteen_qualification",
+  "required_source_freeze": {
+    "path": "development/adjacent-tempo-set-candidate/SOURCE-RESERVATION-FREEZE.json",
+    "bytes": 31420,
+    "sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656"
+  },
+  "required_cases": 14,
+  "actual_qualification": null
+}

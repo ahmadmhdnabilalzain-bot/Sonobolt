@@ -1,0 +1,72 @@
+{
+  "schema": "instrumental-entry-required-red-controls-v1",
+  "status": "source_only_pending_root_observed_RED",
+  "purpose": "TEST_only_connected_three_track_policy",
+  "expected_cases": [
+    {
+      "classname": "development.instrumental-entry-current116-route-successor.test_instrumental_entry_policy",
+      "name": "test_E1_every_upload_has_prepared_instrumental_entry"
+    },
+    {
+      "classname": "development.instrumental-entry-current116-route-successor.test_instrumental_entry_policy",
+      "name": "test_E2_incoming_instrumentals_are_audible_for_whole_bars"
+    },
+    {
+      "classname": "development.instrumental-entry-current116-route-successor.test_instrumental_entry_policy",
+      "name": "test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+    }
+  ],
+  "node_ids": [
+    "development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "/workspaces/djai-engine/development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "/workspaces/djai-engine/development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "/workspaces/djai-engine/development/instrumental-entry-current116-route-successor/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-red-00d30084fb90429586359305be4c9499",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-00d30084fb90429586359305be4c9499.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "one_use": {
+    "attempt_id": "00d30084fb90429586359305be4c9499",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-red-00d30084fb90429586359305be4c9499",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-00d30084fb90429586359305be4c9499.xml",
+    "created": false
+  },
+  "expected_reach": {
+    "E1": "Positive genuine controller/worker/PCM completes; entry preparation lacks first source and asserts missing first entry.",
+    "E2": "Existing eight-bar transition and component preservation are characterized with distinct instrumental PCM carriers.",
+    "E3": "Distinct vocal markers plus dry owner interval sweep; second explicit unknown-tail descriptor is currently discarded and accepted by old provider, so refusal assertion should fail after genuine request. No wet effect is invoked."
+  },
+  "invocations": {
+    "source_generation": 1,
+    "positive_controller_render": 1,
+    "separate_unknown_tail_request": 1,
+    "maximum_controller_invocations": 2,
+    "same_outer_budget": true
+  },
+  "implementation_changes_before_RED": false,
+  "old_sources_modified": false,
+  "activation": false,
+  "merge_clearance": false,
+  "natural_voice_absence_qualified": false
+}

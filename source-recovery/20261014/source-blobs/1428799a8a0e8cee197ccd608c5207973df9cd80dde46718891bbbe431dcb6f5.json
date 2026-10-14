@@ -1,0 +1,29 @@
+{
+  "schema": "final0-comparison-original-source-epochs-v1",
+  "files": [
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/compare_decoders.py",
+      "bytes": 18785,
+      "sha256": "03c06d63b995aac7a86923e18581767b9f25aaa7f8a57d994629aaaaf4a42141",
+      "snapshot": "development/beat-this-final0-comparison-candidate/originals/compare_decoders.py.txt"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/two_case_admission/run_dbn.py",
+      "bytes": 17715,
+      "sha256": "5d2c600cb231e5a6f98cedfb7f5109f98bd345675f1e871e9a7dad903c37df3a",
+      "snapshot": "development/beat-this-final0-comparison-candidate/originals/run_dbn.py.txt"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/original-measure_b03.py.txt",
+      "bytes": 22832,
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4",
+      "snapshot": "development/beat-this-final0-comparison-candidate/originals/original-measure_b03.py.txt"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/B03-PROTOCOL.json",
+      "bytes": 3160,
+      "sha256": "dbe5bbc3b379760a7e6f0a09c0504dd2b6938fce018f0f3229450ac3d4709670",
+      "snapshot": "development/beat-this-final0-comparison-candidate/originals/B03-PROTOCOL.json.txt"
+    }
+  ]
+}

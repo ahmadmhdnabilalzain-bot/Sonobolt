@@ -1,0 +1,102 @@
+{
+  "activation": false,
+  "attempt": "da6089b645e640469c162c51bb76a101",
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "/workspaces/djai-engine/development/automatic-discovery-proof-reuse-retention-successor/test_discovery_proof_reuse.py",
+    "--rootdir=/workspaces/djai-engine",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/discovery-retention10-da6089b645e640469c162c51bb76a101",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/discovery-retention10-da6089b645e640469c162c51bb76a101.xml"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_cases": [
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d1_builtin_reuses_original_read_and_keeps_exact_selection"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d2_same_byte_foreign_inode_before_adoption_is_refused"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d3_changed_asset_bytes_before_adoption_are_refused"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d4_resource_callback_after_adoption_cannot_replace_original_model"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d5_original_source_mutation_during_discovery_remains_fatal"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d6_subclass_and_instance_fake_proofs_never_bypass_original_read"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d7_custom_adapter_clock_and_grant_match_preserved_original"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d8_builtin_stage_costs_use_original_clock_and_reduce_actual_allowance"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d9_postworker_registry_and_final_full_byte_proofs_are_retained"
+    },
+    {
+      "classname": "development.automatic-discovery-proof-reuse-retention-successor.test_discovery_proof_reuse",
+      "name": "test_d10_primary_fatal_identity_and_discovery_context_cleanup_are_preserved"
+    }
+  ],
+  "expected_count": 10,
+  "fresh_paths_must_be_absent": [
+    "/workspaces/djai-engine/.runtime/temp/discovery-retention10-da6089b645e640469c162c51bb76a101",
+    "/workspaces/djai-engine/.runtime/cloud-reports/discovery-retention10-da6089b645e640469c162c51bb76a101.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "cpu_threads": 2,
+    "memory_mib": 3072,
+    "minimum_launch_mib": 1536,
+    "seconds": 600
+  },
+  "original_subject_reference": {
+    "bytes": 77008,
+    "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.original.py.txt",
+    "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+  },
+  "predecessor_freeze": {
+    "bytes": 50019,
+    "path": "development/automatic-discovery-proof-reuse-candidate/SOURCE-FREEZE.json",
+    "sha256": "c91795db67a88796f0415f17d97974880cb25679e69fac31e27c33c71e96b6e5"
+  },
+  "schema": "automatic-discovery-proof-reuse-retention-ten-controls-v1",
+  "scope": "controlled software files/registries/computation only; no natural accuracy or performance credit",
+  "status": "held_source_only_unexecuted",
+  "subject_reference": {
+    "bytes": 85159,
+    "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.py",
+    "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+  },
+  "test_reference": {
+    "bytes": 14929,
+    "path": "development/automatic-discovery-proof-reuse-retention-successor/test_discovery_proof_reuse.py",
+    "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+  }
+}

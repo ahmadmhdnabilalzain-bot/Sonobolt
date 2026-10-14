@@ -1,0 +1,535 @@
+{
+  "attempt": "a2e9ffc8e2dc43a7a3528a4ea455f02f",
+  "claims": {
+    "ci_execution": false,
+    "merge_clearance": false,
+    "tests_executed": false
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 55029,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "79447a422cc9116de90c90937d3410a27262a68120dc6955e50bc381b4a65417"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 55029,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "79447a422cc9116de90c90937d3410a27262a68120dc6955e50bc381b4a65417"
+      },
+      "target": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+      },
+      "before": {
+        "bytes": 1358,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6023039789b12310e0e0078ad1f6ed67f4f39cf8851cd013c24f5e3d1c5e8d6"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 1358,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6023039789b12310e0e0078ad1f6ed67f4f39cf8851cd013c24f5e3d1c5e8d6"
+      },
+      "proposed_body": {
+        "bytes": 1366,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+      },
+      "target": "development/ci-arabic-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 75309,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6c24506d37cc6cdb6a60543c3caaaef888fb4bed4dd13db5ca2aefd0f514bbe5"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 75309,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6c24506d37cc6cdb6a60543c3caaaef888fb4bed4dd13db5ca2aefd0f514bbe5"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 2690,
+        "path": "development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+        "sha256": "548224bd9be3c456795ea458daec0621a5751496d3b4473e6c3e10c0440afbca"
+      },
+      "before": {
+        "bytes": 2674,
+        "path": "development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+        "sha256": "721d34bb0922abf3f1955589f10f8406f72750d5d03a85a47d5ad4f2ff8968a5"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 2674,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+        "sha256": "721d34bb0922abf3f1955589f10f8406f72750d5d03a85a47d5ad4f2ff8968a5"
+      },
+      "proposed_body": {
+        "bytes": 2690,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+        "sha256": "548224bd9be3c456795ea458daec0621a5751496d3b4473e6c3e10c0440afbca"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/current_admission_plugin.py"
+    },
+    {
+      "after": {
+        "bytes": 5366,
+        "path": "development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+        "sha256": "b493291b44a1432bf2febbf40a7cd7bed77d31fead5b25f99ce3b8b179c42f27"
+      },
+      "before": {
+        "bytes": 5350,
+        "path": "development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+        "sha256": "70573a2998bd467dc7dfe5c2dfc0af06b126d0c4a037d636d5c1f42b44c2b31d"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 5350,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+        "sha256": "70573a2998bd467dc7dfe5c2dfc0af06b126d0c4a037d636d5c1f42b44c2b31d"
+      },
+      "proposed_body": {
+        "bytes": 5366,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+        "sha256": "b493291b44a1432bf2febbf40a7cd7bed77d31fead5b25f99ce3b8b179c42f27"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/current_fixture_admission.py"
+    },
+    {
+      "after": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 3212,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 3212,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 46023,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e736a129d09389de97de50f1822d0083fc721825276b5b89c3cf5d331f7512dc"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 46023,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e736a129d09389de97de50f1822d0083fc721825276b5b89c3cf5d331f7512dc"
+      },
+      "target": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 2602,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+      },
+      "before": {
+        "bytes": 2586,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "96db6632519200f8b45692f7cff87803c9faa3af7c8af1fb2c07efc9cd2275c9"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 2586,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "96db6632519200f8b45692f7cff87803c9faa3af7c8af1fb2c07efc9cd2275c9"
+      },
+      "proposed_body": {
+        "bytes": 2602,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+      },
+      "target": "development/ci-selector-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 55787,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "d61afaceed89779bebe78434fe4031c16ca20e11a590406086abceb3aa8b8dbd"
+      },
+      "before": {
+        "bytes": 54368,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "08da184b7182cd690fb3bc1208e6d74b295edfc8c1348bc5dc500310bdc68e10"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 54368,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "08da184b7182cd690fb3bc1208e6d74b295edfc8c1348bc5dc500310bdc68e10"
+      },
+      "proposed_body": {
+        "bytes": 55787,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "d61afaceed89779bebe78434fe4031c16ca20e11a590406086abceb3aa8b8dbd"
+      },
+      "target": "development/pyin-production-ci-candidate/qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ce825ea670e851a8e60ba98b553f7643d97011267f77a618ebdf26c87e01ae12"
+      },
+      "before": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 48519,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      },
+      "proposed_body": {
+        "bytes": 48519,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ce825ea670e851a8e60ba98b553f7643d97011267f77a618ebdf26c87e01ae12"
+      },
+      "target": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 57205,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "2b527bd710a52668f582845220fad54cffd53624a8a3cf3c207e7f8debb1fb2f"
+      },
+      "before": {
+        "bytes": 55086,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "31db93b6dc78deae428779cb34080d12625244e7eca49a32c4a03dd9e914f172"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 55086,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "31db93b6dc78deae428779cb34080d12625244e7eca49a32c4a03dd9e914f172"
+      },
+      "proposed_body": {
+        "bytes": 57205,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "2b527bd710a52668f582845220fad54cffd53624a8a3cf3c207e7f8debb1fb2f"
+      },
+      "target": "development/pyin-production-ci-candidate/POLICY.json"
+    },
+    {
+      "after": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "cb8a8e239018855f07dc933f52187688ed2c2a88cdae17d04e26651665d9662b"
+      },
+      "before": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "2ffa738a8935d5144af7e3ce3bb5d38cd65207795d8369196f9242218b14f91e"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 10977,
+        "path": "development/ci-current116-fixture-admission-repair-successor/originals/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "2ffa738a8935d5144af7e3ce3bb5d38cd65207795d8369196f9242218b14f91e"
+      },
+      "proposed_body": {
+        "bytes": 10977,
+        "path": "development/ci-current116-fixture-admission-repair-successor/proposed/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "cb8a8e239018855f07dc933f52187688ed2c2a88cdae17d04e26651665d9662b"
+      },
+      "target": "development/pyin-production-ci-candidate/discover_and_qualify.py"
+    }
+  ],
+  "permanent_test_members": [
+    "tests/test_accepted_word_projection.py",
+    "tests/test_activity_contract.py",
+    "tests/test_audio.py",
+    "tests/test_audio_text_similarity.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_bandlimited_trajectory.py",
+    "tests/test_basic_pitch.py",
+    "tests/test_batch.py",
+    "tests/test_cache.py",
+    "tests/test_candidate_comparison.py",
+    "tests/test_candidate_proposals.py",
+    "tests/test_candidates.py",
+    "tests/test_chunks.py",
+    "tests/test_clap_model.py",
+    "tests/test_compact_analysis.py",
+    "tests/test_contracts.py",
+    "tests/test_create_mix_cli.py",
+    "tests/test_ct2_lyric_output.py",
+    "tests/test_cue_observations.py",
+    "tests/test_cut_boundaries.py",
+    "tests/test_deck.py",
+    "tests/test_deck_filter.py",
+    "tests/test_deck_timing.py",
+    "tests/test_decode_48k.py",
+    "tests/test_dedicated_voice_activity.py",
+    "tests/test_demo.py",
+    "tests/test_downbeat_constraints.py",
+    "tests/test_duration.py",
+    "tests/test_effects.py",
+    "tests/test_engine.py",
+    "tests/test_engine_voice_activity.py",
+    "tests/test_evaluation.py",
+    "tests/test_evaluation_uncertainty.py",
+    "tests/test_features.py",
+    "tests/test_filter_sweep.py",
+    "tests/test_fusion.py",
+    "tests/test_harmony.py",
+    "tests/test_hdemucs_admission.py",
+    "tests/test_htdemucs_model.py",
+    "tests/test_htdemucs_worker.py",
+    "tests/test_instrument_evaluation.py",
+    "tests/test_instrument_profile.py",
+    "tests/test_instrument_thresholds.py",
+    "tests/test_isolated_worker_supervisor.py",
+    "tests/test_local_pulse_planner.py",
+    "tests/test_loop_integration.py",
+    "tests/test_loop_regions.py",
+    "tests/test_lyric_comparison_summary.py",
+    "tests/test_lyric_word_boundaries.py",
+    "tests/test_lyrics.py",
+    "tests/test_lyrics_entrypoint.py",
+    "tests/test_lyrics_policy_diagnostic.py",
+    "tests/test_lyrics_rejections.py",
+    "tests/test_lyrics_worker_backends.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_execution.py",
+    "tests/test_mix_gui.py",
+    "tests/test_mix_instructions.py",
+    "tests/test_mix_job.py",
+    "tests/test_mix_job_integrity.py",
+    "tests/test_mix_performance_contract.py",
+    "tests/test_mix_request.py",
+    "tests/test_models.py",
+    "tests/test_native_clock_endpoints.py",
+    "tests/test_native_clock_workers.py",
+    "tests/test_native_decoded_timeline.py",
+    "tests/test_note_evaluation.py",
+    "tests/test_observed_word_planner.py",
+    "tests/test_observed_word_unknown_coverage.py",
+    "tests/test_optional_branches.py",
+    "tests/test_optional_budget_allocation.py",
+    "tests/test_paired_word_overlap.py",
+    "tests/test_passage_activity.py",
+    "tests/test_passages.py",
+    "tests/test_pitch.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_pitch_evaluation.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_tracking.py",
+    "tests/test_pulse_cycles.py",
+    "tests/test_quality.py",
+    "tests/test_render.py",
+    "tests/test_render_audit.py",
+    "tests/test_repetition.py",
+    "tests/test_report.py",
+    "tests/test_report_source_identity.py",
+    "tests/test_scheduled_render.py",
+    "tests/test_selector_word_authority.py",
+    "tests/test_semantic.py",
+    "tests/test_semantic_chunks.py",
+    "tests/test_separation.py",
+    "tests/test_set_planner.py",
+    "tests/test_set_render.py",
+    "tests/test_sound_tags.py",
+    "tests/test_source_activity.py",
+    "tests/test_source_pitch.py",
+    "tests/test_structure_evaluation.py",
+    "tests/test_structure_features.py",
+    "tests/test_structure_orchestration.py",
+    "tests/test_tag_model_cnn14.py",
+    "tests/test_technique_automation.py",
+    "tests/test_technique_cut_suppression_protection.py",
+    "tests/test_technique_selection.py",
+    "tests/test_text_detailed.py",
+    "tests/test_text_evaluation.py",
+    "tests/test_timing.py",
+    "tests/test_transition_identity.py",
+    "tests/test_true_peak_publication.py",
+    "tests/test_turbo_int8_model.py",
+    "tests/test_turbo_lyric_model.py",
+    "tests/test_turbo_probe_worker.py",
+    "tests/test_twenty_admission.py",
+    "tests/test_veracity_activity_worker.py",
+    "tests/test_veracity_network.py",
+    "tests/test_veracity_probe.py",
+    "tests/test_veracity_streaming.py",
+    "tests/test_vocal_worker_identity.py",
+    "tests/test_voice_activity_cli.py",
+    "tests/test_voice_activity_query.py",
+    "tests/test_voice_activity_report.py",
+    "tests/test_windows_atomic_replace.py",
+    "tests/test_word_overlap.py",
+    "tests/test_worker_adapter_publication.py",
+    "tests/test_worker_lifecycle.py"
+  ],
+  "production_members": [
+    "src/djai/__init__.py",
+    "src/djai/__main__.py",
+    "src/djai/activation_max.py",
+    "src/djai/audio.py",
+    "src/djai/audio_text_similarity.py",
+    "src/djai/automatic_analysis.py",
+    "src/djai/basic_pitch_model.py",
+    "src/djai/basic_pitch_notes.py",
+    "src/djai/basic_pitch_worker.py",
+    "src/djai/batch.py",
+    "src/djai/beat_frontend_worker.py",
+    "src/djai/cache.py",
+    "src/djai/candidate_comparison.py",
+    "src/djai/candidate_proposals.py",
+    "src/djai/candidates.py",
+    "src/djai/chunks.py",
+    "src/djai/clap_model.py",
+    "src/djai/clap_worker.py",
+    "src/djai/cli.py",
+    "src/djai/contracts.py",
+    "src/djai/ct2_lyric_output.py",
+    "src/djai/cue_observations.py",
+    "src/djai/cut_boundaries.py",
+    "src/djai/deck.py",
+    "src/djai/deck_filter.py",
+    "src/djai/dedicated_voice_activity.py",
+    "src/djai/demo.py",
+    "src/djai/downbeat_constraints.py",
+    "src/djai/duration.py",
+    "src/djai/effects.py",
+    "src/djai/engine.py",
+    "src/djai/evaluation.py",
+    "src/djai/evaluation_uncertainty.py",
+    "src/djai/fast_lyric_model.py",
+    "src/djai/features.py",
+    "src/djai/filter_sweep.py",
+    "src/djai/fusion.py",
+    "src/djai/harmony.py",
+    "src/djai/htdemucs_model.py",
+    "src/djai/htdemucs_worker.py",
+    "src/djai/instrument_evaluation.py",
+    "src/djai/instrument_profile.py",
+    "src/djai/instrument_thresholds.py",
+    "src/djai/jobs.py",
+    "src/djai/loop_regions.py",
+    "src/djai/lyric_comparison_summary.py",
+    "src/djai/lyric_model.py",
+    "src/djai/lyric_recurrence.py",
+    "src/djai/lyrics.py",
+    "src/djai/lyrics_policy_diagnostic_worker.py",
+    "src/djai/lyrics_worker.py",
+    "src/djai/mix_controller.py",
+    "src/djai/mix_execution.py",
+    "src/djai/mix_gui.py",
+    "src/djai/mix_instructions.py",
+    "src/djai/mix_job.py",
+    "src/djai/mix_job_worker.py",
+    "src/djai/mix_request.py",
+    "src/djai/models.py",
+    "src/djai/music_reference.py",
+    "src/djai/note_evaluation.py",
+    "src/djai/optional_branches.py",
+    "src/djai/passage_activity.py",
+    "src/djai/passages.py",
+    "src/djai/performance_contract.py",
+    "src/djai/pitch.py",
+    "src/djai/pitch_distribution.py",
+    "src/djai/pitch_evaluation.py",
+    "src/djai/pitch_expression.py",
+    "src/djai/pitch_tracking.py",
+    "src/djai/pitch_worker.py",
+    "src/djai/pulse_cycles.py",
+    "src/djai/pyin_exact.py",
+    "src/djai/pyin_frontend.py",
+    "src/djai/quality.py",
+    "src/djai/render.py",
+    "src/djai/render_audit.py",
+    "src/djai/repetition.py",
+    "src/djai/report.py",
+    "src/djai/resources.py",
+    "src/djai/scheduled_render.py",
+    "src/djai/semantic.py",
+    "src/djai/semantic_chunks.py",
+    "src/djai/separation.py",
+    "src/djai/set_planner.py",
+    "src/djai/set_render.py",
+    "src/djai/sound_tags.py",
+    "src/djai/source_activity.py",
+    "src/djai/source_pitch.py",
+    "src/djai/stem_model.py",
+    "src/djai/stems_worker.py",
+    "src/djai/structure.py",
+    "src/djai/structure_evaluation.py",
+    "src/djai/structure_features.py",
+    "src/djai/structure_model.py",
+    "src/djai/structure_worker.py",
+    "src/djai/tag_model.py",
+    "src/djai/tag_model_cnn14.py",
+    "src/djai/technique_controls.py",
+    "src/djai/technique_selection.py",
+    "src/djai/text_evaluation.py",
+    "src/djai/timing.py",
+    "src/djai/transition.py",
+    "src/djai/turbo_int8_model.py",
+    "src/djai/turbo_lyric_model.py",
+    "src/djai/turbo_probe_worker.py",
+    "src/djai/veracity_activity_worker.py",
+    "src/djai/veracity_model.py",
+    "src/djai/veracity_network.py",
+    "src/djai/veracity_probe_worker.py",
+    "src/djai/veracity_streaming.py",
+    "src/djai/vocal_worker.py",
+    "src/djai/voice_activity_query.py",
+    "src/djai/word_execution.py",
+    "src/djai/word_overlap.py",
+    "src/djai/worker_publication.py"
+  ],
+  "publication_semantics": "All eight predecessor backups and thirteen stages precede publication. Existing os.replace serialized proof has no kernel CAS guarantee. New targets use exclusive original-owner xb writes; collisions fail closed. Preserve partial publications and foreign targets; clean only owned stages/receipt on failure.",
+  "schema": "ci-current116-fixture-installation-manifest-v1",
+  "source_proposal_reference": {
+    "bytes": 73508,
+    "path": "development/ci-current116-fixture-admission-repair-successor/SOURCE-PROPOSAL.json",
+    "sha256": "a251a358d44fc7cc786d3aba8a73a0888b14b74e9a494e2b9d0bd4f567d24d53"
+  },
+  "status": "prospective_root_only_not_invoked"
+}

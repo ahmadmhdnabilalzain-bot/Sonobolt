@@ -1,0 +1,155 @@
+{
+  "attempt": "1236fdd6279745889e5d7a56ab7e64f7",
+  "author_archive_reference": null,
+  "boot_id_required": "1c890479-4686-4cb8-974c-130a193a7898",
+  "candidate_root": "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests/test_natural_execution.py::test_software_calibrated_natural_execution_full_set_pcm",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests/test_natural_order_connected.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests.xml"
+  ],
+  "component_proposals": [
+    {
+      "bytes": 20638,
+      "path": ".runtime/automatic-learned-producer-union-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "7b54187a2fd799290cb4c46b1f869c2469fe225dda9a3aa6006222e882faef30"
+    },
+    {
+      "bytes": 4109,
+      "path": ".runtime/decoded-pcm-normalizer-preparation/callback-closure-successor/SOURCE-PROPOSAL.json",
+      "sha256": "82ccc17b3c86520e17dbe788cebc00984d78639763113db8b32dacce47d8b3ec"
+    },
+    {
+      "bytes": 3930,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "7ebd8d71bd6909dc89e2d7417d63f2d78d0c27a90d33e943ba94bfe2d433e548"
+    },
+    {
+      "bytes": 6211,
+      "path": ".runtime/customer-readiness-next-step/natural-original-proof-roundtrip-successor/ordering-composition/SOURCE-PROPOSAL.json",
+      "sha256": "c18b349d23a68823590beca7a51bac1304628453898f16eeb4afd512c5891fe0"
+    },
+    {
+      "bytes": 3855,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "b4717da7ebf70633c268ae54d38b1476df5b5b3b3d5e539a7074076e35681fc3"
+    },
+    {
+      "bytes": 6006,
+      "path": ".runtime/natural-compiled-transport-snapshot-successor/SOURCE-PROPOSAL.json",
+      "sha256": "ba82759bde5c384dbb2d931d966d0baf64184a562c1c8c150ded3b7fc371b34d"
+    },
+    {
+      "bytes": 2935,
+      "path": ".runtime/natural-render-module-binding-successor/SOURCE-PROPOSAL.json",
+      "sha256": "fd309c777efc109cf445ccbe81b4af9cad849b20257b947919d855d20f853638"
+    }
+  ],
+  "controlled_residual_adapter_calls": 2,
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/temporary"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[5]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[6]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[7]"
+    },
+    {
+      "classname": "tests.test_natural_order_connected",
+      "name": "test_shuffled_upload_renders_automatic_order_with_original_source_owned_carriers"
+    }
+  ],
+  "expected_count": 4,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--wait-headroom-seconds",
+    "0",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests/test_natural_execution.py::test_software_calibrated_natural_execution_full_set_pcm",
+    "/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests/test_natural_order_connected.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-render4-1236fdd6279745889e5d7a56ab7e64f7/tests.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 4,
+  "maximum_final_renders": 4,
+  "maximum_optional_model_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 4194304,
+    "media_or_models": false,
+    "members": 96,
+    "total_bytes": 33554432
+  },
+  "natural_calibration_or_acceptance": false,
+  "runtime_admission": "Fresh root116/126/53 bytes and original owners, selected interpreter/three system tools and installed metadata. No old TMP outputs required; no full third-party-code inventory claim.",
+  "schema": "prepared-mix-render-four-command-v1",
+  "scope": "Four unchanged controlled75-second render cases, with only explicit renderer submodule import repair. Prior106+7 passing controls retained separately and not rerun. No real models, natural calibration, customer-positive or production acceptance.",
+  "source_freeze_reference": {
+    "bytes": 106467,
+    "path": ".runtime/prepared-mix-render-recovery-preparation/module-binding-four-successor/packet/SOURCE-FREEZE.json",
+    "sha256": "43fc905af1bec677752f0e790ddfaf16a7cc422ec2980995d7aceeb5016cbc74"
+  },
+  "source_peer_reference": null,
+  "source_scope": {
+    "author_archive_members": 160,
+    "author_external_rows": 295,
+    "author_owned_rows": 159,
+    "candidate_python": 142,
+    "canonical_scripts": 53,
+    "canonical_source": 116,
+    "canonical_tests": 126
+  },
+  "sources_per_create_mix": null
+}

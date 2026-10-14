@@ -1,0 +1,14 @@
+{
+  "schema": "pyin-production-current-source-association-v1",
+  "status": "pending_final_current_source_rows",
+  "production_files": null,
+  "permanent_test_files": null,
+  "pyin_control_files": null,
+  "source_origin_reference": null,
+  "historical_adjacent_manifest_reference": {
+    "bytes": 199999,
+    "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
+    "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"
+  },
+  "scope": "current_byte_admission_only_no_historical_physical_continuity_or_test_result_inheritance"
+}

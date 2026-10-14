@@ -1,0 +1,109 @@
+{
+  "activation": false,
+  "admitted_backend_descriptor": {
+    "bytes": 15607,
+    "path": "development/constrained-coherent-anchor-cli-public-candidate/NATIVE-BACKEND.json",
+    "sha256": "1f1f6490d108ba1f8bdf28251d8beea8f7d3e782f1bdb635806f1de10443ec87"
+  },
+  "attempt": "ae7af5d98c9445db8d6c319c34e721fb",
+  "build_qualification": {
+    "bytes": 35370,
+    "path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+    "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+  },
+  "candidate_metadata_root": "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb/pytest.ini",
+    "--rootdir=/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+    "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+    "--junitxml=/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb.xml"
+  ],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb/pytest.ini",
+    "--rootdir=/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+    "/tmp/djai-natural-variable-clock-ae7af5d98c9445db8d6c319c34e721fb/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+    "--junitxml=/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb.xml"
+  ],
+  "environment": {
+    "DJAI_GRID_MODELS_ADMISSION": "/workspaces/djai-engine/.runtime/coherent-grid-model-publications/pair-a174072f74e34d1caa56f5814e9482d3/ADMISSION.json",
+    "DJAI_GRID_MODELS_ADMISSION_BYTES": "1109",
+    "DJAI_GRID_MODELS_ADMISSION_SHA256": "f7f49c772feff28b45cc6208e0ebd55192d5f5b9bdfc2ee87f4e8f29ae0e4c19",
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_case_count": 1,
+  "expected_cases": [
+    {
+      "classname": "test_public_route",
+      "name": "test_retained_two_originals_shared_tempo_return_and_exact_audio"
+    }
+  ],
+  "expected_failures": [],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "model_admission": {
+    "bytes": 1109,
+    "path": ".runtime/coherent-grid-model-publications/pair-a174072f74e34d1caa56f5814e9482d3/ADMISSION.json",
+    "sha256": "f7f49c772feff28b45cc6208e0ebd55192d5f5b9bdfc2ee87f4e8f29ae0e4c19"
+  },
+  "old_failed_case_reclassified": false,
+  "oracle_scope": "Unchanged retained-upload single positive body; finite controlled truth only; no natural beat or music confidence.",
+  "retained_original_test": {
+    "bytes": 18889,
+    "path": "development/constrained-coherent-anchor-cli-public-candidate/test_public_route.py",
+    "sha256": "1c6573d04bd97626dab2dcc8507e48a047c521591f480ccc78f911f3b1697c9f"
+  },
+  "schema": "current-variable-clock-original-case-command-v1",
+  "scratch": {
+    "basetemp": "/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb",
+    "junit": "/tmp/djai-guarded-temp/variable-clock-ae7af5d98c9445db8d6c319c34e721fb.xml",
+    "no_delete_or_reuse": true,
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true
+  },
+  "status": "source_only_inactive_peer_required",
+  "waveform_qualification": {
+    "bytes": 37833,
+    "path": ".runtime/rubberband-anchor-waveforms-actual/QUALIFIED.json",
+    "sha256": "4a235bb24f6862c97443fe2039a76d548a12adbace7696685770a822149f19c2"
+  },
+  "working_directory": "/workspaces/djai-engine"
+}

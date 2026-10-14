@@ -1,0 +1,98 @@
+{
+  "attempt": "6e93fa2cc5a44143bdb6ff86ac968da7",
+  "claims": {
+    "activation": false,
+    "cloud": false,
+    "tests": false
+  },
+  "counts": {
+    "scripts": 53,
+    "source": 116,
+    "tests": 126
+  },
+  "current_epoch": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 7244,
+        "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      },
+      "before": {
+        "bytes": 6091,
+        "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+        "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 6091,
+        "path": ".runtime/queue-current-pyin-installation-preparation/original-0.txt",
+        "sha256": "0a7eb04180d76a3b308a3b72f43f805ba5e7ea6882360756f8fc856d930f8a6a"
+      },
+      "proposed_body": {
+        "bytes": 7244,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/conftest.py",
+        "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+      },
+      "target": "development/pyin-production-integration-candidate/tests/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 23354,
+        "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      },
+      "before": {
+        "bytes": 21838,
+        "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+        "sha256": "5d9aa8e162ace3aff5d82e27d2e27014f3441b4480f32e6b935cf6124529296e"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 21838,
+        "path": ".runtime/queue-current-pyin-installation-preparation/original-1.txt",
+        "sha256": "5d9aa8e162ace3aff5d82e27d2e27014f3441b4480f32e6b935cf6124529296e"
+      },
+      "proposed_body": {
+        "bytes": 23354,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/test_pyin_implementation_closure.py",
+        "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+      },
+      "target": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "after": {
+        "bytes": 132606,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+      },
+      "before": null,
+      "kind": "new",
+      "preserved_original": null,
+      "proposed_body": {
+        "bytes": 132606,
+        "path": ".runtime/queue-current-pyin-integrity-admission-successor/proposed/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+      },
+      "target": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    }
+  ],
+  "fixture_receipt_path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/attempt-4a79c16d5a8341c194b728aba5d3dd62/INSTALLED.json",
+  "preserved_origin": {
+    "bytes": 128323,
+    "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+    "sha256": "0672613c2c0b74305b1b812c4896018080b959a09546cf78625fa938e9c633ba"
+  },
+  "queue_receipt_path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/attempt-87efdbb30e7e48cc83b86b74de558902/INSTALLED.json",
+  "schema": "queue-current-pyin-three-target-installation-manifest-v1",
+  "source_freeze": {
+    "bytes": 54073,
+    "path": ".runtime/queue-current-pyin-integrity-admission-successor/SOURCE-FREEZE.json",
+    "sha256": "cc5b5376a136f223c62e595cb17e7edbcd85488270f52e8b985e36439ef0c628"
+  },
+  "status": "prospective_root_only_not_invoked"
+}

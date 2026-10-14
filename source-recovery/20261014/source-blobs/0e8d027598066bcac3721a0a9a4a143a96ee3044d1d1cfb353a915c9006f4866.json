@@ -1,0 +1,34 @@
+{
+  "activation": false,
+  "command_template": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/development/pyin-stage-diagnostic-candidate/run_diagnostic.py",
+    "--freeze-bytes",
+    null,
+    "--freeze-sha256",
+    null
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src:/workspaces/djai-engine/development/pyin-stage-diagnostic-candidate"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "memory_mib": 3072,
+    "minimum_launch_mib": 1536,
+    "seconds": 600
+  },
+  "output_root": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-stage-diagnostic-677f7aea9e384c759da00004f6730e92",
+  "root_only_dispatch": true,
+  "schema": "pyin-stage-diagnostic-command-proposal-v1",
+  "scope": "One observational diagnostic; timeout remains failure; no completedruntime/calibratedcost/publicretrycredit.",
+  "status": "held_source_only_unexecuted",
+  "worker_allowance_seconds": 44.908077999250054
+}

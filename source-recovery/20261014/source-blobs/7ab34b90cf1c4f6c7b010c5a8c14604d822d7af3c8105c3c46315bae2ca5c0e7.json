@@ -1,0 +1,52 @@
+{
+  "external_files": {
+    ".runtime/cloud-reports/ccmixter33338-acquisition-initial-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/ccmixter33338-acquisition-initial-stdout.txt": {
+      "bytes": 1164,
+      "sha256": "2935694f2021d706b776ee19fbb6b2038babb18004c45f260816df7e74d94713"
+    },
+    ".runtime/cloud-reports/ccmixter33338-acquisition-initial-trace.json": {
+      "bytes": 1326,
+      "sha256": "cfaa3adb87e932a36bc55471bbd44cef4d51ac577b9e3f1b98a2929e44a12f14"
+    },
+    "development/natural-vocal-separation-qualification/DESIGN.md": {
+      "bytes": 5646,
+      "sha256": "97e7edb4e5acb46a5f89a28dc4c55d699d35be7c4a2e0692ad87ef24d8473262"
+    },
+    "development/natural-vocal-separation-qualification/METRICS.json": {
+      "bytes": 6761,
+      "sha256": "0a2c6db6b5a77bce12495ad3111c4815828ba26a87b2ad7d9e8c937d4f9a6203"
+    },
+    "development/natural-vocal-separation-qualification/REFERENCE.json": {
+      "bytes": 5457,
+      "sha256": "6ea884a4d24931d98ce5ffbbcadc6cced5e2aadd9528ada2920349223ff6ca8a"
+    },
+    "development/natural-vocal-separation-qualification/RESEARCH-FREEZE.json": {
+      "bytes": 4436,
+      "sha256": "d3b2c4d39c1462bb1f2341cff623cd3da01e1216ccd19d574bbc483a440ed4a4"
+    }
+  },
+  "files": {
+    "ACTUAL-ACQUISITION-FAILURE.json": {
+      "bytes": 1643,
+      "sha256": "72ac902b95509ab9043ab27921cbf99707e946ddfc2ed42c0aea76f95b913212"
+    },
+    "README.md": {
+      "bytes": 2009,
+      "sha256": "c89d6fa6f65166d01bbdb2ba0d8113456c466602c6f20694fa2730539e56d86a"
+    },
+    "SOURCE-FREEZE.json": {
+      "bytes": 1247,
+      "sha256": "1b1ee824f965bd2ecd442ca321ecb3eceebc4623f811ccc1b99bc2a7241170d3"
+    },
+    "acquire_ccmixter_33338.py": {
+      "bytes": 17579,
+      "sha256": "0326509e3717a80ad1872348a71ddfb85e1902f8f18e22b73100efb21978813d"
+    }
+  },
+  "schema": "ccmixter33338-failure-freeze-v1",
+  "scope": "Closed failed acquisition, no media and no qualification; original source/research freezes unchanged."
+}

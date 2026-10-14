@@ -1,0 +1,60 @@
+{
+  "baseline": {
+    "bytes": 12380,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/BASELINE.json",
+    "sha256": "0e87cf56fbea03ae5fb1e0d986a58d59f4eb1dd2f4fbd9dee35be395ccd84b43"
+  },
+  "drafts": [
+    {
+      "bytes": 17317,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/proposed/supervisor_candidate.py",
+      "sha256": "c0c3df4280a129c0bb47ba3f3d8450e1a978990fb9c864532e3f1a684eb7e632"
+    },
+    {
+      "bytes": 37101,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/proposed/child_candidate.py",
+      "sha256": "22bf233d650afcea65b033d574abbcb0877c1aa0a5f66388ea301fc82dbecfe3"
+    },
+    {
+      "bytes": 29830,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/proposed/driver_candidate.py",
+      "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+    }
+  ],
+  "local_metadata_read_only": true,
+  "old_source_and_Q_stamps_unchanged": true,
+  "originals": [
+    {
+      "bytes": 17222,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/originals/supervisor_candidate.py.txt",
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    },
+    {
+      "bytes": 37081,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/originals/child_candidate.py.txt",
+      "sha256": "f3d4c5c52393263c50dc4874398957574fd69aca609361034c0baa7d5fd12102"
+    },
+    {
+      "bytes": 29830,
+      "path": ".runtime/jamalt-discovery-successor-launch-preparation/originals/driver_candidate.py.txt",
+      "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+    }
+  ],
+  "path_delta": {
+    "bytes": 4734,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/PATH-ONLY-DELTA.json",
+    "sha256": "af077b9f90a58a59370f519c1a6f9db3d8ccc23cdb1c86c2b1768cf533bb5a70"
+  },
+  "plan": {
+    "bytes": 22953,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/PLAN.json",
+    "sha256": "5ced9ccb8beed5aa6a03b6e921126fce233dca1cc2728721b641e4b77be2e689"
+  },
+  "preserved_unexecuted_plan_draft": {
+    "bytes": 22315,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/unexecuted-plan-draft-v1/PLAN.json.txt",
+    "sha256": "0a45a20dfd8fe5c6868861daa8539fa706443c6fcc750a9770a64d8c6330a18a"
+  },
+  "schema": "jamalt-discovery-source-only-preparation-pins-v1",
+  "status": "held_inactive_no_execution"
+}

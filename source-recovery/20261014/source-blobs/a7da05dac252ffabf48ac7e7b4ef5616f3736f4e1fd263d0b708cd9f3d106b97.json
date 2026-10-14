@@ -1,0 +1,80 @@
+{
+  "Turbo_test_rows_already_current": [
+    {
+      "bytes": 7675,
+      "path": "tests/test_turbo_int8_model.py",
+      "sha256": "bc123114ecd8876ceff0ac74b3114477617a2aee8b25d29a3104cae2c0e13eb4"
+    },
+    {
+      "bytes": 7180,
+      "path": "tests/test_turbo_lyric_model.py",
+      "sha256": "735f3c50b03acb80e9f0403138c7480c17d0b3696fc0b6a85617d251f221e9c5"
+    }
+  ],
+  "all_original_eleven_snapshots_exact": true,
+  "all_other_helper_and_class_ASTs_exact": true,
+  "all_ten_test_function_ASTs_exact": true,
+  "changed_AST_functions": [
+    "subject"
+  ],
+  "changed_canonical_rows": [
+    {
+      "current": {
+        "bytes": 8910,
+        "path": "src/djai/turbo_int8_model.py",
+        "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+      },
+      "original": {
+        "bytes": 8880,
+        "path": "src/djai/turbo_int8_model.py",
+        "sha256": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f"
+      }
+    },
+    {
+      "current": {
+        "bytes": 8840,
+        "path": "src/djai/turbo_lyric_model.py",
+        "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+      },
+      "original": {
+        "bytes": 8810,
+        "path": "src/djai/turbo_lyric_model.py",
+        "sha256": "1cc2a1bbed06be62e421de75f5b1a67cb5473abc7f1e29cf10386c0a458a1a90"
+      }
+    }
+  ],
+  "current_baseline": {
+    "bytes": 55037,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/CURRENT-BASELINE.json",
+    "sha256": "5a46381cfedbbfdfee0be940d69a81b02a177079b2d842e5bab2a9932e342490"
+  },
+  "current_test": {
+    "bytes": 19814,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py",
+    "sha256": "6112a0f53402819eb4e5c45c458b1e869f73d091fbd66a39adda23385927a81d"
+  },
+  "dispatch_control": "Original guard and fresh one-use paths in CONTROL-MANIFEST; root sole dispatcher.",
+  "historical_baseline": {
+    "bytes": 53381,
+    "path": ".runtime/natural-analysis-queue-preparation/BASELINE.json",
+    "sha256": "ad2147d055db06cf723b1a67266e810d17eea99bab4ef4aa620d9e5f2effe71a"
+  },
+  "historical_test": {
+    "bytes": 19794,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+    "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+  },
+  "mode": "legacy_only",
+  "new_config": "Explicit test root only; no addopts/filter/skip.",
+  "permanent_members": 125,
+  "proposed_implementation_unmodified": {
+    "bytes": 8381,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/SOURCE-FREEZE.json",
+    "sha256": "eefd46425bbf935e6ac159f56b231a31faa441b79bcb2d070047b269467d5a60"
+  },
+  "schema": "natural-analysis-queue-current-RED-source-association-v1",
+  "source_members": 116,
+  "status": "source_only_unexecuted",
+  "test_delta": "Only subject fixture replaces PREPARATION/BASELINE.json with PREPARATION/current-red/CURRENT-BASELINE.json. Exact reverse restores full original body.",
+  "unchanged_canonical_rows": 239
+}

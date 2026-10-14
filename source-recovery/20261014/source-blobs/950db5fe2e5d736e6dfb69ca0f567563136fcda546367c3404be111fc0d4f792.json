@@ -1,0 +1,42 @@
+{
+  "claims": {
+    "CI_success": false,
+    "commit": false,
+    "executed": false,
+    "merge_clearance": false,
+    "push": false
+  },
+  "doc_pin": "Required caller --doc-size/--doc-sha256 held every boundary; not guessed now.",
+  "inherited_helper_asts": [
+    "ancestry",
+    "decode",
+    "encoded",
+    "fields",
+    "hold",
+    "identity",
+    "indexed_blobs",
+    "match_snapshot",
+    "normalized",
+    "owned_write",
+    "relative",
+    "remove_owned",
+    "reprove",
+    "require",
+    "row_shape",
+    "snapshot"
+  ],
+  "operator": {
+    "bytes": 27069,
+    "path": ".runtime/ci-current126-final-publication-preparation/publish_ci126_and_doc_once.py",
+    "sha256": "2e3350cc0681add1ec0df4713f5f138b5f9fbbd6468b07d712c2f1299231a2a8"
+  },
+  "original_operator": {
+    "bytes": 25619,
+    "path": ".runtime/ci-current116-fixture-publication-preparation/publish_exact13_and_doc_once.py",
+    "sha256": "45e8dd8b6dcdda8fc065c44ae4c2f220b36b7e0fd2c6f432215bc2cb6c41b5d6"
+  },
+  "schema": "ci-current126-publication-source-association-v1",
+  "scope": "Exact canonical5 +CI30 already including strict3 +caller-finaldoc1. No blanket staging, unrelated dirty preservation, exact oldhead emptyindex beforestage, indexedblob/commitparent/remoteFF proofs; no force/reset/merge/CIdispatch. Original fixed Git executable narrow nlink2 exception inherited.",
+  "status": "source_only_unexecuted",
+  "targets": 36
+}

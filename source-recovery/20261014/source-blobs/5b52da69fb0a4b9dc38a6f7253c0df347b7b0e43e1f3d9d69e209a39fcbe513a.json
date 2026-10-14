@@ -1,0 +1,122 @@
+{
+  "activation": false,
+  "cloud_metadata_root": "/tmp/djai-discovery-retention-63c74c9931c14472b6014290c90b6e79",
+  "existing_workspace_inputs": [
+    {
+      "bytes": 77008,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.original.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 85159,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    }
+  ],
+  "fresh_before_epoch_not_in_packet": "/tmp/djai-discovery-retention-63c74c9931c14472b6014290c90b6e79/inputs/BEFORE-EPOCH.json",
+  "schema": "discovery-retention-fixed-tmp-source-freeze-v1",
+  "sole_canonical_target": {
+    "after": {
+      "bytes": 85159,
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    },
+    "before": {
+      "bytes": 77008,
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    "kind": "existing",
+    "preserved_original": {
+      "bytes": 77008,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.original.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    "proposed_body": {
+      "bytes": 85159,
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    },
+    "target": "src/djai/automatic_analysis.py"
+  },
+  "status": "source_only_uninvoked",
+  "tests_executed": false,
+  "transfer_files": [
+    {
+      "bytes": 4703,
+      "path": "controls/CONTROL-MANIFEST.json",
+      "sha256": "f77a7bc7021744395276ebd1048ec910b942e070857aa77d0bead4620114cb0f"
+    },
+    {
+      "bytes": 938,
+      "path": "controls/README.md",
+      "sha256": "87f6f691acd5d197de161ba26335f0f8f5b6de37fb9122fc8744f07d140d8d10"
+    },
+    {
+      "bytes": 1835,
+      "path": "controls/SOURCE-FREEZE.json",
+      "sha256": "6b5177488aecf86cbe5023aba7c81db73f83b01118d926ca02cf195692e8e444"
+    },
+    {
+      "bytes": 18296,
+      "path": "controls/test_discovery_proof_reuse.py",
+      "sha256": "22dab223eeb7e0a492455d5232ca8aa03407c98722caff5e7ca7deb985575bba"
+    },
+    {
+      "bytes": 1772,
+      "path": "inputs/EPOCH-CONTRACT.json",
+      "sha256": "543f7ca23314282b2c3f7ace630a035beb525d2a2bd99d53cddc2334d1909502"
+    },
+    {
+      "bytes": 3358,
+      "path": "inputs/INSTALLATION-MANIFEST.json",
+      "sha256": "5a86bf5bf518b5a850375dc3781d94790b660493e637ff3296fce4df23927656"
+    },
+    {
+      "bytes": 3398,
+      "path": "inputs/SOURCE-PROPOSAL.json",
+      "sha256": "60af7761ba479394d37a8c89d07cb226e806423ccab220a3ef612938524eaabe"
+    },
+    {
+      "bytes": 17297,
+      "path": "inputs/prior/ORIGINAL-CONTROLS.py.txt",
+      "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+    },
+    {
+      "bytes": 16392,
+      "path": "inputs/prior/ORIGINAL-INSTALLER.py.txt",
+      "sha256": "831761dde30b085e9e916d921d68292b3f7b1e6f3f640f91e714255236225d7e"
+    },
+    {
+      "bytes": 18267,
+      "path": "inputs/prior/PLAN.json",
+      "sha256": "7d8bab28a454f4d4f7df7d7c56113f91c9447e3bdeba0880345e3b8b9c368a0d"
+    },
+    {
+      "bytes": 14929,
+      "path": "inputs/prior/PRIVATE-CONTROLS.py.txt",
+      "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+    },
+    {
+      "bytes": 9498,
+      "path": "inputs/prior/PRIVATE-QUALIFIED.json",
+      "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+    },
+    {
+      "bytes": 52421,
+      "path": "inputs/prior/PRIVATE-SOURCE-FREEZE.json",
+      "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+    },
+    {
+      "bytes": 4059,
+      "path": "inputs/prior/RETENTION-SOURCE-REVIEW.json",
+      "sha256": "7172563da45af6e228addd1b3b56b83c15f5b2fd2809fad9374aeba6778224a1"
+    },
+    {
+      "bytes": 20803,
+      "path": "install_once.py",
+      "sha256": "02aac56bf9651be8291a4ded7ad91d8a72aee5a633774e80dfa13cda6aede461"
+    }
+  ],
+  "workspace_root": "/workspaces/djai-engine"
+}

@@ -1,0 +1,24 @@
+{
+  "all_seven_test_function_ASTs_and_assertions_unchanged": true,
+  "changed_function_ASTs": [
+    "source_epoch",
+    "modules"
+  ],
+  "integration": {
+    "fixtures/paired-word/set_planner.py.txt": "tests/fixtures/paired-word/set_planner.py.txt",
+    "fixtures/paired-word/word_execution.py.txt": "tests/fixtures/paired-word/word_execution.py.txt",
+    "mix_job.py": "src/djai/mix_job.py",
+    "set_planner.py": "src/djai/set_planner.py",
+    "test_paired_word_overlap.py": "tests/test_paired_word_overlap.py",
+    "word_execution.py": "src/djai/word_execution.py"
+  },
+  "original_test_sha256": "f933a9bae41ac376fab9bcdbf263d04f9de090def73ebb16b540a6721e2175b2",
+  "schema": "paired-word-production-adaptation-origin-v1",
+  "sources": {
+    "mix_job.py": "development/paired-word-overlap-repair-v2/mix_job.py",
+    "set_planner.py": "development/paired-word-overlap-repair-v2/set_planner.py",
+    "word_execution.py": "development/paired-word-overlap-repair-v2/word_execution.py"
+  },
+  "status": "pending_root_integration_and_actual_production_gate",
+  "test_source": "development/paired-word-overlap-v2-tests/test_paired_word_overlap.py"
+}

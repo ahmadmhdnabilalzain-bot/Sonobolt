@@ -1,0 +1,82 @@
+{
+  "allowed_payload": "Only JSON/TXT/LOG under fixed evaluation-a358d39d0dab456f99035f2f280858b4; no models/media/frozen-code or source bodies. Full116 current sources and verifier are held inputs only.",
+  "authoring_note": "Initial association-only construction used host Path rendering for Linux paths and failed a literal inventory digest assertion before any file creation; corrected to explicit POSIX path strings. Collector source was unchanged.",
+  "claims": {
+    "DSP_or_tests": false,
+    "invoked": false,
+    "original_media_hashes_recomputed": false,
+    "producer_fields_altered": false,
+    "qualification": false,
+    "target_imports": false
+  },
+  "constraints": {
+    "aggregate_bytes": 67108864,
+    "leaf_bytes": 16777216,
+    "links": "refused for traversed entries and retained inputs; blocked subtrees not traversed",
+    "maximum_archive_members_including_manifest": 500,
+    "seconds": 300
+  },
+  "inherited_helpers_exact_ast": [
+    "encode",
+    "digest",
+    "parse",
+    "parents",
+    "stamp",
+    "read",
+    "expired"
+  ],
+  "invocation": [
+    ".venv/bin/python",
+    "-I",
+    "-B",
+    ".runtime/collect_public_a358_metadata.py",
+    "--result-bytes",
+    "ROOT_ORIGINAL_RESULT_BYTES",
+    "--result-sha256",
+    "ROOT_ORIGINAL_RESULT_SHA256",
+    "--self-sha256",
+    "2ea53e3dfc1c9dcd4563e3f01da0d4666183438f16b6bcec759580b980474c44"
+  ],
+  "output": "/workspaces/djai-engine/.runtime/cloud-reports/public-a358-original-metadata.zip",
+  "references": [
+    {
+      "bytes": 19509,
+      "path": ".runtime/collect_public_a358_metadata.py",
+      "sha256": "2ea53e3dfc1c9dcd4563e3f01da0d4666183438f16b6bcec759580b980474c44"
+    },
+    {
+      "bytes": 15735,
+      "path": ".runtime/collect_prepared_entry568_nine_metadata.py",
+      "sha256": "35091145eb98b1522f5d6e6e1a13a5854cb7c60527d1a71cda91f9a07c3e8c8c"
+    },
+    {
+      "bytes": 29209,
+      "path": "scripts/verify_autonomous_mix.py",
+      "sha256": "6a22100f053b57bd451bc4e2b3b8df5a31bbbb1678d8d637b7cd5e82bcdca152"
+    },
+    {
+      "bytes": 56118,
+      "path": ".runtime/PUBLIC-PAIR-TIME-ORIGINAL-LAUNCH.json",
+      "sha256": "724cae476b5026083861d7ee2256b683a8704950f96fe4eda0f8a157ad014f7c"
+    }
+  ],
+  "required_originals": [
+    "results.json",
+    "protocol.json",
+    "worker-results.json",
+    "worker.log",
+    "cli-cases/2-source/public-stdout.json",
+    "cli-cases/2-source/public-stderr.log",
+    "cli-cases/2-source/ui-job-3b72633905c44eecadc8f7d8d17a62d7/controller-result.json",
+    "cli-cases/2-source/ui-job-3b72633905c44eecadc8f7d8d17a62d7/worker-launch.json",
+    "Original referenced saved public manifest"
+  ],
+  "schema": "public-a358-collector-source-association-v1",
+  "source_scope": {
+    "production_members": 116,
+    "sorted_compact_absolute_path_sha256_mapping_digest": "45888a949c63205feada6b7d8d02abddd9855eeefaaba75771c15ead710f3476",
+    "verifier_members": 1
+  },
+  "status": "held_source_only_unexecuted",
+  "validation": "Seven helper ASTs exact; full source parsed/in-memory compiled only. Independent source peer requested."
+}

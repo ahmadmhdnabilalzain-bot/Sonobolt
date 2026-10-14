@@ -1,0 +1,48 @@
+{
+  "G0b_clock_eligibility": false,
+  "G1_customer_path_accepted": false,
+  "child_command_template": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/development/spectral-original-pair-observation-candidate/run_observation.py",
+    "--observe",
+    "--freeze-bytes",
+    "{SOURCE_FREEZE_BYTES}",
+    "--freeze-sha256",
+    "{SOURCE_FREEZE_SHA256}",
+    "--output",
+    "/workspaces/djai-engine/.runtime/spectral-original-pair-observations/observe-794472a0bd8e4234b992427c78f1140f",
+    "--controls-qualification",
+    "{ACTUAL_QUALIFICATION_PATH}",
+    "--controls-qualification-bytes",
+    "{ACTUAL_QUALIFICATION_BYTES}",
+    "--controls-qualification-sha256",
+    "{ACTUAL_QUALIFICATION_SHA256}"
+  ],
+  "completion_requires": "Original actual complete0 guard, matching literal streams/footer/full graph plus source pre/post; files alone are not a pass.",
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "one_use_preflight": "Root proves direct original output parent and output leaf absent immediately before same-process os.exec of original guard. Never invoke on an existing leaf; no deletion/retry. Resolve template into NEW ignored operator metadata only after independent actual controls qualification.",
+  "output": "/workspaces/djai-engine/.runtime/spectral-original-pair-observations/observe-794472a0bd8e4234b992427c78f1140f",
+  "parent_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--"
+  ],
+  "phase": "G0a_only",
+  "schema": "spectral-original-pair-operator-manifest-v1",
+  "status": "pending_actual_consumer_controls_and_source_review",
+  "success_status": "all_observations_and_conditional_runs_complete_not_a_clock"
+}

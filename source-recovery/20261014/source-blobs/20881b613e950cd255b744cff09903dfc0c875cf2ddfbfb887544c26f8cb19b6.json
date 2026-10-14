@@ -1,0 +1,132 @@
+{
+  "clips": [
+    {
+      "duration_seconds": 24.0,
+      "frames": 1058400,
+      "id": "2a021fb84707d66e",
+      "path": "2a021fb84707d66e.wav",
+      "sha256": "eb2135264cf98d4970a4d0ec3977b66e86ca9526e1b8dd4cb74b269bd367de25",
+      "source_reference": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-intro-original-v5\\Right Now (Na Na Na) - Accepted Intro and Original Song v5.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-intro-original-v5\\RECEIPT.json",
+        "receipt_sha256": "ce396337e99e7f0a8636c40d0ab0748ab0b8f9983faa715f1fd46a3de9f5e72f",
+        "sha256": "79f4eaa6fc603075057adb18ba638a3b229d9d87191e77adc8fd26193be286a9"
+      },
+      "source_start_seconds": 0
+    },
+    {
+      "duration_seconds": 24.0,
+      "frames": 1058400,
+      "id": "0fde09bc1493ee8f",
+      "path": "0fde09bc1493ee8f.wav",
+      "sha256": "4fb860fb483d2614df01ed65fffc6c3f019712a75659f7769752af0e22f58bda",
+      "source_reference": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\Right Now (Na Na Na) - Cue Aligned Intro v6.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\RECEIPT.json",
+        "receipt_sha256": "8e57c5918f5918b87cbf0220794d10da10d23ff3453d00c01f53ac320cbe1c8c",
+        "sha256": "eece096a615fe28bbaa458a2250bd7a47c39bfa29f5e00ec0ec735b473d7fc88"
+      },
+      "source_start_seconds": 0
+    },
+    {
+      "duration_seconds": 8.0,
+      "frames": 352800,
+      "id": "29ba34ce991495d6",
+      "path": "29ba34ce991495d6.wav",
+      "sha256": "dd6eb216e5de7c313fca4e60295fa243f4399918e6243be8cc835f21d67370fb",
+      "source_reference": {
+        "canonical_source_reference": {
+          "bytes": 84934840,
+          "channels": 2,
+          "frames": 10616832,
+          "path": "/tmp/djai-three-song-rightnow-v3-20261013/analysis/right-now/separation/jobs/job-2e55065756524b49ad6275d239762b19/canonical.wav",
+          "sample_rate_hz": 44100,
+          "sha256": "cac33ecc4b14bc99342eb9768cbad53148295b69cad8dc73362a2ecf473e3368"
+        },
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\right-now-intro-v6-20261013\\opening\\original-opening.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\right-now-intro-v6-20261013\\opening\\OPENING.json",
+        "receipt_sha256": "a4be0ac6d5b8606fa4f03743fa758000ea16bd54c84e4215e54b1ecaff1f36b9",
+        "sha256": "fdaa90d8b7fe520d2d033ae6f9907d5fc08ea0e7cb63acf61e09f822abce4873"
+      },
+      "source_start_seconds": 0
+    },
+    {
+      "duration_seconds": 24.0,
+      "frames": 1058400,
+      "id": "985f2716e249fa5c",
+      "path": "985f2716e249fa5c.wav",
+      "sha256": "63ee8bfdd412f80c530b782d87deb05b86f8e4057a17ed952c7c76fefcd70c54",
+      "source_reference": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\Right Now (Na Na Na) - Cue Aligned Intro v6.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\RECEIPT.json",
+        "receipt_sha256": "8e57c5918f5918b87cbf0220794d10da10d23ff3453d00c01f53ac320cbe1c8c",
+        "sha256": "eece096a615fe28bbaa458a2250bd7a47c39bfa29f5e00ec0ec735b473d7fc88"
+      },
+      "source_start_seconds": 0
+    },
+    {
+      "duration_seconds": 24.0,
+      "frames": 1058400,
+      "id": "9e428cc635aec899",
+      "path": "9e428cc635aec899.wav",
+      "sha256": "d9e546fdfd48e73d31b4aee16cb29f0cfff4e7927e062e4c74e1312703cbe8da",
+      "source_reference": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\Right Now (Na Na Na) - Cue Aligned Intro v6.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\RECEIPT.json",
+        "receipt_sha256": "8e57c5918f5918b87cbf0220794d10da10d23ff3453d00c01f53ac320cbe1c8c",
+        "sha256": "eece096a615fe28bbaa458a2250bd7a47c39bfa29f5e00ec0ec735b473d7fc88"
+      },
+      "source_start_seconds": 0
+    },
+    {
+      "duration_seconds": 24.0,
+      "frames": 1058400,
+      "id": "e813735ac90cd240",
+      "path": "e813735ac90cd240.wav",
+      "sha256": "ed7730761691908e6967a41b14545d6719ddc6e5b0bc8b2023ef22ad7f31f377",
+      "source_reference": {
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\Right Now (Na Na Na) - Cue Aligned Intro v6.wav",
+        "receipt_path": "C:\\Users\\Opera\\Projects\\DJAI\\demo-output\\right-now-cue-aligned-v6\\RECEIPT.json",
+        "receipt_sha256": "8e57c5918f5918b87cbf0220794d10da10d23ff3453d00c01f53ac320cbe1c8c",
+        "sha256": "eece096a615fe28bbaa458a2250bd7a47c39bfa29f5e00ec0ec735b473d7fc88"
+      },
+      "source_start_seconds": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "a": "2a021fb84707d66e",
+      "b": "e813735ac90cd240",
+      "id": "pair-01"
+    },
+    {
+      "a": "e813735ac90cd240",
+      "b": "2a021fb84707d66e",
+      "id": "pair-02"
+    },
+    {
+      "a": "9e428cc635aec899",
+      "b": "e813735ac90cd240",
+      "id": "pair-03"
+    },
+    {
+      "a": "e813735ac90cd240",
+      "b": "985f2716e249fa5c",
+      "id": "pair-04"
+    },
+    {
+      "a": "e813735ac90cd240",
+      "b": "0fde09bc1493ee8f",
+      "id": "pair-05"
+    }
+  ],
+  "recording_family": "right-now-user-recording",
+  "sample_rate_hz": 44100,
+  "schema": "djai.audio-reviewer-pilot.clips.v1",
+  "transport": {
+    "format": "WAV",
+    "maximum_quantization_error": 3.0517578125e-05,
+    "normalization": false,
+    "subtype": "PCM_16"
+  }
+}

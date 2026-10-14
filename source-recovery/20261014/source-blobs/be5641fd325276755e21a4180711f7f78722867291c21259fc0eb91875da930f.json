@@ -1,0 +1,836 @@
+{
+  "files": [
+    {
+      "bytes": 61544,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/rubberband-anchor-aligned",
+      "roles": [
+        "native_executable"
+      ],
+      "sha256": "ce207915edf0a265cf85b2a4a76aafd2665eebd623c29acfefe429d01c56fe04"
+    },
+    {
+      "bytes": 35370,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+      "roles": [
+        "build_qualification_reference"
+      ],
+      "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+    },
+    {
+      "bytes": 37833,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-waveforms-actual/QUALIFIED.json",
+      "roles": [
+        "waveform_qualification_reference"
+      ],
+      "sha256": "4a235bb24f6862c97443fe2039a76d548a12adbace7696685770a822149f19c2"
+    },
+    {
+      "bytes": 2977,
+      "path": "/workspaces/djai-engine/development/rubberband-anchor-aligned-cli-candidate/SOURCE-FREEZE.json",
+      "roles": [
+        "source_freeze_reference"
+      ],
+      "sha256": "f1bf7501d28f8478dc98e4ab271924c9626ee1654dd5bbd7c23171a4afb0b99e"
+    },
+    {
+      "bytes": 15318,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/result.json",
+      "roles": [
+        "build_original_guard"
+      ],
+      "sha256": "e229436454754686c962ae87690701d51c08565dd01aede2e9c9fd0f78627eba"
+    },
+    {
+      "bytes": 3219,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stdout.txt",
+      "roles": [
+        "build_original_stdout"
+      ],
+      "sha256": "e801edbfd2cf1cdff334678d1bafea1e0d25039d86808fbc6af66cb2ba31dc00"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-a1dce6bef9b0441b87fe17d0e3f84b23/stderr.txt",
+      "roles": [
+        "build_original_stderr"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 988773,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/BUILD-OBSERVATION.json",
+      "roles": [
+        "build_original_observation"
+      ],
+      "sha256": "5e5d5e69296bc1d29104c7d76b7dc051d5cc8039922ac284a42eb7458fcc4a1e"
+    },
+    {
+      "bytes": 15430,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-08c5e744d14349348008772e72504866/result.json",
+      "roles": [
+        "waveform_original_guard"
+      ],
+      "sha256": "56c90e9d40e6887e22014d8fa7c19164da59b38e8a4ce22c2de71a71c53f4902"
+    },
+    {
+      "bytes": 235,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-08c5e744d14349348008772e72504866/stdout.txt",
+      "roles": [
+        "waveform_original_stdout"
+      ],
+      "sha256": "4baf32a92e5341857a53e81b6970c1e2919d49738a7de13a617bd15c96edfc5a"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspaces/djai-engine/.runtime/verification/guarded-08c5e744d14349348008772e72504866/stderr.txt",
+      "roles": [
+        "waveform_original_stderr"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1235,
+      "path": "/workspaces/djai-engine/.runtime/cloud-reports/rubberband-anchor-waveforms-d2d2c6b5c9de498d88e0fc1395904b52.xml",
+      "roles": [
+        "waveform_original_junit"
+      ],
+      "sha256": "bdc674e38666fa806b0e5402727e319b25c25495f7ea519a324507a63631af52"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/version-stdout.txt",
+      "roles": [
+        "version_stdout"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/version-stderr.txt",
+      "roles": [
+        "version_stderr"
+      ],
+      "sha256": "905360921e63f419d6a111dd3216bf28402f367ab9aa69444d80e97419600d80"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/help-stdout.txt",
+      "roles": [
+        "help_stdout"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3776,
+      "path": "/workspaces/djai-engine/.runtime/rubberband-anchor-cli-build-6e433ce6c1914a7e925af4af4aedca28/help-stderr.txt",
+      "roles": [
+        "help_stderr"
+      ],
+      "sha256": "9a4eb8c6d58ed0af08c3dd571ed4688a013b18ce380ecba2e50a6496f307071d"
+    },
+    {
+      "bytes": 374792,
+      "path": "/usr/lib/x86_64-linux-gnu/librubberband.so.2.2.1",
+      "roles": [
+        "runtime_resolved_0"
+      ],
+      "sha256": "19de330194228641586effced7e870d331746dbdf782280984bb6d1f1da6e8c1"
+    },
+    {
+      "bytes": 554160,
+      "path": "/usr/lib/x86_64-linux-gnu/libsndfile.so.1.0.35",
+      "roles": [
+        "runtime_resolved_1"
+      ],
+      "sha256": "3441ea8e0666f733a9b17d152aa43950b500678f484070e8654afa0c30b686dd"
+    },
+    {
+      "bytes": 2190440,
+      "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30",
+      "roles": [
+        "runtime_resolved_2"
+      ],
+      "sha256": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4"
+    },
+    {
+      "bytes": 911904,
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "roles": [
+        "runtime_resolved_3"
+      ],
+      "sha256": "067650d84b8f554cedf0b9ff26137bdd10cd03d4bbcdba1029a543c59d1798e5"
+    },
+    {
+      "bytes": 125312,
+      "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "roles": [
+        "runtime_resolved_4"
+      ],
+      "sha256": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e"
+    },
+    {
+      "bytes": 1922136,
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "roles": [
+        "runtime_resolved_5"
+      ],
+      "sha256": "1d25fd63234b59e4c581564c7a6d8f5c6cf36eee757e3d26f4b0808dd36a4896"
+    },
+    {
+      "bytes": 407488,
+      "path": "/usr/lib/x86_64-linux-gnu/libFLAC.so.12.0.0",
+      "roles": [
+        "runtime_resolved_6"
+      ],
+      "sha256": "356a0a7f8f9d593ea6302c65c2dbcbab4367129ff22c7fe1ecea651fcbabd352"
+    },
+    {
+      "bytes": 178088,
+      "path": "/usr/lib/x86_64-linux-gnu/libvorbis.so.0.4.9",
+      "roles": [
+        "runtime_resolved_7"
+      ],
+      "sha256": "efe5d67767878529ab895d8185c89f971408b98416284936f087f172dac5db82"
+    },
+    {
+      "bytes": 694248,
+      "path": "/usr/lib/x86_64-linux-gnu/libvorbisenc.so.2.0.12",
+      "roles": [
+        "runtime_resolved_8"
+      ],
+      "sha256": "39121c4b0e7864c7f10d99aca4945608fc134c227d9f736f278148c58587ee4f"
+    },
+    {
+      "bytes": 383424,
+      "path": "/usr/lib/x86_64-linux-gnu/libopus.so.0.8.0",
+      "roles": [
+        "runtime_resolved_9"
+      ],
+      "sha256": "b9b1c55e42d607ec1fe5f8fa4b1418d6bf6a342db5488551e9b2343bd847589c"
+    },
+    {
+      "bytes": 38752,
+      "path": "/usr/lib/x86_64-linux-gnu/libogg.so.0.8.5",
+      "roles": [
+        "runtime_resolved_10"
+      ],
+      "sha256": "e694b4995fcb1e3372029899504d1faf976d25af6d70f0939caa205ed383592f"
+    },
+    {
+      "bytes": 372920,
+      "path": "/usr/lib/x86_64-linux-gnu/libmpg123.so.0.47.0",
+      "roles": [
+        "runtime_resolved_11"
+      ],
+      "sha256": "24393058828c9e0bc242f3bfa7cf792bf5617980a56cdacc8f7df4d54ce052f6"
+    },
+    {
+      "bytes": 296936,
+      "path": "/usr/lib/x86_64-linux-gnu/libmp3lame.so.0.0.0",
+      "roles": [
+        "runtime_resolved_12"
+      ],
+      "sha256": "33aec7029d42a903d0a127c549021c4e886273d29e97422b6f5b7fc6d49b8d1b"
+    },
+    {
+      "bytes": 215000,
+      "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "roles": [
+        "runtime_resolved_13"
+      ],
+      "sha256": "582f2d3d4edab86d601c54b37f04bd18fa2cda28be30e9f8c87df73c1c581354"
+    },
+    {
+      "bytes": 16934488,
+      "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-291/test_actual_two_originals_shar0/sources/original-0.wav",
+      "roles": [
+        "retained_upload_0"
+      ],
+      "sha256": "e9affeccf49d7819c10400118ab051154ce1794a40e519aeeee981ba6bc0dcac"
+    },
+    {
+      "bytes": 16934488,
+      "path": "/workspaces/djai-engine/.runtime/temp/pytest-of-vscode/pytest-291/test_actual_two_originals_shar0/sources/original-1.wav",
+      "roles": [
+        "retained_upload_1"
+      ],
+      "sha256": "fddd7963bdf297d1e93865f2babd2ea605287c3e4ddceba36694656ff36aaccb"
+    }
+  ],
+  "no_audio_model_binary_or_native_runtime_body_read_locally": true,
+  "payload_admission_remains_unchanged": true,
+  "runtime_alias_declarations": [
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/librubberband.so.2",
+          "target": "librubberband.so.2.2.1"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 374792,
+      "path": "/lib/x86_64-linux-gnu/librubberband.so.2",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/librubberband.so.2.2.1",
+      "sha256": "19de330194228641586effced7e870d331746dbdf782280984bb6d1f1da6e8c1"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libsndfile.so.1",
+          "target": "libsndfile.so.1.0.35"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 554160,
+      "path": "/lib/x86_64-linux-gnu/libsndfile.so.1",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libsndfile.so.1.0.35",
+      "sha256": "3441ea8e0666f733a9b17d152aa43950b500678f484070e8654afa0c30b686dd"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libstdc++.so.6",
+          "target": "libstdc++.so.6.0.30"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 2190440,
+      "path": "/lib/x86_64-linux-gnu/libstdc++.so.6",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30",
+      "sha256": "e7848e32af4932840ba775169041759a2a8dd5a008af360e5c55bce506eebcf4"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 911904,
+      "path": "/lib/x86_64-linux-gnu/libm.so.6",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "sha256": "067650d84b8f554cedf0b9ff26137bdd10cd03d4bbcdba1029a543c59d1798e5"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 125312,
+      "path": "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "sha256": "2bd1552c47799ef67e701e81d4383061fd76059868e446e63560f0dd0d5ec14e"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 1922136,
+      "path": "/lib/x86_64-linux-gnu/libc.so.6",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "sha256": "1d25fd63234b59e4c581564c7a6d8f5c6cf36eee757e3d26f4b0808dd36a4896"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libFLAC.so.12",
+          "target": "libFLAC.so.12.0.0"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 407488,
+      "path": "/lib/x86_64-linux-gnu/libFLAC.so.12",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libFLAC.so.12.0.0",
+      "sha256": "356a0a7f8f9d593ea6302c65c2dbcbab4367129ff22c7fe1ecea651fcbabd352"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libvorbis.so.0",
+          "target": "libvorbis.so.0.4.9"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 178088,
+      "path": "/lib/x86_64-linux-gnu/libvorbis.so.0",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libvorbis.so.0.4.9",
+      "sha256": "efe5d67767878529ab895d8185c89f971408b98416284936f087f172dac5db82"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libvorbisenc.so.2",
+          "target": "libvorbisenc.so.2.0.12"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 694248,
+      "path": "/lib/x86_64-linux-gnu/libvorbisenc.so.2",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libvorbisenc.so.2.0.12",
+      "sha256": "39121c4b0e7864c7f10d99aca4945608fc134c227d9f736f278148c58587ee4f"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libopus.so.0",
+          "target": "libopus.so.0.8.0"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 383424,
+      "path": "/lib/x86_64-linux-gnu/libopus.so.0",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libopus.so.0.8.0",
+      "sha256": "b9b1c55e42d607ec1fe5f8fa4b1418d6bf6a342db5488551e9b2343bd847589c"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libogg.so.0",
+          "target": "libogg.so.0.8.5"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 38752,
+      "path": "/lib/x86_64-linux-gnu/libogg.so.0",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libogg.so.0.8.5",
+      "sha256": "e694b4995fcb1e3372029899504d1faf976d25af6d70f0939caa205ed383592f"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libmpg123.so.0",
+          "target": "libmpg123.so.0.47.0"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 372920,
+      "path": "/lib/x86_64-linux-gnu/libmpg123.so.0",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libmpg123.so.0.47.0",
+      "sha256": "24393058828c9e0bc242f3bfa7cf792bf5617980a56cdacc8f7df4d54ce052f6"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib",
+          "target": "usr/lib"
+        },
+        {
+          "kind": "directory",
+          "path": "/lib/x86_64-linux-gnu"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib/x86_64-linux-gnu/libmp3lame.so.0",
+          "target": "libmp3lame.so.0.0.0"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 296936,
+      "path": "/lib/x86_64-linux-gnu/libmp3lame.so.0",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/libmp3lame.so.0.0.0",
+      "sha256": "33aec7029d42a903d0a127c549021c4e886273d29e97422b6f5b7fc6d49b8d1b"
+    },
+    {
+      "aliases": [
+        {
+          "kind": "directory",
+          "path": "/"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib64",
+          "target": "usr/lib64"
+        },
+        {
+          "kind": "symlink",
+          "path": "/lib64/ld-linux-x86-64.so.2",
+          "target": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib"
+        },
+        {
+          "kind": "resolved_directory",
+          "path": "/usr/lib/x86_64-linux-gnu"
+        }
+      ],
+      "bytes": 215000,
+      "path": "/lib64/ld-linux-x86-64.so.2",
+      "resolved_path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "sha256": "582f2d3d4edab86d601c54b37f04bd18fa2cda28be30e9f8c87df73c1c581354"
+    }
+  ],
+  "schema": "variable-clock-original-endpoint-intake-v1",
+  "scope": "Exact endpoints read by preserved native admission plus2unchangeduploads; source/model JSONrows already in474source freeze. No restore/remap/rebuild is implied.",
+  "status": "derived_metadata_only_cloud_availability_unchecked"
+}

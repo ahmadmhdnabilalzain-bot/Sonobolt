@@ -1,0 +1,35 @@
+{
+  "status": "staged_unexecuted_population_successor",
+  "target_candidate_commit": "3843405d16badf710e067d742fc45bab6fa0cbf0",
+  "baseline_copy_git_commit": "0153f549fd9794feb34e17ad878e98252a030c6b",
+  "candidate_commit_available_locally": false,
+  "target_baseline_condition": "Queue test and v2 fixture unchanged from base0153 in combined384; verify exact baseline hashes before applying.",
+  "source_files_unchanged": true,
+  "old_fixture_retained_sha256": "3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3",
+  "successor_fixture_sha256": "9d4b70f18c78ba3e5cb642a3c399538c283d1b901b039377eec55ecb2e249b74",
+  "successor_schema": "djai.queue-source-population.v3",
+  "source_member_count": 121,
+  "test_member_count": 134,
+  "added_test_members_sha256": {
+    "tests/test_independent_uniform_gain_audit.py": "c17729b51deaac239655447bd07e86d2983e7f93840dbe6324b60fa92d1f83f9",
+    "tests/test_uniform_output_headroom.py": "7e0c53b9ee5c56ec5bde7b76a9e9bc4ac6de1e1b29bdebb5ab5fc4c624b277f0",
+    "tests/test_uniform_output_public_worker.py": "9c2e83e09a8b77617d9057053db91bed58fbd949f360456d3e1a680fde80f413"
+  },
+  "files": [
+    {
+      "path": "tests/test_analysis_obligation_queue.py",
+      "baseline_sha256": "26e5aa615e01df70b446769cc3ba9c3cb38cae8c45455e519e226e5561067461",
+      "candidate_sha256": "d9a0f5c2009daee682f15ee865288592281249beb49cc4ec4a088be644f4b559"
+    },
+    {
+      "path": "tests/fixtures/queue-source-population-v3.json",
+      "baseline_sha256": null,
+      "candidate_sha256": "9d4b70f18c78ba3e5cb642a3c399538c283d1b901b039377eec55ecb2e249b74"
+    }
+  ],
+  "patch_sha256": "adc25613ee81553fa529c2f2e50834063f46d20821aae094affa2c20577067d3",
+  "source_freeze_sha256": "dba7978ce48bee9fe1cab48457578cec59bc6b06898ffdf28a110ea91fb61b9b",
+  "tests_executed": false,
+  "ci_qualified": false,
+  "musical_qualified": false
+}

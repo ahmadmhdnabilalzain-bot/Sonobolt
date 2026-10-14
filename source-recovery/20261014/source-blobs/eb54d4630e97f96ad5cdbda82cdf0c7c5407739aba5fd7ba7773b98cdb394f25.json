@@ -1,0 +1,310 @@
+{
+  "basis_actual_seventeen_not_new_route_qualification": true,
+  "canonical_source_or_tests_mutated": false,
+  "changed_or_literal_derivatives": [
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "IntroController"
+      ],
+      "original": {
+        "bytes": 29292,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/controller.py",
+        "sha256": "708204816314b7727d7b52772f42f2b1f5a089925ded42d740cbf5246b97cfb2"
+      },
+      "proposed": {
+        "bytes": 30659,
+        "path": "development/two-track-prepared-entry-adapter-candidate/controller.py",
+        "sha256": "3c4ddb27190aff82c52e93a1f013be06b1d5399b3774453e63f84ab46b9ca91e"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/controller.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "finish",
+        "main"
+      ],
+      "original": {
+        "bytes": 4491,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/worker.py",
+        "sha256": "de6d48a75c9e8a248e15594ff4190a1e76ed3b9295487b2a57e002f3bfa6ea94"
+      },
+      "proposed": {
+        "bytes": 4668,
+        "path": "development/two-track-prepared-entry-adapter-candidate/worker.py",
+        "sha256": "2eb2b4bac438495f8dbf7e5973da0a430f4113ebb92a19f1179fcf51b0997c1c"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/worker.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "verify_origin"
+      ],
+      "original": {
+        "bytes": 11379,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/authority.py",
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      },
+      "proposed": {
+        "bytes": 11217,
+        "path": "development/two-track-prepared-entry-adapter-candidate/authority.py",
+        "sha256": "b86a7acbba049bd6f4c0bd631610dd066c2b6a6f5b8418400e0abc1b1822b33e"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/authority.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "_bindings",
+        "create_mix",
+        "create_set_mix"
+      ],
+      "original": {
+        "bytes": 2669,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/connection.py",
+        "sha256": "7fba847162ac2cdfbb4542eb29d52951f2318edec5c3ebc9bb46a002c675b108"
+      },
+      "proposed": {
+        "bytes": 2598,
+        "path": "development/two-track-prepared-entry-adapter-candidate/connection.py",
+        "sha256": "34ed14382693c6c59c9cb5018637e38488790536b14f8a23db43e7a0a3d3c1f7"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/connection.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "create_mix",
+        "create_set_mix"
+      ],
+      "original": {
+        "bytes": 18463,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/library_pipeline.py",
+        "sha256": "d3a024703a0087d697d5fcdaa8ef2e1c7350978368ffb21955455008bf2b16ea"
+      },
+      "proposed": {
+        "bytes": 19590,
+        "path": "development/two-track-prepared-entry-adapter-candidate/library_pipeline.py",
+        "sha256": "73c92e7088b1fec277d3c362584d385fce46cfce13832ff53526b5aa3482c376"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/library_pipeline.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "source_epoch"
+      ],
+      "original": {
+        "bytes": 4594,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "proposed": {
+        "bytes": 4594,
+        "path": "development/two-track-prepared-entry-adapter-candidate/reuse.py",
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/reuse.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "Control",
+        "validate_descriptor"
+      ],
+      "original": {
+        "bytes": 4292,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/controlled_provider.py",
+        "sha256": "75dfd382ce56de3d0c8ec012532cad2976cd1c046481a899a6c1b8bab51b52e9"
+      },
+      "proposed": {
+        "bytes": 5015,
+        "path": "development/two-track-prepared-entry-adapter-candidate/controlled_provider.py",
+        "sha256": "2b119a8635ac899836f8a612268979771f998195c29f2a8725014c103985f9a7"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/controlled_provider.py"
+    },
+    {
+      "byte_equal": false,
+      "original": {
+        "bytes": 1229,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/REUSE-PINS.json",
+        "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+      },
+      "proposed": {
+        "bytes": 1232,
+        "path": "development/two-track-prepared-entry-adapter-candidate/REUSE-PINS.json",
+        "sha256": "ee2e752bdd022bd2c712f095c054841be4890347d02787ef1c7bc6452581d96d"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/REUSE-PINS.json"
+    },
+    {
+      "byte_equal": true,
+      "original": {
+        "bytes": 70069,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/SOURCE-ORIGIN.json",
+        "sha256": "f5b04f1adbb4d94d914d4051b1ed55937f07b33872700a5d4dd2fdc28f572784"
+      },
+      "proposed": {
+        "bytes": 70069,
+        "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-ORIGIN.json",
+        "sha256": "f5b04f1adbb4d94d914d4051b1ed55937f07b33872700a5d4dd2fdc28f572784"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/SOURCE-ORIGIN.json"
+    },
+    {
+      "byte_equal": true,
+      "original": {
+        "bytes": 3814,
+        "path": "development/instrumental-entry-policy-compact-launch-successor/PREREQUISITE.json",
+        "sha256": "ead7f238e287812b03e79c76c1fe6ddc9f6b8c7281e8796fe9257b0dd488244f"
+      },
+      "proposed": {
+        "bytes": 3814,
+        "path": "development/two-track-prepared-entry-adapter-candidate/PREREQUISITE.json",
+        "sha256": "ead7f238e287812b03e79c76c1fe6ddc9f6b8c7281e8796fe9257b0dd488244f"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/PREREQUISITE.json"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "_selection",
+        "_source"
+      ],
+      "original": {
+        "bytes": 12689,
+        "path": "development/generated-intro-nonzero-entry-candidate/intro_contract.py",
+        "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+      },
+      "proposed": {
+        "bytes": 13390,
+        "path": "development/two-track-prepared-entry-adapter-candidate/intro_contract.py",
+        "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/intro_contract.py"
+    },
+    {
+      "byte_equal": true,
+      "changed_top_level_AST": [],
+      "original": {
+        "bytes": 4545,
+        "path": "development/adjacent-tempo-set-performance-candidate/word_clock.py",
+        "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+      },
+      "proposed": {
+        "bytes": 4545,
+        "path": "development/two-track-prepared-entry-adapter-candidate/word_clock.py",
+        "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/word_clock.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "build_set_clock",
+        "overlap_window"
+      ],
+      "original": {
+        "bytes": 15653,
+        "path": "development/adjacent-tempo-set-performance-candidate/next_engine/set_clock.py",
+        "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+      },
+      "proposed": {
+        "bytes": 16999,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/set_clock.py",
+        "sha256": "1a50076610afe44d2f95fe900644f6c6f74bf0c3164dc00f74f02377eb31a6a9"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/next_engine/set_clock.py"
+    },
+    {
+      "byte_equal": true,
+      "changed_top_level_AST": [],
+      "original": {
+        "bytes": 3145,
+        "path": "development/adjacent-tempo-set-performance-candidate/next_engine/decision_authority.py",
+        "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+      },
+      "proposed": {
+        "bytes": 3145,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/decision_authority.py",
+        "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/next_engine/decision_authority.py"
+    },
+    {
+      "byte_equal": false,
+      "changed_top_level_AST": [
+        "prepare_clock_asset"
+      ],
+      "original": {
+        "bytes": 21696,
+        "path": "development/adjacent-tempo-set-performance-candidate/next_engine/component_deck.py",
+        "sha256": "c416f8ab2d551f2824fbf45b2739802e6dbca1e46fd015a706a9dee6a36dac45"
+      },
+      "proposed": {
+        "bytes": 21406,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/component_deck.py",
+        "sha256": "b0cf6f4b8d369f9ca0af9970288d9a994898c2cbb0b04aab0f24927190f6660b"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/next_engine/component_deck.py"
+    },
+    {
+      "byte_equal": true,
+      "changed_top_level_AST": [],
+      "original": {
+        "bytes": 10939,
+        "path": "development/adjacent-tempo-set-performance-candidate/next_engine/render_set.py",
+        "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+      },
+      "proposed": {
+        "bytes": 10939,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/render_set.py",
+        "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+      },
+      "target": "development/two-track-prepared-entry-adapter-candidate/next_engine/render_set.py"
+    }
+  ],
+  "meaningful_reach": "Real subprocess create_mix; full entry pack and final waveform carriers/one vocal owner; unknown natural/tail refusal.",
+  "merge_clearance": false,
+  "new_code_and_controls": [
+    {
+      "bytes": 4327,
+      "path": "development/two-track-prepared-entry-adapter-candidate/fixtures.py",
+      "sha256": "6f0ebbc66f4b666c9eebb7847651ffbbb57fe4a2165bc85b52440c50ccd01b74"
+    },
+    {
+      "bytes": 1881,
+      "path": "development/two-track-prepared-entry-adapter-candidate/natural_profile.py",
+      "sha256": "12b87b54872c85b9ecd8adb3f68ddff6f038df2caab75fd4ca0bb3220067151b"
+    },
+    {
+      "bytes": 5262,
+      "path": "development/two-track-prepared-entry-adapter-candidate/prepared_entry.py",
+      "sha256": "53a61e42b0bc33fecbbf37623333911128bb06a5e16766563a78dcdaeca8219e"
+    },
+    {
+      "bytes": 3595,
+      "path": "development/two-track-prepared-entry-adapter-candidate/README.md",
+      "sha256": "87307a67a96b41fa53472180b72a2ed7eadaeeeecd70bce6fc3aa755d0baafc2"
+    },
+    {
+      "bytes": 14435,
+      "path": "development/two-track-prepared-entry-adapter-candidate/test_prepared_entries.py",
+      "sha256": "881c3d4c5f9662c3533ec0f579a97abb15628fb5f2ed1c86d953aa4ffd3cafac"
+    }
+  ],
+  "originals_reference": {
+    "bytes": 5664,
+    "path": "development/two-track-prepared-entry-adapter-candidate/DRAFT-ORIGINALS.json",
+    "sha256": "0887a2594de81f8002bec7f52780ef988537a409cf9b7599d29aafbed96925df"
+  },
+  "predicted_cases": 9,
+  "prior_policy_outcomes_reclassified": false,
+  "production_activation": false,
+  "schema": "two-track-prepared-entry-source-delta-v1",
+  "source_written_control_functions": 5,
+  "status": "source_only_unexecuted"
+}

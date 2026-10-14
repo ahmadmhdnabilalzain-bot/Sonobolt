@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "archive_path": ".runtime/ci-current116-fixture-publication-preparation/frozen-unexecuted-publication-v1/publish_exact13_and_doc_once.py.txt",
+      "bytes": 24980,
+      "original_path": ".runtime/ci-current116-fixture-publication-preparation/publish_exact13_and_doc_once.py",
+      "sha256": "67e701368b92613879ef2053ad1dffa92ce4e48dbe4398ec415044f27a6bba38"
+    },
+    {
+      "archive_path": ".runtime/ci-current116-fixture-publication-preparation/frozen-unexecuted-publication-v1/PREPARATION.json.txt",
+      "bytes": 1512,
+      "original_path": ".runtime/ci-current116-fixture-publication-preparation/PREPARATION.json",
+      "sha256": "414c374798d7e7bd5504fb7e3ac1393e03e29d8bf423651db71e8ff7d4302fa4"
+    },
+    {
+      "archive_path": ".runtime/ci-current116-fixture-publication-preparation/frozen-unexecuted-publication-v1/SOURCE-ASSOCIATION.json.txt",
+      "bytes": 4137,
+      "original_path": ".runtime/ci-current116-fixture-publication-preparation/SOURCE-ASSOCIATION.json",
+      "sha256": "d4aab20a605f7c9b1a6c208ee724f9e1cd39356f8d429b8c66f4657b57aed941"
+    }
+  ],
+  "status": "unexecuted_exact_first_draft_preserved_before_source_order_successor"
+}

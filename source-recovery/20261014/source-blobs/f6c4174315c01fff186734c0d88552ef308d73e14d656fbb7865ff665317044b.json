@@ -1,0 +1,71 @@
+{
+  "after_epoch_reference": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "attempt": "4a79c16d5a8341c194b728aba5d3dd62",
+  "before_epoch_reference": {
+    "bytes": 61111,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "ea96e9893c7660ec34b762be022ee3ce9e44eae39220e260a3acb57384702e19"
+  },
+  "counts": {
+    "permanent_tests": 126,
+    "pyproject": 1,
+    "scripts": 53,
+    "source": 116
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 14739,
+        "path": "tests/test_mix_job_integrity.py",
+        "sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c"
+      },
+      "before": {
+        "bytes": 14666,
+        "path": "tests/test_mix_job_integrity.py",
+        "sha256": "9f2e9fc9d2cedc614f4eeadc966a3c83c9bf13eb93d47408b04c34568ccbfe37"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 14666,
+        "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/original/test_mix_job_integrity.py.txt",
+        "sha256": "9f2e9fc9d2cedc614f4eeadc966a3c83c9bf13eb93d47408b04c34568ccbfe37"
+      },
+      "proposed_body": {
+        "bytes": 14739,
+        "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/proposed/tests/test_mix_job_integrity.py",
+        "sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c"
+      },
+      "target": "tests/test_mix_job_integrity.py"
+    }
+  ],
+  "failed_guard_id": "906959d2b86e4913bd08483e05ccce80",
+  "failed_guard_pin": {
+    "bytes": 15468,
+    "sha256": "04d6588e81d14b3ef699c8736439c9a99965ecb3678b81e6db8ef9020c92467b"
+  },
+  "production_changed": false,
+  "queue_installation_manifest_reference": {
+    "bytes": 18663,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f3274d91df95bdbc566c5f166c86483c09dcccd7973f1ab2f63bdc2e9e360253"
+  },
+  "queue_installation_receipt_path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/attempt-87efdbb30e7e48cc83b86b74de558902/INSTALLED.json",
+  "schema": "queue-integrity-one-fixture-installation-manifest-v1",
+  "scope": "One fixture import alias only; original four-target receipt remains separately retained, never edited or relabeled. Fresh fullsuite required.",
+  "source_proposal_reference": {
+    "bytes": 3147,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/SOURCE-PROPOSAL.json",
+    "sha256": "3d66d8453eefa4abb8b11c0a7937801c51b6b280419d8a8274da125c480ac015"
+  },
+  "source_review_reference": {
+    "bytes": 2009,
+    "path": ".runtime/natural-analysis-queue-independent/INTEGRITY-FIXTURE-SOURCE-REVIEW.json",
+    "sha256": "434643ee2960e9a5832e8e26bf1cbf8f241d01a3fbdf5dc84f6337f1ccdea7d2"
+  },
+  "status": "prospective_root_only_not_invoked",
+  "test_oracles_changed": false
+}

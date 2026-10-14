@@ -1,0 +1,30 @@
+{
+  "status": "development-only",
+  "source_id": "SALAMI-1182",
+  "source_family": "jameshunnicutt2009-06-13",
+  "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1182.mp3",
+  "sha256": "e63eca8c9f6a8b7da980ee16e9b7b4f243a610a21bf21ab72edac973bb9c1a44",
+  "bytes": 3241472,
+  "publisher_md5": "2aee21df2cb353492faada418c6defc1",
+  "url": "https://archive.org/download/jameshunnicutt2009-06-13/jameshunnicutt20090613d01t15.mp3",
+  "title": "Risk The Fall",
+  "creator": "JamesHunnicutt",
+  "source_collection": "Internet Archive Live Music Archive",
+  "audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+  "edition_note": "SALAMI indexed jameshunnicutt20090613d01t15_vbr.mp3; current archive file is jameshunnicutt20090613d01t15.mp3. Encoder/timeline equivalence is not independently proven.",
+  "archive_original": "jameshunnicutt20090613d01t15.flac",
+  "annotations": [
+    {
+      "annotator": 1,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1182-functions-1.txt",
+      "sha256": "7cc5b280ee91bb6c869d3231345221e54b00b59e2ae914fb93252c68908c8f41",
+      "url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1182/parsed/textfile1_functions.txt",
+      "license": "CC0"
+    }
+  ],
+  "training_overlap": "unknown",
+  "limits": [
+    "Exact audio/annotation alignment must be checked before scoring.",
+    "Two annotations can disagree on function and boundaries; score them separately."
+  ]
+}

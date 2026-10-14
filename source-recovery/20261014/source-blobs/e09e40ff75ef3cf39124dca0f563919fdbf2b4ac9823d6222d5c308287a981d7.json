@@ -1,0 +1,46 @@
+{
+  "status": "physical_control_derivation_verified",
+  "professional_qualified": false,
+  "source_sha256": "f43885a16204e153bcd95b6f83f98bbb61eb4f52a3f6b20d52964a5705fb7227",
+  "edited_parent_output_sha256": "fb9280723e033dd89dfcb4c63ae5bae07880401470823f3faf4a1951c2184d99",
+  "control_definitions": {
+    "quiet_control": "exact edited excerpt gain -18 dB",
+    "clipped_control": "exact edited excerpt gain x8 hard clipped to [-1,1]",
+    "antiphase_control": "edited excerpt mono average, opposite polarity between channels"
+  },
+  "scope": "global loudness/clipping/phase technical observations; no DJ-taste reference",
+  "controls": {
+    "edited": {
+      "sha256": "9dd26a3fe3044913ff66630bba302c8c4893c259750fee84b67310d3d60413f9",
+      "frames": 1323000,
+      "sample_rate_hz": 44100,
+      "sample_peak": 0.4697417616844177,
+      "rms_dbfs": -21.185550423316215,
+      "saved_pcm_matches_definition": true
+    },
+    "quiet_control": {
+      "sha256": "28b26121b10ecab79e3e2a5e9510ac9410e2102046a07d7b4e375eb3e8c8513c",
+      "frames": 1323000,
+      "sample_rate_hz": 44100,
+      "sample_peak": 0.05913697928190231,
+      "rms_dbfs": -39.185550860260825,
+      "saved_pcm_matches_definition": true
+    },
+    "clipped_control": {
+      "sha256": "4146d8839a25706967399750541e21e9b169cd1f44e133209b630c6f29eb13ab",
+      "frames": 1323000,
+      "sample_rate_hz": 44100,
+      "sample_peak": 1.0,
+      "rms_dbfs": -5.187530998944104,
+      "saved_pcm_matches_definition": true
+    },
+    "antiphase_control": {
+      "sha256": "6bd3727417bfc97f4fa94c49b3d51106f3b22268c838620ce97b37f7aaa72a1b",
+      "frames": 1323000,
+      "sample_rate_hz": 44100,
+      "sample_peak": 0.43784767389297485,
+      "rms_dbfs": -21.606496662213026,
+      "saved_pcm_matches_definition": true
+    }
+  }
+}

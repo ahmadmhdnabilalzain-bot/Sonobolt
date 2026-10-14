@@ -1,0 +1,114 @@
+{
+  "external_files": [
+    {
+      "bytes": 8677,
+      "path": ".runtime/artbeat-eight-capacity-actual/QUALIFIED.json",
+      "sha256": "8a16588e7065e45cc4943e0ccba4b4e259550118e2060dddc26537bbd913f4f6"
+    },
+    {
+      "bytes": 4606,
+      "path": ".runtime/artbeat-eight-capacity-actual/results.json",
+      "sha256": "0150545a2788398967c6e83e835350c51a2f4ee9912cbd495620fc90b2c4e266"
+    },
+    {
+      "bytes": 6943,
+      "path": ".runtime/artbeat-eight-phase-preparation/PHASE-PREPARATION.json",
+      "sha256": "f0e2b75c3b88b8ef29620696ca8d266014dbb2fbbcf209058606d313bf87b8b9"
+    },
+    {
+      "bytes": 302,
+      "path": ".runtime/artbeat-eight-phase-preparation/assessment-pending.json",
+      "sha256": "e29ac9919f9e1de6d24bb4bd609485d93f4207a7cbd8b88b9a37517cd5cbbf5e"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-02-pending.json",
+      "sha256": "3395fb6439a34190cc97d555b3049400fabffef90cc175a6f45c6f735a5b64d4"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-03-pending.json",
+      "sha256": "9e8ca8ff8471a42f48b3f1401aba3da1d2a3336ce659faa586df5ed0b7783930"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-04-pending.json",
+      "sha256": "51ca4fd978cccdbf75436beebdf99f6ea22923c446f898f2ef01991447c03d07"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-05-pending.json",
+      "sha256": "79bae627cfb8e9aadce9786b47c12779f66f5a055ad00302a9d4a693c0b2d783"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-06-pending.json",
+      "sha256": "84c8d6bc0d5ca04d5faaa843be3d0775601646f74c0ad6305918950e165f9938"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-15-pending.json",
+      "sha256": "4aa98cb66bc3d56461bccd530acca40a9165b1646f27ff352c7f19a69d104aa3"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-16-pending.json",
+      "sha256": "cac78de34b5d3633cac61473064c187c66cd185eb5d7585c72736e0a2190e2d1"
+    },
+    {
+      "bytes": 191,
+      "path": ".runtime/artbeat-eight-phase-preparation/prediction-23-pending.json",
+      "sha256": "f81064ac35c088ccc57bab56641086c898aaaa6aa195fe9cae15e6c6208e316d"
+    },
+    {
+      "bytes": 6845,
+      "path": ".runtime/artbeat-eight-prediction-02-actual/QUALIFIED.json",
+      "sha256": "12b89101ad725ef9708b49619b750b9424530342b34c6c21eea09e5254c8eeef"
+    },
+    {
+      "bytes": 27265,
+      "path": ".runtime/artbeat-eight-prediction-selections/DISPATCH-PREPARATION.json",
+      "sha256": "0a2f1114191108594aec093f696c39896f1fd540de300d7913969bffd2052d1a"
+    },
+    {
+      "bytes": 7807134,
+      "path": ".runtime/cloud-reports/artbeat-eight-runtime-admission1.json",
+      "sha256": "086e4776d680dce0ec763de4543f24c36b46fa2652589881fe248ba774f96e67"
+    },
+    {
+      "bytes": 17119,
+      "path": "development/artbeat-eight-assessment-candidate/PROTOCOL.json",
+      "sha256": "6c64e6f029861e3eba6d9519b0963534d42a1802a3df8e6b44e0057053bf46aa"
+    },
+    {
+      "bytes": 55701,
+      "path": "development/artbeat-eight-assessment-candidate/SOURCE-SUCCESSOR-FREEZE.json",
+      "sha256": "2d6ce3a851a72c4acdb4a5835450b605684e0222b63568d1815ce08ca638a3d4"
+    }
+  ],
+  "external_members": 17,
+  "files": [
+    {
+      "bytes": 11975,
+      "path": "development/artbeat-assessment-selector-candidate/seal_assessment.py",
+      "sha256": "3afc8255a3cbfee78cb5a8a681b5c783846f3f6cb2695398f0e295605e9e4276"
+    },
+    {
+      "bytes": 2806,
+      "path": "development/artbeat-assessment-selector-candidate/README.md",
+      "sha256": "a0f8d0ad9bd9134b9d075c908bf643dc4181d9774fc88313febe59cb15b882ff"
+    },
+    {
+      "bytes": 701,
+      "path": "development/artbeat-assessment-selector-candidate/INPUTS-TEMPLATE.json",
+      "sha256": "20dc2ef73df0de19faa7d3f81695f240c3d7838da52f308fb6abdae533a50bc8"
+    }
+  ],
+  "future_qualification_references": "Null immutable template. Separate root-pinned inputs only after all8 actual independent qualifications; no future outcome fabricated.",
+  "owned_members": 3,
+  "schema": "artbeat-all-eight-selector-sealer-source-v1",
+  "scope": "Metadata-only new selector; no assessment/network/imports/media/labels/numerics.",
+  "source311_authority": "Original full source freeze retained; helper validates all311 references before publication.",
+  "status": "source_only_inactive_not_invoked",
+  "total_members": 20
+}

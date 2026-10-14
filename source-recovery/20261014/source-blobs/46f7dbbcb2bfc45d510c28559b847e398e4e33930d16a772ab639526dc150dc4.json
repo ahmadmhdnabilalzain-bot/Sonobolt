@@ -1,0 +1,535 @@
+{
+  "already_installed_strict_setup": [
+    {
+      "bytes": 132606,
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    {
+      "bytes": 7244,
+      "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+    },
+    {
+      "bytes": 23354,
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+      "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+    }
+  ],
+  "canonical_epoch_reference": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "counts": {
+    "code_files": 326,
+    "control_origin": 246,
+    "current_closure": 523,
+    "permanent_tests": 126,
+    "production": 116,
+    "selected_base_prospective": 1587
+  },
+  "current_publication_manifest_reference": {
+    "bytes": 306980,
+    "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 39238,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+      },
+      "before": {
+        "bytes": 39238,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "745637e33dc528b3c729c1000697c6f28232b90b5b3dec741562655eee5e1c9a"
+      },
+      "proposed_body": {
+        "bytes": 39238,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/.github/workflows/verify.yml",
+        "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+      },
+      "target": ".github/workflows/verify.yml"
+    },
+    {
+      "after": {
+        "bytes": 68937,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+      },
+      "before": {
+        "bytes": 68715,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f64fa1f0ae8ec9d33869a2bbea34a7f80ab98999ecac8e4ecab38be9c5c558e7"
+      },
+      "proposed_body": {
+        "bytes": 68937,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+      },
+      "target": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "before": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "proposed_body": {
+        "bytes": 4594,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "target": "development/adjacent-tempo-set-performance-candidate/reuse.py"
+    },
+    {
+      "after": {
+        "bytes": 25586,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      },
+      "before": {
+        "bytes": 25586,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "ed7d1fe132fb21dd6d73221077603504ba71f99e9b286b4eac120fc25c5428eb"
+      },
+      "proposed_body": {
+        "bytes": 25586,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      },
+      "target": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py"
+    },
+    {
+      "after": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+      },
+      "before": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "07bd013c2f2507d8f4dced9525626e4ac780b68a59f515ee97cf7a1e8b2834ab"
+      },
+      "proposed_body": {
+        "bytes": 24473,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 96701,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+      },
+      "before": {
+        "bytes": 96479,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f15b9ecdda60928019eb0fb6906da54904b81bda52552b29b09e5305c37c7abd"
+      },
+      "proposed_body": {
+        "bytes": 96701,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 11379,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+      },
+      "before": {
+        "bytes": 11379,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      },
+      "proposed_body": {
+        "bytes": 11379,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py"
+    },
+    {
+      "after": {
+        "bytes": 15333,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      },
+      "before": {
+        "bytes": 15333,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "a5befd9e9a6945752b3ec96e6a23416b25d7428e13f3718ab380c32ff3802bde"
+      },
+      "proposed_body": {
+        "bytes": 15333,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+      },
+      "before": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "7bf9115cdefef98136d0f52e64e19f72d24dd56990d250b22a66067dd68e8816"
+      },
+      "proposed_body": {
+        "bytes": 2188,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+      },
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json"
+    },
+    {
+      "after": {
+        "bytes": 99927,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b217b7b64d582ee4ef1da8a72fea506629cd9ed0e703c63f3aeab1279919a9c1"
+      },
+      "before": {
+        "bytes": 99705,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9d83fe91f1f458baa5f380bd198d49463e31b88befff96af917a59aa7aa9e5a9"
+      },
+      "proposed_body": {
+        "bytes": 99927,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b217b7b64d582ee4ef1da8a72fea506629cd9ed0e703c63f3aeab1279919a9c1"
+      },
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 13538,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+      },
+      "before": {
+        "bytes": 13538,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "7eb803c9848b319103832ff58af5e3cf7d44025f636a8fd09a9d283d1bc50d6c"
+      },
+      "proposed_body": {
+        "bytes": 13538,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+      },
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py"
+    },
+    {
+      "after": {
+        "bytes": 55237,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "ccce5bf490234ddd68b2d8b999065c3f47a1b335acf2e99cc6e11a180513f297"
+      },
+      "before": {
+        "bytes": 55029,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "79447a422cc9116de90c90937d3410a27262a68120dc6955e50bc381b4a65417"
+      },
+      "proposed_body": {
+        "bytes": 55237,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "ccce5bf490234ddd68b2d8b999065c3f47a1b335acf2e99cc6e11a180513f297"
+      },
+      "target": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "before": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+      },
+      "proposed_body": {
+        "bytes": 1366,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "target": "development/ci-arabic-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 75517,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "782db4931f2a30ca3aa4d6e5f595055cba51935d65e69661a3b2f1d2c5450be8"
+      },
+      "before": {
+        "bytes": 75309,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "6c24506d37cc6cdb6a60543c3caaaef888fb4bed4dd13db5ca2aefd0f514bbe5"
+      },
+      "proposed_body": {
+        "bytes": 75517,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "782db4931f2a30ca3aa4d6e5f595055cba51935d65e69661a3b2f1d2c5450be8"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      },
+      "before": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "proposed_body": {
+        "bytes": 3212,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      },
+      "before": {
+        "bytes": 3212,
+        "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "9dddd50015caa2c4bfb57fc994898145f039db62ebb6e7cee1adacae2bc4da1a"
+      },
+      "proposed_body": {
+        "bytes": 3212,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+        "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+      },
+      "target": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 46500,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "7e3239429060cb7910552565e571635a3b1267dd442eef59c38598621fb65997"
+      },
+      "before": {
+        "bytes": 46023,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e736a129d09389de97de50f1822d0083fc721825276b5b89c3cf5d331f7512dc"
+      },
+      "proposed_body": {
+        "bytes": 46500,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "7e3239429060cb7910552565e571635a3b1267dd442eef59c38598621fb65997"
+      },
+      "target": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 2680,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+      },
+      "before": {
+        "bytes": 2602,
+        "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+      },
+      "proposed_body": {
+        "bytes": 2680,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/ci-selector-stems25-current-candidate/conftest.py",
+        "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+      },
+      "target": "development/ci-selector-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 48946,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
+      },
+      "before": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ce825ea670e851a8e60ba98b553f7643d97011267f77a618ebdf26c87e01ae12"
+      },
+      "proposed_body": {
+        "bytes": 48946,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
+      },
+      "target": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 41211,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
+      },
+      "before": {
+        "bytes": 40782,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "4ac18144bb5262f13b62e5207021648002a940e6373796553030735de1097d3c"
+      },
+      "proposed_body": {
+        "bytes": 41211,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
+      },
+      "target": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "after": {
+        "bytes": 57503,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "a4340779f13f5f46f25f36506bde96353d84cfab536c5d1f73c115fa7c2ecc81"
+      },
+      "before": {
+        "bytes": 57205,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "2b527bd710a52668f582845220fad54cffd53624a8a3cf3c207e7f8debb1fb2f"
+      },
+      "proposed_body": {
+        "bytes": 57503,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "a4340779f13f5f46f25f36506bde96353d84cfab536c5d1f73c115fa7c2ecc81"
+      },
+      "target": "development/pyin-production-ci-candidate/POLICY.json"
+    },
+    {
+      "after": {
+        "bytes": 306980,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
+      },
+      "before": {
+        "bytes": 305737,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888"
+      },
+      "proposed_body": {
+        "bytes": 306980,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
+      },
+      "target": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json"
+    },
+    {
+      "after": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "64cd36519f10ca59c004982f51ab3c5d17577c1fbeb0aec35e523274937e5c17"
+      },
+      "before": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "cb8a8e239018855f07dc933f52187688ed2c2a88cdae17d04e26651665d9662b"
+      },
+      "proposed_body": {
+        "bytes": 10977,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "64cd36519f10ca59c004982f51ab3c5d17577c1fbeb0aec35e523274937e5c17"
+      },
+      "target": "development/pyin-production-ci-candidate/discover_and_qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 27527,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+      },
+      "before": {
+        "bytes": 27527,
+        "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "4844974e145296db81b0c0f21194684e90ae881b56bf3b512815255ec7fc1863"
+      },
+      "proposed_body": {
+        "bytes": 27527,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+      },
+      "target": "development/pyin-production-ci-candidate/prepare_current_ci.py"
+    },
+    {
+      "after": {
+        "bytes": 57916,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+      },
+      "before": {
+        "bytes": 55787,
+        "path": "development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "d61afaceed89779bebe78434fe4031c16ca20e11a590406086abceb3aa8b8dbd"
+      },
+      "proposed_body": {
+        "bytes": 57916,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/qualify.py",
+        "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+      },
+      "target": "development/pyin-production-ci-candidate/qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 12726,
+        "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+      },
+      "before": {
+        "bytes": 12726,
+        "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+      },
+      "proposed_body": {
+        "bytes": 12726,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+      },
+      "target": "development/pyin-production-ci-candidate/test_current_gate_controls.py"
+    },
+    {
+      "after": {
+        "bytes": 5026,
+        "path": "development/technique-integration-candidate/test_parent_publication.py",
+        "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+      },
+      "before": {
+        "bytes": 4633,
+        "path": "development/technique-integration-candidate/test_parent_publication.py",
+        "sha256": "cc9f90f14e3195e756b1d8a362cedbf4960074e7875efd123443292dae6f4390"
+      },
+      "proposed_body": {
+        "bytes": 5026,
+        "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/development/technique-integration-candidate/test_parent_publication.py",
+        "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+      },
+      "target": "development/technique-integration-candidate/test_parent_publication.py"
+    }
+  ],
+  "history": "Original30 projection retained. Installer27 +already-installed strict3=30; canonical5+30+doc1=36 unique future Git targets. No historical acceptance inheritance.",
+  "publication_union_count": 36,
+  "schema": "ci-current126-final-installation-plan-v1",
+  "source_proposal": {
+    "bytes": 996639,
+    "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/SOURCE-PROPOSAL.json",
+    "sha256": "b7ba612f6d857bc7bab913bc3ea229a71151d6d60a2a0e4c64c426c85906803d"
+  },
+  "status": "prospective_root_only_no_execution",
+  "strict_receipt_requirement": "Caller supplies exact independent root installation receipt reference; require every after3 identity and preserve that original receipt. No rewrite of these3."
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "djai.staged_uniform_output_headroom.v1",
+  "status": "source_candidate_only",
+  "default_policy_unchanged": "preserve_source_pcm",
+  "explicit_new_policy": "uniform_output_gain",
+  "source_files": [
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\headroom-candidate-v1\\src\\djai\\intro_preparation.py",
+      "sha256": "0dca433bc2bb27b3372cfefa51e37dd1f398dd2c389b249393255019bb943876",
+      "baseline_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\rhythm-candidate\\v2\\candidate\\src\\djai\\intro_preparation.py",
+      "baseline_sha256": "29e20dba8f14ab4c44b481aa45ef62bce692d54d8711a3d18334cd09d26086ad",
+      "preserved_existing_definitions": 19,
+      "new_definitions": [
+        "_uniform_headroom"
+      ],
+      "changed_existing_definitions": [
+        "_prepare_ranked_donor",
+        "match_intro_levels",
+        "prepare_from_evidence",
+        "prepare_prefix_with_level_review"
+      ]
+    },
+    {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\headroom-candidate-v1\\src\\djai\\intro_audio.py",
+      "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576",
+      "baseline_path": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\intro_audio.py",
+      "baseline_sha256": "87294bc83074116d21b6a4c656963000b612a1a63ce4d0cc9052600bffd89020",
+      "preserved_existing_definitions": 11,
+      "new_definitions": [
+        "apply_uniform_output_gain"
+      ],
+      "changed_existing_definitions": []
+    }
+  ],
+  "tests_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\intro-corpus-20261014\\headroom-candidate-v1\\tests\\test_uniform_output_headroom.py",
+  "tests_sha256": "7e0c53b9ee5c56ec5bde7b76a9e9bc4ac6de1e1b29bdebb5ab5fc4c624b277f0",
+  "design_sha256": "8f35aea61f8aa63417f78f5d631720106f4d0a132180ef4880523f78fc1af07d",
+  "checks": {
+    "AST_and_preserved_v2_closure": "passed",
+    "lightweight_pytest": "8 passed, 3 deselected, exit 0",
+    "full_preparation_cloud_tests": "pending",
+    "natural_Aaliyah_LivingBITs": "pending",
+    "public_worker_CLI_wiring": "root_owned_pending",
+    "independent_gain_equivalence_auditor": "root_owned_pending"
+  },
+  "qualification_claimed": false,
+  "merge_clearance": false
+}

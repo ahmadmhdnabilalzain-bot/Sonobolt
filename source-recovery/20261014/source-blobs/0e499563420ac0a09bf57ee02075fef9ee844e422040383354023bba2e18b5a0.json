@@ -1,0 +1,115 @@
+{
+  "activation_prerequisites": [
+    "Independent source review and fresh execution of7 controls",
+    "A genuine controller/jobs worker using proposed source on the public route before controller acceptance",
+    "Separate genuine natural observer and non-TEST bar/accompaniment/residual voice/full wet-tail contract",
+    "Fresh complete canonical/current CI source epoch before any activation"
+  ],
+  "added_guard_test_count": 3,
+  "archive_policy": "Root-relative package names preserve flat116 spellings and distinct root/package __init__.py archives; recursive membership becomes128 only with all12 new package leaves present.",
+  "canonical_changes": false,
+  "guard_test_faults": [
+    "same_bytes_foreign",
+    "mutated_bytes",
+    "late_member"
+  ],
+  "guard_test_scope": "Proposed MixController._run refuses before Popen; proposed jobs.run_worker executes its genuine lifecycle around explicitly controlled process/header/owner observations; proposed ExecutionContext.from_launch and verify_dependencies exercise the actual bound launch and final-clock guard. These software controls do not claim actual controller/CLI/render acceptance.",
+  "held_predecessor_freeze": {
+    "bytes": 73071,
+    "path": ".runtime/frozen-unexecuted-prepared-public-package-v1/SOURCE-FREEZE.json",
+    "sha256": "8584170ac63998b03d58eca226c0b365d68f30c5ff05ea47a08be99a4cd73b54"
+  },
+  "numerical_execution": false,
+  "original_product_test_asts_equal": true,
+  "predecessor_archive": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\frozen-unexecuted-prepared-public-package-v1",
+  "product_test_count": 4,
+  "schema": "prepared-public-nested-code-inventory-successor-v1",
+  "source_changes": [
+    {
+      "canonical_before": {
+        "bytes": 49855,
+        "path": "src/djai/mix_controller.py",
+        "sha256": "a2c8bea8247b39706ec5c18b95e77c4e29fa06892aaa23c8781575ba14c8fe99"
+      },
+      "changed_or_added_functions": [
+        "MixController._automatic_dependency_allowed",
+        "MixController._capture_provenance",
+        "MixController._publish_verified_complete",
+        "MixController._run",
+        "MixController._verify_provenance_files",
+        "MixController._verify_source_inventory",
+        "MixController.public_result",
+        "_source_inventory"
+      ],
+      "diff": "--- src/djai/mix_controller.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/mix_controller.py\n@@ -36,7 +36,7 @@\n \n \n def _source_inventory():\n-    return sorted((ROOT/'src'/'djai').glob('*.py'), key=lambda p: p.name)\n+    return sorted((ROOT/'src'/'djai').rglob('*.py'), key=lambda p: p.relative_to(ROOT/'src'/'djai').as_posix())\n \n \n def _read_json(path):\n@@ -224,16 +224,25 @@\n             self._sources.append({'path': str(path), 'sha256': file_hash(path), 'size': path.stat().st_size})\n         archive = self.folder/'frozen-source'\n         archive.mkdir()\n+        from .pyin_frontend import _read_source\n         self._inventory = []\n         for path in _source_inventory():\n             self._guard()\n-            before = file_hash(path)\n-            copy = archive/path.name\n+            original = _read_source(path)\n+            before = original['sha256']\n+            relative = path.relative_to(ROOT/'src'/'djai')\n+            copy = archive/relative\n+            copy.parent.mkdir(parents=True, exist_ok=True)\n             shutil.copyfile(path, copy)\n             if file_hash(copy) != before or file_hash(path) != before:\n                 raise ValueError('Source implementation changed during its archive.')\n-            self._inventory.append({'path': str(path), 'name': path.name, 'sha256': before,\n-                                    'archive_path': str(copy)})\n+            _read_source(path, original)\n+            archived = _read_source(copy)\n+            self._inventory.append({'path': str(path), 'name': relative.as_posix(), 'sha256': before,\n+                                    'archive_path': str(copy), 'source_original': original,\n+                                    'archive_original': archived})\n+        self._source_inventory_authority = json.dumps(self._inventory, sort_keys=True,\n+            separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')\n         own = Path(__file__).resolve()\n         own_hash = file_hash(own)\n         copy = archive/'controller-implementation.py'\n@@ -290,6 +299,18 @@\n                 file_hash(Path(self._state['worker_launch_path'])) != self._state['worker_launch_sha256']):\n             raise ValueError('Private worker launch authority changed during the mix job.')\n         self._verify_pitch_implementation_authority()\n+        self._verify_source_inventory()\n+\n+    def _verify_source_inventory(self):\n+        # Reuse the existing original FD/path/ancestor helper; never adopt a replacement.\n+        from .pyin_frontend import _read_source\n+        rows = json.loads(self._source_inventory_authority)\n+        if (rows != self._inventory or rows != self._state['implementation']['source_inventory']\n+                or [str(p) for p in _source_inventory()] != [row['path'] for row in rows]):\n+            raise ValueError('Original recursive source inventory changed.')\n+        for row in rows:\n+            _read_source(Path(row['path']), row['source_original'])\n+            _read_source(Path(row['archive_path']), row['archive_original'])\n \n     def _verify_pitch_implementation_authority(self):\n         # Original installed-file proof; membership resolution precedes final leaf proofs.\n@@ -437,6 +458,7 @@\n         role = dependency['role']\n         if role == 'pitch_implementation':\n             original = self._verify_pitch_implementation_authority()\n+            self._verify_source_inventory()\n             wanted = {key:value for key,value in dependency.items() if key != 'role'}\n             matches = [row for row in original if row['path'] == str(target)]\n             return len(matches) == 1 and matches[0] == wanted\n@@ -718,6 +740,7 @@\n             raise ValueError('Controller terminal manifest changed after publication.')\n         self._check_cancellation_deadline()\n         self._verify_pitch_implementation_authority()\n+        self._verify_source_inventory()\n         with self._lock:\n             self._state = expected\n \n@@ -753,6 +776,7 @@\n             self._guard()\n             with Path(self._state['stdout_path']).open('wb') as out, Path(self._state['stderr_path']).open('wb') as err:\n                 self._verify_pitch_implementation_authority()\n+                self._verify_source_inventory()\n                 self._process = subprocess.Popen(args, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,\n                                                  stdout=out, stderr=err, **_hidden())\n                 with self._lock:\n@@ -837,6 +861,7 @@\n                         raise ValueError('Verified worker dependency changed before public return.')\n                 if value['status'] == 'complete': self._check_cancellation_deadline()\n                 self._verify_pitch_implementation_authority()\n+                self._verify_source_inventory()\n                 return deepcopy(value)\n             except (OSError, ValueError, RuntimeError) as error:\n                 with self._lock:\n",
+      "preserved_before": {
+        "bytes": 49855,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/mix_controller.py.txt",
+        "sha256": "a2c8bea8247b39706ec5c18b95e77c4e29fa06892aaa23c8781575ba14c8fe99"
+      },
+      "proposed_after": {
+        "bytes": 51361,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/mix_controller.py",
+        "sha256": "f32572dbcfd12df25b20e89a4a35d93d81c05348bdbee705bfb9a032e59fd94a"
+      }
+    },
+    {
+      "canonical_before": {
+        "bytes": 28629,
+        "path": "src/djai/jobs.py",
+        "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+      },
+      "changed_or_added_functions": [
+        "_implementation_paths",
+        "run_worker"
+      ],
+      "diff": "--- src/djai/jobs.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/jobs.py\n@@ -74,7 +74,7 @@\n \n \n def _implementation_paths():\n-    return sorted({Path(__file__).resolve(), *Path(ROOT, 'src', 'djai').glob('*.py')})\n+    return sorted({Path(__file__).resolve(), *Path(ROOT, 'src', 'djai').rglob('*.py')})\n \n \n class _ObservedTree:\n@@ -221,11 +221,18 @@\n         if ((before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)\n                 or file_hash(path) != identity):\n             raise WorkerIntegrityError('Original source changed during header validation.')\n-        implementation = {str(p): file_hash(p) for p in _implementation_paths()}\n-    except OSError as error:\n+        from .pyin_frontend import _read_source\n+        implementation_originals = {str(p): _read_source(p) for p in _implementation_paths()}\n+        implementation = {name: row['sha256'] for name, row in implementation_originals.items()}\n+    except (OSError, ValueError) as error:\n         raise WorkerIntegrityError('Cannot freeze source/implementation before launch.') from error\n     if _isolated is not None:\n         implementation.update(_isolated['implementation_hashes'])\n+        for name, expected in _isolated['implementation_hashes'].items():\n+            original = _read_source(Path(name))\n+            if original['sha256'] != expected:\n+                raise WorkerIntegrityError('Isolated source changed before original owner capture.')\n+            implementation_originals.setdefault(name, original)\n     destination = output_root.resolve()/('job-'+uuid.uuid4().hex)\n     try:\n         destination.mkdir(parents=True, exist_ok=False)\n@@ -290,6 +297,13 @@\n                 if _isolated.get('execution') is not None:\n                     if result.get('isolated_execution') != _isolated['execution']:\n                         raise WorkerIntegrityError('Isolated execution closure changed after validation.')\n+            # Last observer/contract reads precede the original code-owner proof.\n+            current_paths = dict.fromkeys(str(p) for p in _implementation_paths())\n+            if _isolated is not None: current_paths.update(dict.fromkeys(_isolated['implementation_hashes']))\n+            if list(current_paths) != list(implementation_originals):\n+                raise WorkerIntegrityError('Original recursive worker inventory changed.')\n+            for name, original in implementation_originals.items():\n+                _read_source(Path(name), original)\n         except (OSError,ValueError,KeyError,TypeError) as error:\n             raise WorkerIntegrityError('Cannot verify worker input/code/result bindings.') from error\n \n@@ -417,6 +431,7 @@\n             # before the last input/result/status bindings.\n             if time.monotonic()-started > timeout_seconds:\n                 raise WorkerResourceError('Worker exceeded its time budget during final authority reads.')\n+            verify_authorities(final_result_hash, final_status_hash)\n             return result\n         except BaseException as error:\n             if isinstance(error, Exception) and not isinstance(error, WorkerFatalError):\n",
+      "preserved_before": {
+        "bytes": 28629,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/jobs.py.txt",
+        "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+      },
+      "proposed_after": {
+        "bytes": 30295,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/jobs.py",
+        "sha256": "e4100e551db9d575d42f7af347ec4ba063110fc1179508310ebda099b1c69dae"
+      }
+    },
+    {
+      "canonical_before": {
+        "bytes": 11031,
+        "path": "src/djai/mix_execution.py",
+        "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+      },
+      "changed_or_added_functions": [
+        "ExecutionContext._verify_dependencies_files"
+      ],
+      "diff": "--- src/djai/mix_execution.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/mix_execution.py\n@@ -181,8 +181,12 @@\n             implementation = execution['implementation']\n             from .audio import ROOT\n             inventory = implementation['source_inventory']\n-            if sorted(row['path'] for row in inventory) != sorted(str(p.resolve()) for p in (ROOT/'src'/'djai').glob('*.py')):\n+            if sorted(row['path'] for row in inventory) != sorted(str(p.resolve()) for p in (ROOT/'src'/'djai').rglob('*.py')):\n                 raise WorkerIntegrityError('Whole-job implementation inventory changed.')\n+            from .pyin_frontend import _read_source\n+            for row in inventory:\n+                _read_source(Path(row['path']), row['source_original'])\n+                _read_source(Path(row['archive_path']), row['archive_original'])\n             pairs = [(row['path'], row['sha256']) for row in inventory]\n             pairs += [(row['archive_path'], row['sha256']) for row in inventory]\n             pairs += [(implementation['controller_path'], implementation['controller_sha256']),\n@@ -195,3 +199,11 @@\n         for closure in self._closures:\n             verify_dependency_closure(closure)\n         self.check_deadline()\n+        if self._launch is not None:\n+            # The final clock callback must not authorize new package members/owners.\n+            inventory = self._launch[2]['execution']['implementation']['source_inventory']\n+            if sorted(row['path'] for row in inventory) != sorted(str(p.resolve()) for p in (ROOT/'src'/'djai').rglob('*.py')):\n+                raise WorkerIntegrityError('Recursive implementation changed after the final clock.')\n+            for row in inventory:\n+                _read_source(Path(row['path']), row['source_original'])\n+                _read_source(Path(row['archive_path']), row['archive_original'])\n",
+      "preserved_before": {
+        "bytes": 11031,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/mix_execution.py.txt",
+        "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+      },
+      "proposed_after": {
+        "bytes": 11902,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/mix_execution.py",
+        "sha256": "151090e16e680b9d4e56fa3757495f9d064520ecbce60a5291d50496a76ab78a"
+      }
+    }
+  ],
+  "status": "inactive_source_only_unexecuted",
+  "unchanged_original_helper": {
+    "bounds": "Existing regular single-link original path/FD/ancestor reader with <=1MiB per Python file; Windows FD-only ctime exception unchanged; no imported installed-source allowlist relaxation.",
+    "canonical": {
+      "bytes": 11347,
+      "path": "src/djai/pyin_frontend.py",
+      "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
+    },
+    "preserved": {
+      "bytes": 11347,
+      "path": ".runtime/prepared-entry-public-integration-successor/originals/pyin_frontend.py.txt",
+      "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
+    },
+    "reused_symbol": "_read_source"
+  }
+}

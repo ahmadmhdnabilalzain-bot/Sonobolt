@@ -1,0 +1,79 @@
+{
+  "checks": {
+    "CPU2_and_genuine_metadata_flags_exact": true,
+    "active_current_origin_equals_proposed_reference": true,
+    "all_selected_functions_included": true,
+    "flags_and_limits_unchanged": true,
+    "guard_prefix_original_and_matches_inner_command": true,
+    "literal_AST_case_expansions": {
+      "development/ci-selector-stems25-current-candidate/test_public_selection.py": 18,
+      "development/recurrence-parent-candidate/test_parent_recurrence.py": 17,
+      "development/technique-integration-candidate/test_parent_publication.py": 5,
+      "development/technique-integration-candidate/test_real_selection_render.py": 2
+    },
+    "new_attempt": "adb80c845e0849da9ba5f9c04165ea13",
+    "origin247_hashes_exact": true,
+    "prior_original_command_equal_after_only_python_spelling_and_oneuse_path_normalization": true,
+    "prospective_cases": 42,
+    "unique_test_functions": 19
+  },
+  "limitations": [
+    "Static AST case count, not actual pytest collection or pass.",
+    "--maxfail=1 remains; a failure can leave other cases unexecuted.",
+    "No local target imports/tests, cloud invocation or remote absence proof.",
+    "Parent original fixture repair source review and actual installation remain separate evidence; no natural music or public acceptance implied."
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "manifest": {
+    "bytes": 8888,
+    "path": ".runtime/technique-parent-state-root-preparation/COMMAND-MANIFEST.json",
+    "sha256": "7f3f77110f529b462b68fff2d9c26321f8ec22e746de3a8e4f4e91b081b06485"
+  },
+  "metadata_review_note": "Initial read assumed list rows and stopped before receipt creation. Actual origin files mapping was then read as its literal path-keyed schema; no source changed.",
+  "references": [
+    {
+      "bytes": 46500,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/proposed/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "87f7b89b5eb938de653b95142f8fc815a1a6f80e9271dd36d53ede88eb591c18"
+    },
+    {
+      "bytes": 9203,
+      "path": ".runtime/technique-harness-pair-delegate-successor/harness.py",
+      "sha256": "1a03ce04e199fb3559efbf0c943bb237b87896488792a34a3f58c9e5a919d606"
+    },
+    {
+      "bytes": 4616,
+      "path": ".runtime/technique-current247-first-actual/FAILED-QUALIFIED.json",
+      "sha256": "6867f062ef71d6729f86906c615d86d4b962ac380b0550419261300d937e60bf"
+    }
+  ],
+  "schema": "technique-current247-fresh42-command-independent-source-review-v1",
+  "selection_source_rows": [
+    {
+      "bytes": 5181,
+      "path": "development/technique-integration-candidate/test_parent_publication.py",
+      "sha256": "02a148fd517043e1aead76230fb4a8adf54315022f5af98574f615f6821e0797"
+    },
+    {
+      "bytes": 5248,
+      "path": "development/technique-integration-candidate/test_real_selection_render.py",
+      "sha256": "14657ab2b8922c3f2132f69a987ef01e701a3232d4f51b4be1da81159eca22ad"
+    },
+    {
+      "bytes": 12272,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py",
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    },
+    {
+      "bytes": 7205,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py",
+      "sha256": "a5469d8583972fa7a6ead6208d087c951733c3f3263bb1346338ab80dc5c901d"
+    }
+  ],
+  "verdict": "CLEAR_PROSPECTIVE_SOURCE_SETUP_ONLY"
+}

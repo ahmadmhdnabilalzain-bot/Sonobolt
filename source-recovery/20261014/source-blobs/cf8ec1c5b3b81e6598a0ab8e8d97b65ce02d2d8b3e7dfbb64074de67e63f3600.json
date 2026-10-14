@@ -1,0 +1,208 @@
+{
+  "branch": "codex/generated-intro-paired-verification",
+  "canonical_epoch_reference": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "claims": {
+    "CI_success": false,
+    "executed": false,
+    "merge_clearance": false
+  },
+  "doc_path": "docs/PROGRESS.md",
+  "head": "d6c69c509ddfffb2f489e1305cbb704da0475671",
+  "installation_manifest": {
+    "bytes": 26028,
+    "path": ".runtime/ci-current126-final-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "46f7dbbcb2bfc45d510c28559b847e398e4e33930d16a772ab639526dc150dc4"
+  },
+  "permanent_test_count": 126,
+  "provenance": "CI30 contains strict3 already; canonical5 is disjoint. Total35 fixed byte identities +caller-pinned final progress doc=36. Original receipts/proposed/current source admissions required before staging.",
+  "schema": "ci-current126-publication-allowlist-v1",
+  "source_count": 116,
+  "source_proposal": {
+    "bytes": 996639,
+    "path": "development/ci-current116126-association-candidate/populated-126-final-queue-integrity/SOURCE-PROPOSAL.json",
+    "sha256": "b7ba612f6d857bc7bab913bc3ea229a71151d6d60a2a0e4c64c426c85906803d"
+  },
+  "status": "prospective_root_only_doc_pin_supplied_at_invocation",
+  "targets": [
+    {
+      "bytes": 39238,
+      "path": ".github/workflows/verify.yml",
+      "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+    },
+    {
+      "bytes": 68937,
+      "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "fa917eb65bd44f5fcb1abec368e1d711accd6a1763bd7c9bfcba202ace7d3f78"
+    },
+    {
+      "bytes": 4594,
+      "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+      "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+    },
+    {
+      "bytes": 25586,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+      "sha256": "8cae5eb8dea0d7898cddd1ffe96b0788f008a88c067148eeb63e5d59f81baa66"
+    },
+    {
+      "bytes": 96701,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "be3e0cb3dbe9adbac888ff5a605889eb72633d5276137bfcd19b940d15787476"
+    },
+    {
+      "bytes": 11379,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+      "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+    },
+    {
+      "bytes": 15333,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+      "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+      "sha256": "d687174455e2a838717922445bf04ede37464f82ba564a18ce1f0273af86b7bf"
+    },
+    {
+      "bytes": 99927,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "b217b7b64d582ee4ef1da8a72fea506629cd9ed0e703c63f3aeab1279919a9c1"
+    },
+    {
+      "bytes": 13538,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+      "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+    },
+    {
+      "bytes": 55237,
+      "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "ccce5bf490234ddd68b2d8b999065c3f47a1b335acf2e99cc6e11a180513f297"
+    },
+    {
+      "bytes": 1366,
+      "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+      "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+    },
+    {
+      "bytes": 75517,
+      "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "782db4931f2a30ca3aa4d6e5f595055cba51935d65e69661a3b2f1d2c5450be8"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+      "sha256": "54b2999ebcc2292bc764a58f7b1626c2521788569015991c81cd1bb64a8f350d"
+    },
+    {
+      "bytes": 46500,
+      "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "7e3239429060cb7910552565e571635a3b1267dd442eef59c38598621fb65997"
+    },
+    {
+      "bytes": 2680,
+      "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+      "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+    },
+    {
+      "bytes": 48946,
+      "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "sha256": "f624a4fc9d2126128d053133fdf3e5d54aea2c18527510dcb6b183c23a6c6aec"
+    },
+    {
+      "bytes": 41211,
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "a5989a6e9716c1db0eafdd413fba927e21d79cb9355a862e43e50121bd2e6c36"
+    },
+    {
+      "bytes": 57503,
+      "path": "development/pyin-production-ci-candidate/POLICY.json",
+      "sha256": "a4340779f13f5f46f25f36506bde96353d84cfab536c5d1f73c115fa7c2ecc81"
+    },
+    {
+      "bytes": 306980,
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "502b0fc4d8206a9771507767b8ba080604e651dbc0af3c20cf3331e9b9e6e9b3"
+    },
+    {
+      "bytes": 10977,
+      "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "sha256": "64cd36519f10ca59c004982f51ab3c5d17577c1fbeb0aec35e523274937e5c17"
+    },
+    {
+      "bytes": 27527,
+      "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "sha256": "4ea9a3ada6353ef66d9e17acdf72e2aa791b2bd470870e5cf75d9de435b02f98"
+    },
+    {
+      "bytes": 57916,
+      "path": "development/pyin-production-ci-candidate/qualify.py",
+      "sha256": "ee42628708cc5e194cbe548335ed7e7f9964c3063e3a2cc12fb3a38c717b6cd3"
+    },
+    {
+      "bytes": 12726,
+      "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+    },
+    {
+      "bytes": 132606,
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    {
+      "bytes": 7244,
+      "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+    },
+    {
+      "bytes": 23354,
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+      "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+    },
+    {
+      "bytes": 5026,
+      "path": "development/technique-integration-candidate/test_parent_publication.py",
+      "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+    },
+    {
+      "bytes": 77008,
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 21091,
+      "path": "src/djai/mix_job.py",
+      "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+    },
+    {
+      "bytes": 21564,
+      "path": "tests/test_analysis_obligation_queue.py",
+      "sha256": "c289e7fd98ae8fa75cefe68a592085b435b2a7c21fd6a5221ff604a2c1595d53"
+    },
+    {
+      "bytes": 14628,
+      "path": "tests/test_mix_automatic_job.py",
+      "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
+    },
+    {
+      "bytes": 14739,
+      "path": "tests/test_mix_job_integrity.py",
+      "sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c"
+    }
+  ],
+  "unique_count_with_doc": 36
+}

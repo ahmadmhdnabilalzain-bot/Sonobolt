@@ -1,0 +1,161 @@
+{
+  "schema": "preserved-unexecuted-voice-diagnostic131-v1",
+  "rows": [
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/AUTHOR-STATIC.json",
+        "bytes": 555,
+        "sha256": "1e71b0ed713be427a90ca41aa49dba632d07555366b9140548ccff650e41c7e1"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/AUTHOR-STATIC.json.txt",
+        "bytes": 555,
+        "sha256": "1e71b0ed713be427a90ca41aa49dba632d07555366b9140548ccff650e41c7e1"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/COMMAND-MANIFEST.json",
+        "bytes": 1439,
+        "sha256": "b12a15b2b3f543434f9925bd434c7a9673df18f34d9eb8ad3b2a0958375c4775"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/COMMAND-MANIFEST.json.txt",
+        "bytes": 1439,
+        "sha256": "b12a15b2b3f543434f9925bd434c7a9673df18f34d9eb8ad3b2a0958375c4775"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/diagnostic_runtime/__init__.py",
+        "bytes": 176,
+        "sha256": "95c1bc55c1137f59a1eaa8ef68fe9cc317dce54f84e82ea381addb151980c34e"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/diagnostic_runtime/__init__.py.txt",
+        "bytes": 176,
+        "sha256": "95c1bc55c1137f59a1eaa8ef68fe9cc317dce54f84e82ea381addb151980c34e"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/diagnostic_runtime/jobs.py",
+        "bytes": 30549,
+        "sha256": "69f328ba35af5cb3d9c716d91c3fcb69ae4f0c137f54228ea617ff19bbbcc158"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/diagnostic_runtime/jobs.py.txt",
+        "bytes": 30549,
+        "sha256": "69f328ba35af5cb3d9c716d91c3fcb69ae4f0c137f54228ea617ff19bbbcc158"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/diagnostic_runtime/markers.py",
+        "bytes": 1865,
+        "sha256": "8deb2d1e8249d74c161c473d279737255d68be99f13a59c357ad14c529342156"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/diagnostic_runtime/markers.py.txt",
+        "bytes": 1865,
+        "sha256": "8deb2d1e8249d74c161c473d279737255d68be99f13a59c357ad14c529342156"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/diagnostic_runtime/veracity_activity_worker.py",
+        "bytes": 6726,
+        "sha256": "e5a612373a426928fd860f40cb245ff52f17c521a57f0d6e6a90844b8ee0b86d"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/diagnostic_runtime/veracity_activity_worker.py.txt",
+        "bytes": 6726,
+        "sha256": "e5a612373a426928fd860f40cb245ff52f17c521a57f0d6e6a90844b8ee0b86d"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/INPUTS.json",
+        "bytes": 10360,
+        "sha256": "4c913924ef1f0bd1209f6533259d878e5413c0797ac544504fdd78869c15948f"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/INPUTS.json.txt",
+        "bytes": 10360,
+        "sha256": "4c913924ef1f0bd1209f6533259d878e5413c0797ac544504fdd78869c15948f"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/jobs-original.py.txt",
+        "bytes": 28629,
+        "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/jobs-original.py.txt.txt",
+        "bytes": 28629,
+        "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/PLAN.md",
+        "bytes": 5213,
+        "sha256": "57c80fd00a2fe4805f8ddfb4a93f54cef39e230ed8e0be92a2cc11f2efdad554"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/PLAN.md.txt",
+        "bytes": 5213,
+        "sha256": "57c80fd00a2fe4805f8ddfb4a93f54cef39e230ed8e0be92a2cc11f2efdad554"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/run_diagnostic.py",
+        "bytes": 7122,
+        "sha256": "5a6b5d720551c8370ea2b640dd23344a9bd83c407f5f6d95782d08b7a6399790"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/run_diagnostic.py.txt",
+        "bytes": 7122,
+        "sha256": "5a6b5d720551c8370ea2b640dd23344a9bd83c407f5f6d95782d08b7a6399790"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/SOURCE-DELTA.json",
+        "bytes": 11954,
+        "sha256": "5da914dfc4fe21ff9eeaf2be2447b95daf04af211796d19d2d5701fd33054e9c"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/SOURCE-DELTA.json.txt",
+        "bytes": 11954,
+        "sha256": "5da914dfc4fe21ff9eeaf2be2447b95daf04af211796d19d2d5701fd33054e9c"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/worker-original.py.txt",
+        "bytes": 5302,
+        "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/worker-original.py.txt.txt",
+        "bytes": 5302,
+        "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+      }
+    },
+    {
+      "original": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/SOURCE-FREEZE.json",
+        "bytes": 26581,
+        "sha256": "25f0575d79a1bc1218c47395155498535e85240beae9b4ba30ec7a7164c8f7c8"
+      },
+      "archive": {
+        "path": "development/dedicated-voice-stage-diagnostic-candidate/frozen-unexecuted131/SOURCE-FREEZE.json.txt",
+        "bytes": 26581,
+        "sha256": "25f0575d79a1bc1218c47395155498535e85240beae9b4ba30ec7a7164c8f7c8"
+      }
+    }
+  ]
+}

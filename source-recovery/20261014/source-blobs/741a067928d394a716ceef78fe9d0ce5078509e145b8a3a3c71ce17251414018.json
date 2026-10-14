@@ -1,0 +1,35 @@
+{
+  "files": {
+    "ACTUAL-result.json": {
+      "bytes": 14990,
+      "sha256": "bb9b780e3570e9810fe386a5d3bf22803376893bdc3bc8d8d1d3fedacd6c58a0"
+    },
+    "ACTUAL-stderr.txt": {
+      "bytes": 1239,
+      "sha256": "1992a2bd4cdb34934c4b9e65f791f2eb6b9902f31bd51ad0d654d0a69a28db74"
+    },
+    "ACTUAL-stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "CONFIG.json": {
+      "bytes": 855,
+      "sha256": "cfe7b4dfa9f5f2a96d7c060c6c26157b61ed9ab485b6bc5a1425d4b07107c46e"
+    },
+    "README.md": {
+      "bytes": 2664,
+      "sha256": "fff18112b4bc6c4647061df007988d27adf69352aae38c8b65c5281f39706121"
+    },
+    "READY-FREEZE.json": {
+      "bytes": 20017,
+      "sha256": "a3bb3f3cf563bb113a3720e488551883428dc1c4c09deae323b7d63b382de355"
+    },
+    "observe_installed.py": {
+      "bytes": 16417,
+      "sha256": "3dfee4ae24a25242b1a65e3a5bea1494a6c0380352e7f72c354e72f7d50f8214"
+    }
+  },
+  "guard": "17acca6ccc944366875d6111dfee439a",
+  "schema": "installed-beat-initial-missing-source-epoch-v1",
+  "status": "failed_before_project_or_model_import"
+}

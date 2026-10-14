@@ -1,0 +1,86 @@
+{
+  "attempt": "63c74c9931c14472b6014290c90b6e79",
+  "before_epoch_cli": "Only inputs/BEFORE-EPOCH.json beneath the fixed metadata root; fresh full116/126 exact bytes supplied separately.",
+  "canonical_controls_freeze": {
+    "bytes": 1835,
+    "path": "controls/SOURCE-FREEZE.json",
+    "sha256": "6b5177488aecf86cbe5023aba7c81db73f83b01118d926ca02cf195692e8e444"
+  },
+  "canonical_controls_manifest": {
+    "bytes": 4703,
+    "path": "controls/CONTROL-MANIFEST.json",
+    "sha256": "f77a7bc7021744395276ebd1048ec910b942e070857aa77d0bead4620114cb0f"
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 85159,
+        "path": "src/djai/automatic_analysis.py",
+        "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+      },
+      "before": {
+        "bytes": 77008,
+        "path": "src/djai/automatic_analysis.py",
+        "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 77008,
+        "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.original.py.txt",
+        "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      },
+      "proposed_body": {
+        "bytes": 85159,
+        "path": "development/automatic-discovery-proof-reuse-retention-successor/automatic_analysis.py",
+        "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+      },
+      "target": "src/djai/automatic_analysis.py"
+    }
+  ],
+  "epoch_contract_reference": {
+    "bytes": 1772,
+    "path": "inputs/EPOCH-CONTRACT.json",
+    "sha256": "543f7ca23314282b2c3f7ace630a035beb525d2a2bd99d53cddc2334d1909502"
+  },
+  "historical_private_qualification_reference": {
+    "bytes": 9498,
+    "path": "inputs/prior/PRIVATE-QUALIFIED.json",
+    "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+  },
+  "limits_unchanged": {
+    "available_floor_mib": 256,
+    "cpu_threads": 2,
+    "memory_mib": 3072,
+    "minimum_launch_mib": 1536,
+    "render_reserve_seconds": 90,
+    "seconds": 600
+  },
+  "metadata_root": "/tmp/djai-discovery-retention-63c74c9931c14472b6014290c90b6e79",
+  "no_other_mutations": [
+    "tests",
+    "scripts",
+    "development",
+    ".github",
+    "pyproject.toml",
+    "current consumer associations"
+  ],
+  "preserved_controls_reference": {
+    "bytes": 17297,
+    "path": "inputs/prior/ORIGINAL-CONTROLS.py.txt",
+    "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+  },
+  "preserved_installer_reference": {
+    "bytes": 16392,
+    "path": "inputs/prior/ORIGINAL-INSTALLER.py.txt",
+    "sha256": "831761dde30b085e9e916d921d68292b3f7b1e6f3f640f91e714255236225d7e"
+  },
+  "publication": "Original backup plus stage precede sole serialized replace; published epoch and receipt have original FD ownership; final full proof; no kernel CAS or automatic rollback claim.",
+  "runtime": "Python3.11 exact root cwd; metadata-only installer; no target imports or tests.",
+  "schema": "discovery-retention-one-source-installation-manifest-v1",
+  "source_proposal_reference": {
+    "bytes": 3398,
+    "path": "inputs/SOURCE-PROPOSAL.json",
+    "sha256": "60af7761ba479394d37a8c89d07cb226e806423ccab220a3ef612938524eaabe"
+  },
+  "status": "prospective_root_only_requires_fresh_epoch"
+}

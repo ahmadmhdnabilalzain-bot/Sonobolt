@@ -1,0 +1,37 @@
+{
+  "absence_policy": "Record no supported candidate formats only when no candidate extensions observed; full catalog remains available. Unsupported binary or omitted separate publisher resources are not evidence of absent annotation.",
+  "formats": {
+    "annotation_candidates": [
+      ".json",
+      ".csv",
+      ".tsv",
+      ".txt",
+      ".lab",
+      ".beats",
+      ".jams",
+      ".xml"
+    ],
+    "archive": "ordinary single-disk nonZIP64 stored/deflate entries only",
+    "audio": "All regular member bytes streamed/hash/CRC checked; no extraction or decode. Fixed8 observed original WAV candidates named ID_ARTBeaT_*.wav. Missing/ambiguous candidates remain unadmitted.",
+    "binary": "Original member name/hash/bytes preserved; annotation purpose unknown.",
+    "json": "Lexical safe field-key/container/value-kind scan only; numeric tokens skipped without parsing; string values not decoded; non-field keys redacted. Not full JSON validation.",
+    "notices": "Bounded UTF8 readme/license/licence/copyright/attribution text only; author/license/member exclusions need later human review.",
+    "table": "Only safe alphabetic/named first-line comma/tab headers, no data row parsing. Unsupported/headerless formats unknown."
+  },
+  "next_step_if_annotations_missing": "Report exact catalog/unknown. Separate source-reviewed metadata proposal or independent blinded cycle annotation would be needed; no new acquisition automatically authorized.",
+  "prohibited": [
+    "No annotation numeric values, event arrays, timing labels or waveform features in receipt",
+    "No local raw audio/checkpoints, downloaded-member extraction, model/package/project imports or inference",
+    "No follow-up URL discovery/crawl, alternate mirror, redirect/proxy or archive replay",
+    "No trained quality, independent bar/phrase reference, eight-bar positive denominator or held-out claim"
+  ],
+  "receipt_requirements": [
+    "Root actual exit0 plus terminal footer SHA matching literal receipt after final original proofs",
+    "Official page snapshots before and after fixed archive link/license relation; raw headers/bytes retained, no version guessed",
+    "Original helper/declaration/research metadata/full freeze unchanged before and after operation",
+    "Original exclusive cache/FD/receipt ownership; same-owned receipt retracted on readback or terminal failure, replacement preserved",
+    "Full original ZIP readback before/after member streams with descriptor and original physical/parent proof"
+  ],
+  "schema": "artbeat-member-schema-inventory-policy-v1",
+  "status": "source_only_no_member_inventory_yet"
+}

@@ -1,0 +1,848 @@
+{
+  "adjacent_set144": {
+    "actual_numerical_execution": false,
+    "cases": 12,
+    "status": "preserved unexecuted predecessor, ownership successor166 current"
+  },
+  "adjacent_set166": {
+    "cases": 14,
+    "freeze_bytes": 31420,
+    "freeze_sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656",
+    "monolithic_elapsed_seconds": 600.072081363,
+    "monolithic_guard": "fb05b4c6746e402a8719aaafa94bc031",
+    "monolithic_peak_mib": 560.06640625,
+    "progress_dots_not_verdicts": true,
+    "qualified_cases": 0,
+    "source_only_subprocess_successor": "in preparation, not executed",
+    "status": "monolithic14 TIMEOUT failed; single twenty partition TIMEOUT failed CLOSED1, source166post0; no qualified cases or active numerical job"
+  },
+  "arabic_stems_check": {
+    "guard": "db82d9a168cb4aa1988662676ab20b44",
+    "passed": 78,
+    "skipped": 0,
+    "source_members_pre_post": 179
+  },
+  "artbeat_acquisition": {
+    "actual_acquisition_session": null,
+    "bytes": 2189,
+    "heldout": "unknown",
+    "limits": "120_seconds_80MiB_archive_256MiB_streamed",
+    "selected_ids": [
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "15",
+      "16",
+      "23"
+    ],
+    "sha256": "7795a6e7e450784762770d7f5966411b1729092591b84796ce8c4fbc7612b6e0",
+    "source_freeze_path": "development/artbeat-reference-acquisition-candidate/SOURCE-FREEZE.json",
+    "source_rows": 7,
+    "status": "actual_first_attempt_exit1_before_archive_download; publisher_link_relation_rejected; original120caps_intact; literal_stderr_preserved; no_receipt_qualification"
+  },
+  "artbeat_link_successor20": {
+    "archive_bytes": 57496054,
+    "archive_sha256": "55d29f0ea5c42c5babfaad6eb30e8b41d5deda9efe8b92694d8bba86a6b7edc3",
+    "audio_decoded": false,
+    "cycle_phrase_heldout_admitted": false,
+    "numeric_annotations_parsed": false,
+    "receipt_bytes": 84140,
+    "receipt_sha256": "5b70b1c12659f80d1539c36d9b69964ba7f5de2b40be98c14f7949345df63c32",
+    "status": "actual closed0, metadata inventory qualified, cloud20post0"
+  },
+  "automatic_runs": [
+    37882428742,
+    37882431794
+  ],
+  "automatic_runs_status": "both success exact2b3efd9 base only",
+  "bootstrap_controls": {
+    "failed": 0,
+    "guard": "7dd7e53bcb7c49db823ea20715fafb5a",
+    "independently_qualified": true,
+    "passed": 9,
+    "source_pre_post": 12
+  },
+  "branch": "codex/generated-intro-paired-verification",
+  "canonical_capture": {
+    "path": ".runtime/EARNED-ADMISSION-INTEGRATED-PINS.json",
+    "rows": 244,
+    "sha256": "80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234"
+  },
+  "cloud_failed_scratch_cleanup": {
+    "actual_available_bytes_after": 4157026304,
+    "deleted_files": 264,
+    "directories_deleted": 0,
+    "fresh_cloud212_postflight": 0,
+    "local_laptop_cleanup_performed": false,
+    "logical_bytes": 4156497936,
+    "qualification": {
+      "bytes": 6472,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\failed-set-scratch-cleanup\\QUALIFIED-EXECUTION.json",
+      "sha256": "70d218bea0b7672fe6ff2515e3587c6f7ff1addbb34dedf5d8578cef35177b20"
+    },
+    "retained_metadata_files": 583,
+    "status": "complete_independently_qualified"
+  },
+  "cpu_source_gap_check": {
+    "guard": "43db88e7136044b39dbaeefcc81d2e65",
+    "passed": 40,
+    "skip": "original_HTDemucs_checkpoint_absent",
+    "skipped": 1,
+    "source_members_pre_post": 246
+  },
+  "current_connected": {
+    "failed": 0,
+    "guard": "92513e7a929a4988a49675af0ed308c2",
+    "passed": 128,
+    "prior_failed": 6,
+    "prior_failed_guard": "77b81a35856d4173abfbf756b32a37f8",
+    "prior_passed": 122,
+    "skipped": 0,
+    "source_members_pre_post": 329
+  },
+  "current_numerical_job": {
+    "available_scratch_bytes_at_preflight": 111063900160,
+    "command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest -q --basetemp=/tmp/djai-performance-7f03e7f972a64f6587df62976427d6bc-twenty 'development/adjacent-tempo-set-performance-candidate/test_set_connection.py::test_genuine_all_set_lifecycle_and_whole_pcm_matches_one_continuous_render[20-600]' --junitxml=.runtime/cloud-reports/adjacent-tempo-set-snapshot-repair-twenty-tests.xml",
+    "elapsed_seconds": 397.1982047170004,
+    "fresh_cloud268_postflight": 0,
+    "fresh_cloud268_preflight": 0,
+    "fresh_scratch_preflight": 0,
+    "guard": {
+      "bytes": 15380,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-snapshot-twenty-actual\\guarded-346a4f0adfd9470f8048a418d58a3dd8\\result.json",
+      "sha256": "7e37a8b52d21079e9c32cacf240f8cd35ac23d96f1ce4e1672a140a839785f42"
+    },
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "peak_process_tree_rss_mib": 2145.0859375,
+    "session_id": 90606,
+    "sixteen_prerequisite_independently_qualified": true,
+    "source_freeze": {
+      "bytes": 58161,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\development\\adjacent-tempo-set-performance-candidate\\SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+      "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18"
+    },
+    "status": "CLOSED0",
+    "task": "snapshot268 original twenty-track 600-second set whole PCM case"
+  },
+  "dbn_composer_attempt1": {
+    "exit": 1,
+    "missing": "/workspaces/djai-engine/.runtime/cloud-reports/b03-natural-initial-measurement.json",
+    "output_published": false,
+    "recovery": "Exact20616/c798 alias restored; 42concreteinputrefs and326sourcepins preflightzeroerrors; unchangedcomposerattempt2closed0"
+  },
+  "dbn_composition_inputs": {
+    "bootstrap_refs": 21,
+    "bytes": 11845,
+    "independent_qualification": {
+      "bytes": 19883,
+      "path": ".runtime/dbn-composition-inputs-qualification/QUALIFIED.json",
+      "sha256": "e192572a51fdd51ffbf7e6e3e2010616c8f5c9aff8151ee8646a15681ab167ae"
+    },
+    "only_allowed_native_fields_changed": true,
+    "path": ".runtime/cloud-reports/b03-fixed-dbn-composition-inputs1.json",
+    "root_cloud_derivation_exit": 0,
+    "sha256": "bf796f0bd0ab247d8e85b7ee65c22d047370eb660395dab5f13958f820d0c0fd"
+  },
+  "dbn_launch_prepared": {
+    "caps_relaxed": false,
+    "path": ".runtime/dbn-two-source-launch-selection.json",
+    "source_cost_risk": "15fullsweeps/22,099,531,995bytes plus physical ancestor checks under original600",
+    "status": "actualdispatched originalabsoluteargv/env/caps"
+  },
+  "dbn_native_actual_selection": {
+    "bytes": 1107,
+    "path": ".runtime/cloud-reports/dbn-native-actual-records1.json",
+    "sha256": "c0937875b0d301b8e6ce53bab16a5c2647c24e07a5ae5ac0837a72e326cdc9d4"
+  },
+  "dbn_native_probe": {
+    "guard": "54e34f4baf81461b877c1f3c393f5e4d",
+    "maps": 340,
+    "peak_mib": 428.75390625,
+    "qualification": ".runtime/dbn-native-qualification/QUALIFIED.json",
+    "qualification_sha256": "f1d95949a80fd855c41c590d38a7612de391e24925f2979f56fedc4990bda42a",
+    "seconds": 183.6430409069999,
+    "status": "complete_returncode0"
+  },
+  "dbn_offline_build": {
+    "elapsed_seconds": 47.36158323100062,
+    "fresh_runtime_admitted": false,
+    "guard": "b3d8fcb855f74da09dd64872792b687d",
+    "peak_mib": 494.60546875,
+    "qualification": ".runtime/dbn-build-qualification/QUALIFIED.json",
+    "qualification_sha256": "4771bb7d01568268ec7c82435c3483a3e29999dfc62f8e6ca3b66d5614a81408",
+    "stages": 7,
+    "status": "complete_returncode0"
+  },
+  "dbn_runtime_composition": {
+    "distribution_count": 45,
+    "files": 20299,
+    "independent_qualification": {
+      "bytes": 6346,
+      "path": ".runtime/dbn-runtime-qualification-ci/QUALIFIED.json",
+      "sha256": "81cdd88cf858bdd331baec59549a1f9807f006202895e6877566fc78e02ddf88"
+    },
+    "independent_qualification_pending": false,
+    "root_metadata_checks": {
+      "RECORD_member_refs": "all admitted",
+      "bootstrap_refs": 21,
+      "runtime_bytes_sum": 1473302133,
+      "source_test_full_bytes": 239
+    },
+    "runtime_bytes": 7771802,
+    "runtime_sha256": "99c85441800edbaac8451ba03c5d90005cfcd25c845aa7fde371dc6b91ed6457",
+    "status": "actual_completed0_metadata_only"
+  },
+  "dbn_runtime_source": {
+    "cloud_preflight": {
+      "different": [],
+      "missing": []
+    },
+    "freeze_bytes": 55871,
+    "freeze_sha256": "8733d2d6bc5754d289b08a6aa94434a532e12e4eb880fba436b202b399af5c5d",
+    "initial317": "archived unexecuted historicalphysical-field mismatch",
+    "root_and_two_peer_review": "CLEAR",
+    "rows": 326
+  },
+  "dbn_software_controls": {
+    "guard": "c11f404b4e9f4a5283bd441457db193a",
+    "independent_qualification": {
+      "bytes": 5884,
+      "path": ".runtime/dbn-controls-qualification/QUALIFIED.json",
+      "sha256": "fd84b62eaa5d5236cf1d3c26cd71df9476a881b8d93e34e1c07eee8ec235715a"
+    },
+    "passed": 9,
+    "source_rows_pre_post": 125,
+    "status": "complete_returncode0"
+  },
+  "dbn_two_source_actual": {
+    "confidence_profiles": 0,
+    "eight_bar_windows": {
+      "dbn": {
+        "pass": 0,
+        "total": 8
+      },
+      "minimal": {
+        "pass": 0,
+        "total": 8
+      }
+    },
+    "elapsed_seconds": 589.7551865369987,
+    "guard": "994d589b420a42b1b376ac456321c75f",
+    "guard_qualification": {
+      "bytes": 31712,
+      "path": ".runtime/dbn-two-source-guard-qualification/QUALIFIED.json",
+      "sha256": "6537f94c8bc6e03b2f438599988c93014989e68fec1c366e730ee2d4c18e5e54"
+    },
+    "independent_qualification_pending": false,
+    "musical_acceptance": false,
+    "musical_direction": "DBNbeat improves1/2; downbeatregresses2/2; both0/8windows; noeligibilitypromotion",
+    "musical_record_qualification": {
+      "bytes": 13183,
+      "path": ".runtime/dbn-musical-review/QUALIFIED-ACTUAL.json",
+      "sha256": "68d608b8603b083baa4015e79128743795bfaa27cc664650110566bd0b79238e"
+    },
+    "peak_process_tree_rss_mib": 727.05078125,
+    "provider_promotion": false,
+    "result_bytes": 37733,
+    "result_sha256": "0cc7ec30697bb6b0c2f3c78e08d2edd191a6ac55305812a1ce7df8144cc553db",
+    "returncode": 0,
+    "status": "complete"
+  },
+  "draft_pr": "https://github.com/ahmadmhdnabilalzain-bot/djai-engine/pull/1",
+  "final0_acquisition": {
+    "actual_elapsed_seconds": 5.800701388001471,
+    "checkpoint_bytes": 81058141,
+    "checkpoint_sha256": "8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331",
+    "independent_literal_review": "CloudCICLEAR; ACQUISITION-QUALIFIED2050/6b3be... awaitsrootfullpinverification",
+    "model_loaded": false,
+    "oldsmall0_postflight": "unchanged",
+    "original_small0_preflight": "unchanged8451101/6074be...",
+    "qualification": {
+      "bytes": 2050,
+      "path": "development/beat-this-final0-comparison-candidate/ACQUISITION-QUALIFIED.json",
+      "sha256": "6b3be73b8a8d589f38fbb51eea8102a831a82942771e4ce30deb453faacfdcdc"
+    },
+    "receipt_bytes": 5559,
+    "receipt_sha256": "45b93fe6c06a860310d77613eb30abd1fe938bcd59b422c6a92ad8a944ec3fd4",
+    "root_and_audio_source_review": "CLEAR",
+    "source_freeze_bytes": 2919,
+    "source_freeze_sha256": "c00d104815343918b2fc20cb5c9c073a0a3210eb050a9112e2d3ec44bb48c0ab",
+    "source_pre_post_rows": 9,
+    "source_preflight_rows": 9,
+    "status": "actualcompleted0 acquisitiononly; independent literal metadata qualification confirmed",
+    "stderr": ".runtime/cloud-reports/final0-acquisition-stderr.txt",
+    "stdout": ".runtime/cloud-reports/final0-acquisition-stdout.txt"
+  },
+  "final0_comparison_preparation": {
+    "owner": "cloud_ci_setup",
+    "production_activation": false,
+    "source_proposal": {
+      "bytes": 30262,
+      "root_and_two_peer_source_review": "CLEAR",
+      "rows": 142,
+      "sha256": "c71e1c39d9b29f3ac7c9438826f81e53093204ebb18e115ccfe9c2a134d3780c"
+    },
+    "status": "SOURCEONLY pending; explicitacquiredfinal0, unchangedoriginal2sources/scorer/protocol; newthreefullruntimebarriers with originalstamp ledger/narrowstageguards; actual600notreset"
+  },
+  "final0_controls": {
+    "guard": "e1a05e78ec0c4f79a500eab5cddb18ed",
+    "passed": 13,
+    "qualification": {
+      "bytes": 6391,
+      "path": ".runtime/beat-this-final0-controls-qualification/QUALIFIED.json",
+      "sha256": "9322e37cd40a425154a96d08a4006e0fd40021eb5255b1fa574ef335370af35a"
+    },
+    "scope": "controlled software; no installed inference or musical acceptance",
+    "source_pre_post_rows": 142,
+    "status": "actual complete0 independently qualified"
+  },
+  "final0_runtime_composition": {
+    "composer_source": "9831/d8da9034b124bb9f476307b3ee6de09ccf1160cd3eeeb62e0f32696e1d183ea2",
+    "distributions": 45,
+    "elapsed_seconds": 110.94857009000043,
+    "fingerprint_states": 18,
+    "historical_rows_preserved": 20299,
+    "inference_performed": false,
+    "model_loaded": false,
+    "qualification": {
+      "bytes": 16131,
+      "path": ".runtime/beat-this-final0-runtime-qualification/QUALIFIED.json",
+      "sha256": "5cce3cc0bd0683d39b52fe772e66c6e5c620a223140a807e1fdc54391230223b"
+    },
+    "rows": 20339,
+    "runtime": {
+      "bytes": 7781337,
+      "path": ".runtime/cloud-reports/b03-final0-dbn-runtime-admission1.json",
+      "sha256": "4d1f71baf527188ea0abb6efc0e3ed261e7279435190c0de46117d566939cdbe"
+    },
+    "status": "actual composer complete0; literal footer/rawstreams/runtime independently metadata qualified",
+    "transport_recovery": {
+      "initial_exit": 1,
+      "initial_stdout_session": 48946,
+      "reason": "SSH RPC DeadlineExceeded",
+      "retry_actual_exit": 0,
+      "retry_session": 12356
+    }
+  },
+  "final0_two_source_actual": {
+    "confident_automatic_profiles": 0,
+    "elapsed_seconds": 128.7660279599986,
+    "forward_passes": 2,
+    "guard": "42f227635199412493d17b13f7bc3d01",
+    "guard_bytes": 15520,
+    "guard_sha256": "71950cd8e151f42a2adb38f54213c5e4b75c6aa2c2e67a9e4d814a388d6740a7",
+    "independent_qualification_pending": false,
+    "model_loaded": true,
+    "musical_conclusion": "Every correspondingF1 improvesvsoriginalsmall0 butboth0/8completebarwindows; samecomposition training/development overlap; no phrase/nointro/naturalstemquality measurement/providerpromotion.",
+    "musical_metrics": [
+      {
+        "beat_f1": 0.8235294117647058,
+        "decoder": "minimal",
+        "downbeat_f1": 0.34285714285714286,
+        "eightbar_pass": 0,
+        "eightbar_total": 4,
+        "performance": "00"
+      },
+      {
+        "beat_f1": 0.5915492957746479,
+        "decoder": "dbn",
+        "downbeat_f1": 0.5555555555555556,
+        "eightbar_pass": 0,
+        "eightbar_total": 4,
+        "performance": "00"
+      },
+      {
+        "beat_f1": 0.8791208791208791,
+        "decoder": "minimal",
+        "downbeat_f1": 0.5454545454545454,
+        "eightbar_pass": 0,
+        "eightbar_total": 4,
+        "performance": "01"
+      },
+      {
+        "beat_f1": 0.8125,
+        "decoder": "dbn",
+        "downbeat_f1": 0.4166666666666667,
+        "eightbar_pass": 0,
+        "eightbar_total": 4,
+        "performance": "01"
+      }
+    ],
+    "original_limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "peak_mib": 835.046875,
+    "provider_promotion": false,
+    "qualifications": [
+      {
+        "bytes": 52437,
+        "path": ".runtime/beat-this-final0-two-source-guard-qualification/QUALIFIED.json",
+        "sha256": "4b442a5362b2ca91362c566b0c58e15a1feacd49c65d1df42e351b7a3304a659"
+      },
+      {
+        "bytes": 30294,
+        "path": ".runtime/beat-this-final0-musical-review/QUALIFIED.json",
+        "sha256": "fbb6502261deaa4a789214762e6cc97f45e58786334c2076971fa9b5143d9bb3"
+      }
+    ],
+    "result_reference": {
+      "bytes": 43642,
+      "path": "/workspaces/djai-engine/.runtime/finite-b03-dbn-launch/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/results.json",
+      "sha256": "cfb8ca265001e0bea4cb7bdad058fa19b8dce4ca4cace528b4b6b5215e61071c"
+    },
+    "returncode": 0,
+    "session": 45431,
+    "source_postflight": {
+      "actual_exit": 0,
+      "errors": [],
+      "rows": 142
+    },
+    "status": "complete",
+    "whole_owned_launch_copy": {
+      "session": 71822,
+      "status": "actual_closed0"
+    }
+  },
+  "fixture_root_controls": {
+    "guard": "fcefd503c5ca48bfa92c3ffcf1c5d094",
+    "passed": 5
+  },
+  "fresh_prepublication_validation": {
+    "arabic_passed": 78,
+    "connected_composite_distinct_passed": 128,
+    "effects_passed": 27,
+    "focused_composite_distinct_passed": 63,
+    "full": {
+      "passed": 1615,
+      "skipped": 5
+    },
+    "is_github_ci_proof": false,
+    "is_musical_acceptance": false,
+    "public20": {
+      "cleanup_observed": 231,
+      "complete": true,
+      "frames": 5312110,
+      "guard": "e5d8c77e75cf44739b5deeef831ee92f",
+      "qualified_final_sha256": "eca2e245281161f4bd1488f071dcb7ac16158b2a6bf612ef23fae9b48baf4ad8",
+      "sources": 20
+    }
+  },
+  "genuine_intro_subprocess": {
+    "actual_execution": true,
+    "current_epoch": "SOURCE-PROFILE-TRANSPORT-FREEZE.json",
+    "default_route_changed": false,
+    "expected_initial_cases": 6,
+    "initial_bytes": 27555,
+    "initial_sha256": "2d0a5c851df5b2334aff16dde0da61a85971b9d623d5ea541bd3e64e195a15d4",
+    "source_freeze_path": "development/generated-intro-subprocess-candidate/SOURCE-PROPOSAL.json",
+    "status": "current successor190 six genuine cases qualified; older source epochs preserved",
+    "transport_freeze": {
+      "bytes": 37266,
+      "cases": 6,
+      "rows": 184,
+      "sha256": "5aa22433f5130b52d4a5f327fe1cc88bf2747492d2efc73747501c7cc2177112"
+    }
+  },
+  "genuine_subprocess_transport184": {
+    "exit_code": 1,
+    "failed": 4,
+    "guard": "872ff549d3964444b74bbca8e374d315",
+    "next": "preserve literal failed receipts; reviewed narrow metadata handoff successor, no unchanged rerun",
+    "passed": 2,
+    "scope": "unsupported and active cancellation passed; render and three late integrity boundaries failed before reaching acceptance",
+    "session_id": 4587,
+    "source_postflight": "184 rows unchanged, exit 0",
+    "status": "RED",
+    "worker_error": "Six-channel asset lacks its original aligned generated-component publication."
+  },
+  "github_merge_constraint": {
+    "auto_merge": false,
+    "fresh_admins_enforced": true,
+    "fresh_main_protection_strict": true,
+    "merged": false,
+    "new_work_merge_clearance": false,
+    "pr1_draft": true,
+    "required_contexts": 6,
+    "required_exact_commit_green_ci_and_independent_verification": true
+  },
+  "independent_github_artifact_review": {
+    "bytes": 13875,
+    "path": ".runtime/ci-2b3efd9-review/selected-37883010622-attempt1/INDEPENDENT-REVIEW.json",
+    "sha256": "935008a4af9c87dab286590ecb3ebb2800e2dd2a5d82e735e54d59832f4a830c",
+    "status": "CLEAR"
+  },
+  "integrated_full": {
+    "errors": 0,
+    "failures": 0,
+    "guard": "cf895d3fb8a1414aa575086cae0bceb7",
+    "passed": 1615,
+    "returncode": 0,
+    "skipped": 5,
+    "source_244_postflight_errors": 0
+  },
+  "integrated_source": {
+    "both_host_integration": "actual_exit0",
+    "capture": ".runtime/SELECTOR-INTEGRATED-PINS.json",
+    "capture_sha": "863fbd21e400d3b320d2ca7d5bfcbe3872351065bd88824ecefbf3fb4ed0fda4",
+    "core": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9",
+    "permanent_test": "475711349dd43fa3deaf4bb54e91a02e5d1d18567ad39588f166d48cf48b98e4",
+    "source_count": 114,
+    "test_count": 125
+  },
+  "main_last_verified": "524b1deeddbe176b20a175de13b7d55ca4b92c51",
+  "main_protection": {
+    "PR_approvals": 0,
+    "delete": false,
+    "enforce_admins": true,
+    "force_push": false,
+    "readback": ".runtime/github-main-protection-readback.json",
+    "required_checks": 6,
+    "status": "enabled_verified_actual_API",
+    "strict": true
+  },
+  "manual_run": 37883010622,
+  "manual_run_status": "SUCCESS exact2b3efd9 allfive selectedjobs; staged/container explicitly skipped",
+  "merge_blockers": [],
+  "merge_performed": false,
+  "merge_permitted": false,
+  "merge_qualification_bootstrap": "new dispatch-only workflow cannotbootstrap beforemain; isolated push+rereun discoverywrapper beingprepared original55aa liveverifierunchanged",
+  "merge_reason": "No merge performed or requested at this software milestone; PR remains draft and full engine objective unfinished.",
+  "natural_measurement_actual_session": 22063,
+  "natural_measurement_status": "complete_returncode0_guard6224_independent_metadata_qualified",
+  "natural_outer_peak_mib": 1159.09375,
+  "natural_outer_seconds": 243.29445742499956,
+  "natural_postflight_errors": 0,
+  "natural_postflight_members": 159,
+  "natural_ready_freeze": {
+    "bytes": 25739,
+    "sha256": "0a59fad122a39ed8d3c27cf3abca5da816181b180fe1259ec323603789289cb9"
+  },
+  "next": [
+    "close actual single20 case,166postflight and literal records, independent qualification",
+    "execute exact13 complement only under fresh166pre0 and originallimits",
+    "accept14composite only after both independently pass; admit bridge source successor afterward",
+    "execute fixed saved two-source Pareto audit against actual qualified7815632 runtime, no new model forward",
+    "genuine3track subprocess bridge six actualcases",
+    "ART8 publisher timestamp agreement still unexecuted"
+  ],
+  "nonzero_entry_candidate": {
+    "actual_guard": {
+      "elapsed_seconds": 44.0087317610014,
+      "id": "177e7db443be4ffea4e82bbf33a1900a",
+      "peak_mib": 477.64453125,
+      "returncode": 0,
+      "status": "complete"
+    },
+    "cases": 13,
+    "copy_apply_exit": 0,
+    "copy_bundle": "214ed271a0b5087d2f760e821b79046e0110a7b28ccf413c6f755c120778a8d3",
+    "initial_freeze_bytes": 29916,
+    "initial_freeze_sha256": "879708639afff3927bdd56cb28605e58022f5781ee91336c10096c27d87c029d",
+    "initial_status": "unexecuted143 source rows; fixture path/budget setup defects being preserved/corrected",
+    "metadata_recovery": {
+      "copy_retry_exit": 0,
+      "initial_exit": 1,
+      "initial_sessions": [
+        66504,
+        95625
+      ],
+      "numerical_rerun": false,
+      "postflight_retry_exit": 0,
+      "reason": "SSH RPC DeadlineExceeded"
+    },
+    "production_activation": false,
+    "qualification": {
+      "bytes": 6225,
+      "path": ".runtime/nonzero-entry-actual-qualification/QUALIFIED.json",
+      "sha256": "52b63bb7effe05f776f7a5cd72eea053e4845c0c4deb70e3222d9ec31d95bf5d"
+    },
+    "root_and_audio_source_review": "CLEAR",
+    "source_postflight": {
+      "actual_exit": 0,
+      "checked": 162,
+      "errors": []
+    },
+    "source_preflight": {
+      "errors": [],
+      "rows": 162
+    },
+    "source_rows": 162,
+    "status": "actual 13 passed; original50ms finite control independently qualified; no natural/public acceptance",
+    "successor_freeze_bytes": 35056,
+    "successor_freeze_sha256": "3ccdb6f5f994691d39e48cf643e282f2c3eeac48abb84cb263829149b6195e50",
+    "timing_scope": "existing50ms finiteengineeringcontrol, not product20ms operational acceptance"
+  },
+  "objective": "ACTIVE full music-understanding/expert DJ product; no routine milestone stop",
+  "pareto252": {
+    "excluded_dispatch": "aef46eb93242418d98de0173eea9d08c interrupted after failed252preflight; not admitted",
+    "guard": "05213229bbd7403d8f7704b627065a2f",
+    "qualification_bytes": 7469,
+    "qualification_sha256": "037656069e3b9f0ab440ac976a20a90fb2c4541da506c756e7e453f4744f1b22",
+    "scope": "reused TEST observations and relation invariants, no provider promotion or singleton independent truth",
+    "status": "fresh actual16PASS independently qualified, cloud252pre/post0"
+  },
+  "pareto_runtime_composer262": {
+    "actual_saved_two_source_audit": false,
+    "controls_selection_bytes": 1344,
+    "controls_selection_sha256": "89dc22fbb2423bdb6f14b70c748822ec44c87bf047d8c9ec1f61cf600a0352c2",
+    "distribution_count": 45,
+    "fingerprint_states": 18,
+    "freeze_bytes": 50354,
+    "freeze_sha256": "f82ff5cc4d215e5ac5d27779b89bccedd6f9ba704256d4b9b5c436c81664c6a6",
+    "metadata_elapsed_seconds": 209.684626875,
+    "original_rows_preserved": 20339,
+    "qualification_bytes": 6304,
+    "qualification_sha256": "efba450583dd79ef771257fef7a47674e0d7514878a70bbca692461097e066b6",
+    "runtime_bytes": 7815632,
+    "runtime_rows": 20469,
+    "runtime_sha256": "bf83b24d74d625d8084b19f8377f39559e016bf423d2a2e76ea41e7ebaca7345",
+    "selection_cloud_copy": "closed0",
+    "status": "actual composition closed0, cloud262post0, independently metadata-qualified"
+  },
+  "partition179": {
+    "freeze_bytes": 32608,
+    "freeze_sha256": "18913c72515c221ae092b0c26364d5a33f507a0201d2b662463eaf4a94206faa",
+    "scope": "both separate original600 guards must qualify for composite13+1, no monolithic14 claim",
+    "status": "single twenty case46342 CLOSED1 TIMEOUT after166pre0/post0; thirteen not dispatched; no composite or bridge qualification"
+  },
+  "pending_allset_bridge187": {
+    "cases": 6,
+    "freeze_bytes": 34306,
+    "freeze_sha256": "e97d5d2463ca133bea943a76f9f7667459faf448c01bdff060ff1a95ad4ef0fc",
+    "scope": "three-track subprocess only after actual composite14 qualification; no20subprocess claim",
+    "status": "inactive source-only root/Audio reviewclear, original prerequisite pending blocks both controllers/workers"
+  },
+  "performance_wire212": {
+    "active_numerical_jobs": 0,
+    "added_authority_controls": 3,
+    "bridge187": "blocked_old166_prerequisite",
+    "failure_review": {
+      "bytes": 3424,
+      "path": ".runtime/adjacent-set-performance-disk-failure-review/REVIEW.json",
+      "sha256": "8defa04e4ed67824197285b2007f82d8d159cab32d3ad7c37ef3479bdd5a23df"
+    },
+    "historical166_failures_preserved": true,
+    "merge_clearance": false,
+    "original14_test_source_byte_exact": true,
+    "production_activation": false,
+    "qualified_case_counts": null,
+    "source212_cloud_postflight": 0,
+    "status": "first16_CLOSED1_disk_full_terminal_metadata_unavailable_twenty_not_run"
+  },
+  "public20_latest_failure": {
+    "allowance_seconds": 11.030841905750094,
+    "cleanup_complete": true,
+    "cleanup_observed_processes": 86,
+    "completed_analyses": 13,
+    "evaluation": "evaluation-ab4410a539184293b5f014c7252e3acd",
+    "failed_track": 14,
+    "guard": "8d8390521a3a4453a9b7b80efcd5f287",
+    "numerical_running": false,
+    "planning_reached": false,
+    "source_postflight_members": 259,
+    "status": "failed"
+  },
+  "public20_source": {
+    "actual_session": 24160,
+    "freeze": "ac715e7f0ed99d38b9f4017dea1c85fc8958fd3c5aa3f1a72e139b32a5f271aa",
+    "members": 259,
+    "status": "failed_preserved_qualified"
+  },
+  "public_connection_candidate": {
+    "actual_qualification": {
+      "actual_controller_worker": false,
+      "automatic_eligibility": "unsupported",
+      "bytes": 8099,
+      "elapsed_seconds": 190.291053401,
+      "guard": "c96e5b7708db4ea2b2c976769dfe6824",
+      "optional_inference": false,
+      "path": ".runtime/public-intro-connection-actual-qualification/QUALIFIED.json",
+      "peak_mib": 474.26953125,
+      "session": 51877,
+      "sha256": "269ada8912952d620d5c51db7b235e2f917de20d9524b0b27d0e07e7b16f3906"
+    },
+    "automatic_intro_eligibility": "unsupported; no meter/phrase/naturalstemquality certificate",
+    "cases": 10,
+    "default_create_mix": "canonical unchanged",
+    "disclosure_freeze": {
+      "bytes": 28019,
+      "cases": 13,
+      "rows": 150,
+      "sha256": "7505f592314bc0df75c48106d5d2111f83f2cddca8a6f518652d6f6af2b753b4"
+    },
+    "freeze_bytes": 24161,
+    "freeze_sha256": "f36e17bbc9f65114400a51ec79b47fb9012fb7c6c3c0e002bce1a909d017563b",
+    "owner": "architecture_path",
+    "production_activation": false,
+    "rows": 136,
+    "scope": "ConstructedTEST percasegrant withgenuinefrom_launch/automaticbasicclosure; optionaldiscoveryUnavailable; realnativepreparation/render; no actualcontroller_worker subprocess or automaticeligibilityacceptance.",
+    "status": "actual_13PASS0FAIL0ERROR0SKIP_guard_complete0_independently_qualified_private_TEST_scope_inactive"
+  },
+  "pure_merge_controls": {
+    "first_failed": 1,
+    "first_failed_guard": "fa6bb296c79d4455afa8f7866d78697d",
+    "first_passed": 14,
+    "guard": "4b4fb1a290ef4c658963fe64fa97aa80",
+    "passed": 15
+  },
+  "qualification_run": 37882428786,
+  "qualification_status": "SUCCESS actual attempt2; unchanged verifier accepted exact selected37883010622",
+  "registry_count_committed": 1395,
+  "required_checks_current": {
+    "API_receipt": ".runtime/ci-2b3efd9-qualification/QUALIFIED-RECEIPTS.json",
+    "all_six": "success",
+    "commit": "2b3efd9f0a09a75e29c41854027072441bc82820",
+    "original_qualification_sha256": "c71bd3f82df85aa3583518f6dd910e30eabc05b5d0f5b7cb557d869374d2e3c9",
+    "sha256": "05cf3d0fff82f25531570fa7174a37c44c70d0eb1579dc76049786cbe569eac4"
+  },
+  "required_manual_flags": {
+    "check_candidates": true,
+    "check_container": false,
+    "check_effects": true,
+    "check_native": true,
+    "check_public_path": true,
+    "check_staged": false,
+    "check_torch": true
+  },
+  "runtime40_must_remain_unchanged_until_natural_job_closes": false,
+  "saved_logit_audit": {
+    "cases": 8,
+    "freeze_bytes": 37071,
+    "freeze_sha256": "0fc7efa2a1d0afe3726f7825351e1dcfe488e9b3c3f56d6fbf6dc14e63b01a0d",
+    "new_model_forwards": 0,
+    "status": "original195 RED7pass1fail, newer separatePareto252 control16 qualified; no musical audit/runtime yet"
+  },
+  "saved_logit_audit195": {
+    "fresh_runtime_composer206": "not invoked; blocked",
+    "guard": "8dad3d388c244723b1338a7fc1696359",
+    "positive_failure": "agreed_windows empty",
+    "recovery": "separate outcome-informed ordinary-Pareto method proposal, no test tolerance change",
+    "review_reference": ".runtime/beat-unit-audit-controls-red-review/REVIEW.json",
+    "status": "RED,7pass1fail, cloud195post0"
+  },
+  "saved_pareto_two_source_actual": {
+    "active_numerical_jobs": 0,
+    "candidate_counts": [
+      0,
+      0
+    ],
+    "case_count": 2,
+    "confident_automatic_profiles": 0,
+    "elapsed_seconds": 160.2845225229994,
+    "guard_id": "ddb6c626e5ec4b8fb34cd4e5fe46bce4",
+    "independent_qualification": {
+      "bytes": 21140,
+      "path": ".runtime/beat-unit-pareto-two-source-qualification/QUALIFIED.json",
+      "sha256": "0abc5866d02498bef02d5d6416415a143620e7cba9d7900dd85ef3c098370e10"
+    },
+    "new_network_forward_passes": 0,
+    "old_T05_reclassified": [
+      false,
+      false
+    ],
+    "peak_process_tree_rss_mib": 457.32421875,
+    "production_activation": false,
+    "result_reference": {
+      "bytes": 121923,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\beat-unit-pareto-two-source-results.json",
+      "sha256": "79328a4d75bdb7b5a8d01ce698ada89e004e2b9c49b517cdeb620872e401e460"
+    },
+    "source252_cloud_postflight": 0,
+    "status": "closed_success_independently_qualified_no_candidate_bar_windows"
+  },
+  "snapshot_repair268": {
+    "bridge233": "pending old212 prerequisite; not admitted",
+    "composite_seventeen_qualified": false,
+    "merge_clearance": false,
+    "original14_plus3_tests_byte_exact": true,
+    "production_activation": false,
+    "scratch_filesystem": "existing /tmp host volume; changed from /workspaces",
+    "sixteen_junit": {
+      "bytes": 3259,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-snapshot-sixteen-actual\\tests.xml",
+      "sha256": "1909c4fdef7a171078e6f41787faf5effe7579ad991a93fac9def42b5faccd7e"
+    },
+    "sixteen_qualification": {
+      "bytes": 7853,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-snapshot-sixteen-actual\\QUALIFIED.json",
+      "sha256": "525537a427088d1436c532423170fed7ee2392e0375239be3cfb1ce253decffc"
+    },
+    "source_delta": "loop-local rename preserves original final snapshot",
+    "source_only_speedup_claim": false,
+    "status": "sixteen_qualified_twenty_passed_pending_independent_qualification",
+    "subprocess_bridge_admitted": false,
+    "twenty_junit": {
+      "bytes": 457,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\adjacent-set-snapshot-twenty-actual\\tests.xml",
+      "sha256": "93e654c6852e5d9e754d96d48edaa3b2747f237314c0cb4b887e8b6b8b9e3936"
+    }
+  },
+  "source_and_test_tree_identity_checked": 242,
+  "source_commit": "2b3efd9f0a09a75e29c41854027072441bc82820",
+  "staged_core_first_check": {
+    "failed": 1,
+    "guard": "385ae75ab8c64ad686143750646383cf",
+    "passed": 62,
+    "source_members_pre_post": 276
+  },
+  "staged_core_fresh_check": {
+    "failed": 0,
+    "guard": "30ef4e54534243b39b6b453b8922c610",
+    "passed": 63,
+    "skipped": 0,
+    "source_members_pre_post": [
+      276,
+      287
+    ]
+  },
+  "strict20_candidate": {
+    "actual_guard": {
+      "elapsed_seconds": 37.38647076900088,
+      "id": "ada87b4f70614e71bafec2bf9f715ebf",
+      "peak_mib": 475.19140625,
+      "returncode": 0,
+      "status": "complete"
+    },
+    "cloud_document_drift": "old clean19454/b300686060dd43ea13ef734b51abdf8dbd894f193b987d735ce26bbc54a17e37 preserved locally; exact21018/3a881 local acceptance revision mirrored; no implementation change",
+    "production_activation": false,
+    "qualification": {
+      "bytes": 3821,
+      "path": ".runtime/nonzero-entry-20ms-actual-qualification/QUALIFIED.json",
+      "sha256": "e066c4902a9edb920d04a9e340804814766db2f94221b0bef13f10c20cf07533"
+    },
+    "root_and_audio_review": "CLEAR",
+    "scope": "single finite PCM control; thresholds20ms/2Hz declared before outcomes",
+    "session": 83453,
+    "source_bytes": 31619,
+    "source_postflight": {
+      "actual_exit": 0,
+      "checked": 169,
+      "errors": []
+    },
+    "source_preflight_errors": [],
+    "source_preflight_rows": 169,
+    "source_sha256": "adfc4cb10f8c42497fa796ba0d6c017b624edb5040dee90916723e375eed55fd",
+    "status": "actual one finite genuine PCM case passed and independently metadata qualified"
+  },
+  "subprocess190": {
+    "actual_guard": "b60d8b6d21d04ade87df0f42d0ac252f",
+    "freeze_bytes": 36614,
+    "freeze_sha256": "5021c857a18ff5cda076db19cc182e0a364e8d24e8910f2df5d19a97e8d36d69",
+    "guard_limits_unchanged": true,
+    "qualification_bytes": 7506,
+    "qualification_sha256": "06990af35f61fa8553546265a58550ccf8d3d5497d848d968cdd2a3252510cd6",
+    "session_id": null,
+    "status": "actual6PASS independently qualified, cloud190post0",
+    "test_cases": 6
+  }
+}

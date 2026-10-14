@@ -1,0 +1,91 @@
+{
+  "exact_cases": [
+    "03",
+    "04",
+    "05",
+    "06",
+    "15",
+    "16",
+    "23"
+  ],
+  "external_files": [
+    {
+      "bytes": 27265,
+      "path": ".runtime/artbeat-eight-prediction-selections/DISPATCH-PREPARATION.json",
+      "sha256": "0a2f1114191108594aec093f696c39896f1fd540de300d7913969bffd2052d1a"
+    },
+    {
+      "bytes": 8677,
+      "path": ".runtime/artbeat-eight-capacity-actual/QUALIFIED.json",
+      "sha256": "8a16588e7065e45cc4943e0ccba4b4e259550118e2060dddc26537bbd913f4f6"
+    },
+    {
+      "bytes": 4606,
+      "path": ".runtime/artbeat-eight-capacity-actual/results.json",
+      "sha256": "0150545a2788398967c6e83e835350c51a2f4ee9912cbd495620fc90b2c4e266"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-02-selection.json",
+      "sha256": "74f233f394f946436b57e8e62b6746e197014a4304729fa8b5564a535f210d13"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-03-selection.json",
+      "sha256": "8e507c531b4bb08b1eda830f27360cb0e129a183caec96d019694e2b8d54d6dc"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-04-selection.json",
+      "sha256": "c6891938ea4d2d141506cc8831d46b12e107ff2d111b975f4d671a2e96da93a1"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-05-selection.json",
+      "sha256": "553ca567e43ce556184fefb2d4ccca2b787a4601ea7bad72afdd49f024c542dd"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-06-selection.json",
+      "sha256": "a48343d8b7e614228722e15dad7bad03f5b6bdc770bcb1df7c1c87d211a4b177"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-15-selection.json",
+      "sha256": "145ffe5ae0a846227a3a38bf796f091eb38b3a1c84502980f26a225236842201"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-16-selection.json",
+      "sha256": "8aedc59d5b2be99b8885977ff685ad90aa0ffa770b0665ab23b3efe3ce229399"
+    },
+    {
+      "bytes": 1246,
+      "path": ".runtime/artbeat-eight-prediction-selections/prediction-23-selection.json",
+      "sha256": "d8e149775d2e4a4df7a31c70108c18fe140f6d71b479b632ddd862bbce92f7e8"
+    }
+  ],
+  "external_members": 11,
+  "files": [
+    {
+      "bytes": 17805,
+      "path": ".runtime/collect_artbeat_prediction_metadata.py",
+      "sha256": "9c19ca58241e03beb2a46e8aa968a614b634cdf2df503da2ba60a6af02cc5a9f"
+    },
+    {
+      "bytes": 1965,
+      "path": ".runtime/artbeat-eight-prediction-collector-preparation/README.md",
+      "sha256": "5fae48038dbd4d3759c81ac1c12d0b4cb98b33742e0e21449926d7a7d3cce67c"
+    }
+  ],
+  "owned_members": 2,
+  "remaining_gates": [
+    "independent source review",
+    "root actual metadata collection",
+    "independent prediction qualification"
+  ],
+  "root_only_execution": true,
+  "schema": "artbeat-prediction-metadata-collector-source-v1",
+  "status": "source_review_only_not_invoked",
+  "total_members": 13
+}

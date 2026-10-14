@@ -1,0 +1,29 @@
+{
+  "bounded_repair": "Admit the original compiled policy proof rows into the existing physical proof list before the next guard, and carry those exact originals through final natural completion and public return. Do not recapture replacement owners.",
+  "communicated_to": [
+    "root",
+    "architecture_path"
+  ],
+  "draft_references": [
+    {
+      "bytes": 22636,
+      "path": ".runtime/customer-readiness-next-step/natural-role-producer-draft/proposed/prepared_set_init.py",
+      "sha256": "41c01e0fbdcc57c5fd854a85067fab7d0f4a01edc51f377d0f27a794e3bb0b06"
+    },
+    {
+      "bytes": 6709,
+      "path": ".runtime/customer-readiness-next-step/natural-role-producer-draft/proposed/natural_contract.py",
+      "sha256": "6cd72df48ad91e6600c9f9523d9d8e2e97646238dcf2d0cc77bcd44c365b0924"
+    },
+    {
+      "bytes": 16015,
+      "path": ".runtime/customer-readiness-next-step/natural-role-producer-draft/proposed/natural_execution.py",
+      "sha256": "e29a4d2703b00f868a544af23f31c7884bf9ae252254a2f3ceed70b8c22cc2bf"
+    }
+  ],
+  "finding": "The natural compiler returns original application policy proofs in retained_policy_dependencies (refusal) or retained_dependencies (positive), but from_reports currently seals the supplied dictionary without adding those original proof rows to its c_proofs before the next guard callback. Its code_members contains Python only, excluding natural_methods.json. A same-byte foreign replacement of the catalogue at that callback can evade the outer pure proof and be newly captured by a later positive decision compilation.",
+  "finding_id": "NAT-POLICY-OWNER-1",
+  "schema": "natural-role-draft-provisional-source-finding-v1",
+  "scope": "Source-only read of an unsealed draft. No candidate execution, target imports, canonical edits, cloud calls or claim that an actual exploit/control ran. Current empty catalogue remains a natural applicability/calibration gap, separate from software fixture admission.",
+  "status": "reported_before_author_seal_not_final_packet_verdict"
+}

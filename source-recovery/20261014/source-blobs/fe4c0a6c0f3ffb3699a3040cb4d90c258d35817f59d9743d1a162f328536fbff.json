@@ -1,0 +1,89 @@
+{
+  "attempt": "c6a00a7979ea4a86afc032b0dbab7a70",
+  "candidate_metadata_root": "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70/run_diagnostic.py"
+  ],
+  "diagnostic_budget": "One600 runner clock before cold imports, four controls, all original input admission and two-entry preparation. Original90 render reserve; terminal full proof included. No new per-phase clock.",
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "test_saved_entries",
+      "name": "test_variable_observed_cycles_keep_counts_and_exact_nine_endpoints"
+    },
+    {
+      "classname": "test_saved_entries",
+      "name": "test_unaligned_or_short_cycles_abstain_without_filling_boundaries"
+    },
+    {
+      "classname": "test_saved_entries",
+      "name": "test_actual_component_writer_preserves_all_six_channels_and_canonical_slice"
+    },
+    {
+      "classname": "test_saved_entries",
+      "name": "test_late_same_byte_component_replacement_refuses_without_adopting_foreign_owner"
+    }
+  ],
+  "expected_software_count": 4,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-natural-saved-entry-c6a00a7979ea4a86afc032b0dbab7a70/run_diagnostic.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 0,
+  "maximum_model_calls": 0,
+  "maximum_prepared_assets": 2,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 64,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "natural_result_scope": "Conditional original canonical component assets and unchanged planner abstention; no meter, voice absence, native-boundary, phrase, wet-tail or customer completion authority.",
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "renders": 0,
+  "schema": "natural-saved-entry-diagnostic-command-v1",
+  "status": "source_only_requires_independent_peer",
+  "transported_inputs": {
+    "BRANCH-INPUTS.json": {
+      "bytes": 88481,
+      "path": ".runtime/natural-residual-voice-measurement-preparation/BRANCH-INPUTS.json",
+      "sha256": "9f448a2ddfa466d8ccf44ca24f6c0b0606440d0d4b0a69764c5abbb8ed4993f0"
+    },
+    "OBSERVATION-QUALIFIED.json": {
+      "bytes": 32303,
+      "path": ".runtime/natural-entry-actual-independent/QUALIFIED.json",
+      "sha256": "187dcd7665a4b4addc88bd07e47332acb63dc6417a8ecc8b40a7b114141dac39"
+    },
+    "SAVED-OBSERVATIONS.json": {
+      "bytes": 270562,
+      "path": ".runtime/natural-entry-stream-actual-72ab8e077f6d4928a26783a0658a1e49/metadata/observations/natural-entry-observations.json",
+      "sha256": "b4ce2f637f110e6c047b415a6ab8c05b834e4cc31463bbbba28848f9fa8ded50"
+    }
+  },
+  "transported_metadata_scope": "New exclusive TMP copies of exact original content; fresh captured owners. Original historical paths/physical identities in documents remain attributed history, not recreated runtime authority."
+}

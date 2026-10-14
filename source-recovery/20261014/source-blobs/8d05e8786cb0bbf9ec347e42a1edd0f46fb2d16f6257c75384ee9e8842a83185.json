@@ -1,0 +1,198 @@
+{
+  "activation": false,
+  "additive_actual_Q_schema_association": "Source predicate now includes exact independently qualified subset classname tests.test_analysis_obligation_queue. All counts, ten names, test source, raw records, guards and required actual current28 remain strict. No original Q edit.",
+  "changed_function_asts": {
+    "child_candidate.py": [
+      "_admit_default_release",
+      "_default_operation"
+    ],
+    "launcher_candidate.py": [
+      "_driver"
+    ]
+  },
+  "current_epoch_reference": {
+    "bytes": 60874,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-successor/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "f0445041a00d89523bbde4b1972ef5921fa6f6d5ac8c0568e94f3483d40c1bcd"
+  },
+  "driver": {
+    "bytes": 29830,
+    "path": "development/jamalt-queued-pair-current126-candidate/driver_candidate.py",
+    "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+  },
+  "driver_basis": {
+    "bytes": 4837,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/SOURCE-PROPOSAL.json",
+    "sha256": "1bf243ef1e82ca0a237a0e1ba0ad4bedec38917b7f276579c859d4c005ff77af"
+  },
+  "held_changed_source_references": [
+    {
+      "bytes": 37081,
+      "path": "development/jamalt-queued-pair-current126-candidate/child_candidate.py",
+      "sha256": "f3d4c5c52393263c50dc4874398957574fd69aca609361034c0baa7d5fd12102"
+    },
+    {
+      "bytes": 31719,
+      "path": "development/jamalt-queued-pair-current126-candidate/launcher_candidate.py",
+      "sha256": "72650b6e0c75a2c093e9710ccea03c49df0a23cb13d8fce9bd839c93d8ca0986"
+    },
+    {
+      "bytes": 48485,
+      "path": "development/jamalt-queued-pair-current126-candidate/CODE-PINS.json",
+      "sha256": "d389692c5aa1d232b06b6b189a037957eb0130752572eb03014b8a2b8edc83d1"
+    },
+    {
+      "bytes": 10933,
+      "path": "development/jamalt-queued-pair-current126-candidate/CURRENT-ADMISSION.json",
+      "sha256": "e642b0e6a3b9d0cba3967f67a7bc6b9c37ca349df281bb40037cff069561b50b"
+    },
+    {
+      "bytes": 4715,
+      "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-PINS.json",
+      "sha256": "fb43fe2e8314acad13b8a1d9a8a428079ec77ef59a63caa7fb1e74abc5267d44"
+    }
+  ],
+  "historical_failed_fullsuite_reference": {
+    "bytes": 11145,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/full_permanent_suite/FAILED-QUALIFIED.json",
+    "sha256": "1adb328aba9d517323678c55ca0115615129faabcd0410354e8d61ca7ee4828f"
+  },
+  "natural_outcome": null,
+  "new_family": "development/jamalt-queued-pair-current126-candidate",
+  "numerical_calls_by_author": 0,
+  "original_preserved_files": [
+    {
+      "bytes": 28091,
+      "path": "development/jamalt-pyin-current116-pair-successor/child_candidate.py",
+      "sha256": "2d5ae0c6b2dfb898552c332472f3f8b060c75905ec0fa4efb8eef90c3a99bf8b"
+    },
+    {
+      "bytes": 31629,
+      "path": "development/jamalt-pyin-current116-pair-successor/launcher_candidate.py",
+      "sha256": "0d588ec65fdb78dd06e108b1f9142792b73a58fd9170ee46a1af65930f28b45f"
+    },
+    {
+      "bytes": 29708,
+      "path": "development/jamalt-pyin-current116-pair-successor/driver_candidate.py",
+      "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+    },
+    {
+      "bytes": 23410,
+      "path": "development/jamalt-pyin-current116-pair-successor/CODE-PINS.json",
+      "sha256": "9199cb6ce7ca64589c1b61ff9416ca50852c6b8360eea4849dd3c68fe9520e33"
+    },
+    {
+      "bytes": 4520,
+      "path": "development/jamalt-pyin-current116-pair-successor/SOURCE-PINS.json",
+      "sha256": "b5cae5e3df64155028eef7bd86a1ad30a70744fc3a82a1e9b8c659fac2202721"
+    },
+    {
+      "bytes": 3094,
+      "path": "development/jamalt-pyin-current116-pair-successor/CURRENT-ADMISSION.json",
+      "sha256": "9bd99841298d5ed0da1cfeb206d54e3b85cda11e4028190d873ebc711a82a300"
+    }
+  ],
+  "pending": [
+    "Independent final source/operator review",
+    "Root-selected actual successful fullsuite and fresh strict canonical28 Q references; neither is inferred from source",
+    "One root-dispatched original-supervisor fixed-pair attempt only after actual prerequisites"
+  ],
+  "predecessor_family": "development/jamalt-pyin-current116-pair-successor",
+  "schema": "queued-natural-pair-source-delta-v1",
+  "scope": [
+    "Child admits queued derivative, complete current source/test bytes, strict pYIN setup, original actual raw qualifications and final membership.",
+    "Loader accepts exact reviewed queued driver pin while retaining historical word17 original driver/Q explicitly.",
+    "Original grant/alias/default execution helpers, parent supervisor, two recordings, parser/scorer/protocol, estimator configuration and tolerances remain unchanged.",
+    "Prior canonical10 source/test scope stays historical after one unrelated controlled fixture repair; fresh fullsuite independently executes all ten again."
+  ],
+  "status": "held_source_only_actual_qualifications_required",
+  "strict_setup": {
+    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
+      "bytes": 132606,
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    "development/pyin-production-integration-candidate/tests/conftest.py": {
+      "bytes": 7244,
+      "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "sha256": "dae8946456376cc8d51211055ae87293a13b65921c98cb5b4eab15935692d1a6"
+    },
+    "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py": {
+      "bytes": 23354,
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+      "sha256": "92ecefe8dd588a6a17581ed16c1e23ca9c4f75d7e391352f3f5251d3d73c50f3"
+    }
+  },
+  "strict_setup_review_reference": {
+    "bytes": 2725,
+    "path": ".runtime/queue-current-pyin-admission-independent/INTEGRITY-SUCCESSOR-REVIEW.json",
+    "sha256": "68d590c9dfefee548d20615eecf4ecefcf7c80c4ae516acb6b2a2e9d117c924a"
+  },
+  "unchanged_bodies": [
+    {
+      "copy": {
+        "bytes": 17222,
+        "path": "development/jamalt-queued-pair-current126-candidate/supervisor_candidate.py",
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      },
+      "original": {
+        "bytes": 17222,
+        "path": "development/jamalt-pyin-current116-pair-successor/supervisor_candidate.py",
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      }
+    },
+    {
+      "copy": {
+        "bytes": 16001,
+        "path": "development/jamalt-queued-pair-current126-candidate/publisher_reference.py",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      },
+      "original": {
+        "bytes": 16001,
+        "path": "development/jamalt-pyin-current116-pair-successor/publisher_reference.py",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      }
+    },
+    {
+      "copy": {
+        "bytes": 19137,
+        "path": "development/jamalt-queued-pair-current126-candidate/scorer_candidate.py",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      },
+      "original": {
+        "bytes": 19137,
+        "path": "development/jamalt-pyin-current116-pair-successor/scorer_candidate.py",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      }
+    },
+    {
+      "copy": {
+        "bytes": 3956,
+        "path": "development/jamalt-queued-pair-current126-candidate/FIXED-PROTOCOL.json",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      },
+      "original": {
+        "bytes": 3956,
+        "path": "development/jamalt-pyin-current116-pair-successor/FIXED-PROTOCOL.json",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      }
+    },
+    {
+      "copy": {
+        "bytes": 518,
+        "path": "development/jamalt-queued-pair-current126-candidate/PAIR-PINS.json",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      },
+      "original": {
+        "bytes": 518,
+        "path": "development/jamalt-pyin-current116-pair-successor/PAIR-PINS.json",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      }
+    }
+  ],
+  "unexecuted317_preservation_reference": {
+    "bytes": 7711,
+    "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/MANIFEST.json",
+    "sha256": "cd4c707663b9deda3b3ec4cdfac853777f4ba1537044eef104639a74b6ca4eee"
+  }
+}

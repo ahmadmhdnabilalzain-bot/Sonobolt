@@ -1,0 +1,126 @@
+{
+  "external_count": 14,
+  "external_files": [
+    {
+      "bytes": 43642,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/results.json",
+      "sha256": "cfb8ca265001e0bea4cb7bdad058fa19b8dce4ca4cace528b4b6b5215e61071c"
+    },
+    {
+      "bytes": 43826,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/0-logits.json",
+      "sha256": "04aa197667571e9e2b760ce01b7bc2c83464f8122adbcc2f0ff313fbbc7ad6e3"
+    },
+    {
+      "bytes": 43728,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/1-logits.json",
+      "sha256": "0549ae1742a904a4d08a6030b0a4a7ace73760b4315cea70be64f911a98ba1a8"
+    },
+    {
+      "bytes": 1372,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/0-minimal.json",
+      "sha256": "40a673ebb0ec6b7b5182abb7362ca8d7b575da574496d50e556203f972639996"
+    },
+    {
+      "bytes": 1052,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/0-dbn.json",
+      "sha256": "d5acf065d49e5bae6bb630dd052d7bc56e6acfaa30f1f68d1dc110e464486e93"
+    },
+    {
+      "bytes": 1402,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/1-minimal.json",
+      "sha256": "0d6828696fa7766dd66731c0f12fba22604671d7a5756639bd4d77615895f921"
+    },
+    {
+      "bytes": 1362,
+      "path": ".runtime/cloud-reports/launch-8bc6ae8b20734a60814a6cd21594d3e7/worker/b03-fixed-decoders-c5faf42db96947aea4ab791729291256/1-dbn.json",
+      "sha256": "749ae6a0abae4fb9de7aaf8848cbcad2583e7c0c31b9bcf609cee3ffb55a72e1"
+    },
+    {
+      "bytes": 3160,
+      "path": "development/beat-this-final0-comparison-candidate/B03-PROTOCOL.json",
+      "sha256": "dbe5bbc3b379760a7e6f0a09c0504dd2b6938fce018f0f3229450ac3d4709670"
+    },
+    {
+      "bytes": 22832,
+      "path": "development/beat-this-final0-comparison-candidate/original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 21100,
+      "path": "development/beat-this-final0-comparison-candidate/compare_final0.py",
+      "sha256": "ca1faf2b9b384aaf18e84927763c8dd060089695df895c9238cf121291ab4e03"
+    },
+    {
+      "bytes": 20034,
+      "path": "development/beat-this-final0-comparison-candidate/run_final0.py",
+      "sha256": "3525428446703543f000d62cc9937eafeb5e7984ff69fd6f935b6ee2fdfcc093"
+    },
+    {
+      "bytes": 4042,
+      "path": "development/beat-this-final0-comparison-candidate/authority.py",
+      "sha256": "1d6be204327af2a99244f2eac565b803f30e6ddfb79d96e93879e2fdebb08107"
+    },
+    {
+      "bytes": 30262,
+      "path": "development/beat-this-final0-comparison-candidate/SOURCE-PROPOSAL.json",
+      "sha256": "c71e1c39d9b29f3ac7c9438826f81e53093204ebb18e115ccfe9c2a134d3780c"
+    },
+    {
+      "bytes": 662,
+      "path": "development/generated-intro-tempo-candidate/next-policy/DJ-ADJACENCY-POLICY.json",
+      "sha256": "4e74f9343e91cd523a83adc269012c5dabece4ab343f6215e9753b6b62aebe6b"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 5606,
+      "path": "development/beat-unit-ambiguity-research-candidate/CONTROLS-AND-CORPUS.json",
+      "sha256": "9c29efb5b2e5d4577fa8c63f8f2783c5298d37d65dd8f1bed00f2cb3bca7b76a"
+    },
+    {
+      "bytes": 7863,
+      "path": "development/beat-unit-ambiguity-research-candidate/METHOD.json",
+      "sha256": "aa6e6521284ae250abedb87fbb4e9b46c482cf3b012e0415f5ef253eb2c631b3"
+    },
+    {
+      "bytes": 2542,
+      "path": "development/beat-unit-ambiguity-research-candidate/PRIMARY-SOURCES.json",
+      "sha256": "cce709b191eadcc6dcdda4700d727b2547faf5f73ca5b2773b8c41f9fea00911"
+    },
+    {
+      "bytes": 7665,
+      "path": "development/beat-unit-ambiguity-research-candidate/README.md",
+      "sha256": "d6cf02efa2c72c3e370d617588693f2c1a9bcac16bf9432296893794c2c7ef73"
+    },
+    {
+      "bytes": 7094,
+      "path": "development/beat-unit-ambiguity-research-candidate/RECORDED-DIAGNOSIS.json",
+      "sha256": "c3255f603adf73bf5a846c9b40131d5f031854d7f94463492d7153a11ecd2705"
+    },
+    {
+      "bytes": 4889,
+      "path": "development/beat-unit-ambiguity-research-candidate/SOURCE-FREEZE.json",
+      "sha256": "6d974502ddb1d721b8e4e8ba142e2a25f87088e920997922a7a5a90f9a6c9728"
+    },
+    {
+      "bytes": 9807,
+      "path": "development/beat-unit-ambiguity-research-candidate/METHOD-DETAILS.json",
+      "sha256": "974873d9a9a38e10bfa5e248fc71019299eb28a3ac310631ffb566c9449c5a60"
+    },
+    {
+      "bytes": 910,
+      "path": "development/beat-unit-ambiguity-research-candidate/METHOD-COMPLETION.json",
+      "sha256": "a5c233d2e103a0021c228e3fce58b9acb495ad837d98ac721dc0295340c3c972"
+    }
+  ],
+  "no_authorization": "No acquisition/runtime/model/new resource launch; implementation and actual root admission remain separate.",
+  "owned_count": 8,
+  "predecessor_exact": {
+    "bytes": 4889,
+    "path": "development/beat-unit-ambiguity-research-candidate/SOURCE-FREEZE.json",
+    "sha256": "6d974502ddb1d721b8e4e8ba142e2a25f87088e920997922a7a5a90f9a6c9728"
+  },
+  "schema": "beat-unit-ambiguity-research-method-successor-freeze-v1",
+  "status": "source_only_additive_method_details"
+}

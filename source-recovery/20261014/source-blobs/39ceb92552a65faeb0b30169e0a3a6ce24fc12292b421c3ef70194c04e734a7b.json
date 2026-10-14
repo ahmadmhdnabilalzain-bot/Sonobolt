@@ -1,0 +1,50 @@
+{
+  "canonical_changes": false,
+  "finding": "QF1: final custom clock could mutate report/record in memory after semantic checks while original files remained unchanged.",
+  "legacy_RED_packet_mutated": false,
+  "new_invocations_in_Q10_proposed_only": 2,
+  "new_source": {
+    "bytes": 76220,
+    "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/src/djai/automatic_analysis.py",
+    "sha256": "2d4642c02b2db8904b89e978d9f66d410d7abbe3626f0a3d81302afbc9eb12cb"
+  },
+  "new_test": {
+    "bytes": 22177,
+    "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/tests/test_analysis_obligation_queue.py",
+    "sha256": "eedf95961a52baea0308734033327c4e4ae4cea567dad031bbcce225a4b59e83"
+  },
+  "old_proposed_packet_mutated": false,
+  "old_source": {
+    "bytes": 74289,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/src/djai/automatic_analysis.py",
+    "sha256": "ab2bd739a7c986eed1f599b8f6244be24bd973183f8a4187ff301d20560f0b71"
+  },
+  "old_test": {
+    "bytes": 19794,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+    "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+  },
+  "original_proposal_freeze": {
+    "bytes": 8381,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/SOURCE-FREEZE.json",
+    "sha256": "eefd46425bbf935e6ac159f56b231a31faa441b79bcb2d070047b269467d5a60"
+  },
+  "schema": "natural-analysis-queue-final-semantic-source-successor-v1",
+  "source_delta": "Add pure verify_final_semantics method and call for every session after the final clock/budget check, before all existing file proofs. Exact reverse restores old full body.",
+  "status": "held_source_only_no_GREEN_dispatch",
+  "target_imports_tests_numerics_cloud": false,
+  "test_count": 10,
+  "test_delta": "Only subject current-baseline/ownsource pointers; append two proposed-only in-memory faults to Q10. Entire old Q10 statement prefix and all ten original case assertions remain exact.",
+  "unchanged_callers": [
+    {
+      "bytes": 21091,
+      "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/src/djai/mix_job.py",
+      "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+    },
+    {
+      "bytes": 29830,
+      "path": ".runtime/natural-analysis-queue-preparation/semantic-successor/driver_candidate.py",
+      "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+    }
+  ]
+}

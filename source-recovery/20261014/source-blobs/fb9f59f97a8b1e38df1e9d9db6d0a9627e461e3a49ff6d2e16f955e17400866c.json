@@ -1,0 +1,64 @@
+{
+  "schema": "inactive-final-current-contract-preparation-v2",
+  "status": "actual63_and_root_integration_pending",
+  "files": {
+    "conftest.py": {
+      "bytes": 2586,
+      "sha256": "96db6632519200f8b45692f7cff87803c9faa3af7c8af1fb2c07efc9cd2275c9"
+    },
+    "finalize_current.py": {
+      "bytes": 7070,
+      "sha256": "5f5230a593e461344c392edbe0c47378e0caa0270658ced3d5f92d755b814a07"
+    },
+    "initial-unexecuted-preparation/conftest.py.txt": {
+      "bytes": 1353,
+      "sha256": "0bfc98a9a1dc26f1e2277a1fe7de0996f5808148f29fed3384c03fdfc038e51c"
+    },
+    "initial-unexecuted-preparation/finalize_current.py.txt": {
+      "bytes": 5799,
+      "sha256": "42f3779ac4b488811f942f33e766ea87b7a37302217c090e20f582baa45c3ba2"
+    },
+    "initial-unexecuted-preparation/MANIFEST.json": {
+      "bytes": 757,
+      "sha256": "0cd25c0c0643cf65245afb3b36b33b12e1c57d730e8a91e919e6c0f5a1dc27fc"
+    },
+    "initial-unexecuted-preparation/PREPARATION-FREEZE.json.txt": {
+      "bytes": 1279,
+      "sha256": "9ef8b103e1d08e65c096dd77c3a125702ce615e8345e7297cf3345391eb823ad"
+    },
+    "initial-unexecuted-preparation/README.md.txt": {
+      "bytes": 956,
+      "sha256": "85ad2a4455eac3c851705f014f430c925ac6f2c0bae8e8e88386c5a4c63e351a"
+    },
+    "initial-unexecuted-preparation/test_public_selection.py.txt": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    },
+    "README.md": {
+      "bytes": 1216,
+      "sha256": "036370071f700430d0386b644f6d0980d42758781178a58d79b6b9e23c305eb1"
+    },
+    "test_public_selection.py": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    }
+  },
+  "external_files": {
+    "development/ci-current-selector-contract-successor/test_public_selection.py": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    },
+    "development/ci-current-selector-contract-successor/conftest.py": {
+      "bytes": 1353,
+      "sha256": "0bfc98a9a1dc26f1e2277a1fe7de0996f5808148f29fed3384c03fdfc038e51c"
+    },
+    "development/ci-current-selector-contract-successor/SOURCE-FREEZE.json": {
+      "bytes": 45212,
+      "sha256": "bd9a138ca3d6459af8f37e9e60004a950ce125cb50803fcbf4a4fce6a803f666"
+    }
+  },
+  "runtime_not_historical_freeze": true,
+  "test_payload_byte_exact": true,
+  "conftest_loader_changed_explicitly": true,
+  "scope": "Metadata-only preparation. No SOURCE-ORIGIN minted, no helpers executed, no production change."
+}

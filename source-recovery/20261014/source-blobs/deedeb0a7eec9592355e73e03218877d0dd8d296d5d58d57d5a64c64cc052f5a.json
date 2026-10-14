@@ -1,0 +1,116 @@
+{
+  "all_six_payloads_exact": true,
+  "all_twelve_original_helpers_AST_exact": true,
+  "attempt": "db51107be7884df188d8a76abecd15f5",
+  "changed_function_ASTs": [
+    "main"
+  ],
+  "delta": {
+    "bytes": 6596,
+    "path": ".runtime/full-repair-six-cloud-sync-stage-release-successor/SOURCE-DELTA.patch",
+    "sha256": "8628bc4f3eb9343e5f889c6c6ce517e18efc2afd6ce3f5c9ff804f282b426b26"
+  },
+  "disk_metadata": {
+    "actual_available_disk_checked": false,
+    "additional_final_4KiB_workspace_allocation_after_release": 49152,
+    "net_six_target_4KiB_allocation_after_publication": 49152,
+    "note": "Root checks actual stage/metadata/quota/journal capacity. No model/recording/root retirement or generic/recursive deletion.",
+    "released_original_temporary_stage_4KiB_allocation": 36864,
+    "six_stage_4KiB_allocation_before_publication": 94208
+  },
+  "execution": {
+    "Git_mutation": false,
+    "cloud": false,
+    "invoked": false,
+    "target_imports": false,
+    "tests": false
+  },
+  "expected_full494_source_bytes_membership_unchanged": true,
+  "installer": {
+    "bytes": 15907,
+    "path": "install_once.py",
+    "sha256": "29a8b99e275d34739de608f2e07cb6488008b7350f4078fbdf7a452e25070947"
+  },
+  "manifest": {
+    "bytes": 4816,
+    "path": "inputs/INSTALLATION-MANIFEST.json",
+    "sha256": "c38bf0fc0b2b618ff6d03d2fcae86995a13f6a201287811fe665768e37c46c8c"
+  },
+  "metadata_root": "/tmp/djai-full-repair-six-sync-db51107be7884df188d8a76abecd15f5",
+  "preserved_predecessor_association": {
+    "bytes": 4165,
+    "path": ".runtime/full-repair-six-cloud-sync-stage-release-successor/ORIGINAL-SOURCE-ASSOCIATION.json",
+    "sha256": "75be66821a67eb60802d9ee64864a891f04a35fb4cd7b1f4f961ae9b21ad078c"
+  },
+  "preserved_unexecuted_predecessor": {
+    "bytes": 14793,
+    "path": ".runtime/full-repair-six-cloud-sync-stage-release-successor/ORIGINAL-INSTALLER.py.txt",
+    "sha256": "bb348ec277629668b2ebe794f68b904a2cbcd4c7a45acea398655b82aaf9a0ae"
+  },
+  "schema": "full-repair-six-original-stage-release-source-association-v1",
+  "scope": [
+    "Only the three originally owned unused new-leaf temporary stages released, after all six targets/full494/116126/248/backups/stages proved and original published owners retained.",
+    "Uses inherited remove_owned with original stage owner prefix and original ancestors after immediate full hold. Confirm absence and ancestors before success.",
+    "Repeated final original/published source and backup proofs plus released-stage absence before receipt and after footer; cleanup failure produces no successreceipt.",
+    "Foreign or changed stage is refused by original full proof; failures preserve originals/backups/remaining stages/partial publications/foreign leaves. Serialized proofs are not kernel CAS.",
+    "New attempt and fixed TMP metadata root; entire initial unexecuted source and association remain literal."
+  ],
+  "source_freeze": {
+    "bytes": 1672,
+    "path": "SOURCE-FREEZE.json",
+    "sha256": "6825fa377b3612a181c7928e4282628460481097ed37e10d7fe7bdcd940b70d4"
+  },
+  "status": "held_source_only_uninvoked",
+  "transfer_allowlist": [
+    {
+      "bytes": 1672,
+      "path": "SOURCE-FREEZE.json",
+      "sha256": "6825fa377b3612a181c7928e4282628460481097ed37e10d7fe7bdcd940b70d4"
+    },
+    {
+      "bytes": 123859,
+      "path": "inputs/EXPECTED-SOURCE.json",
+      "sha256": "9bf89b59ccaec5119b2b281dc9d4443eff2b76589472c35b6c58b9ed6b7d14cb"
+    },
+    {
+      "bytes": 4816,
+      "path": "inputs/INSTALLATION-MANIFEST.json",
+      "sha256": "c38bf0fc0b2b618ff6d03d2fcae86995a13f6a201287811fe665768e37c46c8c"
+    },
+    {
+      "bytes": 15907,
+      "path": "install_once.py",
+      "sha256": "29a8b99e275d34739de608f2e07cb6488008b7350f4078fbdf7a452e25070947"
+    },
+    {
+      "bytes": 39238,
+      "path": "payload/00.txt",
+      "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+    },
+    {
+      "bytes": 1366,
+      "path": "payload/01.txt",
+      "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+    },
+    {
+      "bytes": 9799,
+      "path": "payload/02.txt",
+      "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+    },
+    {
+      "bytes": 19336,
+      "path": "payload/03.txt",
+      "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+    },
+    {
+      "bytes": 9747,
+      "path": "payload/04.txt",
+      "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+    },
+    {
+      "bytes": 3988,
+      "path": "payload/05.txt",
+      "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+    }
+  ]
+}

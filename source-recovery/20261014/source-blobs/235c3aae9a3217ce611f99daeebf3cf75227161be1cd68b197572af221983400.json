@@ -1,0 +1,41 @@
+{
+  "schema": "original-local-tempo-reuse-source-v1",
+  "files": [
+    {
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+      "bytes": 28952,
+      "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/controller.py.txt"
+    },
+    {
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/worker.py",
+      "bytes": 4491,
+      "sha256": "de6d48a75c9e8a248e15594ff4190a1e76ed3b9295487b2a57e002f3bfa6ea94",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/worker.py.txt"
+    },
+    {
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+      "bytes": 9209,
+      "sha256": "952c079c588ccf66c73336ce5a84db4693f6b6d5f8e8266a51e77902131a8c58",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/authority.py.txt"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/variable_deck.py",
+      "bytes": 16385,
+      "sha256": "ca9b2e3e32f36c31cb5c501bc71a243700c1c8e032c98f45b5b00711c97d0937",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/variable_deck.py.txt"
+    },
+    {
+      "path": "development/generated-intro-tempo-candidate/intro_contract.py",
+      "bytes": 12689,
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/intro_contract.py.txt"
+    },
+    {
+      "path": "src/djai/scheduled_render.py",
+      "bytes": 23592,
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/scheduled_render.py.txt"
+    }
+  ]
+}

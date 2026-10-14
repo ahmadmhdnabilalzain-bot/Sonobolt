@@ -1,0 +1,69 @@
+{
+  "no_automatic_activation": true,
+  "no_models_media_or_numerical_evidence": true,
+  "original_control_ids_preserved": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8"
+  ],
+  "schema": "original-fine-phase-prospective-controls-amendment-v1",
+  "scientific_limit": "Location stability and synthetic envelope-center precision do not identify onset, beat, meter, phrase or a universally correct half/double unit.",
+  "status": "design_only_before_implementation_or_observation",
+  "unchanged_numeric_constants": {
+    "known_center_absolute_error_frames": 44,
+    "maximum_location_width_frames": 44,
+    "mean_windows_frames": [
+      45,
+      89,
+      177
+    ],
+    "neighborhood_radius_frames": 1024,
+    "normalized_support_threshold": [
+      1,
+      4
+    ],
+    "top_absolute_excess_fraction": [
+      9,
+      10
+    ]
+  },
+  "within_case_additions": [
+    {
+      "add": "Retain every carrier-ripple plateau. If all retained coordinates span<=44, narrow_location_observation is permitted without asserting one peak/attack; independent known envelope-center metric still decides precision.",
+      "id": "F1"
+    },
+    {
+      "add": "Different declared triangular envelope/carriers must use identical thresholds and full candidate rules; no shape-specific fit or promised pass. Exact waveform constructor parameters must be source-frozen before its first generation.",
+      "id": "F2"
+    },
+    {
+      "add": "Common finite nonzero gain scales P,B,D together and leaves ordering/comparable flags invariant in exact arithmetic; floating overflow/nonfinite refuses, no arbitrary epsilon. Opposite polarity and channel swap preserve power.",
+      "id": "F3"
+    },
+    {
+      "add": "Pure candidate rule controls: multiple plateaus with bounding width44 retained together; width45 unknown; two equally high distant plateaus unknown; disconnected narrow peaks retain gaps/multiplicity. None chooses a nearest/report-centered winner.",
+      "id": "F4"
+    },
+    {
+      "add": "B=0 equal normalized prominences must still rank by actual D. Missing scale or unsupported midpoint remains unknown; sustained carrier cannot be called a unique attack.",
+      "id": "F5"
+    },
+    {
+      "add": "Same-scale midpoint comparison has exact equality at9/10 of weaker endpoint, below-boundary retained without absence claim, any-scale warning, and unknown-endpoint refusal. Weak extra peaks remain recorded; grouping is unknown even without warning.",
+      "id": "F6"
+    },
+    {
+      "add": "No clock activation by this measurement companion. Keep full localization intervals for prospective rate-bound counterexamples; midpoint-only feasibility remains insufficient.",
+      "id": "F7"
+    },
+    {
+      "add": "Descriptor must retain all raw candidate and rejected rows before scorer labels; original owner-safe finality and original source/report proof unchanged.",
+      "id": "F8"
+    }
+  ]
+}

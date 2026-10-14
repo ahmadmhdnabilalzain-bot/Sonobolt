@@ -1,0 +1,38 @@
+{
+  "claims": {
+    "CI_success": false,
+    "executed": false,
+    "merge_clearance": false,
+    "tests": false
+  },
+  "external_original_strict_setup": 3,
+  "inherited_helper_asts": [
+    "ancestry",
+    "decode",
+    "encoded",
+    "fields",
+    "hold",
+    "identity",
+    "owned_write",
+    "relative",
+    "remove_owned",
+    "reprove",
+    "require",
+    "row_shape"
+  ],
+  "operator": {
+    "bytes": 16760,
+    "path": ".runtime/ci-current126-final-installation-preparation/install_ci126_once.py",
+    "sha256": "29ab9da9a5febcd53819f2efbc309407e6faf3073f8ba8c40788a7e651f82fda"
+  },
+  "original_operator": {
+    "bytes": 15401,
+    "path": ".runtime/turbo-current-adjacent-operator-preparation/install_current_adjacent_once.py",
+    "sha256": "453856d123684fafef59d7549b820e4249d51cc2e9e57d62b01a59c00c9a9621"
+  },
+  "prospective_publication_union": 36,
+  "schema": "ci126-final27-installer-source-association-v1",
+  "status": "source_only_unexecuted",
+  "targets": 27,
+  "writer_limit": "Serialized root replacement with original pre/post proofs; no atomic kernel compare-and-swap claim. All27 originals/backups/stages before any target replacement; preserve partial writes and foreign targets on failure."
+}

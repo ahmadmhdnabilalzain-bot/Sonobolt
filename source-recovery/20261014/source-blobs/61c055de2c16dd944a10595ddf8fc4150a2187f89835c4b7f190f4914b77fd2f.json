@@ -1,0 +1,56 @@
+{
+  "all_members_exact_CRC_size_SHA_live_source": true,
+  "archive": {
+    "bytes": 1122286,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/source319.zip",
+    "sha256": "d25b838964076465939f5c2b4b9d53d6730bd360925067392dc026eea3b5069f"
+  },
+  "archive_members": 319,
+  "claims": {
+    "activation": false,
+    "cloud": false,
+    "imports": false,
+    "numerical": false
+  },
+  "freeze": {
+    "bytes": 65142,
+    "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-FREEZE.json",
+    "sha256": "7385084d9bc687ad36f00718e99dec1355efcd6762099685e9b9df999ac68aa9"
+  },
+  "operator": {
+    "bytes": 8814,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/dispatch_once.py",
+    "sha256": "7ba227bb9da53028adb08032c81219635ddf526e5eddb0cbb50bdb9cc37bd21c"
+  },
+  "operator_arguments": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/jamalt-queued-pair-current126-operator-preparation/dispatch_once.py",
+    "--operator-bytes",
+    "8814",
+    "--operator-sha256",
+    "7ba227bb9da53028adb08032c81219635ddf526e5eddb0cbb50bdb9cc37bd21c",
+    "--qualification-input-path",
+    "ROOT_SUPPLIED_ACTUAL_ABSOLUTE_PATH",
+    "--qualification-input-bytes",
+    "ROOT_SUPPLIED_ACTUAL_BYTES",
+    "--qualification-input-sha256",
+    "ROOT_SUPPLIED_ACTUAL_SHA"
+  ],
+  "runtime_inputs_separate": [
+    "canonical10 qualification and its original raw4/manifest",
+    "successful current fullsuite qualification and its original raw4/manifest/epoch",
+    "fresh current canonical28 qualification and its original raw4/manifest/strict association",
+    "root-selected runtime JSON with exact three actual Q pins and exact source admission pin"
+  ],
+  "schema": "jamalt-queued-current126-source-packet-association-v1",
+  "scope": "The root operator ends with original supervisor exec (without parent -B or extra guard). Its own isolated stdlib preflight argv is not the supervisor argv. Runtime actual Q data is not fabricated or source-rebased.",
+  "source_rows": 318,
+  "status": "reviewed_source_packet_only_runtime_actual_Q_input_separate",
+  "transfer_helper": {
+    "bytes": 7261,
+    "path": ".runtime/transfer_queue_primary_green_source_packet.py",
+    "sha256": "a5ff0b76263311f17e12662870899c765b3d400f71c997bce4604c8872942fe9"
+  }
+}

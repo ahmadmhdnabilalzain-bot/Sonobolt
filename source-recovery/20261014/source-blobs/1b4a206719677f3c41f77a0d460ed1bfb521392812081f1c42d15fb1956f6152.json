@@ -1,0 +1,41 @@
+{
+  "schema": "anchor-waveform-unexecuted27-preservation-v1",
+  "files": [
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/CONTROL-MANIFEST.json",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/CONTROL-MANIFEST.json.txt",
+      "bytes": 4677,
+      "sha256": "65bb23138fd78ee4adecfe1f5132889403ed696335e4e7d602e849c6caa90c95"
+    },
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/oracle.py",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/oracle.py.txt",
+      "bytes": 580,
+      "sha256": "f1405c5191f3608fe463be974a0be17d427880a51f72b2ca4f3fed81fc338bb8"
+    },
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/README.md",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/README.md.txt",
+      "bytes": 4433,
+      "sha256": "6583416f773e3d79f8760434e68f4de1e17e22ecc37e19099867dce77b805f7b"
+    },
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/SOURCE-FREEZE.json",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/SOURCE-FREEZE.json.txt",
+      "bytes": 5869,
+      "sha256": "4de396507d664e6f16822e2ed0b70b79c5d72c24b25fccb0c13daf14e4932e81"
+    },
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/SPECIFICATION.json",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/SPECIFICATION.json.txt",
+      "bytes": 3810,
+      "sha256": "5649dbe84ae552a7fd382b0f44f7259fe02d6d06b329f8cbeaae317d4131d062"
+    },
+    {
+      "original": "development/rubberband-anchor-cli-waveform-controls-candidate/test_native_waveforms.py",
+      "archived": "development/rubberband-anchor-cli-waveform-controls-candidate/frozen-unexecuted27/test_native_waveforms.py.txt",
+      "bytes": 15593,
+      "sha256": "f4fbe2169ea4c47189987be1cd40868df20f6f4af01407d7a43211691f5e0184"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "fleurs-ar_eg-1993-0",
+      "audio": "ar_eg-0.wav",
+      "sha256": "40d979a6239fc08951f387c671fb5fc46fffdc5df823ed1dbdb809bc75e26620",
+      "reference_text": "تشكلت في المحيط الأطلسي اليوم عاشر عاصفة مُسماة لموسم الأعاصير الأطلسية العاصفة شبه الاستوائية جيري",
+      "language": "ar",
+      "recording_family": "fleurs-ar_eg-1993",
+      "source_split": "test",
+      "local_split": "development",
+      "provenance": {
+        "dataset": "google/fleurs",
+        "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+        "row_index": 0,
+        "config": "ar_eg",
+        "license": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/google/fleurs",
+        "training_overlap": "Unknown for Whisper/PANNs; no held-out claim."
+      }
+    },
+    {
+      "id": "fleurs-ar_eg-1730-1",
+      "audio": "ar_eg-1.wav",
+      "sha256": "318e95704f15e5050d5f3703172415c5e9d7f83495c3589590e8c4ca8b2628f6",
+      "reference_text": "تغادر الحافلات المحطة الداخلية بين المناطق عبر النهر في خلال اليوم على الرغم من أن معظمها وخاصة المتجهة منها إلى الشرق وجاكار/بومثانج تغادر بين 06:30 و 07:30",
+      "language": "ar",
+      "recording_family": "fleurs-ar_eg-1730",
+      "source_split": "test",
+      "local_split": "development",
+      "provenance": {
+        "dataset": "google/fleurs",
+        "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+        "row_index": 1,
+        "config": "ar_eg",
+        "license": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/google/fleurs",
+        "training_overlap": "Unknown for Whisper/PANNs; no held-out claim."
+      }
+    }
+  ],
+  "acquisition_failures": [
+    {
+      "config": "en_us",
+      "error": "HTTP Error 500: Internal Server Error"
+    },
+    {
+      "config": "es_419",
+      "error": "HTTP Error 500: Internal Server Error"
+    }
+  ],
+  "purpose": "Six-utterance speech integration pilot; not a singing or language-wide benchmark.",
+  "attribution": "FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech, Google and contributors, https://huggingface.co/datasets/google/fleurs, CC-BY-4.0.",
+  "normalization": "NFC, casefold, punctuation replaced by spaces, whitespace collapsed; no script-specific equivalences."
+}

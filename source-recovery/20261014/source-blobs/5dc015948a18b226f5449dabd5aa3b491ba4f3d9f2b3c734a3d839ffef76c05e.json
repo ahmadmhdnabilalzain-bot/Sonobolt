@@ -1,0 +1,55 @@
+{
+  "canonical_mutations": false,
+  "changes": [
+    "fixed262family and ten identities",
+    "exact manifest command/environment and fresh attempt",
+    "root supplied literal self size/SHA admission",
+    "all262 originals retained and re-proved after stdout before exec",
+    "source116/test126 membership reproof"
+  ],
+  "control_manifest": {
+    "bytes": 4567,
+    "path": "development/automatic-discovery-proof-reuse-retention-successor/CONTROL-MANIFEST.json",
+    "sha256": "00a337d26814c1b99ce2b1595ab528bd03b15192980ed12dd1c246f9e7ee936f"
+  },
+  "execution": false,
+  "inherited_operator": {
+    "bytes": 7403,
+    "path": ".runtime/dispatch_two_track_prepared_entry_reuse_bass_once.py",
+    "sha256": "a940124a7e133b50e4ef21dcecdad251ae1ee9c54ad0311c479303b4125a3928"
+  },
+  "invocation": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/discovery-retention262-operator-preparation/dispatch_once.py",
+    "--self-bytes",
+    "8795",
+    "--self-sha256",
+    "f540b2dfc9e2e4ee3dbc3b2c8f1bd316474c483292f0e8cecbd5092180b94d04"
+  ],
+  "operator_reference": {
+    "bytes": 8795,
+    "path": ".runtime/discovery-retention262-operator-preparation/dispatch_once.py",
+    "sha256": "f540b2dfc9e2e4ee3dbc3b2c8f1bd316474c483292f0e8cecbd5092180b94d04"
+  },
+  "schema": "discovery-retention262-operator-source-association-v1",
+  "source_freeze": {
+    "bytes": 52421,
+    "path": "development/automatic-discovery-proof-reuse-retention-successor/SOURCE-FREEZE.json",
+    "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+  },
+  "source_packet": {
+    "bytes": 701393,
+    "path": ".runtime/discovery-retention262-operator-preparation/source263.zip",
+    "sha256": "3befb67f39061a2a6c833e9974fd8799576dfb37b6e83cc83e483ceda3f5afa0"
+  },
+  "source_packet_members": 263,
+  "status": "held_source_only_unexecuted",
+  "target_imports": false,
+  "unchanged_helper_ASTs": [
+    "parents",
+    "read",
+    "physical"
+  ]
+}

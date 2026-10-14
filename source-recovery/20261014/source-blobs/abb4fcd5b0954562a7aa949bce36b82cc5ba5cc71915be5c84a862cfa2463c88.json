@@ -1,0 +1,84 @@
+{
+  "external_files": {
+    ".runtime/madmom-fixed-build-wheels/cython-3.3.0-py3-none-any.whl": {
+      "bytes": 1349151,
+      "sha256": "9b24b5c8cd536946b62086fcafee6d5509d3f549f72d553d2336af87ffbe0da1"
+    },
+    ".runtime/madmom-fixed-build-wheels/mido-1.3.3-py3-none-any.whl": {
+      "bytes": 54614,
+      "sha256": "01033c9b10b049e4436fca2762194ca839b09a4334091dd3c34e7f4ae674fd8a"
+    },
+    ".runtime/madmom-fixed-build-wheels/pytest_runner-6.0.1-py3-none-any.whl": {
+      "bytes": 7186,
+      "sha256": "ea326ed6f6613992746062362efab70212089a4209c08d67177b3df1c52cd9f2"
+    },
+    ".runtime/madmom-fixed-build-wheels/wheel-0.48.0-py3-none-any.whl": {
+      "bytes": 33320,
+      "sha256": "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+    },
+    ".runtime/madmom27f032-source-cache/madmom-27f032e8947204902c675e5e341a3faf5dc86dae.tar.gz": {
+      "bytes": 2469298,
+      "sha256": "9ed8d684642891cb51b78231ee6226143f5d45aee5dcfc3ba7cfeb7c97ab8900"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/SOURCE-ARCHIVE-OBSERVATION.json": {
+      "bytes": 69312,
+      "sha256": "d5dcc1846662658d5cdac9cd60289fa91d37fee4d5a84e3f98d17de371252f7b"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/prepare_code_only_tree.py": {
+      "bytes": 6647,
+      "sha256": "584a60c8c73abd6b348161c81425d78af07eb2707fb1fb6b7f2a1d700bd0443d"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/wheel_inspection/Cython-3.3.0-COPYING.txt": {
+      "bytes": 756,
+      "sha256": "e1eb1c49a8508e8173dac30157e4a6439a44ad8846194746c424fbc3fc2b95d7"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/wheel_inspection/Cython-3.3.0-LICENSE.txt": {
+      "bytes": 10174,
+      "sha256": "9568a2b155e66ac3e0ba1fd80b52b827b9460e6cf6f233125e7cbca8e206ddc3"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/wheel_inspection/mido-1.3.3-py3-none-any.whl-mido-1.3.3.dist-info_LICENSE.txt": {
+      "bytes": 1078,
+      "sha256": "bd038e5ad24b8d703970b51c070669e8ab0d06f4efb008665261b0183af7eb1c"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/wheel_inspection/pytest_runner-6.0.1-py3-none-any.whl-pytest_runner-6.0.1.dist-info_LICENSE.txt": {
+      "bytes": 1050,
+      "sha256": "db3f0246b1f9278f15845b99fec478b8b506eb76487993722f8c6e254285faf8"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/wheel_inspection/wheel-0.48.0-py3-none-any.whl-wheel-0.48.0.dist-info_licenses_LICENSE.txt.txt": {
+      "bytes": 1107,
+      "sha256": "30c23618679108f3e8ea1d2a658c7ca417bdfc891c98ef1a89fa4ff0c9828654"
+    },
+    "scripts/run_guarded_check.py": {
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  },
+  "files": {
+    "EXECUTION-PLAN.md": {
+      "bytes": 3518,
+      "sha256": "e75981a92a5d200b02c91c96954a9b4db9d39ee0a31d2a96c06bff6d16fc8397"
+    },
+    "RUN-INPUTS.json": {
+      "bytes": 4752,
+      "sha256": "083653f9d3eec12dc73c672a4315d0ec506424d524f2418bafadfda3ecf81666"
+    },
+    "inspect_built_wheel.py": {
+      "bytes": 3554,
+      "sha256": "8fd92f512eeaf48b0d187c1dbd386d42a61af10ac27b5551e9eee5cf86e809ea"
+    },
+    "probe_actual_dbn.py": {
+      "bytes": 2772,
+      "sha256": "defe204fa637d2453cd3e09276bd95a82423fb752f676aeb632430007366de9a"
+    },
+    "run_guarded_build.py": {
+      "bytes": 6211,
+      "sha256": "d13333c57e8b28f0b1b884d310bdaf966d613642012a166ac2dd058c3ca1f8cf"
+    },
+    "verify_written_tree.py": {
+      "bytes": 2500,
+      "sha256": "adf68d5bfe5e1e074abaf7612677e9b24d45fdb58c1cfa79a2c929c27b4048df"
+    }
+  },
+  "schema": "inactive-root-build-action-preparation-v1",
+  "status": "not_executed_pending_peer_and_root"
+}

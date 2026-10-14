@@ -1,0 +1,50 @@
+{
+  "candidate_subject": {
+    "bytes": 43882,
+    "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+  },
+  "declaration_reference": {
+    "bytes": 1512,
+    "path": ".runtime/hdemucs-calibration-admission-margin.json",
+    "sha256": "8c3b579ac21ce288299525fbf0365632fdda2649e0397b1652bd20d0fa4f45b2"
+  },
+  "derived_floor_seconds": 25.0,
+  "exact_delta": "Only stems minimum_startup_seconds10.\u219225. plus four honest scope comments; complete reverse-byte reconstruction of original.",
+  "immutable_corrected_test": {
+    "bytes": 7426,
+    "sha256": "23dd0db5e651aac55f064c781eefda6a7a90739d992e3745678b616c6c4bc6e1"
+  },
+  "measured_completed_parent_separate_seconds": 15.485733714999697,
+  "original_subject": {
+    "bytes": 43578,
+    "sha256": "32ab0aac8317959c412b7cafb253c7ff411c951f1230b31bfd5d8c1a4e82eeb9"
+  },
+  "qualified_calibration_reference": {
+    "bytes": 13078,
+    "path": "development/hdemucs-single-source-calibration-candidate/ACTUAL-CALIBRATION.json",
+    "sha256": "5af0281c3db7fc50aa2766b31cd5de1650557c0c8f18d642dd6a90e3b414d7e1"
+  },
+  "rule": "ceil(max(10.0, measured_parent_separate_call_seconds) * 1.5 / 5.0) * 5.0",
+  "schema": "single-qualified-observation-admission-selection-v1",
+  "scope": "Conservative optional worker admission policy from one14-second controlled-source observation; no runtime guarantee, music/separation quality, public20 result, cap/reserve/weight/fatal change.",
+  "selection_attempts": 1,
+  "status": "staged_unexecuted_green_candidate_not_production",
+  "unchanged_function_class_ASTs": [
+    "Branch",
+    "BudgetExceeded",
+    "FatalAnalysisError",
+    "LocalAdapters",
+    "ProvenanceChanged",
+    "SharedJobBudget",
+    "SourceChanged",
+    "_bound_artifact",
+    "_bound_linked_authorities",
+    "_guard_resources",
+    "analyze_automatic",
+    "capture_dependency_closure",
+    "digest",
+    "file_digest",
+    "verify_dependency_closure",
+    "write_json"
+  ]
+}

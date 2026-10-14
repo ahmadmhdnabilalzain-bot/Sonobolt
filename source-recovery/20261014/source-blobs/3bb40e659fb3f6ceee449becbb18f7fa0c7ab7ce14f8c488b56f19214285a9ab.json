@@ -1,0 +1,78 @@
+{
+  "all_existing_mix_automatic_test_functions_ASTs_unchanged": true,
+  "all_ten_case_ASTs_unchanged": true,
+  "canonical_installation": false,
+  "canonical_queue_fixture": "Default and explicit DJAI_QUEUE_TEST_MODE=canonical import djai.automatic_analysis and verify its canonical file. ROOT is repository parent; before/after holds full116+126 membership and original leaf/ancestor/body identities. No private baseline/archive runtime dependency; release freeze+guard supply exact epoch pins. The testcase internal proposed label retains all strict proposed-only assertions.",
+  "changes": [
+    {
+      "before": {
+        "bytes": 45682,
+        "path": "src/djai/automatic_analysis.py",
+        "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      },
+      "proposal": {
+        "bytes": 77008,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/proposed/src/djai/automatic_analysis.py",
+        "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+      },
+      "target": "src/djai/automatic_analysis.py"
+    },
+    {
+      "before": {
+        "bytes": 20646,
+        "path": "src/djai/mix_job.py",
+        "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+      },
+      "proposal": {
+        "bytes": 21091,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/proposed/src/djai/mix_job.py",
+        "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+      },
+      "target": "src/djai/mix_job.py"
+    },
+    {
+      "before": null,
+      "proposal": {
+        "bytes": 21564,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/proposed/tests/test_analysis_obligation_queue.py",
+        "sha256": "c289e7fd98ae8fa75cefe68a592085b435b2a7c21fd6a5221ff604a2c1595d53"
+      },
+      "target": "tests/test_analysis_obligation_queue.py"
+    },
+    {
+      "before": {
+        "bytes": 14059,
+        "path": "tests/test_mix_automatic_job.py",
+        "sha256": "e8cde0de8f5bf55faa2a151dacfeeb7dd9a87cf5d823b8fa51ad82176f03e617"
+      },
+      "proposal": {
+        "bytes": 14628,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/proposed/tests/test_mix_automatic_job.py",
+        "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
+      },
+      "target": "tests/test_mix_automatic_job.py"
+    }
+  ],
+  "modified_existing_test_fixture_only": "automatic_boundary adds a pair API stub over its existing dynamic singleton analysis stub. This preserves delayed/mutation/fatal fault hooks; all test functions/assertions remain exact. It is not queue-performance evidence.",
+  "natural_driver_proposal": {
+    "bytes": 29830,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/proposed/pilot/driver_candidate.py",
+    "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+  },
+  "natural_driver_status": "Existing separately proposed driver body calls canonical analyze_automatic_pair once before retaining both original closures. It does not call create_mix; the permanent Q9 separately covers the public create_mix route. Both share the same canonical queue.",
+  "new_permanent_test_members": 126,
+  "new_source_members": 116,
+  "new_test_cases": 10,
+  "private_prerequisite": {
+    "bytes": 13401,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/QUALIFIED.json",
+    "sha256": "d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2"
+  },
+  "private_prerequisite_scope": "Actual ten controlled software cases only; no canonical/natural/render acceptance.",
+  "public_callchain": "MixController -> mix_job_worker -> mix_job.create_mix -> when execution_context and exactly2tracks, analyze_automatic_pair -> original workers/budget -> both original closures retained before plan. Unsupervised fallback and 3..20 sequential route unchanged.",
+  "schema": "queue-canonical-four-leaf-integration-proposal-v1",
+  "sources_byte_identical_to_private_repaired_sources": true,
+  "status": "held_source_only_not_installed",
+  "target_imports_tests_cloud": false,
+  "three_to_twenty_activation": false
+}

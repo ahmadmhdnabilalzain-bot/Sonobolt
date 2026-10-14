@@ -1,0 +1,310 @@
+{
+  "schema": "ci-current116126-source-slices-inactive-v1",
+  "status": "inactive_source_slices_pending_final_root_setup_rows_counts_and_metadata",
+  "source_count": 116,
+  "test_python_count": 126,
+  "records": [
+    {
+      "target": "development/pyin-production-ci-candidate/prepare_current_ci.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+        "bytes": 27527,
+        "sha256": "4844974e145296db81b0c0f21194684e90ae881b56bf3b512815255ec7fc1863"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/pyin-production-ci-candidate/prepare_current_ci.py",
+        "bytes": 27529,
+        "sha256": "f3649281a883fb81044b619d4a87487b9f289dfcb0702b2098483b7955547bc9"
+      },
+      "substitutions": [
+        {
+          "before": "CURRENT_CLOSURE_COUNT = 520",
+          "after": "CURRENT_CLOSURE_COUNT = None",
+          "occurrences": 1
+        },
+        {
+          "before": "CURRENT_CODE_FILES_COUNT = 325",
+          "after": "CURRENT_CODE_FILES_COUNT = None",
+          "occurrences": 1
+        },
+        {
+          "before": "== 125,",
+          "after": "== 126,",
+          "occurrences": 1
+        },
+        {
+          "before": "Current116/125",
+          "after": "Current116/126",
+          "occurrences": 1
+        },
+        {
+          "before": "current116_source125_tests",
+          "after": "current116_source126_tests",
+          "occurrences": 3
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/pyin-production-ci-candidate/qualify.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/pyin-production-ci-candidate/qualify.py.txt",
+        "bytes": 55787,
+        "sha256": "d61afaceed89779bebe78434fe4031c16ca20e11a590406086abceb3aa8b8dbd"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/pyin-production-ci-candidate/qualify.py",
+        "bytes": 55787,
+        "sha256": "b3db1b84fb873929b4a1d72f7bf87e076904c5b462242f9fb3ce03c7cf82fbe3"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests) == 125",
+          "after": "len(tests) == 126",
+          "occurrences": 1
+        },
+        {
+          "before": "current116/125",
+          "after": "current116/126",
+          "occurrences": 1
+        },
+        {
+          "before": "len(permanent) == 125",
+          "after": "len(permanent) == 126",
+          "occurrences": 1
+        },
+        {
+          "before": "current116_source125_tests",
+          "after": "current116_source126_tests",
+          "occurrences": 2
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/pyin-production-ci-candidate/test_current_gate_controls.py.txt",
+        "bytes": 12726,
+        "sha256": "2a852c1768202e1690e4af53fa242eec1e3b373331b6fdc790461defaffb90a8"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/pyin-production-ci-candidate/test_current_gate_controls.py",
+        "bytes": 12726,
+        "sha256": "cbff97bbbc01b67c55e57645a5fa2e8c5f0fc2b0bbeb9d071371a5f1ae8418cb"
+      },
+      "substitutions": [
+        {
+          "before": "== 125",
+          "after": "== 126",
+          "occurrences": 2
+        },
+        {
+          "before": "range(125)",
+          "after": "range(126)",
+          "occurrences": 1
+        },
+        {
+          "before": "'current_closure_count': 241",
+          "after": "'current_closure_count': 242",
+          "occurrences": 2
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/ci-arabic-stems25-current-candidate/conftest.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/ci-arabic-stems25-current-candidate/conftest.py.txt",
+        "bytes": 1366,
+        "sha256": "44d0ff01bae1088b9b4f88aa73ae0f9d17d1b7644eb5069f5ed7e2da5d3a443d"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/ci-arabic-stems25-current-candidate/conftest.py",
+        "bytes": 1366,
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests) != 125",
+          "after": "len(tests) != 126",
+          "occurrences": 1
+        },
+        {
+          "before": "permanent125",
+          "after": "permanent126",
+          "occurrences": 1
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/ci-selector-stems25-current-candidate/conftest.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/ci-selector-stems25-current-candidate/conftest.py.txt",
+        "bytes": 2602,
+        "sha256": "2dc7ca7e420ff42a8a7766270b5b4fa87715411e5906f951dd417e44cfba1c56"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/ci-selector-stems25-current-candidate/conftest.py",
+        "bytes": 2602,
+        "sha256": "4f2be10d589cf7f01e6704b8128b1dc19b8e2fa696f9569ce18681bfa4096c88"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests) != 125",
+          "after": "len(tests) != 126",
+          "occurrences": 1
+        },
+        {
+          "before": "Current116/125",
+          "after": "Current116/126",
+          "occurrences": 1
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/adjacent-tempo-set-performance-candidate/reuse.py.txt",
+        "bytes": 4594,
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "bytes": 4594,
+        "sha256": "b279b4919fa4baaa892643402dbc9c4dfba25fd0ac102275fab6b84eae23660a"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests)!=125",
+          "after": "len(tests)!=126",
+          "occurrences": 1
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/adjacent-tempo-set-performance-subprocess-candidate/authority.py.txt",
+        "bytes": 11379,
+        "sha256": "6239890a12ddf471ac246665e0b2e97315b86d3c5cd1749d9c008d37bb97871c"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+        "bytes": 11379,
+        "sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests)!=125",
+          "after": "len(tests)!=126",
+          "occurrences": 1
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/adjacent-tempo-set-performance-candidate/test_set_connection.py.txt",
+        "bytes": 25586,
+        "sha256": "ed7d1fe132fb21dd6d73221077603504ba71f99e9b286b4eac120fc25c5428eb"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "bytes": 25586,
+        "sha256": "b01325976a0e97d8cf00accf0caed9f23373d5fb7e39a9e7aec82b28d053d918"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests)==125",
+          "after": "len(tests)==126",
+          "occurrences": 2
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py.txt",
+        "bytes": 15333,
+        "sha256": "a5befd9e9a6945752b3ec96e6a23416b25d7428e13f3718ab380c32ff3802bde"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+        "bytes": 15333,
+        "sha256": "b31ae6e46cdf7fd96cce90a9af32141315cfca8eee79fcfb05665996b8b06392"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests)==125",
+          "after": "len(tests)==126",
+          "occurrences": 2
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    },
+    {
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+      "before": {
+        "path": "development/ci-current116126-association-candidate/originals/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py.txt",
+        "bytes": 13538,
+        "sha256": "7eb803c9848b319103832ff58af5e3cf7d44025f636a8fd09a9d283d1bc50d6c"
+      },
+      "after": {
+        "path": "development/ci-current116126-association-candidate/proposed/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+        "bytes": 13538,
+        "sha256": "1d899a41723fb1ed9c4ec337bf828fdee1ab5ba533139e2ec473076ba8dcb017"
+      },
+      "substitutions": [
+        {
+          "before": "len(tests)==125",
+          "after": "len(tests)==126",
+          "occurrences": 2
+        }
+      ],
+      "whole_reverse_byte_exact": true,
+      "all_test_case_function_ASTs_exact": true,
+      "AST_compile_only": true
+    }
+  ],
+  "preserved": [
+    "Original341/replay22/scopes16/1/6/1/old53+current10+canonical28",
+    "All10 test bodies and all substantive Adjacent oracles; BPM125 literals unchanged",
+    "Strict committed blob/path/owner/guard/artifact/JUnit/source gates; only membership epoch changes"
+  ],
+  "pending": [
+    "Root strict28 setup peer and exact proposed source-origin refs",
+    "Final full current closure/code counts derived from source membership before helper pin; None explicitly refuses execution",
+    "Final CURRENT metadata/CONTROL origin/publication manifest/POLICY/bootstrap/workflow reciprocal pin population",
+    "Actual environment count provenance, not125\u2192126 file-count arithmetic"
+  ],
+  "claims": {
+    "source_installed": false,
+    "tests_executed": false,
+    "CI_qualified": false,
+    "merge_clearance": false
+  }
+}

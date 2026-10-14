@@ -1,0 +1,61 @@
+{
+  "schema": "inactive-exact-selector-integration-preparation-v1",
+  "status": "actual63_and_root_activation_pending",
+  "files": {
+    "build_admission.py": {
+      "bytes": 8473,
+      "sha256": "ad48fcfe9bfce3384638073030cad53c613167a1402a9ac322b1c56f531c8b52"
+    },
+    "initial-inactive-integrate_once.py.txt": {
+      "bytes": 9877,
+      "sha256": "dcd40cdf0debb6ee908ca27db0864dfc8411cc2b5d05fc6780e264c9f4992d61"
+    },
+    "integrate_once.py": {
+      "bytes": 9877,
+      "sha256": "dcd40cdf0debb6ee908ca27db0864dfc8411cc2b5d05fc6780e264c9f4992d61"
+    },
+    "ORDINARY-SELECTOR-REVIEW.json": {
+      "bytes": 12348,
+      "sha256": "00cfbb2fe7035ccd2bb4c3fd7d7dd2b8848b28cf987ecd12117bec5154bb7334"
+    },
+    "PERMANENT-TEST-ADAPTATION.json": {
+      "bytes": 826,
+      "sha256": "cff32c89cb1715285cd904a35633f3239005a9f782c6a56b205e99f104a4ac61"
+    },
+    "README.md": {
+      "bytes": 5112,
+      "sha256": "9f7f9deba8c0f35940489a0d683ae4951755023f674c9bab8454d586278fbed3"
+    },
+    "test_selector_word_authority.py": {
+      "bytes": 3902,
+      "sha256": "475711349dd43fa3deaf4bb54e91a02e5d1d18567ad39588f166d48cf48b98e4"
+    }
+  },
+  "external_files": {
+    "development/ci-repair-current-fixtures-candidate/SOURCE-FREEZE.json": {
+      "bytes": 42349,
+      "sha256": "bb3fe32f1230db0f422820829e78f5809cbaa5930e96dd4b44415094b914afcf"
+    },
+    "development/ci-current-selector-contract-successor/SOURCE-FREEZE.json": {
+      "bytes": 45212,
+      "sha256": "bd9a138ca3d6459af8f37e9e60004a950ce125cb50803fcbf4a4fce6a803f666"
+    },
+    "development/ci-repair-current-fixtures-candidate/mix_job.py": {
+      "bytes": 20646,
+      "sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+    },
+    "development/ci-repair-current-fixtures-candidate/test_selector_authority.py": {
+      "bytes": 3902,
+      "sha256": "b7530cf509ef58f6f23ca9888ffa061d5488b70f0b2d39961e5c2fc97f6ee235"
+    },
+    ".runtime/cloud-reports/hdemucs-admission-integrated-cloud-pins.json": {
+      "bytes": 204482,
+      "sha256": "66c0f52bdc9ce3977e4f3e77c886a5af973b8c7a7047974e46a4a0e87dcce35a"
+    }
+  },
+  "permanent_test_target": "tests/test_selector_word_authority.py",
+  "source_only_ast_checked": true,
+  "helpers_executed": false,
+  "production_mutated": false,
+  "scope": "Metadata builder and one-use two-file root integration; no current GREEN claim."
+}

@@ -1,0 +1,47 @@
+{
+  "current_production_mutated": false,
+  "external_files": [
+    {
+      "bytes": 5768,
+      "path": "scripts/run_guarded_check.py",
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    },
+    {
+      "bytes": 5890,
+      "path": "development/original-source-fine-phase-measurement-candidate/README.md",
+      "sha256": "54d77006f19d446e37d2b5efe220431da7d2b34e5a35442189ece08ba24a33c5"
+    }
+  ],
+  "historical_scope_only": "The old277 README is assumption provenance only, not runtime admission or a passed precision control. No historical closure cloned.",
+  "local_checks": {
+    "audio_or_numerical_jobs": 0,
+    "executed_tests": 0,
+    "project_imports": 0,
+    "python_ast_compile_only": 2,
+    "test_functions": 8
+  },
+  "owned_files": [
+    {
+      "bytes": 6311,
+      "path": "development/coherent-pulse-feasibility-candidate/affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    },
+    {
+      "bytes": 9228,
+      "path": "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py",
+      "sha256": "3b1bc698b23229c0ddb0568681f5823ee802ce553951f16b59d2094980f94cbc"
+    },
+    {
+      "bytes": 2637,
+      "path": "development/coherent-pulse-feasibility-candidate/SCOPE.md",
+      "sha256": "d09778c444bc62ebf2d9a925ae4cb2642b31b1b3fb63d4e9856fc43506dc1f63"
+    },
+    {
+      "bytes": 4607,
+      "path": "development/coherent-pulse-feasibility-candidate/MANIFEST.json",
+      "sha256": "cb6633ce433e50560ca9afe81e14a15bf9f9aae09a9487cb300f3a623c4bdd04"
+    }
+  ],
+  "schema": "coherent-pulse-feasibility-source-freeze-v1",
+  "status": "source_only_unexecuted"
+}

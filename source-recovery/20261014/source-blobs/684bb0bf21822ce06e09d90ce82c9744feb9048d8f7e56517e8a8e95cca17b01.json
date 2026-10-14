@@ -1,0 +1,75 @@
+{
+  "protocol_sha256": "2a7c95e3154088efb21c9e4dfef07e629f0d6c64726d71796381e7f65ce47be9",
+  "files": [
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\scripts\\evaluate_jam_alt_production.py",
+      "snapshot": "evaluate_jam_alt_production.py",
+      "sha256": "95864b9a176ff8dd060b85379ba8f032eb4a9f24b63b69b0e642fa61efa469f5"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\lyrics.py",
+      "snapshot": "lyrics.py",
+      "sha256": "b7606a4f0d1be5c6f36e034a08e5884219d1c246d586cbfc8731a48742ea600f"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\lyrics_worker.py",
+      "snapshot": "lyrics_worker.py",
+      "sha256": "7e4c17bce44cc4a55725f45d2c058712074dff3b2daf7ebed096d3e615f2fae1"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\ct2_lyric_output.py",
+      "snapshot": "ct2_lyric_output.py",
+      "sha256": "a22587c12898ae1a3f060c5745fab64fe54f6d5f8fe1433006baa58ee5663c4a"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\lyric_model.py",
+      "snapshot": "lyric_model.py",
+      "sha256": "872975e1f70c51519dceacf95b63160ed651fc6c710f4cf6254332609787ee53"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\turbo_int8_model.py",
+      "snapshot": "turbo_int8_model.py",
+      "sha256": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\fast_lyric_model.py",
+      "snapshot": "fast_lyric_model.py",
+      "sha256": "5b62be2573750eabe7a07d6773334a93ff7c08f436a3743a6ec6a6ab88d4b6e2"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\vocal_worker.py",
+      "snapshot": "vocal_worker.py",
+      "sha256": "e8abd1580d6161e0338502ad235f41a09ae76259093c40e48c8a31ed152b1c39"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\tag_model.py",
+      "snapshot": "tag_model.py",
+      "sha256": "d305a96c6fc3793976479ff4ece6cf66c63e231397d1138519751d868f5d0fdb"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\sound_tags.py",
+      "snapshot": "sound_tags.py",
+      "sha256": "3760d119ad75d5f025629c659d04ec993af033d81ee46d3a74df3a817879e1be"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\audio.py",
+      "snapshot": "audio.py",
+      "sha256": "34b2a2236574c598586cc69309f0a9d625c3e1d4abab52833f41c9b2120aa43c"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\jobs.py",
+      "snapshot": "jobs.py",
+      "sha256": "5c4707922db51740df3e1d52cb90af25f95acb0bba741824fd56b72b07b45a52"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\cache.py",
+      "snapshot": "cache.py",
+      "sha256": "ce3933d0cc35f56e42ab8bf4e68576b0978c79f48adef306713f5f5d502d1502"
+    },
+    {
+      "source": "C:\\Users\\Opera\\Projects\\DJAI\\src\\djai\\text_evaluation.py",
+      "snapshot": "text_evaluation.py",
+      "sha256": "65dda6b05f99669dbed1a3632811ca777aff490a4c4bcced84a22d2a742c96ad"
+    }
+  ]
+}

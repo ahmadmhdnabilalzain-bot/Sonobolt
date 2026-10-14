@@ -1,0 +1,38 @@
+{
+  "all_operator_function_ASTs_unchanged": true,
+  "all_other_runner_ASTs_unchanged": true,
+  "canonical_mutation_target_import_execution": false,
+  "case_ids_gains_thresholds_metrics_protocol_manifest_unchanged": true,
+  "complete_cleanup_request_result_checks_unchanged": true,
+  "exact_runner_reverse": true,
+  "new_runner": {
+    "bytes": 21337,
+    "path": ".runtime/natural-residual-calibration-preparation/status-successor/payload/run_calibration.py",
+    "sha256": "bfc9f19167190b6bcada90fbfde582bfd80d3d63e75ca25ccb3f1c871b397f36"
+  },
+  "old_runner": {
+    "bytes": 21364,
+    "path": ".runtime/natural-residual-calibration-preparation/executable-preparation/payload/run_calibration.py",
+    "sha256": "e344e6839bf6b6cfb3d55a3e098342ae37c021d44ac099f4a3e97be1467872c2"
+  },
+  "operator_constant_replacements": [
+    {
+      "new": "FREEZE_BYTES=70857",
+      "old": "FREEZE_BYTES=70857"
+    },
+    {
+      "new": "FREEZE_SHA='c9ddac29ec1bcc4f1ba7441f118fd7b70affddded502839a9b32f400cb8d9523'",
+      "old": "FREEZE_SHA='4162f8df95b82dcdfd262355451d5a727d5655ce1484a3160f683e4604e6ba7a'"
+    },
+    {
+      "new": "ARCHIVE_BYTES=37499",
+      "old": "ARCHIVE_BYTES=37506"
+    },
+    {
+      "new": "ARCHIVE_SHA='771bf94075fa9db2204793d1cf651768488e9517db2d9e4d48c22761c7bcc098'",
+      "old": "ARCHIVE_SHA='12108abb67be23d625b45fe4da9be534ecc58ebd7edaca1a5ee8b66cd99e655e'"
+    }
+  ],
+  "schema": "residual-six-status-field-source-successor-v1",
+  "sole_functional_change": "Remove or status['returncode']!=0; genuine job-status schema has no returncode."
+}

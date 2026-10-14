@@ -1,0 +1,143 @@
+{
+  "activation": false,
+  "admission_reference": {
+    "bytes": 187559,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-ADMISSION.json",
+    "sha256": "1720f6997f496754db4b63e021549520628cd3acd2784beb02d930dd0ca27d9f"
+  },
+  "archive_reference": {
+    "bytes": 186429,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/NATURAL-FRESH-PREREQUISITES-PACKET.zip",
+    "sha256": "17a74fb576703a773805fac34451c20df91807993b813183bfeef54fe34ef693"
+  },
+  "association_reference": {
+    "bytes": 26536,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/FRESH-PREREQUISITES-SOURCE-ASSOCIATION.json",
+    "sha256": "cca07802a000f4d1073baa97c947e58923f3caf4935b922c4610b10768ef8ca4"
+  },
+  "checks": {
+    "absolute_external_rows": 268,
+    "all_payload_function_ASTs_and_nonallowed_top_level_ASTs_exact": true,
+    "all_zip_paths_crc_payloads_exact": true,
+    "current_production_members": 116,
+    "current_source_85159_separately_admitted": true,
+    "exact_TMP_reference_allowlist_count": 269,
+    "external_rows": 576,
+    "fixed_assets_duration_renders_and_limits_unchanged": true,
+    "four_qualification_roles": [
+      "canonical_discovery_ten",
+      "canonical_full_suite",
+      "canonical_pyin_twenty_eight",
+      "canonical_queue_ten_history"
+    ],
+    "freeze_rows": 594,
+    "fresh_mirror_rows_equal_current_source": 242,
+    "fresh_native_external_rows": 264,
+    "fresh_qualification_associations": {
+      "canonical_discovery_ten": {
+        "guard_reference": {
+          "bytes": 15764,
+          "path": "/tmp/djai-guarded-verification/guarded-7af1bec8b57e40b98d0fba573df3ddc2/result.json",
+          "sha256": "5256f529bf69133513878262064cfa24fdd03ba0bd044edbe86a5ea4910099c7"
+        },
+        "original_raw_and_supplementary_records_locally_exact": true,
+        "qualification_reference": {
+          "bytes": 10406,
+          "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_discovery_ten.json",
+          "sha256": "175596414f1acb2bb18cfdbac29724aab952ff6f0c3a5709ac5b9ab836687b2f"
+        },
+        "required_equalities": 8
+      },
+      "canonical_full_suite": {
+        "guard_reference": {
+          "bytes": 20968,
+          "path": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/verification/guarded-d669972800cc4e7eb6bc0172bd1dea88/result.json",
+          "sha256": "abff000256ce45c56c641e859f65e06cd1c1f2919c12572ed68f373ea106ff72"
+        },
+        "original_raw_and_supplementary_records_locally_exact": true,
+        "qualification_reference": {
+          "bytes": 54093,
+          "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_full_suite.json",
+          "sha256": "c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c"
+        },
+        "required_equalities": 20
+      },
+      "canonical_pyin_twenty_eight": {
+        "guard_reference": {
+          "bytes": 15824,
+          "path": "/tmp/djai-guarded-verification/guarded-6b1f622b1e9141c78bc0087e67f58d04/result.json",
+          "sha256": "b14ff9e9a3b34838369123e968e29ea5d4a749484d611a61f518f59fb0bd5806"
+        },
+        "original_raw_and_supplementary_records_locally_exact": true,
+        "qualification_reference": {
+          "bytes": 13924,
+          "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_pyin_twenty_eight.json",
+          "sha256": "a889a466eeaf5a04be970be8de5646e5130403b4be4e8ed257ae1dbde73649d8"
+        },
+        "required_equalities": 15
+      }
+    },
+    "local_external_rows_exact": 308,
+    "no_generic_TMP_admission": true,
+    "no_historical_installation_in_fresh_prerequisites": true,
+    "old_missing_external_rows_removed": 260,
+    "old_queue_77008_history_contract_literal_unchanged": true,
+    "one_use_reservation_original_FD_and_terminal_reproof_unchanged": true,
+    "owned_rows": 18,
+    "packet_members": 20,
+    "packet_payload_bytes": 825183,
+    "permanent_python_members": 126,
+    "preserved_old590_payloads_association_and_archive_exact": true,
+    "unchanged_whole_payloads": [
+      "driver_candidate.py",
+      "supervisor_candidate.py",
+      "publisher_reference.py",
+      "scorer_candidate.py",
+      "FIXED-PROTOCOL.json",
+      "PAIR-PINS.json",
+      "SOURCE-PINS.json",
+      "HISTORICAL-QUEUED-BASELINE.json"
+    ],
+    "whole242_local_bytes_and_membership_reproved": true
+  },
+  "cpu_threads": 2,
+  "duration_seconds": 60,
+  "findings": [],
+  "freeze_reference": {
+    "bytes": 130196,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-FREEZE.json",
+    "sha256": "eb8b2d0bdfa2e7508a7e56d181dfa6da70b586f88e899968204b1d86f2f70b88"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_attempts": 1,
+  "maximum_renders": 2,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "no_cloud_calls": true,
+  "no_target_imports": true,
+  "no_tests_or_numerics": true,
+  "operator_reference": {
+    "bytes": 9165,
+    "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/dispatch_once.py",
+    "sha256": "633f1693eee7b21ee0aaafbb0b5bac7441b110cbb0ae6279ec928779d2363327"
+  },
+  "predecessor_association_reference": {
+    "bytes": 13841,
+    "path": ".runtime/jamalt-discovery-successor-launch-preparation/SEALED-SOURCE-ASSOCIATION.json",
+    "sha256": "c8fea65f340b1489c7ede69cd9a47d644506bb85fb6a595c5a73496f3ff9286f"
+  },
+  "predecessor_unreserved_failure_reference": {
+    "bytes": 1223,
+    "path": ".runtime/JAMALT-DISCOVERY-OPERATOR-stderr.txt",
+    "sha256": "d407a91206345552255ea749af6eab1818aeab02b4fa1ccf2e98c0ade8bffa38"
+  },
+  "render_reserve_seconds": 90,
+  "review_scope": "Independent stdlib source, AST, ZIP, JSON and local original-byte/physical/ancestor inspection only. Fresh raw qualifications are independently earned. No cloud existence/physical proof asserted locally; the root one-use operator must re-prove every native cloud row before reservation and exec. No original missing path was recreated. Old failed preflight remains failed and unreserved.",
+  "schema": "jamalt-discovery-fresh-prerequisites-independent-source-review-v1",
+  "status": "CLEAR_SOURCE_SETUP_ONLY_ONE_ROOT_NATURAL_DISPATCH_UNEXECUTED"
+}

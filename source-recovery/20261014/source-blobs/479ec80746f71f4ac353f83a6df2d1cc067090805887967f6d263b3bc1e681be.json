@@ -1,0 +1,61 @@
+{
+  "baseline_head": "0153f549fd9794feb34e17ad878e98252a030c6b",
+  "status": "staged_combined_unexecuted",
+  "files": [
+    {
+      "path": "src/djai/cli.py",
+      "baseline_sha256": "0d33edd3db23c4677c7911817473a11ecd861516109858106d69cfce07288dbb",
+      "candidate_sha256": "dac1e6adab30a131031f72e6e5eecaf5d793e5b8617888a20a4100d0c5239027"
+    },
+    {
+      "path": "src/djai/intro_audio.py",
+      "baseline_sha256": "87294bc83074116d21b6a4c656963000b612a1a63ce4d0cc9052600bffd89020",
+      "candidate_sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
+    },
+    {
+      "path": "src/djai/intro_preparation.py",
+      "baseline_sha256": "f2d8bbb1081646a945cbc537414fe9125596efb1ded60c664c9208d36e5625f1",
+      "candidate_sha256": "ca939a35ed646342d518619a8561ad68992b4ec212c5190b1847761bd92e0640"
+    },
+    {
+      "path": "src/djai/intro_rhythm_worker.py",
+      "baseline_sha256": "7852ed84cd5805d7a2cf1329cfc185caa005fa70a435e47e4fbaafc9513d7d95",
+      "candidate_sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
+    },
+    {
+      "path": "src/djai/intro_selection.py",
+      "baseline_sha256": "dac2c48706be4baf69de69aca2991c8aed58d38aaa28d8ddf2826a64582db5c1",
+      "candidate_sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70"
+    },
+    {
+      "path": "src/djai/intro_worker.py",
+      "baseline_sha256": "0924026ee49c3113e8e56679e24a75ed35b45baaed28358986798719a862ad46",
+      "candidate_sha256": "d744cb4c9c6f5d22ec01ef832832dabea5a76710954e07c0d878803323e0ee1b"
+    },
+    {
+      "path": "tests/test_intro_preparation.py",
+      "baseline_sha256": "664002bbf33e7a683cf6e559140e63dac6f9c51a109c793b5bfe9596caf3947b",
+      "candidate_sha256": "c7c75e786d19fe0d76127e1b3cfc810907f64f1b1e1f8fd55a6ae66e7b4cf934"
+    },
+    {
+      "path": "tests/test_intro_rhythm_worker.py",
+      "baseline_sha256": "dd8b6a66343ee4560bdb6016de736e58fa986f1dc43b48f1219c00c57aefacaa",
+      "candidate_sha256": "02d4e0ae92fd40dfd315104d48b9d9e1b36dd22ad52387d2a38c6022fbbc306c"
+    },
+    {
+      "path": "tests/test_intro_selection.py",
+      "baseline_sha256": "812ff36c00ab99786ad148f291683ec5be17130febc56fa26fa462ca22ca42e4",
+      "candidate_sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602"
+    },
+    {
+      "path": "tests/test_uniform_output_headroom.py",
+      "baseline_sha256": null,
+      "candidate_sha256": "7e0c53b9ee5c56ec5bde7b76a9e9bc4ac6de1e1b29bdebb5ab5fc4c624b277f0"
+    },
+    {
+      "path": "tests/test_uniform_output_public_worker.py",
+      "baseline_sha256": null,
+      "candidate_sha256": "9c2e83e09a8b77617d9057053db91bed58fbd949f360456d3e1a680fde80f413"
+    }
+  ]
+}

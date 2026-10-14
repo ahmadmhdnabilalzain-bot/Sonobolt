@@ -1,0 +1,88 @@
+{
+  "code_or_numerical_execution": false,
+  "external": [
+    {
+      "bytes": 11607,
+      "path": "src/djai/features.py",
+      "sha256": "638b7f238a8628927f04052712c04355e1da362988228a00ac3feef8d0e4a465"
+    },
+    {
+      "bytes": 4741,
+      "path": "src/djai/timing.py",
+      "sha256": "5392edd4c9faf4d496b96e0a4228a988af95eacec6feabfc35d2b9d5b6e63283"
+    },
+    {
+      "bytes": 14078,
+      "path": "src/djai/audio.py",
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    {
+      "bytes": 43882,
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+    },
+    {
+      "bytes": 2549,
+      "path": "development/original-source-local-tempo-public-candidate/clock/GRADUAL-RATE-POLICY.json",
+      "sha256": "a8c9e756452a8c9546e33531b8637f436a34ee3e087badbba7b2bf999e0f7f7d"
+    },
+    {
+      "bytes": 8431,
+      "path": "development/original-source-local-tempo-public-candidate/clock/SOURCE-GRADUAL-RATE-FREEZE.json",
+      "sha256": "a86be839cadea59049878527679016486a29c642eb52feccdf0da73b9a954659"
+    },
+    {
+      "bytes": 15383,
+      "path": "development/original-source-local-tempo-public-candidate/clock/local_clock.py",
+      "sha256": "7d68dde0f7077e50ea783da5afb42946427eaabf8e6b92ec486b4a805e4a259b"
+    },
+    {
+      "bytes": 8995,
+      "path": "development/original-source-local-tempo-public-candidate/clock/word_projection.py",
+      "sha256": "21ac8206d0378108bd959284c7f2f548014d86128a40a0b492408fcb3c5c71eb"
+    }
+  ],
+  "external_members": 8,
+  "no_change_to_clock30_or_public335": true,
+  "original_design_untouched": {
+    "bytes": 2397,
+    "path": "development/original-source-fine-phase-design-candidate/SOURCE-PROPOSAL.json",
+    "sha256": "75adf52026e8b165b018deb137754bd1e28f28cf0ebadf402d360ac9bbac195f"
+  },
+  "owned": [
+    {
+      "bytes": 2827,
+      "path": "development/original-source-fine-phase-design-candidate/CONTROLS.json",
+      "sha256": "fdd161ed729ae0bca8a9dc29b21d8fb342a7f5ff1015e65328f9e1cf26490ac5"
+    },
+    {
+      "bytes": 8458,
+      "path": "development/original-source-fine-phase-design-candidate/DESIGN.md",
+      "sha256": "ec1b45eaf7213c66d2515d7b355bd2094814557eee7de95da0069ffd7f9e4ef8"
+    },
+    {
+      "bytes": 2646,
+      "path": "development/original-source-fine-phase-design-candidate/SOURCE-BASIS.json",
+      "sha256": "ee499fbcbd40047711437af4b4784cf60dd5af40886f5020825b0f7c8abdc102"
+    },
+    {
+      "bytes": 2397,
+      "path": "development/original-source-fine-phase-design-candidate/SOURCE-PROPOSAL.json",
+      "sha256": "75adf52026e8b165b018deb137754bd1e28f28cf0ebadf402d360ac9bbac195f"
+    },
+    {
+      "bytes": 7708,
+      "path": "development/original-source-fine-phase-design-candidate/PEAK-INTERVAL-AMENDMENT.md",
+      "sha256": "c0f842d0858ff5380df7e325202fb08fcb49dedb47966ac8e1fcaa3cd834e056"
+    },
+    {
+      "bytes": 2943,
+      "path": "development/original-source-fine-phase-design-candidate/CONTROLS-AMENDMENT.json",
+      "sha256": "b234e72ab85741451ac049cf569ea18f7caac44fb74668173f7c2d0fad11f7a7"
+    }
+  ],
+  "owned_members": 6,
+  "schema": "original-fine-phase-design-amendment-source-freeze-v1",
+  "status": "prospective_source_design_pending_independent_method_review",
+  "total_members": 14
+}

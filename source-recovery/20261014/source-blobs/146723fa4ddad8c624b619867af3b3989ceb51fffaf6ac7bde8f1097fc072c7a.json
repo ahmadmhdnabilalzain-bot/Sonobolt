@@ -1,0 +1,12 @@
+{
+  "schema": "original-local-tempo-literal-reuse-v1",
+  "files": [
+    {
+      "path": "development/generated-intro-tempo-candidate/intro_contract.py",
+      "bytes": 12689,
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470",
+      "archived_path": "development/original-source-local-tempo-public-candidate/originals/intro_contract.py.txt",
+      "role": "intro_contract"
+    }
+  ]
+}

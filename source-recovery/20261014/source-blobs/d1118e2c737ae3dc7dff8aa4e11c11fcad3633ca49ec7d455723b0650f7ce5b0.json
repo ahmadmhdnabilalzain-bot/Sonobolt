@@ -1,0 +1,57 @@
+{
+  "commit": "244e6a230a08e81bb8258d24f2c6fea733f8d1cc",
+  "dispatch_merge_source_mutation": false,
+  "files": {
+    "CHECKLIST.md": {
+      "bytes": 2697,
+      "sha256": "c3c65cd058ccc93962245386da56f662901fff2d39d85a4f70fbb567113fcf45"
+    },
+    "CONNECTED-ARTIFACT-REVIEW.json": {
+      "bytes": 60846,
+      "sha256": "fe8394d9bb863493dbff6274f9786519d58b2968a3f13cd68e9538b5e20bcb0d"
+    },
+    "CONNECTED-FAILED-JUNIT.xml": {
+      "bytes": 77804,
+      "sha256": "030f1b7ad7b13bbfbb5f7b5b2e7c33c38d446933da6bd3bb0a6f79fc3ca01b33"
+    },
+    "CONNECTED-FAILURE-DIAGNOSIS.md": {
+      "bytes": 2677,
+      "sha256": "c6d1f87e7014b16559489ef551c91d3768df6a9a395cbe42cbf9df791889450e"
+    },
+    "CONNECTED-GUARD-RESULT.json": {
+      "bytes": 18482,
+      "sha256": "cfb057c1a06395104b3138a9227436a4250e5fd47fa8b52d65b4de17cb895c63"
+    },
+    "CONNECTED-GUARD-STDOUT.txt": {
+      "bytes": 61074,
+      "sha256": "4fcfc29b943c54788d5815ebac0036d06c4285859500eafd51d4f91ba63a9a4f"
+    },
+    "SOURCE-PREFLIGHT.json": {
+      "bytes": 1236,
+      "sha256": "451e137036d531a425574fac28456552734839e7fd900b3bd6a957e12bb79642"
+    },
+    "TORCH-ARTIFACT-REVIEW.json": {
+      "bytes": 7128,
+      "sha256": "dd7c153208cb962e90ef71c803814d232f201708b4e9f2cc16ef70e770e546af"
+    },
+    "frozen-initial-verifier.py.txt": {
+      "bytes": 17544,
+      "sha256": "2b9086468e4232752f160d2a624ed69294f7752ee1a6aa9147a9d413cd0bed10"
+    },
+    "inspect_connected_artifact.py": {
+      "bytes": 2220,
+      "sha256": "0900366f5088bb505ca0e435f18fcbd97285132641cffed673eeaa70cf103825"
+    },
+    "inspect_torch_artifact.py": {
+      "bytes": 2225,
+      "sha256": "cc3660f20e073c1ba5e8f41310b0f59c2452976fa671ad390dd59742226cc369"
+    },
+    "verify_exact_ci.py": {
+      "bytes": 17800,
+      "sha256": "b40bbc7ac1c83b97be1e29c1817d493f24e21386e8908d170f909b2e94a769d8"
+    }
+  },
+  "manual_run_id": 37862526332,
+  "schema": "exact-pr-ci-read-only-preparation-v1",
+  "status": "source_verified_selected_ci_unqualified"
+}

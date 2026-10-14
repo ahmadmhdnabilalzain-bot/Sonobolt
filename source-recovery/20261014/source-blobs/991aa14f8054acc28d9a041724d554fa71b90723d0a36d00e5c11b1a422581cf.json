@@ -1,0 +1,399 @@
+{
+  "canonical_source_changes_by_this_installer": false,
+  "entries": [
+    {
+      "after": {
+        "bytes": 68715,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f64fa1f0ae8ec9d33869a2bbea34a7f80ab98999ecac8e4ecab38be9c5c558e7"
+      },
+      "before": {
+        "bytes": 68715,
+        "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b3f80aaafc2565cf8789c30999ce21d3fd0adfc86dd0abf4634b89a89619d0da"
+      },
+      "preserved_original": {
+        "bytes": 68715,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "b3f80aaafc2565cf8789c30999ce21d3fd0adfc86dd0abf4634b89a89619d0da"
+      },
+      "proposed_body": {
+        "bytes": 68715,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f64fa1f0ae8ec9d33869a2bbea34a7f80ab98999ecac8e4ecab38be9c5c558e7"
+      },
+      "target": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 4594,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "before": {
+        "bytes": 3294,
+        "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+      },
+      "preserved_original": {
+        "bytes": 3294,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+      },
+      "proposed_body": {
+        "bytes": 4594,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-performance-candidate/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      },
+      "target": "development/adjacent-tempo-set-performance-candidate/reuse.py"
+    },
+    {
+      "after": {
+        "bytes": 28952,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89"
+      },
+      "before": {
+        "bytes": 28952,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+      },
+      "preserved_original": {
+        "bytes": 28952,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+      },
+      "proposed_body": {
+        "bytes": 28952,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+        "sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py"
+    },
+    {
+      "after": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "07bd013c2f2507d8f4dced9525626e4ac780b68a59f515ee97cf7a1e8b2834ab"
+      },
+      "before": {
+        "bytes": 24473,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "551bd136ec9b7e8113a046f88adb2d125b124377e58592be8707e36581cdf973"
+      },
+      "preserved_original": {
+        "bytes": 24473,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "551bd136ec9b7e8113a046f88adb2d125b124377e58592be8707e36581cdf973"
+      },
+      "proposed_body": {
+        "bytes": 24473,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+        "sha256": "07bd013c2f2507d8f4dced9525626e4ac780b68a59f515ee97cf7a1e8b2834ab"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json"
+    },
+    {
+      "after": {
+        "bytes": 96479,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f15b9ecdda60928019eb0fb6906da54904b81bda52552b29b09e5305c37c7abd"
+      },
+      "before": {
+        "bytes": 96479,
+        "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "4edc53dc49f9004a829cdb47d83109e1234ba30369e24792e2495375f381637a"
+      },
+      "preserved_original": {
+        "bytes": 96479,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "4edc53dc49f9004a829cdb47d83109e1234ba30369e24792e2495375f381637a"
+      },
+      "proposed_body": {
+        "bytes": 96479,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "f15b9ecdda60928019eb0fb6906da54904b81bda52552b29b09e5305c37c7abd"
+      },
+      "target": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "7bf9115cdefef98136d0f52e64e19f72d24dd56990d250b22a66067dd68e8816"
+      },
+      "before": {
+        "bytes": 2188,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "292ebf4c7f58d1cce0254b66460c27012bc84197a8e99ac22226d81c19a09acb"
+      },
+      "preserved_original": {
+        "bytes": 2188,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "292ebf4c7f58d1cce0254b66460c27012bc84197a8e99ac22226d81c19a09acb"
+      },
+      "proposed_body": {
+        "bytes": 2188,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+        "sha256": "7bf9115cdefef98136d0f52e64e19f72d24dd56990d250b22a66067dd68e8816"
+      },
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json"
+    },
+    {
+      "after": {
+        "bytes": 99705,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9d83fe91f1f458baa5f380bd198d49463e31b88befff96af917a59aa7aa9e5a9"
+      },
+      "before": {
+        "bytes": 99705,
+        "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e95eb2d723b807ed61b0c325a0773c3e1452b74cfabad8fe889859922309d4e8"
+      },
+      "preserved_original": {
+        "bytes": 99705,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "e95eb2d723b807ed61b0c325a0773c3e1452b74cfabad8fe889859922309d4e8"
+      },
+      "proposed_body": {
+        "bytes": 99705,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9d83fe91f1f458baa5f380bd198d49463e31b88befff96af917a59aa7aa9e5a9"
+      },
+      "target": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      },
+      "before": {
+        "bytes": 48519,
+        "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "dfebeebd2edba22a094cdf245fe7834276a697e41f2b49014965c557269f6185"
+      },
+      "preserved_original": {
+        "bytes": 48519,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "dfebeebd2edba22a094cdf245fe7834276a697e41f2b49014965c557269f6185"
+      },
+      "proposed_body": {
+        "bytes": 48519,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+        "sha256": "ef5d8b93227c5696c7c3651629e09f97733c14de85c82a1c706358c11b77ce1c"
+      },
+      "target": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json"
+    },
+    {
+      "after": {
+        "bytes": 40782,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "4ac18144bb5262f13b62e5207021648002a940e6373796553030735de1097d3c"
+      },
+      "before": {
+        "bytes": 40782,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "b2c0298cda3c094c2c0b9036add01abb6c3eacd34d42f29287722ba328b0e625"
+      },
+      "preserved_original": {
+        "bytes": 40782,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "b2c0298cda3c094c2c0b9036add01abb6c3eacd34d42f29287722ba328b0e625"
+      },
+      "proposed_body": {
+        "bytes": 40782,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "4ac18144bb5262f13b62e5207021648002a940e6373796553030735de1097d3c"
+      },
+      "target": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "after": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "2ffa738a8935d5144af7e3ce3bb5d38cd65207795d8369196f9242218b14f91e"
+      },
+      "before": {
+        "bytes": 10977,
+        "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "df806ff457886ce21b3ef9b85528cb41e33f57a0b88dfc3cf785d284eccbd83b"
+      },
+      "preserved_original": {
+        "bytes": 10977,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "df806ff457886ce21b3ef9b85528cb41e33f57a0b88dfc3cf785d284eccbd83b"
+      },
+      "proposed_body": {
+        "bytes": 10977,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/discover_and_qualify.py",
+        "sha256": "2ffa738a8935d5144af7e3ce3bb5d38cd65207795d8369196f9242218b14f91e"
+      },
+      "target": "development/pyin-production-ci-candidate/discover_and_qualify.py"
+    },
+    {
+      "after": {
+        "bytes": 55086,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "31db93b6dc78deae428779cb34080d12625244e7eca49a32c4a03dd9e914f172"
+      },
+      "before": {
+        "bytes": 54936,
+        "path": "development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "d1d7e4f498b374ec625e2180dd43d7e757532ee59bc685664c85a3f0e7325129"
+      },
+      "preserved_original": {
+        "bytes": 54936,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "d1d7e4f498b374ec625e2180dd43d7e757532ee59bc685664c85a3f0e7325129"
+      },
+      "proposed_body": {
+        "bytes": 55086,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/POLICY.json",
+        "sha256": "31db93b6dc78deae428779cb34080d12625244e7eca49a32c4a03dd9e914f172"
+      },
+      "target": "development/pyin-production-ci-candidate/POLICY.json"
+    },
+    {
+      "after": {
+        "bytes": 305737,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888"
+      },
+      "before": {
+        "bytes": 305737,
+        "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+      },
+      "preserved_original": {
+        "bytes": 305737,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+      },
+      "proposed_body": {
+        "bytes": 305737,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+        "sha256": "21254f08d44ad74cee7f2e5511975ec665eb269c5b4a87aeb2cb642f8c5dd888"
+      },
+      "target": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json"
+    },
+    {
+      "after": {
+        "bytes": 39238,
+        "path": "development/pyin-production-ci-candidate/verify.yml",
+        "sha256": "745637e33dc528b3c729c1000697c6f28232b90b5b3dec741562655eee5e1c9a"
+      },
+      "before": {
+        "bytes": 39238,
+        "path": "development/pyin-production-ci-candidate/verify.yml",
+        "sha256": "d25952c42edc226352f630330c45bfc8bed08b7a88c63f2ab206d9adfe0e6514"
+      },
+      "preserved_original": {
+        "bytes": 39238,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-ci-candidate/verify.yml",
+        "sha256": "d25952c42edc226352f630330c45bfc8bed08b7a88c63f2ab206d9adfe0e6514"
+      },
+      "proposed_body": {
+        "bytes": 39238,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-ci-candidate/verify.yml",
+        "sha256": "745637e33dc528b3c729c1000697c6f28232b90b5b3dec741562655eee5e1c9a"
+      },
+      "target": "development/pyin-production-ci-candidate/verify.yml"
+    },
+    {
+      "after": {
+        "bytes": 128323,
+        "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+        "sha256": "0672613c2c0b74305b1b812c4896018080b959a09546cf78625fa938e9c633ba"
+      },
+      "before": {
+        "bytes": 131343,
+        "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+        "sha256": "4b0d3fd31a42b7cc34d2057ed4599d3af2bfeab86ea0fcdb6e480c2879e596a5"
+      },
+      "preserved_original": {
+        "bytes": 131343,
+        "path": "development/turbo-current-adjacent-executable-successor/originals/development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+        "sha256": "4b0d3fd31a42b7cc34d2057ed4599d3af2bfeab86ea0fcdb6e480c2879e596a5"
+      },
+      "proposed_body": {
+        "bytes": 128323,
+        "path": "development/turbo-current-adjacent-executable-successor/targets/development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+        "sha256": "0672613c2c0b74305b1b812c4896018080b959a09546cf78625fa938e9c633ba"
+      },
+      "target": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json"
+    }
+  ],
+  "failed_full300_original_records": [
+    {
+      "bytes": 40092,
+      "path": ".runtime/pyin-full300-failed-actual/metadata.zip",
+      "sha256": "87f54440aac2ef831e503c269e6a333da4d1dec37aa7a3623ae86945b0983a59"
+    },
+    {
+      "bytes": 19568,
+      "path": ".runtime/pyin-full300-failed-actual/QUALIFIED-FAILED.json",
+      "sha256": "2105db0eac4770900ba350e7b4350a187d9c9cb014e946fad9dd8e850f90d262"
+    },
+    {
+      "bytes": 15453,
+      "path": ".runtime/pyin-full300-failed-actual/result.json",
+      "sha256": "e101deb955b810e9544201f388864f444d79bcfe1617fa3660b500af468656a7"
+    },
+    {
+      "bytes": 1236,
+      "path": ".runtime/pyin-full300-failed-actual/ROOT-CLOUD-POSTFLIGHT.json",
+      "sha256": "c7540e49c4b05ff6b11db7adedb345c8fcb72bd63852db3d15dfb1f03f43bd1a"
+    },
+    {
+      "bytes": 0,
+      "path": ".runtime/pyin-full300-failed-actual/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 14842,
+      "path": ".runtime/pyin-full300-failed-actual/stdout.txt",
+      "sha256": "f6446cdb4c72e83c893101a6680f47274682dff2b4b6b2ae12e3117d9776f166"
+    },
+    {
+      "bytes": 250620,
+      "path": ".runtime/pyin-full300-failed-actual/tests.xml",
+      "sha256": "ddf8239a9d18cc2f9be8629d69a1971a01a32be5c62463fde823141f480570ae"
+    }
+  ],
+  "github_workflow_installation": false,
+  "historical553": {
+    "bytes": 110845,
+    "path": "development/pyin-current-adjacent-executable-repair/SOURCE-PROPOSAL.json",
+    "sha256": "39df73f12a3c0d56845d1b9e41c172fe2602aa57066027a37ca95f6b22e0d05a"
+  },
+  "installation_after": "Root intended Turbo RED then actual fixed-source GREEN and independent source review; no prior actual/CI verdict inheritance.",
+  "required_projected_canonical_epoch": {
+    "four_turbo_bodies": [
+      {
+        "bytes": 8910,
+        "path": "src/djai/turbo_int8_model.py",
+        "sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340"
+      },
+      {
+        "bytes": 8840,
+        "path": "src/djai/turbo_lyric_model.py",
+        "sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d"
+      },
+      {
+        "bytes": 7675,
+        "path": "tests/test_turbo_int8_model.py",
+        "sha256": "bc123114ecd8876ceff0ac74b3114477617a2aee8b25d29a3104cae2c0e13eb4"
+      },
+      {
+        "bytes": 7180,
+        "path": "tests/test_turbo_lyric_model.py",
+        "sha256": "735f3c50b03acb80e9f0403138c7480c17d0b3696fc0b6a85617d251f221e9c5"
+      }
+    ],
+    "permanent_test_count": 125,
+    "production_count": 116
+  },
+  "schema": "turbo-current-adjacent-executable-installation-manifest-v1",
+  "status": "prospective_root_only_no_installation"
+}

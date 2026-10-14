@@ -1,0 +1,46 @@
+{
+  "external_files": {
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/COMPOSITION-INPUTS-TEMPLATE.json": {
+      "bytes": 3496,
+      "sha256": "d15aea35d30134dd1844826132ace318b92023803f2e2c45e048dbf7cc94dd9c"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/NATIVE-PROBE-INPUTS.json": {
+      "bytes": 558,
+      "sha256": "2f08e3b7d6dd90be4cf465e7c61385139be52fbec73b16ac0ddaf43f6fd9e5c5"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/SOURCE-FREEZE.json": {
+      "bytes": 55871,
+      "sha256": "8733d2d6bc5754d289b08a6aa94434a532e12e4eb880fba436b202b399af5c5d"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/SOURCE-SELECTION.json": {
+      "bytes": 35871,
+      "sha256": "b94adc42dcf68b651f9b8ae06194a4bf8e843be5a23433dd9801f0a5fb53950a"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/compose_runtime.py": {
+      "bytes": 22392,
+      "sha256": "cbf5cfbb7d832d3d2dba2d79a02d53cfe4ae63dee4e4d1581890bcb3149f8154"
+    },
+    "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/dependency_preparation/runtime_composition_candidate/probe_native_imports.py": {
+      "bytes": 9199,
+      "sha256": "5cab4d02a8c06f3590f22c00ee98e1a7dec2d5d3d85ede7313634a1fdb3e5996"
+    }
+  },
+  "files": {
+    "ACTUAL-NATIVE-RECORDS-TEMPLATE.json": {
+      "bytes": 235,
+      "sha256": "40cba62e531b297b0815c19baf81ef1146e30437e7036021848806d8361581b4"
+    },
+    "DESIGN.md": {
+      "bytes": 1807,
+      "sha256": "35cffb1db14dd9af594a2275a2661c190c8eb53eff1a5649c7688ac953ef942f"
+    },
+    "derive_inputs.py": {
+      "bytes": 8823,
+      "sha256": "56d65b1f14458a27ea7781e8b7d91e19eac1ef5ef44c859093e05531881daf7d"
+    }
+  },
+  "identity_count": 9,
+  "no_target_imports_or_numerics": true,
+  "schema": "actual-native-input-derivation-source-v1",
+  "status": "source_only_actual_native_records_not_supplied"
+}

@@ -1,0 +1,75 @@
+{
+  "files": [
+    {
+      "bytes": 68715,
+      "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "b3f80aaafc2565cf8789c30999ce21d3fd0adfc86dd0abf4634b89a89619d0da"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 28952,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+      "sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+      "sha256": "551bd136ec9b7e8113a046f88adb2d125b124377e58592be8707e36581cdf973"
+    },
+    {
+      "bytes": 96479,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "4edc53dc49f9004a829cdb47d83109e1234ba30369e24792e2495375f381637a"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+      "sha256": "292ebf4c7f58d1cce0254b66460c27012bc84197a8e99ac22226d81c19a09acb"
+    },
+    {
+      "bytes": 99705,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "e95eb2d723b807ed61b0c325a0773c3e1452b74cfabad8fe889859922309d4e8"
+    },
+    {
+      "bytes": 48519,
+      "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "sha256": "dfebeebd2edba22a094cdf245fe7834276a697e41f2b49014965c557269f6185"
+    },
+    {
+      "bytes": 40782,
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "b2c0298cda3c094c2c0b9036add01abb6c3eacd34d42f29287722ba328b0e625"
+    },
+    {
+      "bytes": 10977,
+      "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "sha256": "df806ff457886ce21b3ef9b85528cb41e33f57a0b88dfc3cf785d284eccbd83b"
+    },
+    {
+      "bytes": 54936,
+      "path": "development/pyin-production-ci-candidate/POLICY.json",
+      "sha256": "d1d7e4f498b374ec625e2180dd43d7e757532ee59bc685664c85a3f0e7325129"
+    },
+    {
+      "bytes": 305737,
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+    },
+    {
+      "bytes": 39238,
+      "path": "development/pyin-production-ci-candidate/verify.yml",
+      "sha256": "d25952c42edc226352f630330c45bfc8bed08b7a88c63f2ab206d9adfe0e6514"
+    },
+    {
+      "bytes": 131343,
+      "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+      "sha256": "4b0d3fd31a42b7cc34d2057ed4599d3af2bfeab86ea0fcdb6e480c2879e596a5"
+    }
+  ],
+  "scope": "fourteen literal preinstallation predecessor bodies only; preserve existing differing leaves"
+}

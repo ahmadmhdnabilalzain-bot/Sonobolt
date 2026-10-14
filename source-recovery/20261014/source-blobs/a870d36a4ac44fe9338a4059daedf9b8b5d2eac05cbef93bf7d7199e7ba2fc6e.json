@@ -1,0 +1,306 @@
+{
+  "actual_failure_inventory_reference": {
+    "bytes": 201518,
+    "path": ".runtime/JAMALT-DISCOVERY-PREREQUISITE-INVENTORY.json",
+    "sha256": "52839a8ce88c5ce5e7626128a1edfba0d5bf19d1e193633a5684855ea64e15e0"
+  },
+  "actual_inventory_independent_review_reference": {
+    "bytes": 6181,
+    "path": ".runtime/jamalt-discovery-prerequisite-recovery/ACTUAL-INVENTORY-REVIEW.json",
+    "sha256": "b9933a7f1e32dd401505ffcc40536b5b3eca0ef51c8a202950b87b24cd4acf98"
+  },
+  "all_run_roots_exclusive_and_fresh": true,
+  "ci_acceptance_earned": false,
+  "cloud_actions_by_plan_author": false,
+  "cpu_threads_per_gate": 2,
+  "current_source": {
+    "automatic_analysis_reference": {
+      "bytes": 85159,
+      "path": "src/djai/automatic_analysis.py",
+      "sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114"
+    },
+    "both_packet_canonical242_maps_equal_inventory": true,
+    "canonical_epoch_authority": {
+      "bytes": 201518,
+      "path": ".runtime/JAMALT-DISCOVERY-PREREQUISITE-INVENTORY.json",
+      "sha256": "52839a8ce88c5ce5e7626128a1edfba0d5bf19d1e193633a5684855ea64e15e0"
+    },
+    "permanent_test_members": 126,
+    "production_members": 116,
+    "strict_association_reference": {
+      "bytes": 132606,
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+    }
+  },
+  "limits_per_gate": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_invocations_per_gate": 1,
+  "maximum_simultaneous_numerical_jobs": 1,
+  "merge_clearance": false,
+  "natural_limits_unchanged_when_later_resealed": {
+    "duration_seconds": 60,
+    "maximum_attempts": 1,
+    "maximum_renders": 2,
+    "render_reserve_seconds": 90
+  },
+  "natural_qualification_earned": false,
+  "new_Qs_not_inferred_from_old_passes": true,
+  "no_automatic_retry": true,
+  "no_generic_intake_expansion": true,
+  "no_new_outer_guard": true,
+  "old_native_paths_recreated": false,
+  "original_Q_roles_retained_historical": true,
+  "reason": "260 original TMP prerequisites disappeared:242 old mirror bodies and18 metadata records. Current canonical242 and natural family are unchanged; old operator failed before reservation.",
+  "root_sequence_rules": [
+    "Run in order fullsuite, discovery10, then strict28. Confirm the previous numerical job is closed before the next.",
+    "For each gate, require the guard to return zero and retain the exact original guard, stdout, stderr, XML, dispatch, terminal and current-source records.",
+    "A nonzero guard, changed cases/skips or source mismatch stops dependent launches. Do not loop or repeat the same attempt.",
+    "Keep each new TMP source/metadata/output directory and local transport copies through natural admission and actual review; no cleanup during recovery.",
+    "After all three fresh scopes independently qualify, reseal one new fixed-TMP natural family/attempt from genuine unchanged processing, scoring and fixed pair protocol. Preserve the old family and failed preflight."
+  ],
+  "schema": "jamalt-discovery-finite-three-gate-root-sequence-v1",
+  "source_model_or_dependency_reinstallation": false,
+  "source_only": true,
+  "source_transfer_allowlist": [
+    {
+      "destination": "/tmp/djai-discovery-fullsuite-mirror-preparation-e94109eb2acb437395919a531ea3a57a/prepare_and_run_once.py",
+      "local_reference": {
+        "bytes": 14821,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/prepare_and_run_once.py",
+        "sha256": "b041617932b39cc5af19638cccff45b7317420ad6e43befd5d26e0689193a078"
+      }
+    },
+    {
+      "destination": "/tmp/djai-discovery-fullsuite-mirror-preparation-e94109eb2acb437395919a531ea3a57a/INTAKE-MANIFEST.json",
+      "local_reference": {
+        "bytes": 71797,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/INTAKE-MANIFEST.json",
+        "sha256": "e06a2294e23604936fa594c8fa69f530c3e529e72ae31f38a0b9d98b09cc2eba"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/COMMAND-MANIFEST.json",
+      "local_reference": {
+        "bytes": 105840,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/controls/CONTROL-MANIFEST.json",
+      "local_reference": {
+        "bytes": 3291,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/controls/CONTROL-MANIFEST.json",
+        "sha256": "871701d1d2ac0ffc3d7c26b8e9aa6510ac57da586b0355695f61f264c3a1483e"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/controls/README.md",
+      "local_reference": {
+        "bytes": 262,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/controls/README.md",
+        "sha256": "b08dfc0540501ff97f669a99636408140a59a39746a0e394bb3852e7fda73975"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/controls/SOURCE-FREEZE.json",
+      "local_reference": {
+        "bytes": 1835,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/controls/SOURCE-FREEZE.json",
+        "sha256": "ad823749372b04361f552e46377e88f4e7942ef0b1cb1946d22828fd98081e7a"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/controls/test_discovery_proof_reuse.py",
+      "local_reference": {
+        "bytes": 18296,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/controls/test_discovery_proof_reuse.py",
+        "sha256": "9569508b203e2fff42e974f47aa8676060eeb3b68bbe526a34488902c60151b1"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/inputs/prior/PRIVATE-CONTROLS.py.txt",
+      "local_reference": {
+        "bytes": 14929,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/inputs/prior/PRIVATE-CONTROLS.py.txt",
+        "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/inputs/prior/PRIVATE-QUALIFIED.json",
+      "local_reference": {
+        "bytes": 9498,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/inputs/prior/PRIVATE-QUALIFIED.json",
+        "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/discovery/inputs/prior/PRIVATE-SOURCE-FREEZE.json",
+      "local_reference": {
+        "bytes": 52421,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/discovery/inputs/prior/PRIVATE-SOURCE-FREEZE.json",
+        "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+      }
+    },
+    {
+      "destination": "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/prepare_and_run_once.py",
+      "local_reference": {
+        "bytes": 12083,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/prepare_and_run_once.py",
+        "sha256": "f5e91b998a47d03d07f8ed905ee9943102687d256c7624927d63aff45dc7e048"
+      }
+    }
+  ],
+  "status": "source_only_commands_for_root_sequential_execution_and_actual_qualification",
+  "steps": [
+    {
+      "additional_records": [
+        "DISPATCH.json",
+        "TERMINAL.json",
+        "guard-parent-stdout.txt",
+        "guard-parent-stderr.txt"
+      ],
+      "argv": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-I",
+        "-B",
+        "/tmp/djai-discovery-fullsuite-mirror-preparation-e94109eb2acb437395919a531ea3a57a/prepare_and_run_once.py",
+        "--prepare-and-run",
+        "--operator-bytes",
+        "14821",
+        "--operator-sha256",
+        "b041617932b39cc5af19638cccff45b7317420ad6e43befd5d26e0689193a078"
+      ],
+      "execution_scope": "byte_exact_mirror",
+      "guard_record_policy": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/verification/guarded-<actual32hex>/result.json",
+      "independent_source_review_reference": {
+        "bytes": 1662,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/FRESH-FULLMIRROR-SOURCE-REVIEW.json",
+        "sha256": "22acda4274cf42573102ee8923df68687d423472fd16feb59e9cc31c964642ab"
+      },
+      "junit": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime/tests.xml",
+      "order": 1,
+      "required_case_sequence_sha256": "79a6c9211393a49c43f0844478f99dbfbdb51fda5850c60e2af892dca43b7377",
+      "required_counts": {
+        "errors": 0,
+        "failed": 0,
+        "passed": 1629,
+        "skipped": 5,
+        "tests": 1634
+      },
+      "runtime_root": "/tmp/djai-discovery-fullsuite-mirror-e94109eb2acb437395919a531ea3a57a/.runtime",
+      "same_five_skip_identities_and_reasons": true,
+      "selection": "full_permanent_suite_byte_exact_mirror",
+      "source_proposal_reference": {
+        "bytes": 5935,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/SOURCE-PROPOSAL.json",
+        "sha256": "e849d411544ff1d103e62e15769201ca191b3c9e411eca89987fb7a2f885fba5"
+      },
+      "working_directory": "/workspaces/djai-engine"
+    },
+    {
+      "additional_records": [
+        "DISPATCH.json",
+        "TERMINAL.json",
+        "guard-parent-stdout.txt",
+        "guard-parent-stderr.txt"
+      ],
+      "argv": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-B",
+        "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/prepare_and_run_once.py",
+        "--selection",
+        "discovery10",
+        "--no-jobs-asserted",
+        "--operator-bytes",
+        "12083",
+        "--operator-sha256",
+        "f5e91b998a47d03d07f8ed905ee9943102687d256c7624927d63aff45dc7e048"
+      ],
+      "epoch": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/attempt-41dd4b09d9ca4fa1998a7bc83e5025f5/CURRENT-EPOCH.json",
+      "execution_scope": "canonical_workspace_source",
+      "expected_cases_bound_by": {
+        "bytes": 105840,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      },
+      "independent_source_review_required_before_launch": true,
+      "junit": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5/tests.xml",
+      "order": 2,
+      "original_guard_policy": "Exact result path read from this run's guard-parent-stdout.txt; unchanged guard publishes /tmp/djai-guarded-verification/guarded-<actual32hex>/result.json",
+      "required_counts": {
+        "errors": 0,
+        "failed": 0,
+        "passed": 10,
+        "skipped": 0,
+        "tests": 10
+      },
+      "runtime_root": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5",
+      "selection": "discovery10",
+      "source_proposal_reference": {
+        "bytes": 4040,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/SOURCE-PROPOSAL.json",
+        "sha256": "de833e930654e84e7ce6fc081401d41b016ecc703750e6125e7dd850320d875d"
+      },
+      "strict_flag": null,
+      "working_directory": "/workspaces/djai-engine"
+    },
+    {
+      "additional_records": [
+        "DISPATCH.json",
+        "TERMINAL.json",
+        "guard-parent-stdout.txt",
+        "guard-parent-stderr.txt"
+      ],
+      "argv": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-B",
+        "/tmp/djai-fresh-controls-eb86c16043cb41bc85adc8e0a58d3c25/prepare_and_run_once.py",
+        "--selection",
+        "pyin28",
+        "--no-jobs-asserted",
+        "--operator-bytes",
+        "12083",
+        "--operator-sha256",
+        "f5e91b998a47d03d07f8ed905ee9943102687d256c7624927d63aff45dc7e048"
+      ],
+      "epoch": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/attempt-3a2ec6e250964f25a3a217a79089737d/CURRENT-EPOCH.json",
+      "execution_scope": "canonical_workspace_source",
+      "expected_cases_bound_by": {
+        "bytes": 105840,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/packet/COMMAND-MANIFEST.json",
+        "sha256": "a2abed4bc6a50c0cc24b8ce09834501cdbb7d6be75894681ab863bbed939fc27"
+      },
+      "independent_source_review_required_before_launch": true,
+      "junit": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d/tests.xml",
+      "order": 3,
+      "original_guard_policy": "Exact result path read from this run's guard-parent-stdout.txt; unchanged guard publishes /tmp/djai-guarded-verification/guarded-<actual32hex>/result.json",
+      "required_counts": {
+        "errors": 0,
+        "failed": 0,
+        "passed": 28,
+        "skipped": 0,
+        "tests": 28
+      },
+      "runtime_root": "/tmp/djai-fresh-pyin28-3a2ec6e250964f25a3a217a79089737d",
+      "selection": "pyin28",
+      "source_proposal_reference": {
+        "bytes": 4040,
+        "path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-controls/SOURCE-PROPOSAL.json",
+        "sha256": "de833e930654e84e7ce6fc081401d41b016ecc703750e6125e7dd850320d875d"
+      },
+      "strict_flag": {
+        "DJAI_PYIN_CANONICAL": "1"
+      },
+      "working_directory": "/workspaces/djai-engine"
+    }
+  ],
+  "target_imports": false,
+  "tests_executed_by_plan_author": false,
+  "workspace_output_write_bytes": 0
+}

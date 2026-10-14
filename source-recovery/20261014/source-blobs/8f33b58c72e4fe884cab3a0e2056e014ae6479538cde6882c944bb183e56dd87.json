@@ -1,0 +1,262 @@
+{
+  "schema": "jamalt-pyin-current116-pair-source-delta-v1",
+  "status": "held_source_only_unexecuted_new_pair",
+  "activation": false,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "current_files": [
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/child_candidate.py",
+      "bytes": 28091,
+      "sha256": "2d5ae0c6b2dfb898552c332472f3f8b060c75905ec0fa4efb8eef90c3a99bf8b"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/CODE-PINS.json",
+      "bytes": 23410,
+      "sha256": "9199cb6ce7ca64589c1b61ff9416ca50852c6b8360eea4849dd3c68fe9520e33"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/CURRENT-ADMISSION.json",
+      "bytes": 3094,
+      "sha256": "9bd99841298d5ed0da1cfeb206d54e3b85cda11e4028190d873ebc711a82a300"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/CURRENT-CANONICAL-PINS-PROPOSAL.json",
+      "bytes": 61424,
+      "sha256": "c5c9d10cec478a4786f3c27a2b878e246f3561f5ddcdb1d351fb2248f4db0789"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/driver_candidate.py",
+      "bytes": 29708,
+      "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/launcher_candidate.py",
+      "bytes": 31629,
+      "sha256": "0d588ec65fdb78dd06e108b1f9142792b73a58fd9170ee46a1af65930f28b45f"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/PAIR-PINS.json",
+      "bytes": 518,
+      "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/PLAN.json",
+      "bytes": 12971,
+      "sha256": "9c02b119b6ab539bb0a7e410cb804f0e2c1aa2549f7a396609122f1aaeece411"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/publisher_reference.py",
+      "bytes": 16001,
+      "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/README.md",
+      "bytes": 1229,
+      "sha256": "0135ad7c6eafe290ddec9e534b6c5a493b2556a5642ba91d126727c3f6074003"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/scorer_candidate.py",
+      "bytes": 19137,
+      "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/SOURCE-PINS.json",
+      "bytes": 4520,
+      "sha256": "b5cae5e3df64155028eef7bd86a1ad30a70744fc3a82a1e9b8c659fac2202721"
+    },
+    {
+      "path": "development/jamalt-pyin-current116-pair-successor/supervisor_candidate.py",
+      "bytes": 17222,
+      "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+    }
+  ],
+  "byte_exact_copies": [
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/supervisor_candidate.py",
+        "bytes": 17222,
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-child-delegation-candidate/supervisor_candidate.py",
+        "bytes": 17222,
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      }
+    },
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/driver_candidate.py",
+        "bytes": 29708,
+        "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-summary-owner-successor/driver_candidate.py",
+        "bytes": 29708,
+        "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+      }
+    },
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/publisher_reference.py",
+        "bytes": 16001,
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-summary-owner-successor/publisher_reference.py",
+        "bytes": 16001,
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      }
+    },
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/scorer_candidate.py",
+        "bytes": 19137,
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-summary-owner-successor/scorer_candidate.py",
+        "bytes": 19137,
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      }
+    },
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/FIXED-PROTOCOL.json",
+        "bytes": 3956,
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-summary-owner-successor/FIXED-PROTOCOL.json",
+        "bytes": 3956,
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      }
+    },
+    {
+      "current": {
+        "path": "development/jamalt-pyin-current116-pair-successor/PAIR-PINS.json",
+        "bytes": 518,
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      },
+      "original": {
+        "path": "development/jamalt-current-word-child-delegation-candidate/PAIR-PINS.json",
+        "bytes": 518,
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      }
+    }
+  ],
+  "function_ast_changes": {
+    "supervisor_candidate.py": [],
+    "launcher_candidate.py": [
+      "_driver"
+    ],
+    "child_candidate.py": [
+      "_admit_default_release"
+    ]
+  },
+  "launcher_delta": "Only _driver changes plus CODE_PINS_PIN and DRIVER_RELATIVE constants. Relocated driver bytes/SHA equal historical word17 qualified body; old driver proof remains in full CODE-PINS and is rechecked after import. Every other function AST is exact.",
+  "child_delta": "Only _admit_default_release changes plus launcher path/pin and new CURRENT_ADMISSION_PIN. It binds literal historical loader14/word17/child12 Q and current actual canonical28/full310 Q, whole116 current native guard source hashes, original guard/stream byte identities, exact first-source/config/geometry and original44.908077999250054 allowance. All original grant/issuer argv/alias/ExecutionContext/default operation/cleanup/terminal deadline/result functions AST-exact. No VERIFIED-RELEASE is minted or rewritten.",
+  "code_inventory": {
+    "production_python_members": 116,
+    "rows": 123,
+    "existing_current_rows_updated": [
+      "automatic_analysis",
+      "mix_controller",
+      "pitch_tracking",
+      "pitch_worker"
+    ],
+    "new_rows": [
+      "pyin_exact",
+      "pyin_frontend"
+    ],
+    "three_callable_paths_relocated_same_bodies": true,
+    "extra_original_authority_rows": [
+      "new SOURCE-PINS before driver import",
+      "historical qualified driver body through terminal proof"
+    ]
+  },
+  "driver_source_pin_delta": [
+    "src/djai/automatic_analysis.py"
+  ],
+  "qualification_refs": {
+    "historical_release_reference": {
+      "path": "development/jamalt-current-word-child-delegation-candidate/VERIFIED-RELEASE.json",
+      "bytes": 1913,
+      "sha256": "aa09054f928b9b84c876be026931deac76fa9dd767440597453177a785dd2567"
+    },
+    "historical_child_qualification_reference": {
+      "path": ".runtime/jamalt-word-child12-actual/QUALIFIED.json",
+      "bytes": 12630,
+      "sha256": "c467720f4ac68e08e90f7890aec4820991ed0ecb75fd56edff7a98aa87213abb"
+    },
+    "canonical28_qualification_reference": {
+      "path": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "bytes": 10060,
+      "sha256": "5cbe664c08029a0bd84adc8f9a0b397a09769755bdd8f18e0abf4e8b8d4104d5"
+    },
+    "canonical_full_worker_qualification_reference": {
+      "path": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "bytes": 12963,
+      "sha256": "111ceb9c78e888b89706e3bc679027e69592826f3482db5f39af267c29c92981"
+    }
+  },
+  "full_worker_evidence": {
+    "source_reference": {
+      "bytes": 5672448,
+      "path": "/workspaces/djai-engine/benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+    },
+    "original_allowance_seconds": 44.908077999250054,
+    "geometry": [
+      32000,
+      1,
+      6929768,
+      28,
+      21656
+    ],
+    "configuration": "general65..1800Hz/2048frame/320hop/8s core/.5s context",
+    "performance_only_not_natural_pair": true
+  },
+  "command": {
+    "cwd": "/workspaces/djai-engine",
+    "argv": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "/workspaces/djai-engine/development/jamalt-pyin-current116-pair-successor/supervisor_candidate.py",
+      "--jam-alt-launcher"
+    ],
+    "environment": {
+      "PYTHONPATH": "/workspaces/djai-engine/src",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "no_parent_B_or_extra_wrapper_or_resource_flags": true,
+    "fresh_one_use_root_reservation_required": true
+  },
+  "preserved_protocol": {
+    "original_two_MP3s": true,
+    "duration_seconds": 60,
+    "maximum_renders": 2,
+    "original_limits": [
+      600,
+      3072,
+      256,
+      1536
+    ],
+    "wait_seconds": 0,
+    "both_predictions_before_references": true,
+    "word_evaluation_and_carrier_oracles_unchanged": true
+  },
+  "closure_handoff": "Parent final freeze/operator pending. CURRENT-ADMISSION excludes child/delta (no hash cycle). Final closure must bind new source/admission and exact prerequisites. Both current Q original_cloud_records guard/stdout/stderr are read on their original absolute cloud paths; local transport aliases cannot replace those references. Old physical stamps are historical evidence, not current source authority.",
+  "validation": "Author stdlib-only: six Python AST/compile in memory; current116 CODE rows bytes/SHA; six original copies exact; only declared launcher/child function AST changes; SOURCE-PINS one row only. No independent or actual outcome claim.",
+  "not_performed": [
+    "target imports/tests/DSP/media/annotation reads",
+    "cloud jobs",
+    "canonical/Git edits",
+    "new natural pair run",
+    "intro or vocal-exclusivity activation"
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "schema": "anchor-cli-retained-public-transparent-source-delta-v1",
+  "original401_freeze": {
+    "path": "development/constrained-coherent-retained-upload-candidate/SOURCE-FREEZE.json",
+    "bytes": 75334,
+    "sha256": "d53ae51230001db85fa04c95a8ce2579f975d571a59fa700035252a38117733d"
+  },
+  "original_copied_leaves": {
+    "authority.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/authority.py",
+      "bytes": 4606,
+      "sha256": "340876da074e0484b5796b55141d805ee93ed8664e4ec7e7b8c03b62b1446bea"
+    },
+    "backend.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/backend.py",
+      "bytes": 16003,
+      "sha256": "1fa9148d48b49c17e6ec6a2669a21d51b5979eb794c7c72282db4c0d5aa3fb3f"
+    },
+    "clock_authority.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock_authority.py",
+      "bytes": 3604,
+      "sha256": "1a41913599d7e0e75b9aad12c72b7b4a34201f5dbf4befb079da7583e01644fa"
+    },
+    "controller.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/controller.py",
+      "bytes": 29379,
+      "sha256": "8ccf86ff42bd2825811c6d1f7d284e2394a26917805fc7248f74f830a062569d"
+    },
+    "grid_admission.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/grid_admission.py",
+      "bytes": 3156,
+      "sha256": "9ba28b39747e94251c5a990cb1c8e3aa64b7f0a0211a7710cb7a67b9d392990d"
+    },
+    "NATIVE-BACKEND.json": {
+      "path": "development/constrained-coherent-retained-upload-candidate/NATIVE-BACKEND.json",
+      "bytes": 399,
+      "sha256": "35437af301e6cf4c7a98f0105396ade0aa981c7bae022c8adc240c81583593d5"
+    },
+    "pipeline.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/pipeline.py",
+      "bytes": 10943,
+      "sha256": "acbe0fccd3cc490fdaf922cf62c021579d4fd02a982b16aaf3ba3997b100b19f"
+    },
+    "publish_historical_models.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/publish_historical_models.py",
+      "bytes": 10779,
+      "sha256": "f7e4ae1735402cd02137d2b4dc531d63621a560aa4b98c7974b2d625124be440"
+    },
+    "README.md": {
+      "path": "development/constrained-coherent-retained-upload-candidate/README.md",
+      "bytes": 2245,
+      "sha256": "4684d4bf010cf6903be54b0622334c7e37748ff67bdabf35c5e615e23a48c543"
+    },
+    "REUSE-PINS.json": {
+      "path": "development/constrained-coherent-retained-upload-candidate/REUSE-PINS.json",
+      "bytes": 429,
+      "sha256": "146723fa4ddad8c624b619867af3b3989ceb51fffaf6ac7bde8f1097fc072c7a"
+    },
+    "reuse.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/reuse.py",
+      "bytes": 1458,
+      "sha256": "fe4324abcb9d582afbb5ef52d91cda80e8745eae66c96c370fa818a376f7510f"
+    },
+    "scheduled_backend.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/scheduled_backend.py",
+      "bytes": 24766,
+      "sha256": "bb8115cedd84c43939a36e6d4e8740b268b64b35cd3778a9ed734b9251ab91ee"
+    },
+    "test_public_route.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/test_public_route.py",
+      "bytes": 18889,
+      "sha256": "1c6573d04bd97626dab2dcc8507e48a047c521591f480ccc78f911f3b1697c9f"
+    },
+    "worker.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/worker.py",
+      "bytes": 3873,
+      "sha256": "ca756ee122f7bd5eb7c78b5172cff51b89d059a58b4b5e073a9674b7deec6def"
+    },
+    "clock/coherent_grid.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock/coherent_grid.py",
+      "bytes": 20002,
+      "sha256": "7372cc30026f20df157b879e682aed94cd68980ab221f67af69b90bfb5cd28fc"
+    },
+    "clock/CONTROL-MANIFEST.json": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock/CONTROL-MANIFEST.json",
+      "bytes": 12187,
+      "sha256": "c58fb0acbb50e95fa0a51cfcafb6e83292a13f3488df2fc5d7940aa7d7a63a9d"
+    },
+    "clock/local_clock.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock/local_clock.py",
+      "bytes": 24510,
+      "sha256": "07ea47e09eaa0b485510f8111a1208c24d104f9d63897030f115530d04a7f3a7"
+    },
+    "clock/test_coherent_grid.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock/test_coherent_grid.py",
+      "bytes": 26907,
+      "sha256": "8e22cd07ed03f8dd3013a4fd39e9600b0c07962e196f7bcde36fb86aa2c9e170"
+    },
+    "clock/word_projection.py": {
+      "path": "development/constrained-coherent-retained-upload-candidate/clock/word_projection.py",
+      "bytes": 8995,
+      "sha256": "21ac8206d0378108bd959284c7f2f548014d86128a40a0b492408fcb3c5c71eb"
+    }
+  },
+  "byte_identical_copies": [
+    "authority.py",
+    "grid_admission.py",
+    "publish_historical_models.py",
+    "REUSE-PINS.json",
+    "reuse.py",
+    "scheduled_backend.py",
+    "test_public_route.py",
+    "clock/coherent_grid.py",
+    "clock/CONTROL-MANIFEST.json",
+    "clock/local_clock.py",
+    "clock/test_coherent_grid.py",
+    "clock/word_projection.py"
+  ],
+  "changed_copied_leaves": [
+    "backend.py",
+    "clock_authority.py",
+    "controller.py",
+    "NATIVE-BACKEND.json",
+    "pipeline.py",
+    "README.md",
+    "worker.py"
+  ],
+  "only_new_implementation": "native_admission.py",
+  "implementation_unified_reverseable_diffs": {
+    "backend.py": "--- development\\constrained-coherent-retained-upload-candidate\\backend.py\n+++ development\\constrained-coherent-anchor-cli-public-candidate\\backend.py\n@@ -19,11 +19,12 @@\n _proof=C._proof;_read=C._read;_source=C._source;_stamp=C._stamp;_verify=C._verify\n from . import authority as a\n from .clock_authority import rebuild_clock\n+from .native_admission import admit_native, verify_native_authority\n \n RATE = 44100\n-BACKEND_SHA256 = 'b3e2bc683416a46bee11133816ee656c1e8aa18397bfc3611bc64776c4f973bf'\n+BACKEND_SHA256 = 'ce207915edf0a265cf85b2a4a76aafd2665eebd623c29acfefe429d01c56fe04'\n VERSION_SHA256 = '905360921e63f419d6a111dd3216bf28402f367ab9aa69444d80e97419600d80'\n-HELP_SHA256 = 'af6ae3725ff4813c8ee90778dcffcb36fbcfaf26241de1434309c118ab43a08c'\n+HELP_SHA256 = '9a4eb8c6d58ed0af08c3dd571ed4688a013b18ce380ecba2e50a6496f307071d'\n NATIVE_CLOCK = time.monotonic\n \n \n@@ -127,12 +128,7 @@\n         raise ValueError('Original variable source must use an admitted uncompressed subtype.')\n     _verify([source_proof])\n     backend = _proof(backend_reference); proofs.append(backend)\n-    if (backend['path'] != '/usr/bin/rubberband' or backend['sha256'] != BACKEND_SHA256\n-            or backend_reference.get('version') != '3.1.2'\n-            or backend_reference.get('version_output_sha256') != VERSION_SHA256\n-            or backend_reference.get('help_output_sha256') != HELP_SHA256\n-            or backend_reference.get('capability') != 'rubberband_offline_timemap'):\n-        raise ValueError('Variable backend differs from the fixed observed native executable.')\n+    native_authority = admit_native(backend_reference)\n     knots = event['source_to_output_keyframes']\n     first, last = knots[0]['source_frame'], knots[-1]['source_frame']\n     expected = event['output_end_frame']-event['output_start_frame']\n@@ -186,6 +182,7 @@\n         proofs += [_proof(_ref(segment)), _proof(_ref(mapping))]\n         raw_owned = _new(raw_output)\n         _verify(proofs)\n+        verify_native_authority(native_authority)\n         remaining = deadline-NATIVE_CLOCK()\n         if remaining <= 0:\n             raise TimeoutError('Original allowance expired before variable backend Popen.')\n@@ -215,6 +212,7 @@\n             raise ValueError('Measured native variable output clock differs from the exact planned event.')\n         proofs += native_receipts\n         _verify(native_receipts)\n+        verify_native_authority(native_authority)\n         with sf.SoundFile(raw_output) as reader, sf.SoundFile(target, 'w', samplerate=RATE,\n                 channels=2, format='WAV', subtype='FLOAT') as writer:\n             while reader.tell() < reader.frames:\n@@ -234,6 +232,7 @@\n                   'original_publication_owner': _prove_owner(target, owned),\n                   'event': deepcopy(event), 'source_reference': deepcopy(source_reference),\n                   'backend_reference': deepcopy(backend_reference), 'timemap_reference': _ref(mapping),\n+                  'native_runtime_authority': deepcopy(native_authority),\n                   'backend_input_reference': _ref(segment), 'raw_output_reference': _ref(raw_output),\n                   'timemap_adapter': {'policy': 'rubberband-r3-implicit-zero-origin-v1',\n                       'original_event_sha256': event['event_sha256'],\n@@ -257,6 +256,7 @@\n         _buffer(result)\n         # All executable observations finish before the final original bytes.\n         _verify(proofs)\n+        verify_native_authority(native_authority)\n         _prove_owner(segment, segment_owned); _prove_owner(raw_output, raw_owned); _prove_owner(target, owned)\n         if NATIVE_CLOCK() >= deadline:\n             raise TimeoutError('Original variable event allowance expired before publication.')\n",
+    "clock_authority.py": "--- development\\constrained-coherent-retained-upload-candidate\\clock_authority.py\n+++ development\\constrained-coherent-anchor-cli-public-candidate\\clock_authority.py\n@@ -45,10 +45,12 @@\n \n def verify_assets(clock,assets,*,request,reports,original_observation):\n     from .clock.word_projection import verify_execution_maps\n+    from .native_admission import verify_native_authority\n     C=load();expected=rebuild_clock(clock['clock_input_reference'])\n     if C._buffer(expected)!=C._buffer(clock):raise ValueError('Original complete clock changed.')\n     verify_execution_maps(request,reports,clock,assets,original_observation)\n     for asset,event in zip(assets,clock['prepared_events']):\n+        verify_native_authority(asset['native_runtime_authority'])\n         a.prove(asset['original_publication_owner'])\n         if C._buffer(asset['event'])!=C._buffer(event):raise ValueError('Prepared actual original event changed.')\n         for row in asset['retained_dependencies']:\n",
+    "controller.py": "--- development\\constrained-coherent-retained-upload-candidate\\controller.py\n+++ development\\constrained-coherent-anchor-cli-public-candidate\\controller.py\n@@ -86,6 +86,10 @@\n         a.verify(self._grid_proofs)\n         super()._verify_provenance_files(resource_checks=resource_checks)\n         if self._private_proofs:a.verify(self._private_proofs)\n+        if self._transport is not None:\n+            from .native_admission import verify_native_authority\n+            for ref in self._transport['core_result'].get('asset_references',[]):\n+                asset,_=a.read(ref);verify_native_authority(asset['native_runtime_authority'])\n \n     def _progress(self):\n         # The original controller's core schema is not reinterpreted as success.\n",
+    "pipeline.py": "--- development\\constrained-coherent-retained-upload-candidate\\pipeline.py\n+++ development\\constrained-coherent-anchor-cli-public-candidate\\pipeline.py\n@@ -17,6 +17,7 @@\n     from djai import automatic_analysis as automatic,contracts,mix_request\n     from .backend import prepare_variable_deck\n     from .scheduled_backend import render_scheduled_plan\n+    from .native_admission import verify_native_authority\n     from .clock.word_projection import observe_local_words,require_safe\n     import soundfile as sf\n     if not isinstance(execution_context,ExecutionContext) or execution_context._launch is None:\n@@ -26,7 +27,7 @@\n         context.memory_mib,context.available_floor_mib,launch)\n     launch_bytes=a.encoded(launch[2]);closure_bytes=a.encoded(context._closures)\n     bindings=(analyze_automatic,write_json,validate_report,prepare_mix_request)\n-    source_proofs=a.verify_origin();proofs=[];sealed=[];owners={'output':None,'manifest':None}\n+    source_proofs=a.verify_origin();proofs=[];sealed=[];assets=[];owners={'output':None,'manifest':None}\n     grid_refs=deepcopy(launch[2]['local_connection']['grid_model_references'])\n     if not isinstance(grid_refs,list) or len(grid_refs)!=2:\n         raise ValueError('Both prepublished model references are required.')\n@@ -43,6 +44,7 @@\n     seal(grid_refs)\n     def pure():\n         a.verify(source_proofs+proofs)\n+        for asset in assets:verify_native_authority(asset['native_runtime_authority'])\n         now=(context.started,context.deadline,context.clock,context._supervisor_guard,context.memory_mib,context.available_floor_mib,context._launch)\n         if now!=original_context or context._launch is not launch or a.encoded(launch[2])!=launch_bytes:\n             raise ValueError('Original controller grant or typed launch changed.')\n@@ -99,7 +101,7 @@\n             else:\n                 original_words=words(clock,reports,request);require_safe(original_words);seal(original_words)\n                 result['word_observation_reference']=publish(folder/'word-observation.json',original_words)\n-                backend,_=a.read(a.reference(a.HERE/'NATIVE-BACKEND.json'));assets=[]\n+                backend,_=a.read(a.reference(a.HERE/'NATIVE-BACKEND.json'))\n                 for i,event in enumerate(clock['prepared_events']):\n                     guard();remaining=context.deadline-context.clock()\n                     if not math.isfinite(remaining) or remaining<=0:raise TimeoutError('Original grant expired before native preparation.')\n",
+    "worker.py": "--- development\\constrained-coherent-retained-upload-candidate\\worker.py\n+++ development\\constrained-coherent-anchor-cli-public-candidate\\worker.py\n@@ -56,6 +56,10 @@\n     observed=context.clock();started=time.monotonic()\n     try:\n         context._verify_dependencies_files();a.verify(proofs+[receipt]+[owner for owner in owners.values() if owner])\n+        from importlib import import_module\n+        verify_native_authority=import_module('_original_source_local_tempo_worker.native_admission').verify_native_authority\n+        for ref in result.get('asset_references',[]):\n+            asset,_=a.read(ref);verify_native_authority(asset['native_runtime_authority'])\n         if observed+time.monotonic()-started>=context.deadline:raise TimeoutError('Original deadline expired during transport proof.')\n         print(json.dumps(transport,ensure_ascii=False,allow_nan=False))\n     except BaseException:\n"
+  },
+  "explicit_root_authorized_terminal_additions": "Worker.finish and controller._verify_provenance_files reprove retained original native authorities after existing observers; no new epoch, context, pending-ledger schema or grant.",
+  "scope": "Native qualification/loader authority additions only; no original clock, model, test, waveform oracle, grant, source, gain, pad, or tolerance change.",
+  "execution_performed": false
+}

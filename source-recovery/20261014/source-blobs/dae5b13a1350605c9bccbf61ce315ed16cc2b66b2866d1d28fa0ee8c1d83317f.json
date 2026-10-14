@@ -1,0 +1,84 @@
+{
+  "claims": {
+    "CI_or_merge": false,
+    "canonical_verification": false,
+    "executed": false,
+    "natural_pair_acceptance": false
+  },
+  "expected_after_epoch": {
+    "bytes": 61111,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "ea96e9893c7660ec34b762be022ee3ce9e44eae39220e260a3acb57384702e19"
+  },
+  "installation_contract": "Both operators require the root-supplied exact actual receipt pin from the one fixed installer attempt; retain all four original published owners, three literal original backups and receipt owner before/final dispatch. No predicted actual receipt hash is created. On cloud, the receipt must be from the same cloud installation, not a local-host physical transcription.",
+  "operators": [
+    {
+      "control_manifest": {
+        "bytes": 5527,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/CONTROL-MANIFEST.json",
+        "sha256": "cc0cee2d3a71c84f5a2fce0cb84cc11d134b640f2ab2e8de4b2673ce34e8a537"
+      },
+      "intended_invoke": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-I",
+        "-B",
+        "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/dispatch_once.py",
+        "--self-bytes",
+        "14935",
+        "--self-sha256",
+        "86b02f984f2ac361f6f2d03c34c7a4d00d51361917c8588b5f92d12e9312dce8",
+        "--installation-bytes",
+        "ROOT_OBSERVED_INSTALLATION_RECEIPT_BYTES",
+        "--installation-sha256",
+        "ROOT_OBSERVED_INSTALLATION_RECEIPT_SHA256"
+      ],
+      "operator": {
+        "bytes": 14935,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/dispatch_once.py",
+        "sha256": "86b02f984f2ac361f6f2d03c34c7a4d00d51361917c8588b5f92d12e9312dce8"
+      }
+    },
+    {
+      "control_manifest": {
+        "bytes": 3672,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/full_permanent_suite/CONTROL-MANIFEST.json",
+        "sha256": "0f826cc15dd92b93154011c446579f366711e792c8c4981865a47cdd4e8bf55d"
+      },
+      "intended_invoke": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-I",
+        "-B",
+        "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/canonical-verification-preparation/full_permanent_suite/dispatch_once.py",
+        "--self-bytes",
+        "13096",
+        "--self-sha256",
+        "48d8e6881b7a268a40d0b3643197c8af29798b38a700894ff0a932809db60063",
+        "--installation-bytes",
+        "ROOT_OBSERVED_INSTALLATION_RECEIPT_BYTES",
+        "--installation-sha256",
+        "ROOT_OBSERVED_INSTALLATION_RECEIPT_SHA256"
+      ],
+      "operator": {
+        "bytes": 13096,
+        "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/full_permanent_suite/dispatch_once.py",
+        "sha256": "48d8e6881b7a268a40d0b3643197c8af29798b38a700894ff0a932809db60063"
+      }
+    }
+  ],
+  "reservation_contract": "Original xb file-descriptor reservation owner captured before write, held through footer and terminal full source/receipt/backup/owner/membership reproof before same-process exec. Basetemp/JUnit/reservation must be absent. Failure preserves reservation; no replay/pruning of previous output.",
+  "reviewed_helper_predecessor": {
+    "bytes": 9116,
+    "path": ".runtime/pyin-installed-full-suite-operator-preparation/dispatch_once.py",
+    "sha256": "ad04493e653a229e6730141d090a191da47708ded44ebf38b3a550595014a1f3"
+  },
+  "schema": "queue-canonical-verification-source-association-v1",
+  "selected_contract": "Canonical10 exact unchanged IDs; full pytest tests has no filter/deselection/new skip or xfail. Full collection count remains actual-observation dependent. Parent run_guarded_check remains original600/3072/256/min1536 and sets thread2. No per-case deadline/reset.",
+  "source_contract": "Expected after epoch296 rows =116 production +126 tests +53 scripts +pyproject. It is prospective: unchanged rows are presently verified, four changed canonical rows are instead checked against proposed bodies. Actual dispatch requires every installed row and membership exact.",
+  "status": "held_source_only_unexecuted_pending_actual_installation",
+  "unchanged_helper_ASTs": [
+    "parents",
+    "fields",
+    "physical",
+    "read"
+  ]
+}

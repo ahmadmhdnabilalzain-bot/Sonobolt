@@ -1,0 +1,23 @@
+{
+  "rows": [
+    {
+      "archived_path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/run_observation.py.txt",
+      "bytes": 22708,
+      "original_path": "development/original-source-fine-phase-observation-design-candidate/run_observation.py",
+      "sha256": "6a27673c5974eeefb49e83f087332616e4048686717f37d2fdf735833dc3a164"
+    },
+    {
+      "archived_path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/EXECUTION.md.txt",
+      "bytes": 4359,
+      "original_path": "development/original-source-fine-phase-observation-design-candidate/EXECUTION.md",
+      "sha256": "dc37b68afd1efe47e0db12c2ac0d458a0f91f439e19c29d4a72aa72fa224e2ba"
+    },
+    {
+      "archived_path": "development/original-source-fine-phase-observation-design-candidate/frozen-unexecuted17/SOURCE-EXECUTABLE-FREEZE.json.txt",
+      "bytes": 4604,
+      "original_path": "development/original-source-fine-phase-observation-design-candidate/SOURCE-EXECUTABLE-FREEZE.json",
+      "sha256": "44b61d9113fa6fcafe3d3c822c53dc431d6313c7fff8e1df7c7c4a8e2bd009d7"
+    }
+  ],
+  "status": "exact_unexecuted17_before_membership_setup_repair"
+}

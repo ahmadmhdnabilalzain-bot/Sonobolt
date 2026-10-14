@@ -1,0 +1,58 @@
+{
+  "basis": {
+    "bytes": 9686,
+    "path": ".runtime/install_public_harness_scoped_successor_once.py",
+    "sha256": "564b12d4621412a6b127f836a2702bbbbc3e231dd86c1adf06daafa676e20e78"
+  },
+  "cloud_local_ROOT_and_selfname_only": true,
+  "cloud_operator": {
+    "bytes": 9455,
+    "path": ".runtime/install_technique_harness_pair_delegate_once.py",
+    "sha256": "cfbf7d767b6c4a075bbfb35b63e46639f49d1a742431761f04a573f0769c8cf5"
+  },
+  "command_cloud": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/install_technique_harness_pair_delegate_once.py",
+    "--self-bytes",
+    "9455",
+    "--self-sha256",
+    "cfbf7d767b6c4a075bbfb35b63e46639f49d1a742431761f04a573f0769c8cf5"
+  ],
+  "command_local": [
+    "C:/jcad-ci/toolcache/Python/3.11.9/x64/python.exe",
+    "-I",
+    "-B",
+    "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\install_technique_harness_pair_delegate_local_once.py",
+    "--self-bytes",
+    "9466",
+    "--self-sha256",
+    "569a29f68e4bd9bcf10b85c90b631098a2f3f5daec5c7ad497f26494d8820518"
+  ],
+  "helper_AST_count": 12,
+  "helpers_AST_exact": true,
+  "local_operator": {
+    "bytes": 9466,
+    "path": ".runtime/install_technique_harness_pair_delegate_local_once.py",
+    "sha256": "569a29f68e4bd9bcf10b85c90b631098a2f3f5daec5c7ad497f26494d8820518"
+  },
+  "main_changes": [
+    "One exact controlled harness target, old9187/new9203 literal identities and new one-use UUID.",
+    "Recursive production/test membership matches originally held recursive inventory.",
+    "One-target receipt label; original stage/backup/owned writer/publication/finality/retraction ordering unchanged."
+  ],
+  "schema": "technique-pair-delegate-inactive-installer-source-v1",
+  "scope": [
+    "No src/tests/scripts/.github writes; only controlled harness leaf.",
+    "Canonical116/126 byte and original physical identities retained throughout invocation.",
+    "All backups/stages before publication, original stage identity after serialized replace; no kernel compare-and-swap claim.",
+    "Failures preserve backups/partial published target; retract only original owned success receipt."
+  ],
+  "source_review": {
+    "bytes": 1517,
+    "path": ".runtime/technique-harness-pair-delegate-independent/SOURCE-REVIEW.json",
+    "sha256": "6d407100e75c01d634d93ee3922ff271f5ce88e807b61d41de289bbca8db996a"
+  },
+  "status": "source_only_unexecuted"
+}

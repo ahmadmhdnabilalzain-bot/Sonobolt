@@ -1,0 +1,20 @@
+{
+  "kind": "measurement_negative_control",
+  "applied_delay_seconds": 0.04,
+  "cases": [
+    {
+      "id": "equal-tempo",
+      "source_deck_sha256": "ddb3fd05131c3996dc4d470da6f221899601a5b7647f97c0dde67dc36bacdecc",
+      "min_error_seconds": 0.039886621315192716,
+      "max_error_seconds": 0.03988662131519316,
+      "outside_20ms_gate": true
+    },
+    {
+      "id": "incoming-tempo-1p2",
+      "source_deck_sha256": "e9f35df9149a2ca6ceb5ef3ba2c93eda2c3da7367d1fda86cc41a4a5ddecd045",
+      "min_error_seconds": 0.04541950113378679,
+      "max_error_seconds": 0.04614512471655319,
+      "outside_20ms_gate": true
+    }
+  ]
+}

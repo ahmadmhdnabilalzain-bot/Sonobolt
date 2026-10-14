@@ -1,0 +1,14 @@
+{
+  "total": 307,
+  "missing": [
+    {
+      "bytes": 210624,
+      "path": "benchmarks/veracity-vocals/protocol.json",
+      "sha256": "0a27d14d429c670d92401559193c6c14d8657e9fd426192629455f0a1d4a2b9e",
+      "exists": false,
+      "actual_bytes": null,
+      "actual_sha256": null
+    }
+  ],
+  "changed": []
+}

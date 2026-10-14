@@ -1,0 +1,14 @@
+{
+  "change": "Only exact reviewed text DELTA.patch spelling admitted; no general suffix expansion or other AST change",
+  "original": {
+    "bytes": 5580,
+    "path": ".runtime\\transfer_frozen_source_named_metadata_packet_owned.py",
+    "sha256": "add2690ec873a2b05d2722c3b51a00f560857da0d42040dd9de70a60daa9d8fa"
+  },
+  "successor": {
+    "bytes": 5639,
+    "path": ".runtime\\transfer_deadline_named_patch_metadata.py",
+    "sha256": "46d7e4f33ce3046df617e153ebb09f83f08fa8486cb1c8bbed8493f898fa41fa"
+  },
+  "target_imports": false
+}

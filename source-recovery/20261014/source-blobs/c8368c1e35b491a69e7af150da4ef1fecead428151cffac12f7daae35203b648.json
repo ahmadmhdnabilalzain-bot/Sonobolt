@@ -1,0 +1,63 @@
+{
+  "after_epoch_reference": {
+    "bytes": 48508,
+    "path": ".runtime/public-deadline-addition-successor/AFTER-EPOCH.json",
+    "sha256": "35a7c5c60a5e9b7a3a7cb5bab3066affddfa8e15f771eda85228d5ed24ee071a"
+  },
+  "archive_allowed_paths": [
+    ".runtime/public-a358-original-actual/actual-metadata.zip",
+    ".runtime/cloud-reports/public-a358-original-metadata.zip"
+  ],
+  "attempt": "82f2b73bde7a4939a53e10b52f45781d",
+  "before_epoch_reference": {
+    "bytes": 48316,
+    "path": ".runtime/public-deadline-addition-successor/BEFORE-EPOCH.json",
+    "sha256": "5cefa1c3aa165582e701f9ade63ee2da93b49e0a4359bb3979ab0301d9ecfb23"
+  },
+  "counts": {
+    "permanent_tests": 126,
+    "production_sources": 116,
+    "rows": 243,
+    "verifier": 1
+  },
+  "entries": [
+    {
+      "after": {
+        "bytes": 29209,
+        "path": "scripts/verify_autonomous_mix.py",
+        "sha256": "9c77e1070fb0a8c8d1edb36e2004d3d596fa428925c00400a9f1a804b3642ad5"
+      },
+      "before": {
+        "bytes": 29209,
+        "path": "scripts/verify_autonomous_mix.py",
+        "sha256": "6a22100f053b57bd451bc4e2b3b8df5a31bbbb1678d8d637b7cd5e82bcdca152"
+      },
+      "kind": "existing",
+      "preserved_original": {
+        "bytes": 29209,
+        "path": ".runtime/public-deadline-addition-successor/original/verify_autonomous_mix.py.txt",
+        "sha256": "6a22100f053b57bd451bc4e2b3b8df5a31bbbb1678d8d637b7cd5e82bcdca152"
+      },
+      "proposed_body": {
+        "bytes": 29209,
+        "path": ".runtime/public-deadline-addition-successor/proposed/verify_autonomous_mix.py",
+        "sha256": "9c77e1070fb0a8c8d1edb36e2004d3d596fa428925c00400a9f1a804b3642ad5"
+      },
+      "target": "scripts/verify_autonomous_mix.py"
+    }
+  ],
+  "original_archive": {
+    "bytes": 961839,
+    "sha256": "04fd59fc2de9765ecf24f7b55a3299ad4e57e2bbf8a690ab194535dd55b5f5fe"
+  },
+  "public_rerun_gate": "Root must have independent original failure qualification plus reviewed source/installer and actual installation. This installer alone earns no public acceptance.",
+  "publication_scope": "Serialized original owner/staging proofs; not a kernel CAS. Preserve backups/partial published original and all foreign files. No rollback on publication failure.",
+  "runtime": "Python3.11, exact root cwd; one target only; no test invocation.",
+  "schema": "public-one-verifier-installation-manifest-v1",
+  "source_proposal_reference": {
+    "bytes": 3049,
+    "path": ".runtime/public-deadline-addition-successor/SOURCE-PROPOSAL.json",
+    "sha256": "ae1c6aa9c165debccdf0415e02be78601c734df31e3b5475b2e7b6e255cf6795"
+  },
+  "status": "prospective_root_only_not_invoked"
+}

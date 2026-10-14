@@ -1,0 +1,265 @@
+{
+  "canonical_mutations": false,
+  "copies": [
+    {
+      "before": {
+        "bytes": 13390,
+        "path": "development/two-track-prepared-entry-adapter-candidate/intro_contract.py",
+        "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "",
+      "preserved": {
+        "bytes": 13390,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/intro_contract.py.txt",
+        "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+      },
+      "proposed": {
+        "bytes": 13390,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/intro_contract.py",
+        "sha256": "4a3b7f73841d713bde260677751d7f0bbcc99e58c3bb14a6453315de7ca8845f"
+      }
+    },
+    {
+      "before": {
+        "bytes": 5404,
+        "path": "development/generated-intro-subprocess-candidate/authority.py",
+        "sha256": "3e51db04aaf6701699ad3a7f9a3d36aa711bf0c2cb8244f8c5f243df72d00555"
+      },
+      "changed_top_level_bodies": [
+        "verify_origin"
+      ],
+      "diff": "--- development/generated-intro-subprocess-candidate/authority.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/authority.py\n@@ -5,8 +5,6 @@\n from pathlib import Path\n import stat\n \n-HERE = Path(__file__).resolve().parent\n-ROOT = next(p for p in HERE.parents if (p/'src/djai/__init__.py').is_file())\n MAX_JSON = 16*1024**2\n \n \n@@ -108,17 +106,3 @@\n         except (OSError,ValueError):pass\n     if manifest:\n         remove_owned({**manifest,'identity':tuple(manifest['identity'])+(manifest['nlink'],)})\n-\n-\n-def verify_origin():\n-    origin,original=read(reference(HERE/'SOURCE-ORIGIN.json'))\n-    source=sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').glob('*.py'))\n-    if source!=origin['production_source_members'] or len(source)!=114:\n-        raise ValueError('Original full production membership differs.')\n-    rows=[original]\n-    for row in origin['files']:\n-        spelling=row['path']\n-        if Path(spelling).is_absolute() or '..' in Path(spelling).parts:\n-            raise ValueError('Source origin escaped repository.')\n-        rows.append(prove({**row,'path':str(ROOT/spelling)}))\n-    return rows\n",
+      "preserved": {
+        "bytes": 5404,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/authority.py.txt",
+        "sha256": "3e51db04aaf6701699ad3a7f9a3d36aa711bf0c2cb8244f8c5f243df72d00555"
+      },
+      "proposed": {
+        "bytes": 4669,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/authority.py",
+        "sha256": "ef84b25e609adb32badefe324733670139aa4a1032122003f330fbd6e7d7fe4a"
+      }
+    },
+    {
+      "before": {
+        "bytes": 9909,
+        "path": "development/generated-intro-nonzero-entry-candidate/tempo_clock.py",
+        "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "",
+      "preserved": {
+        "bytes": 9909,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/tempo_clock.py.txt",
+        "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+      },
+      "proposed": {
+        "bytes": 9909,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/tempo_clock.py",
+        "sha256": "090b20ced2e5952afaaaf71bc4e73b594419a83fcb4de81da3ff34bfb89febb5"
+      }
+    },
+    {
+      "before": {
+        "bytes": 8294,
+        "path": "development/generated-intro-nonzero-entry-candidate/generated_intro.py",
+        "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "",
+      "preserved": {
+        "bytes": 8294,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/generated_intro.py.txt",
+        "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+      },
+      "proposed": {
+        "bytes": 8294,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/generated_intro.py",
+        "sha256": "4b8441659bb5bfcacca73ccc0d56d3cc63b9df73477c2e682952096bd524c2a8"
+      }
+    },
+    {
+      "before": {
+        "bytes": 17773,
+        "path": "development/generated-intro-nonzero-entry-candidate/next_engine/clock_plan.py",
+        "sha256": "3cafeeca871e104d252f2c1d68cddd8d8c9b0b2d8f784f28b6c3bd8c80092dd2"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "--- development/generated-intro-nonzero-entry-candidate/next_engine/clock_plan.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/clock_plan.py\n@@ -7,9 +7,9 @@\n from fractions import Fraction\n from pathlib import Path\n \n-from ..intro_contract import (_buffer, _digest, _integer, _read, _proof,\n+from .intro_contract import (_buffer, _digest, _integer, _read, _proof,\n                               _file_hash, _verify, _window)\n-from ..tempo_clock import _clock_profile, _event, _ramp, CLOCK_POLICY_SHA256\n+from .tempo_clock import _clock_profile, _event, _ramp, CLOCK_POLICY_SHA256\n \n RATE = 44100\n DJ_POLICY_SHA256 = '4e74f9343e91cd523a83adc269012c5dabece4ab343f6215e9753b6b62aebe6b'\n",
+      "preserved": {
+        "bytes": 17773,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/clock_plan.py.txt",
+        "sha256": "3cafeeca871e104d252f2c1d68cddd8d8c9b0b2d8f784f28b6c3bd8c80092dd2"
+      },
+      "proposed": {
+        "bytes": 17771,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/clock_plan.py",
+        "sha256": "d7ddeb684be23583d13d8eebbebb50cf730ea1eb144f6327281199cc4678859b"
+      }
+    },
+    {
+      "before": {
+        "bytes": 8922,
+        "path": "development/two-track-prepared-entry-adapter-candidate/prepared_entry.py",
+        "sha256": "c11b4f9f1024e92957e76d1f1be2a07b28ad63f2a54c5b51ae284b9393d36060"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "--- development/two-track-prepared-entry-adapter-candidate/prepared_entry.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/prepared_entry.py\n@@ -5,7 +5,7 @@\n from pathlib import Path\n from . import authority as A\n from .intro_contract import _buffer,_window,_source,_proof,_verify\n-from .next_engine.component_deck import _ref,COMPONENT_LAYOUT,RATE\n+from .component_deck import _ref,COMPONENT_LAYOUT,RATE\n \n \n def pack_reused_entry(source_reference,window,destination,*,separation_reference):\n",
+      "preserved": {
+        "bytes": 8922,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/prepared_entry.py.txt",
+        "sha256": "c11b4f9f1024e92957e76d1f1be2a07b28ad63f2a54c5b51ae284b9393d36060"
+      },
+      "proposed": {
+        "bytes": 8910,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/prepared_entry.py",
+        "sha256": "7db40e3834183d18ecd1ad7c3a4fd739d18010a4ea54e7b14fec1436e4fb1e4b"
+      }
+    },
+    {
+      "before": {
+        "bytes": 16999,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/set_clock.py",
+        "sha256": "1a50076610afe44d2f95fe900644f6c6f74bf0c3164dc00f74f02377eb31a6a9"
+      },
+      "changed_top_level_bodies": [
+        "build_set_clock"
+      ],
+      "diff": "--- development/two-track-prepared-entry-adapter-candidate/next_engine/set_clock.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/set_clock.py\n@@ -2,10 +2,7 @@\n from copy import deepcopy\n from fractions import Fraction\n from pathlib import Path\n-from ..reuse import load\n-\n-BASE=load()\n-C=BASE['intro_contract'];T=BASE['tempo_clock'];V3=BASE['base_clock']\n+from . import intro_contract as C, tempo_clock as T, clock_plan as V3\n RATE=44100\n \n \n@@ -51,7 +48,7 @@\n     if inputs.get('schema')!='adjacent-set-clock-inputs-v1' or inputs.get('purpose')!='independently_composed_TEST_only':\n         raise ValueError('Only explicit composed TEST profiles can plan this inactive set.')\n     rows=inputs.get('tracks');n=len(rows) if isinstance(rows,list) else 0\n-    if n!=2 or len({r['track_id'] for r in rows})!=n:\n+    if not 2<=n<=20 or len({r['track_id'] for r in rows})!=n:\n         raise ValueError('Every uploaded track ID must occur exactly once.')\n     request,p=C._read(inputs['request_reference']);proofs.append(p)\n     if (C._digest({k:v for k,v in request.items() if k!='request_sha256'})!=request['request_sha256']\n",
+      "preserved": {
+        "bytes": 16999,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/set_clock.py.txt",
+        "sha256": "1a50076610afe44d2f95fe900644f6c6f74bf0c3164dc00f74f02377eb31a6a9"
+      },
+      "proposed": {
+        "bytes": 16970,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/set_clock.py",
+        "sha256": "f967009547871e3bd662c3dd1285b7cc48a43a1414dc3290c43dd059e3a2a36b"
+      }
+    },
+    {
+      "before": {
+        "bytes": 21406,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/component_deck.py",
+        "sha256": "b0cf6f4b8d369f9ca0af9970288d9a994898c2cbb0b04aab0f24927190f6660b"
+      },
+      "changed_top_level_bodies": [
+        "pack_intro_components"
+      ],
+      "diff": "--- development/two-track-prepared-entry-adapter-candidate/next_engine/component_deck.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/component_deck.py\n@@ -14,7 +14,7 @@\n import time\n import uuid\n \n-from ..intro_contract import (_buffer, _digest, _file_hash, _integer, _number,\n+from .intro_contract import (_buffer, _digest, _file_hash, _integer, _number,\n                              _proof, _read, _source, _stamp, _verify)\n from .set_clock import event_authority\n from .decision_authority import require_decision,unique_original_proofs\n@@ -266,7 +266,7 @@\n     import soundfile as sf\n     original = _buffer(generated_reference)\n     generated, proof = _read(generated_reference.get('generated_intro_manifest_reference'))\n-    from ..intro_contract import _window\n+    from .intro_contract import _window\n     proofs = [proof, _source(generated_reference)]+_window(generated['window'])\n     if (generated.get('schema') != 'generated-instrumental-intro-v1'\n             or generated.get('status') != 'complete_test_control'\n",
+      "preserved": {
+        "bytes": 21406,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/component_deck.py.txt",
+        "sha256": "b0cf6f4b8d369f9ca0af9970288d9a994898c2cbb0b04aab0f24927190f6660b"
+      },
+      "proposed": {
+        "bytes": 21404,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/component_deck.py",
+        "sha256": "ebe61910e6cae69787056e36e292399b1f729a0fe2c678771d8e036ce109d987"
+      }
+    },
+    {
+      "before": {
+        "bytes": 3145,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/decision_authority.py",
+        "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "",
+      "preserved": {
+        "bytes": 3145,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/decision_authority.py.txt",
+        "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+      },
+      "proposed": {
+        "bytes": 3145,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/decision_authority.py",
+        "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+      }
+    },
+    {
+      "before": {
+        "bytes": 10939,
+        "path": "development/two-track-prepared-entry-adapter-candidate/next_engine/render_set.py",
+        "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+      },
+      "changed_top_level_bodies": [],
+      "diff": "",
+      "preserved": {
+        "bytes": 10939,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/render_set.py.txt",
+        "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+      },
+      "proposed": {
+        "bytes": 10939,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/render_set.py",
+        "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+      }
+    },
+    {
+      "before": {
+        "bytes": 4545,
+        "path": "development/two-track-prepared-entry-adapter-candidate/word_clock.py",
+        "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+      },
+      "changed_top_level_bodies": [
+        "observe"
+      ],
+      "diff": "--- development/two-track-prepared-entry-adapter-candidate/word_clock.py\n+++ .runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/word_clock.py\n@@ -1,7 +1,7 @@\n \"\"\"All original cuts/fades on exact piecewise clocks; unknown is not absence.\"\"\"\n from fractions import Fraction\n from copy import deepcopy\n-from .reuse import load\n+from . import intro_contract as C\n \n \n def _ratio(v):return {'numerator':v.numerator,'denominator':v.denominator}\n@@ -16,7 +16,7 @@\n \n def observe(request,reports,clock,protected=None):\n     from djai.word_execution import _inputs\n-    contexts,identities=_inputs(request,reports);C=load()['intro_contract']\n+    contexts,identities=_inputs(request,reports)\n     if clock.get('status')!='planned_TEST_set' or clock['target_frames']!=request['target_frames']:\n         raise ValueError('All-set protected observation requires the original exact clock.')\n     inputs,_=C._read(clock['clock_input_reference'])\n",
+      "preserved": {
+        "bytes": 4545,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/word_clock.py.txt",
+        "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+      },
+      "proposed": {
+        "bytes": 4528,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/word_clock.py",
+        "sha256": "af1d15b86a991fe6c94292753037e0184e3ee4e2fba9a6933aba373916bebc6d"
+      }
+    },
+    {
+      "before": {
+        "bytes": 21091,
+        "path": "src/djai/mix_job.py",
+        "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+      },
+      "diff": "--- src/djai/mix_job.py\n+++ proposed/src/djai/mix_job.py\n@@ -85,6 +85,7 @@\n             result['execution']['planning'] = {'path': result['planning_path'],\n                 'sha256': identity, 'semantic_sha256': _digest(planning)}\n     published = None\n+    prepared_completion = None\n     try:\n         if execution_context is not None:\n             from .mix_execution import ExecutionContext, EXECUTION_POLICY\n@@ -155,6 +156,26 @@\n             result['completed_analyses'] = len(reports)\n             stage('analyzing')\n         stage('planning')\n+        if execution_context is not None:\n+            from . import prepared_set\n+            original_map_refs = [{'path': str(p), 'bytes': p.stat().st_size,\n+                                  'sha256': authorities[p]} for p in [Path(s) for s in result['map_paths']]]\n+            prepared, prepared_completion = prepared_set.from_reports(request, reports, original_map_refs,\n+                [row['closure'] for row in result['automatic_analysis']], folder/'prepared-entry', execution_context)\n+            result['prepared_entry_policy'] = deepcopy(prepared)\n+            if prepared.get('refuse_playable_output') is True:\n+                save_planning({'status': 'unsupported', 'request_sha256': request['request_sha256'],\n+                               'reason': prepared['policy_observation']['reason']})\n+                result['status'] = 'unsupported'; stage('unsupported')\n+                return result\n+            if prepared.get('status') == 'complete_TEST_set':\n+                # Internal composed-control output cannot claim natural acceptance.\n+                result.update(status='complete_TEST_set', render=deepcopy(prepared['rendered']),\n+                              qualification='independently_composed_TEST_only', production_activation=False)\n+                stage('complete_TEST_set')\n+                verify_sources(request); verify_saved(); verify_execution()\n+                prepared_completion.verify(prepared, request, reports, execution_context)\n+                return result\n         word_request = deepcopy(request)\n         word_reports = deepcopy(reports)\n         word_original_digest = _digest({'request':word_request, 'reports':word_reports})\n@@ -291,6 +312,11 @@\n             raise ValueError('Observed-word chosen plan or published output changed.')\n         return result\n     except BaseException as error:\n+        if prepared_completion is not None:\n+            try:\n+                prepared_completion.retract_owned_output()\n+            except BaseException as cleanup_error:\n+                error.add_note('Prepared output cleanup failed: '+str(cleanup_error))\n         result.update(status='failed', failed_at_stage=result['stage'], stage='failed',\n                       error={'type': type(error).__name__, 'message': str(error)[:2000]})\n         def persist_failure():\n",
+      "preserved": {
+        "bytes": 21091,
+        "path": ".runtime/prepared-entry-public-integration-successor/originals/mix_job.py.txt",
+        "sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9"
+      },
+      "proposed": {
+        "bytes": 22876,
+        "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/mix_job.py",
+        "sha256": "b4efdd0837bd7c010b7aa7c01b6dad367eda8af87131a90ac33adee43fc31a6b"
+      }
+    }
+  ],
+  "held_v1_freeze": {
+    "bytes": 73071,
+    "path": ".runtime/frozen-unexecuted-prepared-public-package-v1/SOURCE-FREEZE.json",
+    "sha256": "8584170ac63998b03d58eca226c0b365d68f30c5ff05ea47a08be99a4cd73b54"
+  },
+  "imports_or_execution": false,
+  "inventory_successor": {
+    "bytes": 15368,
+    "path": ".runtime/prepared-entry-public-integration-successor/INVENTORY-DELTA.json",
+    "sha256": "0e499563420ac0a09bf57ee02075fef9ee844e422040383354023bba2e18b5a0"
+  },
+  "new_coordinator": {
+    "bytes": 21102,
+    "path": ".runtime/prepared-entry-public-integration-successor/proposed/src/djai/prepared_set/__init__.py",
+    "sha256": "be8b0d3224b28ea64a32cc873bbf70171e65bf91acc80885b9f1bca299b15ec7"
+  },
+  "new_tests": {
+    "bytes": 18256,
+    "path": ".runtime/prepared-entry-public-integration-successor/tests/test_prepared_public_route.py",
+    "sha256": "4af7f9ffdf361e752e3d51850c41e6c06b5ed0f8ceb73f5c8b8146b2e3ce03db"
+  },
+  "note": "The original CORE-COPY-DRAFT is an unsealed historical note; SOURCE-DELTA and INVENTORY-DELTA own all final proposed pins.",
+  "plan_correction": "PLAN88d2 cited the older performance baseline cores. This concrete port uses the separately tested578 two-track derivative for set_clock/component/render/decision/prepared_entry/word_clock; literal source names/hashes above are authoritative. No oldQ is relabelled as this new route.",
+  "schema": "prepared-public-route-source-delta-v1",
+  "status": "inactive_source_only"
+}

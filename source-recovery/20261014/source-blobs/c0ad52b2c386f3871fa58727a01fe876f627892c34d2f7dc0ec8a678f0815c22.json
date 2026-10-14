@@ -1,0 +1,12 @@
+{
+  "schema": "fine-phase-original-unexecuted-draft-v1",
+  "path": "observe_originals.py",
+  "bytes": 6705,
+  "sha256": "80acfd8b1c47c70d95066f65fb25cb1cb12c622cc90040f3d0d5510a615723ee",
+  "status": "unexecuted_draft_preserved_before_peer_findings_repair",
+  "findings": [
+    "Mutable completion reference exposed to observer.",
+    "Native decode was one unbounded read.",
+    "WAV/WAVEX format needed for declared uncompressed scope."
+  ]
+}

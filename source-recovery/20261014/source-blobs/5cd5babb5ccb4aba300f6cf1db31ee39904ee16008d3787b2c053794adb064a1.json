@@ -1,0 +1,34 @@
+{
+  "independent-gain-audit.json": {
+    "bytes": 3185,
+    "sha256": "088a5d9bdf8a80e4b703364a40612264d244952e9a22098139a9e4d969da2a8d"
+  },
+  "waveform.html": {
+    "bytes": 79822,
+    "sha256": "1d896b2ddb23f8363ccf612903e88ca754f98621c13163e8ada40c476c681063"
+  },
+  "delivery-evidence.json": {
+    "bytes": 363778,
+    "sha256": "0bebbafc79ce6043d2dc86e5a7c64a060acee94633e16881fa928ac389debf2f"
+  },
+  "source-freeze.json": {
+    "bytes": 12827,
+    "sha256": "693b9a3543df3fdadafe5e74c268c079ce64c07cf764dfedbc32923760fc8f32"
+  },
+  "separation-rebound-view.json": {
+    "bytes": 76854,
+    "sha256": "661fca10b96d72f68b9fbd46a91ccd786f9c1e87fd4109984c3c9a60a435fe42"
+  },
+  "preparation-rebound-view.json": {
+    "bytes": 427254,
+    "sha256": "e3b365471c21f05a52063843da8f684f1665b681f2092d826d07cfd29161d5a5"
+  },
+  "One In A Million - eight bar DJ intro.wav": {
+    "bytes": 101574376,
+    "sha256": "8f466411049e6659dfd8db3ac15c6294ff4a97a04c6caee67e0b280d9910e23d"
+  },
+  "One In A Million - eight bar DJ intro.mp3": {
+    "bytes": 11518999,
+    "sha256": "6c647dbdee32078828c26d6501f1e1a6d012ad890cfe782c02e261d9c28e0bc4"
+  }
+}

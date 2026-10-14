@@ -1,0 +1,117 @@
+{
+  "schema": "jamalt-current-word-valid-fade-controls-independent-source-review-v1",
+  "status": "source_clear_for_root_bounded_seventeen_software_controls_pending_actual_execution",
+  "source_freeze_reference": {
+    "path": "development/jamalt-current-word-valid-fade-controls-successor/SOURCE-FREEZE.json",
+    "bytes": 49773,
+    "sha256": "7ae92490e56d50a02ddb40f9c83d95218bf61435db87a9cc0dc3285112fc64b8"
+  },
+  "control_manifest_reference": {
+    "path": "development/jamalt-current-word-valid-fade-controls-successor/CONTROL-MANIFEST.json",
+    "bytes": 6941,
+    "sha256": "8801ac2771fc91707d01806105f2ee6634eb1e21b3a492d46801c2c1acda6a35"
+  },
+  "scope": "Independent static source/hash/AST/API review only. No target imports, tests, DSP, cloud calls or dispatch.",
+  "closure": {
+    "owned_files": 5,
+    "external_files": 284,
+    "total": 289,
+    "full_hash_pre_and_post": "all_match",
+    "local_original_leaf_and_ancestor_stamps": "unchanged",
+    "production_source_members": 114,
+    "permanent_test_members": 125,
+    "source_pins_rows": 280,
+    "membership": "exact current tree"
+  },
+  "test_reference": {
+    "path": "development/jamalt-current-word-valid-fade-controls-successor/test_connected_word.py",
+    "bytes": 20395,
+    "sha256": "477c057d14509eabe0b509455ca9b7adc8899e317014fa4a62b518d86613ac12"
+  },
+  "harness_reference": {
+    "path": "development/jamalt-current-word-valid-fade-controls-successor/harness.py",
+    "bytes": 15329,
+    "sha256": "24e1a328707b823555a4f84d32b3916674d254a0e83ff5443bfca0b76ac5b512"
+  },
+  "driver_reference": {
+    "path": "development/jamalt-current-word-summary-owner-successor/driver_candidate.py",
+    "bytes": 29708,
+    "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+  },
+  "delta": {
+    "whole_buffer_reverse_check": "Replacing sole RATE // 2 injection with RATE reconstructs exact old 20390-byte test",
+    "changed_test_function": "test_real_word_verifier_rejects_hostile_fade_after_actual_render",
+    "other_functions_and_decorators": "AST exact",
+    "all_assertions_in_changed_function": "AST exact",
+    "harness": "byte identical to unexecuted 277 association",
+    "case_ids": [
+      "test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open",
+      "test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions",
+      "test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read",
+      "test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget",
+      "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[frozen-prediction]",
+      "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[reference-buffer]",
+      "test_second_render_cannot_change_earlier_retained_automatic_map",
+      "test_terminal_writer_cannot_change_an_already_scored_first_render",
+      "test_terminal_deadline_failure_does_not_publish_completed_scores",
+      "test_genuine_selected_cut_refreshes_observation_and_both_original_word_guards",
+      "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[stale-hash]",
+      "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[forged-observation]",
+      "test_forged_baseline_word_record_refuses_before_selector",
+      "test_real_word_verifier_rejects_hostile_fade_after_actual_render",
+      "test_genuine_paired_verifier_rejects_increased_overlap_against_separate_original",
+      "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed",
+      "test_original_resource_floor_refuses_before_numerical_baseline_or_reference"
+    ]
+  },
+  "reached_boundary_intent": {
+    "fade_frames": 22050,
+    "canonical_existing_maximum_frames": 22050,
+    "accepted_word_seconds": [
+      0.02,
+      0.04
+    ],
+    "strict_requirements": [
+      "real selector return count 1",
+      "complete renderer lifecycle return count 1",
+      "canonical Master fade intersects refusal after rendering",
+      "no reference read and no scores"
+    ],
+    "actual_reach_verified": false
+  },
+  "history": {
+    "red_outcome": "15 passed, 2 failed remains failed",
+    "red_fade_root_cause": "44100-frame carrier was rejected by genuine plan validation before rendering; selector returned",
+    "owner_271": "same fixed original-owner driver retained",
+    "green_277": "unexecuted and unchanged",
+    "failed_guard_missing_producer_stream_and_postinventory_fields": "not filled or promoted"
+  },
+  "dispatch_admission": {
+    "expected_cases": 17,
+    "limits": {
+      "deadline_seconds": 600,
+      "process_tree_mib": 3072,
+      "available_floor_mib": 256,
+      "minimum_launch_mib": 1536
+    },
+    "fresh_one_use_scratch": {
+      "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-valid-fade17-532a241921f74491baf5dcbd690cbf00",
+      "junit": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-valid-fade17-532a241921f74491baf5dcbd690cbf00.xml",
+      "one_use": true,
+      "root_must_prove_absent_and_direct_before_dispatch": true,
+      "no_delete_or_reuse": true
+    },
+    "root_dispatch_only": true,
+    "fresh_cloud_preflight_and_postflight_required": true,
+    "all17_ordinary_assertions_must_pass": true
+  },
+  "findings": [],
+  "limits_of_clearance": [
+    "Controlled in-process reports/reference envelopes/numerical seams and TEST context only",
+    "No actual result or inherited qualification",
+    "No authentic JAM-ALT, model execution, native controller-worker or music quality claim"
+  ],
+  "natural_activation": false,
+  "clock_activation": false,
+  "merge_clearance": false
+}

@@ -1,0 +1,179 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04.xml"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_case_count": 12,
+  "expected_cases": [
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C1_interior_fit_preserves_unconstrained_result_and_every_original_index"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C2_exact_translation_and_rational_scaling_preserve_model_equivariance"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C3_outside_unconstrained_fit_selects_exact_edge_minimum_without_cell_widening"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C4_quadratic_minimum_at_polygon_vertex_uses_all_constraints"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C5_point_polygon_retains_sole_hypothesis_without_dividing_zero_edge"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C6_segment_polygon_earns_interior_rational_minimum_not_endpoint_choice"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C7_empty_overlapping_and_unavailable_inputs_never_gain_a_selected_model"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C8_malformed_nonfinite_order_and_source_geometry_are_not_repaired"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C9_source_domain_clipping_is_part_of_optimization_not_posthoc_projection"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C10_entire_polygon_and_uncalibrated_unknowns_survive_selected_fit"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C11_complete_association_rejects_resealed_selected_or_input_tampering"
+    },
+    {
+      "classname": "development.constrained-coherent-grid-local-tempo-candidate.clock.test_coherent_grid",
+      "name": "test_C12_full_hull_traversal_and_redundant_interior_points_do_not_select_a_different_minimum"
+    }
+  ],
+  "expected_node_ids": [
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C1_interior_fit_preserves_unconstrained_result_and_every_original_index",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C2_exact_translation_and_rational_scaling_preserve_model_equivariance",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C3_outside_unconstrained_fit_selects_exact_edge_minimum_without_cell_widening",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C4_quadratic_minimum_at_polygon_vertex_uses_all_constraints",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C5_point_polygon_retains_sole_hypothesis_without_dividing_zero_edge",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C6_segment_polygon_earns_interior_rational_minimum_not_endpoint_choice",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C7_empty_overlapping_and_unavailable_inputs_never_gain_a_selected_model",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C8_malformed_nonfinite_order_and_source_geometry_are_not_repaired",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C9_source_domain_clipping_is_part_of_optimization_not_posthoc_projection",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C10_entire_polygon_and_uncalibrated_unknowns_survive_selected_fit",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C11_complete_association_rejects_resealed_selected_or_input_tampering",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py::test_C12_full_hull_traversal_and_redundant_interior_points_do_not_select_a_different_minimum"
+  ],
+  "guard_source": {
+    "bytes": 5768,
+    "path": "scripts/run_guarded_check.py",
+    "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+  },
+  "independent_minimum_certificate": "For a feasible point of the strictly convex all-index SSE, check the exact directional derivative toward EVERY independently reconstructed original hull vertex is nonnegative. This normal-cone condition proves the unique global minimum without reproducing the production edge search. Retained edge coefficient records are separately checked by three exact objective evaluations, with complete edge-index coverage.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "method_boundaries": [
+    "Every original index contributes to the quadratic and every original source-clipped representation cell remains a constraint; no outlier deletion, wider cell, offset or native-label selection.",
+    "The old unconstrained LS and residuals remain intact beside the new selected fit; the complete original feasible hull is retained.",
+    "A unique objective minimizer is an experimental conditional model, not acoustic truth, calibrated timing uncertainty, meter truth or clock activation.",
+    "Pure optimizer inputs are independent exact mathematical cases, not new acoustic fixtures or a bypass of complete report admission."
+  ],
+  "oracles": {
+    "C1": "Exact and quantized interior grids preserve the unchanged all-index unconstrained solution, residual orthogonality, cells, projections and immutable inputs.",
+    "C10": "The entire original hull equals an independent boundary-intersection oracle and retains every alternative/index/unknown/calibration boundary.",
+    "C11": "Path relocation alone is allowed; resealed selected-fit, old-fit, objective, residual and rhythm tampering or a different valid model cannot pass complete association.",
+    "C12": "Traversal reversal/rotation and redundant interior/duplicate points preserve the unique global minimum and full hull, with no input mutation.",
+    "C2": "Exact translation and rational scaling preserve predicted model relationships without acoustic or activation promotion.",
+    "C3": "A feasible polygon with unconstrained LS outside a cell selects the analytic exact constrained edge minimum while retaining the failed old witness and every fixed cell.",
+    "C4": "A two-dimensional feasible set has an analytically known vertex minimum; all original constraints and independent first-order conditions are checked.",
+    "C5": "A point feasible set retains its sole conditional hypothesis and exact objective without a zero-edge division.",
+    "C6": "A segment has an interior rational minimum strictly better than both endpoints; no arbitrary vertex witness.",
+    "C7": "Empty feasible set, overlapping cells and unavailable rhythm retain distinct unsupported outcomes with no selected model.",
+    "C8": "Malformed, bool, nonfinite, string, duplicate and reversed data or source geometry are not repaired; optimizer exact input requirements are enforced.",
+    "C9": "Malformed original capacity refuses; valid boundary observations optimize against source-clipped cells with independently derived active-boundary minima, retaining original LS failure."
+  },
+  "outer_command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04.xml"
+  ],
+  "preflight": {
+    "basetemp": "/workspaces/djai-engine/.runtime/temp/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04",
+    "both_paths_must_be_absent": true,
+    "default_pytest_retention_pruning": false,
+    "junitxml": "/workspaces/djai-engine/.runtime/cloud-reports/constrained-grid12-177ff45d9f6e4a1ab77a409390c1bc04.xml",
+    "one_use": true,
+    "replay_or_delete_existing_paths_authorized": false,
+    "root_must_prove_original_direct_parent_chains": true
+  },
+  "requires_actual_qualification": {
+    "case_identities": "exact expected_cases and expected_node_ids",
+    "counts": "12 passed; 0 failed, errors or skipped",
+    "records": "Original guard, stdout, stderr and JUnit with exact command/caps/source114 and literal stream hashes; no inferred pass from source preparation.",
+    "source": "Parent-sealed whole source epoch plus this unchanged manifest; root-owned cloud pre/post source inspection distinguished from independent local metadata review."
+  },
+  "schema": "constrained-coherent-reported-grid-pure-controls-v1",
+  "scope": "Twelve fixed outcome-informed development software controls. Independent exact quadratic optimality and complete-hull evidence; no audio, detector, local-clock builder, R3, controller/worker, natural beat accuracy, overlap, ramp waveform or product acceptance is exercised. No blind or held-out claim. The earlier unconstrained method and its actual qualification do not qualify this new constrained method.",
+  "source_epoch": {
+    "files_mapping": "repository-relative keys with matching path/bytes/sha256 rows",
+    "fixture_proof": "Retain original origin and every admitted file buffer/physical identity before private loading; require exact current114/125 membership before and after; restore owned private module namespaces and reprove every original file at teardown.",
+    "origin_path": "development/constrained-coherent-grid-local-tempo-candidate/SOURCE-ORIGIN.json",
+    "origin_pin_supplied_by_parent_full_source_freeze": true,
+    "permanent_test_members": 125,
+    "production_source_members": 114,
+    "self_reference_cycle": false
+  },
+  "status": "source_prepared_unexecuted",
+  "subjects": [
+    {
+      "bytes": 20002,
+      "path": "development/constrained-coherent-grid-local-tempo-candidate/clock/coherent_grid.py",
+      "sha256": "7372cc30026f20df157b879e682aed94cd68980ab221f67af69b90bfb5cd28fc"
+    },
+    {
+      "bytes": 26907,
+      "path": "development/constrained-coherent-grid-local-tempo-candidate/clock/test_coherent_grid.py",
+      "sha256": "8e22cd07ed03f8dd3013a4fd39e9600b0c07962e196f7bcde36fb86aa2c9e170"
+    },
+    {
+      "bytes": 6311,
+      "path": "development/coherent-pulse-feasibility-candidate/affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    }
+  ],
+  "unexercised_clock_context": {
+    "bytes": 24510,
+    "path": "development/constrained-coherent-grid-local-tempo-candidate/clock/local_clock.py",
+    "sha256": "07ea47e09eaa0b485510f8111a1208c24d104f9d63897030f115530d04a7f3a7"
+  },
+  "working_directory": "/workspaces/djai-engine"
+}

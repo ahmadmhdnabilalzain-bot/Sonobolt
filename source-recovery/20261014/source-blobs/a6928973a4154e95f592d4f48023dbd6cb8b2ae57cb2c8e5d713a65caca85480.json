@@ -1,0 +1,54 @@
+{
+  "mapping": [
+    {
+      "archive": {
+        "bytes": 12244,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-clock22/local_clock.py.txt",
+        "sha256": "e9341f83faf730eb1e9379d8ce44820d3dad8e12707450f5a60e66a949cb0458"
+      },
+      "original": {
+        "bytes": 12244,
+        "path": "development/original-source-local-tempo-public-candidate/clock/local_clock.py",
+        "sha256": "e9341f83faf730eb1e9379d8ce44820d3dad8e12707450f5a60e66a949cb0458"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 14771,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-clock22/test_clock_words.py.txt",
+        "sha256": "9359a06391e1f352f04c99032d24626afcb3b712398475b21d657c9c1c432cea"
+      },
+      "original": {
+        "bytes": 14771,
+        "path": "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py",
+        "sha256": "9359a06391e1f352f04c99032d24626afcb3b712398475b21d657c9c1c432cea"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 7697,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-clock22/CONTRACT.json.txt",
+        "sha256": "ddbac3d35f4dc7db5c01623898724cf7448bf9c19174b1c2a71fbd589009b91a"
+      },
+      "original": {
+        "bytes": 7697,
+        "path": "development/original-source-local-tempo-public-candidate/clock/CONTRACT.json",
+        "sha256": "ddbac3d35f4dc7db5c01623898724cf7448bf9c19174b1c2a71fbd589009b91a"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 5984,
+        "path": "development/original-source-local-tempo-public-candidate/clock/frozen-unexecuted-clock22/SOURCE-STATUS-STORAGE-FREEZE.json.txt",
+        "sha256": "4d3be46799f8a724d6d09fdf43c13bf7fffdfff36bdac178150edef4caa5af4d"
+      },
+      "original": {
+        "bytes": 5984,
+        "path": "development/original-source-local-tempo-public-candidate/clock/SOURCE-STATUS-STORAGE-FREEZE.json",
+        "sha256": "4d3be46799f8a724d6d09fdf43c13bf7fffdfff36bdac178150edef4caa5af4d"
+      }
+    }
+  ],
+  "schema": "original-local-clock-finite-preservation-v1",
+  "status": "unexecuted_clock22_before_root_authorized_gradual_rate_revision"
+}

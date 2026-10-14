@@ -1,0 +1,58 @@
+{
+  "canonical_membership_origin": {
+    "bytes": 67019,
+    "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+    "sha256": "c4e28dca8e6fcab09581673f88914abda2dc7c385d41da131fa7ab0821e8ed69"
+  },
+  "files": [
+    {
+      "bytes": 13213,
+      "path": "development/spectral-original-pair-observation-candidate/consumer.py",
+      "sha256": "5f62f147a2e2d01c0a17d36233753418d4ecc0957b83b143ba8e6bf3527c63ba"
+    },
+    {
+      "bytes": 11355,
+      "path": "development/spectral-original-pair-observation-candidate/test_consumer.py",
+      "sha256": "655e2a2f5493573cc3a3b378138bc37d827ccf57fb5191e7fc50902b96b42db8"
+    },
+    {
+      "bytes": 11600,
+      "path": "development/spectral-original-pair-observation-candidate/DESIGN.md",
+      "sha256": "3145980328e80bc7bdd86c2155a23776dc05d7691b1183a8d1bc3ac45fdc390e"
+    },
+    {
+      "bytes": 2314,
+      "path": "development/spectral-original-pair-observation-candidate/INTERFACE-CLARIFICATION.md",
+      "sha256": "fd732c2256d45867c7843ea02c3b4ac61a5159806f616ef8fd71026de7fd7e73"
+    },
+    {
+      "bytes": 5624,
+      "path": "development/spectral-original-pair-observation-candidate/CONTROL-MANIFEST.json",
+      "sha256": "22ff32af780b10839c5563b21efcd8c2184b862a2c039cc6f72b1d19cae9d27b"
+    },
+    {
+      "bytes": 9036,
+      "path": "development/spectral-excess-location-candidate/spectral_location.py",
+      "sha256": "4910d4b5d21e0a1cfc06fdc9cf2b038ac9ca6e33a1ee3730a7f180cc41abcf4a"
+    },
+    {
+      "bytes": 7102,
+      "path": "development/spectral-excess-location-candidate/SPECIFICATION.json",
+      "sha256": "94fc8914fedee499fc5799523045aef95088b222f7067756a232782e95b672e3"
+    },
+    {
+      "bytes": 2109,
+      "path": "development/spectral-excess-location-candidate/SOURCE-FREEZE.json",
+      "sha256": "224f69c2dd0b6d8f364c03933bbfe9d20a9b1446c42411d007a77205c4746437"
+    },
+    {
+      "bytes": 5768,
+      "path": "scripts/run_guarded_check.py",
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  ],
+  "schema": "spectral-original-pair-consumer-source-pins-v1",
+  "scope": "Original source byte and physical proofs are retained by fixture; historical origin provides exact canonical114/125 membership and byte identities, never Linux physical-stamp rebasing. Final combined wrapper freeze is Audio ownership.",
+  "spectral_source_path": "development/spectral-excess-location-candidate/spectral_location.py",
+  "status": "source_prepared_unexecuted"
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "independently-qualified-pure-ci-controls-v1",
+  "status": "actual_pure_controls_passed",
+  "scope": "Separate pure software gate only. Not live GitHub integration qualification, music/DSP correctness or connected128 acceptance.",
+  "guard_id": "fcefd503c5ca48bfa92c3ffcf1c5d094",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=importlib",
+    "--junitxml=.runtime/cloud-reports/connected-pytest-root-controls-tests.xml",
+    "development/ci-connected-pytest-root-successor/test_fixture_containment.py"
+  ],
+  "cases": {
+    "collected": 5,
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "identities": [
+      {
+        "classname": "development.ci-connected-pytest-root-successor.test_fixture_containment",
+        "name": "test_operation_and_private_siblings_share_actual_pytest_authority"
+      },
+      {
+        "classname": "development.ci-connected-pytest-root-successor.test_fixture_containment",
+        "name": "test_fixture_root_does_not_authorize_outside_or_root_private_directory[operation_outside]"
+      },
+      {
+        "classname": "development.ci-connected-pytest-root-successor.test_fixture_containment",
+        "name": "test_fixture_root_does_not_authorize_outside_or_root_private_directory[private_outside]"
+      },
+      {
+        "classname": "development.ci-connected-pytest-root-successor.test_fixture_containment",
+        "name": "test_fixture_root_does_not_authorize_outside_or_root_private_directory[parent_traversal]"
+      },
+      {
+        "classname": "development.ci-connected-pytest-root-successor.test_fixture_containment",
+        "name": "test_fixture_root_does_not_authorize_outside_or_root_private_directory[private_is_root]"
+      }
+    ]
+  },
+  "elapsed_seconds": 1.4110822650000046,
+  "xml_seconds": 0.046,
+  "peak_process_tree_rss_mib": 47.8671875,
+  "minimum_sampled_available_memory_mib": 14597.7890625,
+  "literal_files": {
+    ".runtime/cloud-reports/connected-pytest-root-controls-result.json": {
+      "bytes": 15238,
+      "sha256": "a9cb0fd4916d0f9b33cf8bef7be9e45582844235bba9ce0e0d859e341def0f1b"
+    },
+    ".runtime/cloud-reports/connected-pytest-root-controls-stdout.txt": {
+      "bytes": 210,
+      "sha256": "dc626cdc67b5cf232cae4bcf63b940a8afb8a31dd56fc5fd946388e7df89c13c"
+    },
+    ".runtime/cloud-reports/connected-pytest-root-controls-stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    ".runtime/cloud-reports/connected-pytest-root-controls-tests.xml": {
+      "bytes": 1254,
+      "sha256": "86e5a1d9328729ac70bc36b43ecb2da2fc3cf80cbd83e91bd7e8d51f6990aa2b"
+    }
+  },
+  "source_freeze": {
+    "path": "development/ci-connected-pytest-root-successor/SOURCE-FREEZE.json",
+    "bytes": 55236,
+    "sha256": "ab2ef3349161cd630f383a7b1d31d9d7b71fc366255caf444750b1a845548130"
+  },
+  "source114_at_launch_matches_current": true,
+  "original_source_final_assertion": true,
+  "original_stdio_digests_matched": true,
+  "parent_separate_frozen_source_checks": {
+    "preflight_mismatches": 0,
+    "postflight_mismatches": 0,
+    "identity_count": 329,
+    "authority": "Parent-reported cloud checks; original frozen rows independently verified locally here."
+  },
+  "local_tests_or_imports_performed": false
+}

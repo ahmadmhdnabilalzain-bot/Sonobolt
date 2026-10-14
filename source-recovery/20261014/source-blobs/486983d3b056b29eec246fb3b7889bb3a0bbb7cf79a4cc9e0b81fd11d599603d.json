@@ -1,0 +1,95 @@
+{
+  "actual_RED_reference": {
+    "bytes": 28499,
+    "path": ".runtime/prepared-refusal-propagation-red-independent/ACTUAL-RED-QUALIFIED.json",
+    "sha256": "dfb7ad67455576b7b238e00d01d86d281d4f75c55915d9777bcb71086d3d382c"
+  },
+  "attempt": "1008f549289f4e13ba1ab5f0c5f5225a",
+  "candidate_production_count": 129,
+  "candidate_root": "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a",
+  "canonical_activation": false,
+  "canonical_production_count": 116,
+  "canonical_test_count": 126,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a",
+    "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/tests/test_refusal_propagation.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/tests.xml"
+  ],
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_explicit_prepared_refusal_never_reaches_ordinary_planning"
+    },
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_unsupported_without_explicit_refusal_preserves_existing_default"
+    }
+  ],
+  "expected_count": 2,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a",
+    "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/tests/test_refusal_propagation.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a/tests.xml"
+  ],
+  "intended_current_default_pass_cases": [
+    {
+      "classname": "tests.test_refusal_propagation",
+      "name": "test_unsupported_without_explicit_refusal_preserves_existing_default"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 2,
+  "maximum_final_renders": 0,
+  "meaningful_policy_GREEN_required": true,
+  "natural_or_product_acceptance": false,
+  "new_model_calls": 0,
+  "schema": "prepared-refusal-propagation-green-command-v1",
+  "scope": "Same two connected create_mix/from_reports cases after actual qualified RED. Explicit literal True refusal must stop ordinary planning; missing flag keeps original default. No renderer/model/public/natural acceptance.",
+  "source_count": 3,
+  "status": "source_only_meaningful_GREEN_required"
+}

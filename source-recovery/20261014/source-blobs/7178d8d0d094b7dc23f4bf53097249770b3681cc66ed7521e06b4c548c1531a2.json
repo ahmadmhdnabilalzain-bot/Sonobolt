@@ -1,0 +1,125 @@
+{
+  "external_files": [
+    {
+      "bytes": 2901,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/FINALITY-SUCCESSOR-FREEZE.json",
+      "sha256": "fa5f71b157793b12806fcad163d8958b1779e0350506b87ee8cfeb52457aec45"
+    },
+    {
+      "bytes": 17951,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/compare_decoders.py",
+      "sha256": "18176f465eb7544f8988750be76fa82f472fe68afabccb0a188f04a5e7417426"
+    },
+    {
+      "bytes": 22832,
+      "path": "development/generated-intro-tempo-candidate/musical_qualification/temporal_comparison/original-measure_b03.py.txt",
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "bytes": 12563501,
+      "path": ".runtime/cloud-reports/intro-runtime-distribution-observation.json",
+      "sha256": "fa6798bdf0de9e02de15cb15429487799391f242c265576fe758dea1afe33f39"
+    },
+    {
+      "bytes": 2469298,
+      "path": ".runtime/madmom27f032-source-cache/madmom-27f032e8947204902c675e5e341a3faf5dc86dae.tar.gz",
+      "sha256": "9ed8d684642891cb51b78231ee6226143f5d45aee5dcfc3ba7cfeb7c97ab8900"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 529,
+      "path": "BUILD-ENVIRONMENT-ABSOLUTE-EXECUTION.json",
+      "sha256": "a97ad08a9597489ae8bfb8c505a58ef56df25ca35fb3c051d38b3d73e6bc293f"
+    },
+    {
+      "bytes": 0,
+      "path": "BUILD-ENVIRONMENT-ABSOLUTE-STDERR.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 7990,
+      "path": "BUILD-ENVIRONMENT-ABSOLUTE-STDOUT.json",
+      "sha256": "a3a56b908e96396cb0db9320404ab90d7f6ddb6a8b1515ddd3b3e5c0c0e1ae45"
+    },
+    {
+      "bytes": 477,
+      "path": "BUILD-ENVIRONMENT-EXECUTION.json",
+      "sha256": "4aa6b3f55f36f529817d6143ebb992f888a06fdfc9d8086e82ba9a920cfcde79"
+    },
+    {
+      "bytes": 88,
+      "path": "BUILD-ENVIRONMENT-STDERR.txt",
+      "sha256": "d59ef065a8c017d48b6cb16840dcf55e02d6b9a506e27b53d56de7be160595cf"
+    },
+    {
+      "bytes": 0,
+      "path": "BUILD-ENVIRONMENT-STDOUT.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 9219,
+      "path": "BUILD-PLAN.md",
+      "sha256": "3f19250445b5459b996737d655db63f0a9da1ea120f8467485ac5218f31b8d87"
+    },
+    {
+      "bytes": 5080,
+      "path": "cache_official_source.py",
+      "sha256": "6d873900b61c00b7217a10e1111262614f3f38e23b0bd785948d52102a84e6a2"
+    },
+    {
+      "bytes": 1052,
+      "path": "DEPENDENCIES.txt",
+      "sha256": "174a521667489bdf5d88a77342ff4b96bfd14d95d7959cb06d77761ba951f093"
+    },
+    {
+      "bytes": 2910,
+      "path": "inspect_build_environment.py",
+      "sha256": "22d0ac280e2dc766efcbca8d420fe04e6ec0fc15e0c9929dba0033e627b870da"
+    },
+    {
+      "bytes": 6198,
+      "path": "MISSING-DEPENDENCY-PROPOSAL.json",
+      "sha256": "c73ead5fcf2d4b19c768fd40ca614725e2afd3c2483a1b4e1688a55fbfc53570"
+    },
+    {
+      "bytes": 63243,
+      "path": "OFFICIAL-GIT-TREE.json",
+      "sha256": "e16c25ca7239a6c85ab8fba6b9049fe73a80707fae845d74affc4ae1d6e43002"
+    },
+    {
+      "bytes": 6647,
+      "path": "prepare_code_only_tree.py",
+      "sha256": "584a60c8c73abd6b348161c81425d78af07eb2707fb1fb6b7f2a1d700bd0443d"
+    },
+    {
+      "bytes": 474,
+      "path": "SELECTED40-METADATA-EXECUTION.json",
+      "sha256": "8b1825682a182ad1b99d89fdf63cbdc44a3f9141023db3738e06065cbe4d64ab"
+    },
+    {
+      "bytes": 0,
+      "path": "SELECTED40-METADATA-STDERR.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1943,
+      "path": "SELECTED40-METADATA-STDOUT.json",
+      "sha256": "86b386ce99e035b6498ad357a26e940d3e9a86d642a0e10bd525a13094b638ff"
+    },
+    {
+      "bytes": 1324,
+      "path": "selected40_metadata_probe.py",
+      "sha256": "d6635584c45fd2d61ca13062d6751be04a0d43fa724a39f06598fbb2316cfa07"
+    },
+    {
+      "bytes": 69312,
+      "path": "SOURCE-ARCHIVE-OBSERVATION.json",
+      "sha256": "d5dcc1846662658d5cdac9cd60289fa91d37fee4d5a84e3f98d17de371252f7b"
+    }
+  ],
+  "publisher_revision": "27f032e8947204902c675e5e341a3faf5dc86dae",
+  "schema": "fixed-madmom-code-only-dependency-preparation-v1",
+  "scope": "Fixed official archive/Git source and rights, actual primary compiler/header/version metadata, exact four missing wheels and two explicit BSD-code packaging changes. No trained-model or test-data use. Fresh complete runtime admission required after root installation.",
+  "status": "metadata_and_source_observed_build_install_import_comparison_not_executed"
+}

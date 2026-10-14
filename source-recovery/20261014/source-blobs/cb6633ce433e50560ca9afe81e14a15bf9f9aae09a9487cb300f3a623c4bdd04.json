@@ -1,0 +1,101 @@
+{
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/coherent-pulse-feasibility-candidate/test_affine_pulse.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67-tests.xml",
+    "-q"
+  ],
+  "claims_excluded": [
+    "waveform_phase",
+    "natural_beat_accuracy",
+    "metrical_alias_selection",
+    "bar_or_phrase_truth",
+    "P22_P23_acceptance",
+    "production_activation"
+  ],
+  "constants": {
+    "chosen_witness": null,
+    "clock_activation": false,
+    "inclusive_overlap": "unsupported",
+    "interval_accuracy": "not_calibrated",
+    "minimum_complete_intervals": 2,
+    "period": "strictly_positive_exact_rational"
+  },
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "expected_case_count": 8,
+  "expected_junit_names": [
+    "test_A1_exact_grid_is_one_original_constraint_point",
+    "test_A2_coarse_alternating_hops_preserve_latent_alternatives_without_truth",
+    "test_A3_ordered_but_contradictory_intervals_are_infeasible",
+    "test_A4_wide_competing_fits_retain_full_polygon_and_interior_witnesses",
+    "test_A5_exact_translation_and_positive_rational_scale_preserve_all_vertices",
+    "test_A6_bool_float_nonfinite_shape_and_invalid_endpoints_never_enter_solver",
+    "test_A7_missing_overlap_touch_and_reversed_order_are_explicitly_unsupported",
+    "test_A8_complete_vertices_degenerate_segments_and_full_witness_constraints"
+  ],
+  "expected_node_ids": [
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A1_exact_grid_is_one_original_constraint_point",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A2_coarse_alternating_hops_preserve_latent_alternatives_without_truth",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A3_ordered_but_contradictory_intervals_are_infeasible",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A4_wide_competing_fits_retain_full_polygon_and_interior_witnesses",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A5_exact_translation_and_positive_rational_scale_preserve_all_vertices",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A6_bool_float_nonfinite_shape_and_invalid_endpoints_never_enter_solver",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A7_missing_overlap_touch_and_reversed_order_are_explicitly_unsupported",
+    "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py::test_A8_complete_vertices_degenerate_segments_and_full_witness_constraints"
+  ],
+  "files": [
+    {
+      "bytes": 6311,
+      "path": "affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    },
+    {
+      "bytes": 9228,
+      "path": "test_affine_pulse.py",
+      "sha256": "3b1bc698b23229c0ddb0568681f5823ee802ce553951f16b59d2094980f94cbc"
+    },
+    {
+      "bytes": 2637,
+      "path": "SCOPE.md",
+      "sha256": "d09778c444bc62ebf2d9a925ae4cb2642b31b1b3fb63d4e9856fc43506dc1f63"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "one_use_preflight": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67",
+    "both_paths_must_be_absent": true,
+    "default_pytest_retention_not_used": true,
+    "junitxml": "/workspaces/djai-engine/.runtime/verification/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67-tests.xml",
+    "original_parent_chain_must_be_checked": true
+  },
+  "outer_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/coherent-pulse-feasibility-candidate/test_affine_pulse.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/coherent-pulse-e1cabd722f0c4819ab0a3dbb1ff6cd67-tests.xml",
+    "-q"
+  ],
+  "schema": "coherent-pulse-feasibility-controls-v1",
+  "status": "source_prepared_actual_unexecuted"
+}

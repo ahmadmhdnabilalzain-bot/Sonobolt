@@ -1,0 +1,65 @@
+{
+  "files": [
+    {
+      "bytes": 12030,
+      "path": "CONTROL-MANIFEST.json",
+      "sha256": "712e393f1c42edb6a30b73e36a05c788c1161259134e896b0adc2db48b1939ac"
+    },
+    {
+      "bytes": 13967,
+      "path": "dispatch_once.py",
+      "sha256": "f2d14b03b155959d785d7bec57f1b90d2f7d9a06a7afb8d2925d76ab932174da"
+    },
+    {
+      "bytes": 1873,
+      "path": "inputs/ADMISSION-PROJECTION.json",
+      "sha256": "47ca44ec83f13c9b0d2484d70d537c275cb5627b633f908c06126e83e3f41855"
+    },
+    {
+      "bytes": 65470,
+      "path": "inputs/BEFORE-SOURCE.json",
+      "sha256": "9ab904a8177351e1c4db50248b8acaa73dc4dcf7f0c187cb47891e67fb4dee63"
+    },
+    {
+      "bytes": 48792,
+      "path": "inputs/CLOUD-CURRENT-EPOCH.json",
+      "sha256": "41be87c0313f48178f4980dd41acf241b84c66cc316bc227912f6feb7e61057c"
+    },
+    {
+      "bytes": 132606,
+      "path": "inputs/ORIGINAL-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    {
+      "bytes": 9346,
+      "path": "inputs/ORIGINAL-CONTROL-MANIFEST.json",
+      "sha256": "fba06421e58dc10945b68a68fd1737933c41fb8861fb2c70e49ea5de706da27f"
+    },
+    {
+      "bytes": 9587,
+      "path": "inputs/ORIGINAL-DISPATCHER.py.txt",
+      "sha256": "6999317e354f2e95dc33780eecd4afe5f523f25556368958f719c8e34e19c826"
+    },
+    {
+      "bytes": 8936,
+      "path": "inputs/ORIGINAL-QUALIFIED.json",
+      "sha256": "151e2154a094418264d35d1767af8572259883707430173d9823906810c58155"
+    },
+    {
+      "bytes": 132606,
+      "path": "inputs/PROPOSED-ASSOCIATION.json",
+      "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+    },
+    {
+      "bytes": 12877,
+      "path": "install_admission_once.py",
+      "sha256": "43b50e478c450be3a3f0c1b21d15fef4e06f38f7fce6977d03f1a0d01179d916"
+    }
+  ],
+  "final_gate_associations_mutated": false,
+  "metadata_root": "/tmp/djai-discovery-pyin28-b2b46fb39d8b49dcab1d35664d8c15bb",
+  "schema": "discovery-current-pyin28-inactive-transfer-freeze-v1",
+  "source_activation": false,
+  "status": "source_only_unexecuted",
+  "tests_executed": false
+}

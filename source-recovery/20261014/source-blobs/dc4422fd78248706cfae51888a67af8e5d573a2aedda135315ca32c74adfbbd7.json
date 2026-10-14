@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "archive_path": ".runtime/artbeat-eight-prediction-collector-preparation/frozen-attempted22/collect_artbeat_prediction_metadata.py.txt",
+      "bytes": 18251,
+      "original_path": ".runtime/collect_artbeat_prediction_metadata.py",
+      "sha256": "e17096d4330d1438a8765acc374c4ea981a2dc3ca79f50e1f81fd94e36ccfb65"
+    },
+    {
+      "archive_path": ".runtime/artbeat-eight-prediction-collector-preparation/frozen-attempted22/SOURCE-RECEIPT-FREEZE.json.txt",
+      "bytes": 5107,
+      "original_path": ".runtime/artbeat-eight-prediction-collector-preparation/SOURCE-RECEIPT-FREEZE.json",
+      "sha256": "d4a6cb0f6cb6ed5eb4011b2230c68a88b0885b30a013845412cd598ebbca0f52"
+    }
+  ],
+  "local_independent_run_not_performed": true,
+  "partial03_directory_retained_no_replay": true,
+  "status": "root_reported_actual03_failed_before_first_copy_windows_ghcp_literal_quoting"
+}

@@ -1,0 +1,94 @@
+# Two-upload analysis obligation queue — held source proposal
+
+This packet contains executable source and ten prospective software controls.
+It has **not** been imported, tested, installed, or dispatched. Root retains the
+numerical slot and canonical installation authority.
+
+## Connected change
+
+The new `analyze_automatic_pair(paths, output_root=..., budget=..., adapters=...)`
+captures both originals before any baseline callback, runs both baselines once,
+then schedules all fourteen existing feature obligations. The private session
+and queue use upload ordinals; duplicate paths remain distinct uploads. No track
+name, duration, recording identity, or model result controls the schedule.
+
+The `mix_job.py` proposal calls this API for exactly two supervised uploads.
+Context-free calls and the existing three-to-twenty-source route remain as they
+were. The separate `driver_candidate.py` proposal routes the real fixed-pair
+natural driver through the same API. Its protocol, word checks, reference-read
+barrier, scoring, and publication checks stay in place. No old driver is edited,
+and this new source is not admitted by any historical driver release.
+
+The original automatic-analysis module is a literal prefix of the proposal.
+All original functions, including the single-source path, are unchanged. The
+session proof/finalization methods mechanically lift the original bodies into
+instance methods; the source delta records that derivation. No dynamic source
+rewriting takes place in the implementation.
+
+## Scheduling rule and limits
+
+Nodes are ordered by existing branch declaration, then upload ordinal. For a
+ready node, after discovery and the last resource observer:
+
+`grant = max(0, original_deadline - 90 - now - other_unfinished_startup_floors)`
+
+An unvalidated baseline would also reserve the existing ten seconds. Both
+baselines finish before optional scheduling in this pilot. Existing branch
+startup floors, memory admission, CPU2 workers, full-source processing, model
+selection, and the original whole-job deadline remain unchanged. The worker
+receives `min(600, grant)` and elapsed time is charged by the original clock;
+unused grant is not subtracted again.
+
+Prelaunch deferrals remain in memory and can be inspected again only after
+another obligation becomes terminal. A worker is attempted at most once for
+each upload/branch. Sound-to-lyrics and stems-to-sections dependencies reuse
+verified artifacts. Fatal worker/resource/cancellation/source failures abort
+the collection. No-progress settlement retains explicit deferred/unavailable
+rows. With M nodes there are at most M terminal advances and M+1 inspections
+per node; for this pilot M=14. Final maps follow queue settlement. All final
+observer callbacks run before the last full proof of both sources and maps.
+
+Startup floors are scheduling reservations, **not runtime guarantees**. An
+early worker can consume available slack. The queue corrects lost obligations
+and inconsistent accounting; it does not establish that two natural songs fit
+inside 600 seconds. Reserving all seven branch floors for twenty uploads would
+require 20×53=1060 seconds before baseline/render work. This is why the first
+admission is exactly two, not a new universal customer capability.
+
+## Test staging and reach
+
+The first ten-control file and its `TEST-ONLY-FIRST.json` were written before
+any proposed source. `history/test-first-v1/` preserves them. Static caller
+inspection then found one setup omission: the controlled unsupported planner
+response needed parsed instructions. `TEST-SETUP-CORRECTION.json` discloses that
+single field addition after source drafting. Every scheduling assertion and
+all ten test names remain unchanged.
+
+The future runner must explicitly set `DJAI_QUEUE_TEST_MODE=legacy` or
+`DJAI_QUEUE_TEST_MODE=proposed`. Legacy executes the literal preserved original
+single-source function twice with the original remaining-source values; it
+does not substitute a fabricated old scheduler. Proposed executes the new
+pair API. The same strict tests run in both modes, without xfail or skips.
+
+Adapters control baseline/worker outputs, time and resource observations. They
+write genuine tiny source/artifact JSON files and reach real provenance checks.
+Q9 runs the real `create_mix` caller and real `ExecutionContext` closure, using
+controlled source preflight and unsupported planning to avoid DSP/rendering.
+Its numerical adapter injection is explicit test scope; it is not an authentic
+natural-song run. The fresh natural driver is statically checked only here.
+
+## Current admission hold
+
+`BASELINE.json` remains literal history. During this authoring turn, root's
+separate Turbo correction changed exactly `turbo_int8_model.py` and
+`turbo_lyric_model.py` relative to that baseline. The tests deliberately reject
+that mismatch before subject import. They are **not dispatch-ready** until root
+authorizes a separate current-epoch binding after its CI closure. The prepared
+three source changes themselves still match their preserved original bases.
+No historical proof is relabeled and no source inventory is silently rebased.
+
+The future order is test-only RED against the original scheduling behavior,
+then peer-reviewed source staging and GREEN using the identical strict tests.
+Root must separately bind the current source epoch, exact operator, original
+resource guard and new one-use scratch paths. This packet contains no launcher
+and grants no permission to rerun the natural pair or to activate production.

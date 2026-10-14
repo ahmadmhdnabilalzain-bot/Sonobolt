@@ -1,0 +1,16 @@
+{
+  "files": {
+    "src/djai/automatic_analysis.py": {
+      "bytes": 43507,
+      "sha256": "216b68c33913dfedbdd28902abf6c4f1c3f55daf3360cbae35b3239d525ec0fb"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "tests/test_optional_budget_allocation.py": {
+      "bytes": 16078,
+      "sha256": "9995e9e327de554bd1ad63823c626a2f1733a3fea931142827ae7368ea5cd1a5"
+    }
+  }
+}

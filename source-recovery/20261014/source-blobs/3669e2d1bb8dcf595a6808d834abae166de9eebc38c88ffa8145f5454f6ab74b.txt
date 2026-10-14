@@ -1,0 +1,22 @@
+# Pending public20 stems-admission successor
+
+Inactive source proposal only. No CURRENT-FREEZE.json is created: the strict
+source checker cannot authorize this folder without the later exact freeze.
+Actual one-module/permanent-test integration, new literal114/124 source receipt
+and integrated software gates remain pending. Proposed module/test hashes are
+labelled future expectations, not observed current or passed gates.
+
+verify_public_twenty.py and ORIGINAL-PROTOCOL.json are byte-exact to the prior
+paired-public20 family. Same original20 synthetic14s carriers/order/fullhashes,
+same120.456s request/5,312,110frames, original600/3072/256 policies and actual
+public CLI/controller/core remain unchanged. No carrier regeneration, model
+selection/download, numerical import or public job occurs in this preparation.
+The prior failed HDEMUCS3.530s fair-grant run and every old source epoch remain
+literal evidence. That run also had three extra env vars, explicitly outside
+its frozen command; no silent retrospective environment correction is made.
+
+The copied stdlib source admission checker differs only in test-membership
+123→124 accounting. It remains strict physical/two-pass/no-media admission and
+requires a future actual CURRENT-FREEZE with full byte rows. Once parent supplies
+the new literal capture and scoped passed gates, source metadata will bind them
+without rewriting old258. It will not imply public20 success before actualrun.

@@ -1,0 +1,126 @@
+{
+  "activation": false,
+  "additional_helper": "physical captures original metadata inputs before first read and compares them after stdout before exec.",
+  "after_stdout_original_inputs_reservation_reproved": true,
+  "byte_reverse_reconstruction_exact": true,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f.xml"
+  ],
+  "cleared_inherited_environment_prefixes": [
+    "PYTHON",
+    "PYTEST",
+    "DJAI_"
+  ],
+  "control_manifest_reference": {
+    "bytes": 3782,
+    "path": "development/instrumental-entry-required-integration-candidate/CONTROL-MANIFEST.json",
+    "sha256": "c18487437ea87a067604f04cce7f099acc4812dbd0670fd7db97ca41c238c612"
+  },
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "exact_cases": [
+    {
+      "classname": "development.instrumental-entry-required-integration-candidate.test_instrumental_entry_policy",
+      "name": "test_E1_every_upload_has_prepared_instrumental_entry"
+    },
+    {
+      "classname": "development.instrumental-entry-required-integration-candidate.test_instrumental_entry_policy",
+      "name": "test_E2_incoming_instrumentals_are_audible_for_whole_bars"
+    },
+    {
+      "classname": "development.instrumental-entry-required-integration-candidate.test_instrumental_entry_policy",
+      "name": "test_E3_distinct_vocal_owners_and_unknown_tails_refuse"
+    }
+  ],
+  "failure_is_green": false,
+  "final_delta_from_initial_draft": [
+    "Exact final freeze SHA constant.",
+    "Exact final manifest bytes and SHA.",
+    "Correct dotted JUnit classname assertion."
+  ],
+  "independent_test_packet_review": {
+    "bytes": 5513,
+    "path": ".runtime/instrumental-entry-required-red-review/REVIEW.json",
+    "sha256": "4082ba3783757c3e1e034231fb5037c56a09c264898e0bde0d6b1be55c704f30"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "one_use": {
+    "attempt_id": "514b36c10e07465ab337bac3d21e536f",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f.xml"
+  },
+  "operator": {
+    "bytes": 6867,
+    "path": ".runtime/dispatch_instrumental_entry_red_once.py",
+    "sha256": "ca0e411be0aade40dccae43b18c49310343003e712fc82b5dfe9b9f5c941b132"
+  },
+  "original_function_asts_exact": [
+    "parents",
+    "read"
+  ],
+  "original_regression173_operator": {
+    "bytes": 5662,
+    "path": ".runtime/dispatch_pyin_installed_regression173_once.py",
+    "sha256": "0a52ee1c3358b44f976f9f7d88ab7fae336a65095a64aecb115eeec00c9da86c"
+  },
+  "original_reservation_fd_before_write": true,
+  "parent_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E1_every_upload_has_prepared_instrumental_entry",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E2_incoming_instrumentals_are_audible_for_whole_bars",
+    "/workspaces/djai-engine/development/instrumental-entry-required-integration-candidate/test_instrumental_entry_policy.py::test_E3_distinct_vocal_owners_and_unknown_tails_refuse",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f.xml"
+  ],
+  "pending": "Root-independent operator review and root-only dispatch; no actual outcome here.",
+  "preserved_initial_pin_draft": {
+    "bytes": 6805,
+    "path": ".runtime/frozen-unexecuted-instrumental-entry-red461-operator.py",
+    "sha256": "471f4c264d73861e3e77f7c847eedd9f7195153e99e416b5cf4814844e50b2f7"
+  },
+  "reservation": "/workspaces/djai-engine/.runtime/cloud-reports/instrumental-entry-red-514b36c10e07465ab337bac3d21e536f.xml.dispatch.json",
+  "schema": "instrumental-entry-red3-dispatcher-source-delta-v1",
+  "scope": "One fixed RED3 software policy run with at most two genuine controller calls; no expected failure is classified as success.",
+  "source_freeze_reference": {
+    "bytes": 97612,
+    "external": 457,
+    "owned": 4,
+    "path": "development/instrumental-entry-required-integration-candidate/SOURCE-FREEZE.json",
+    "rows": 461,
+    "sha256": "b123c05a2477fca121ad5aebab52fb10ad7bf79a9505364d189a9f462f4aa392"
+  },
+  "status": "held_final_source_only_not_invoked",
+  "target_imports_tests_numerics_cloud_git_mutations": false
+}

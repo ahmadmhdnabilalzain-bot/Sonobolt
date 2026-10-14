@@ -1,0 +1,93 @@
+{
+  "schema": "jamalt-current-word-controls-manifest-v1",
+  "status": "held_source_only_bounded_red_proposal_not_executed",
+  "scope": "In-process connected software controls with synthetic reports, synthetic reference envelopes, controlled numerical deck/mixer/peak boundaries and TEST clock/resource observations. No real model, authentic JAM-ALT, native supervisor release or music quality evidence.",
+  "driver": {
+    "path": "development/jamalt-current-word-connection-candidate/driver_candidate.py",
+    "bytes": 28887,
+    "sha256": "d3d8423eb9a6bda07e4cfc1978886f6cbebe718ef73a6e3fcd0f00720b27e29f"
+  },
+  "harness": {
+    "path": "development/jamalt-current-word-controls-candidate/harness.py",
+    "bytes": 15326,
+    "sha256": "8781bf4744505001551083417b2339be4d6de09e9b6eff7b893e7524f1009a56"
+  },
+  "tests": {
+    "path": "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+    "bytes": 20390,
+    "sha256": "15f4e91d92e049bb278b2aa9c337d29c114ba48dcbe5de45c9383ac2b396c42c"
+  },
+  "expected_case_count": 17,
+  "expected_cases": [
+    "test_one_shared_pair_is_frozen_after_genuine_execution_before_reference_open",
+    "test_unavailable_optional_evidence_remains_unknown_in_both_saved_predictions",
+    "test_real_unsupported_clock_returns_zero_without_pair_substitution_or_reference_read",
+    "test_expired_original_deadline_never_gets_a_fresh_second_analysis_or_render_budget",
+    "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[frozen-prediction]",
+    "test_reference_callback_cannot_rebase_frozen_prediction_or_parsed_gold[reference-buffer]",
+    "test_second_render_cannot_change_earlier_retained_automatic_map",
+    "test_terminal_writer_cannot_change_an_already_scored_first_render",
+    "test_terminal_deadline_failure_does_not_publish_completed_scores",
+    "test_genuine_selected_cut_refreshes_observation_and_both_original_word_guards",
+    "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[stale-hash]",
+    "test_selected_authority_corruption_reaches_genuine_cut_then_refuses[forged-observation]",
+    "test_forged_baseline_word_record_refuses_before_selector",
+    "test_real_word_verifier_rejects_hostile_fade_after_actual_render",
+    "test_genuine_paired_verifier_rejects_increased_overlap_against_separate_original",
+    "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed",
+    "test_original_resource_floor_refuses_before_numerical_baseline_or_reference"
+  ],
+  "junit_classname": "development.jamalt-current-word-controls-candidate.test_connected_word",
+  "expected_failures": [
+    {
+      "case": "test_byte_identical_foreign_summary_survives_but_cannot_be_blessed",
+      "status": "source_predicted_not_executed",
+      "reason": "Held driver checks descriptor owner before readback, then retain adopts a fresh stamp; no original summary_owner check occurs at terminal pure proof. The strict case should falsify completion. This prediction does not qualify any test or allow rc1 to count as green."
+    }
+  ],
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-word17-3de015bc43a940cf8ab6919665e5775c",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-word17-3de015bc43a940cf8ab6919665e5775c.xml"
+  ],
+  "child_command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-controls-candidate/test_connected_word.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-word17-3de015bc43a940cf8ab6919665e5775c",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-word17-3de015bc43a940cf8ab6919665e5775c.xml"
+  ],
+  "working_directory": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "scratch": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-word17-3de015bc43a940cf8ab6919665e5775c",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-word17-3de015bc43a940cf8ab6919665e5775c.xml",
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true,
+    "no_delete_or_reuse": true
+  },
+  "admission": "Root alone may dispatch after independent source review and original full-source preflight. Literal guard, streams, JUnit and postflight required. A RED result remains RED; later driver bytes need a separate association/control epoch. Natural launcher stays blocked."
+}

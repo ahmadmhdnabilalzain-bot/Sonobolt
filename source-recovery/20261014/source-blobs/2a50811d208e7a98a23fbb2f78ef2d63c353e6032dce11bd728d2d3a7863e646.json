@@ -1,0 +1,88 @@
+{
+  "schema": "anchor-cli-retained-public-single-case-manifest-v1",
+  "status": "held_source_only_pending_independent_review_and_actual_single_case",
+  "expected_case_count": 1,
+  "expected_cases": [
+    {
+      "classname": "development.constrained-coherent-anchor-cli-public-candidate.test_public_route",
+      "name": "test_retained_two_originals_shared_tempo_return_and_exact_audio"
+    }
+  ],
+  "expected_failures": [],
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/constrained-coherent-anchor-cli-public-candidate/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5.xml"
+  ],
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/constrained-coherent-anchor-cli-public-candidate/test_public_route.py::test_retained_two_originals_shared_tempo_return_and_exact_audio",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5.xml"
+  ],
+  "working_directory": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "DJAI_GRID_MODELS_ADMISSION": "/workspaces/djai-engine/.runtime/coherent-grid-model-publications/pair-a174072f74e34d1caa56f5814e9482d3/ADMISSION.json",
+    "DJAI_GRID_MODELS_ADMISSION_BYTES": "1109",
+    "DJAI_GRID_MODELS_ADMISSION_SHA256": "f7f49c772feff28b45cc6208e0ebd55192d5f5b9bdfc2ee87f4e8f29ae0e4c19"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "scratch": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/anchor-retained-positive-f8a40c24da4a49d79a2c83577dfcdaf5.xml",
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true,
+    "no_delete_or_reuse": true
+  },
+  "retained_original_test": {
+    "path": "development/constrained-coherent-retained-upload-candidate/test_public_route.py",
+    "bytes": 18889,
+    "sha256": "1c6573d04bd97626dab2dcc8507e48a047c521591f480ccc78f911f3b1697c9f"
+  },
+  "admitted_backend_descriptor": {
+    "path": "development/constrained-coherent-anchor-cli-public-candidate/NATIVE-BACKEND.json",
+    "bytes": 15607,
+    "sha256": "1f1f6490d108ba1f8bdf28251d8beea8f7d3e782f1bdb635806f1de10443ec87"
+  },
+  "build_qualification": {
+    "path": ".runtime/rubberband-anchor-cli-build-actual/QUALIFIED.json",
+    "bytes": 35370,
+    "sha256": "c23b0b235a8482459ac895d156b498852f22be27b379dae1e6993113499f87db"
+  },
+  "waveform_qualification": {
+    "path": ".runtime/rubberband-anchor-waveforms-actual/QUALIFIED.json",
+    "bytes": 37833,
+    "sha256": "4a235bb24f6862c97443fe2039a76d548a12adbace7696685770a822149f19c2"
+  },
+  "model_admission": {
+    "path": ".runtime/coherent-grid-model-publications/pair-a174072f74e34d1caa56f5814e9482d3/ADMISSION.json",
+    "bytes": 1109,
+    "sha256": "f7f49c772feff28b45cc6208e0ebd55192d5f5b9bdfc2ee87f4e8f29ae0e4c19"
+  },
+  "oracle_scope": "Unchanged retained-upload single positive body; finite controlled truth only; no natural beat or music confidence.",
+  "activation": false,
+  "merge_clearance": false,
+  "old_failed_case_reclassified": false
+}

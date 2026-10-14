@@ -1,0 +1,198 @@
+{
+  "status": "complete",
+  "items": [
+    {
+      "id": "female1-long_tones",
+      "singer": "female1",
+      "task": "long_tones",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female1-long_tones.wav",
+      "audio_sha256": "e1ff90d89de7e30a4dd717dd642173e57b083832f38e74eb8033d349c02bc340",
+      "zip_member": "FULL/female1/long_tones/straight/f1_long_straight_a.wav",
+      "zip_crc32": 2758722071,
+      "bytes": 1042802,
+      "duration_seconds": 11.82265306122449,
+      "frames": 521379,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    {
+      "id": "female2-scales",
+      "singer": "female2",
+      "task": "scales",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female2-scales.wav",
+      "audio_sha256": "4c14ab18267636a64744ca45ba2de221b198ffb33c5dd22aaa225558015fe79f",
+      "zip_member": "FULL/female2/scales/straight/f2_scales_straight_a.wav",
+      "zip_crc32": 557425322,
+      "bytes": 1133826,
+      "duration_seconds": 12.854671201814059,
+      "frames": 566891,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    {
+      "id": "female3-long_tones",
+      "singer": "female3",
+      "task": "long_tones",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\female3-long_tones.wav",
+      "audio_sha256": "01953e7b2f44625e3ca42452620570d5f2c59158d64e4766c8f03ea80b0f5818",
+      "zip_member": "FULL/female3/long_tones/straight/f3_long_straight_a.wav",
+      "zip_crc32": 3708514010,
+      "bytes": 981448,
+      "duration_seconds": 11.12702947845805,
+      "frames": 490702,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    {
+      "id": "male1-scales",
+      "singer": "male1",
+      "task": "scales",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male1-scales.wav",
+      "audio_sha256": "38d4e0b1027c0e971a7a7783ef86c063be3c9d28cf189b0384439d8fbc949063",
+      "zip_member": "FULL/male1/scales/straight/m1_scales_straight_a.wav",
+      "zip_crc32": 980409471,
+      "bytes": 1478872,
+      "duration_seconds": 16.766757369614513,
+      "frames": 739414,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    {
+      "id": "male2-long_tones",
+      "singer": "male2",
+      "task": "long_tones",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male2-long_tones.wav",
+      "audio_sha256": "d82342655730126bfe78d0f351714a0bab8438bb23a4a4dccd6426633eb3610e",
+      "zip_member": "FULL/male2/long_tones/straight/m2_long_straight_a.wav",
+      "zip_crc32": 1315641583,
+      "bytes": 760274,
+      "duration_seconds": 8.619387755102041,
+      "frames": 380115,
+      "sample_rate": 44100,
+      "channels": 1
+    },
+    {
+      "id": "male3-scales",
+      "singer": "male3",
+      "task": "scales",
+      "technique": "straight",
+      "vowel": "a",
+      "audio_path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\male3-scales.wav",
+      "audio_sha256": "f26165afe9d1589a3b08c20e615929d6ecee249850769a5b366ec9936bb9c2c3",
+      "zip_member": "FULL/male3/scales/straight/m3_scales_straight_a.wav",
+      "zip_crc32": 2487638734,
+      "bytes": 1611402,
+      "duration_seconds": 18.26936507936508,
+      "frames": 805679,
+      "sample_rate": 44100,
+      "channels": 1
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "audio_record": "https://zenodo.org/records/1193957",
+  "publisher_record_sha256": "45154c10e83f94a3b3ff30d7b0dc79a8881ba4d5b50634460f9221590c735ad5",
+  "selection_sha256": "9ebee64a5cc74d6f9e326b3356988c9516f85d1cee96eb0aa498c1f53b810833",
+  "script_sha256": "c7eac3f9aab228d7ef4fa661caccbbb7b46b08f0d459c50ee57374e8632e0e3e",
+  "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo. VocalSet: A Singing Voice Dataset, ISMIR 2018.",
+  "acquisition": {
+    "type": "verified HTTP206 ZIP member extraction",
+    "url": "https://zenodo.org/records/1193957/files/VocalSet.zip",
+    "complete_archive_acquired": false,
+    "complete_archive_md5_verified": false,
+    "publisher_archive_md5": "c44f60d34b8724b9a6f6d15e0a3158a9",
+    "archive_bytes": 2077087366,
+    "max_requested_bytes": 52428800,
+    "retained_ranges": [
+      {
+        "start": 2076580087,
+        "end": 2077087365,
+        "bytes": 507279,
+        "sha256": "18916259bc26181b041f2abddebd8fd11477de79dda6692f890f825379afd7c2",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-2076580087-2077087365.bin"
+      },
+      {
+        "start": 257670006,
+        "end": 258718581,
+        "bytes": 1048576,
+        "sha256": "8a1e645bae031e1fb5159ec8af03db820535ba4ff28471c57746211791d11914",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-257670006-258718581.bin"
+      },
+      {
+        "start": 1462538814,
+        "end": 1463587389,
+        "bytes": 1048576,
+        "sha256": "446166eb05d49ca6370f3a73b1fec59fad85c7beebc20b6b88fb3187bb87f947",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-1462538814-1463587389.bin"
+      },
+      {
+        "start": 1201797351,
+        "end": 1202845926,
+        "bytes": 1048576,
+        "sha256": "2fb764c4690225e58f4ed2eedd29aec9fd726d2a1662e1ae24218628ed4deaca",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-1201797351-1202845926.bin"
+      },
+      {
+        "start": 1991801131,
+        "end": 1992849706,
+        "bytes": 1048576,
+        "sha256": "ff9020a845699b52db8f1b24780c2d2c0e66aaa0dd81395647e7dd042228025c",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-1991801131-1992849706.bin"
+      },
+      {
+        "start": 797103772,
+        "end": 798152347,
+        "bytes": 1048576,
+        "sha256": "36f3f7a10bcc90f84b687969228d8768e40df050268ae88051a8e8bc43de3720",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-797103772-798152347.bin"
+      },
+      {
+        "start": 643426826,
+        "end": 644475401,
+        "bytes": 1048576,
+        "sha256": "293462bdf7747451bfaa8877a575c16a6d66464b139558b4af6dfc2cdc0cefc1",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-643426826-644475401.bin"
+      },
+      {
+        "start": 644415938,
+        "end": 645464513,
+        "bytes": 1048576,
+        "sha256": "b42abd0a8c02365376204a0cea0686296a2e901920d9790ae3229c6829348d29",
+        "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\range-644415938-645464513.bin"
+      }
+    ],
+    "tail": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\vocalset-pilot\\zip-tail.bin",
+      "start": 2076956294,
+      "end": 2077087365,
+      "bytes": 131072,
+      "sha256": "ded185021715ec0fe985914e55e342ad61be50d893a491a04cdd9fe78363f039"
+    },
+    "accounted_range_bytes": 7978383,
+    "integrity": "Exact Content-Range and lengths; complete selected ZIP entry CRCs; local SHA256. Full archive MD5 is published metadata only."
+  },
+  "limits": {
+    "selection": "Publisher singer identities female1..3 and male1..3; alternate long_tones/scales by listed index; straight technique, vowel a; first lexical matching member.",
+    "members": [
+      "FULL/female1/long_tones/straight/f1_long_straight_a.wav",
+      "FULL/female2/scales/straight/f2_scales_straight_a.wav",
+      "FULL/female3/long_tones/straight/f3_long_straight_a.wav",
+      "FULL/male1/scales/straight/m1_scales_straight_a.wav",
+      "FULL/male2/long_tones/straight/m2_long_straight_a.wav",
+      "FULL/male3/scales/straight/m3_scales_straight_a.wav"
+    ],
+    "frozen_before_predictions": true,
+    "reference_task": "Clip-level positive for unaccompanied singing from recording protocol. No detailed vocal activity timestamps or lyric reference.",
+    "training_overlap": "PANNs uses AudioSet; exact VocalSet overlap unverified.",
+    "inference_policy": "Existing content_candidate thresholds unchanged. Whole-clip proportions descriptive only; majority >50% vocal_only diagnostic predeclared."
+  }
+}

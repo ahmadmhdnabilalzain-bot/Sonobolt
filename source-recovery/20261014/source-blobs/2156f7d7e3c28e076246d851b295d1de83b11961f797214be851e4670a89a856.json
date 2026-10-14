@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "archive_path": ".runtime/artbeat-eight-prediction-collector-preparation/frozen-unexecuted18/collect_artbeat_prediction_metadata.py.txt",
+      "bytes": 18102,
+      "original_path": ".runtime/collect_artbeat_prediction_metadata.py",
+      "sha256": "cd4a0b39ff7cd78d12c932b3afb178fc30caeb92050f023e64cb931908c4d749"
+    },
+    {
+      "archive_path": ".runtime/artbeat-eight-prediction-collector-preparation/frozen-unexecuted18/SOURCE-SUCCESSOR-FREEZE.json.txt",
+      "bytes": 4161,
+      "original_path": ".runtime/artbeat-eight-prediction-collector-preparation/SOURCE-SUCCESSOR-FREEZE.json",
+      "sha256": "03b181a0935bd230ef59a38be46c352b7b7fb82e4296ce1023998f0d63ff1b71"
+    }
+  ],
+  "status": "unexecuted_literal_source_only"
+}

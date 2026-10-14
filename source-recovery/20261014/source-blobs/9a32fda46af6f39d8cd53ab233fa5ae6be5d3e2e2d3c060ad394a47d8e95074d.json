@@ -1,0 +1,79 @@
+{
+  "candidate_preintegration_gate": {
+    "cases": 63,
+    "errors": 0,
+    "failed": 0,
+    "passed": 63,
+    "raw_records": {
+      ".runtime/cloud-reports/ci-current-selector-contract-result.json": {
+        "bytes": 15691,
+        "sha256": "04527a8697091f905e89154065075fa54f7d6c6ead23b4d4720b365a76356180"
+      },
+      ".runtime/cloud-reports/ci-current-selector-contract-stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      ".runtime/cloud-reports/ci-current-selector-contract-stdout.txt": {
+        "bytes": 221,
+        "sha256": "1575ed6c77f1127f9515917c7309d69b8c63a1a67d16cd58a16e2e4c199a13f7"
+      },
+      ".runtime/cloud-reports/ci-current-selector-contract-tests.xml": {
+        "bytes": 11973,
+        "sha256": "b7e296c380aea94e9d6b9e329bc8bb61f77b5609ade98257620c614c566834c9"
+      }
+    },
+    "scope": "Earned staged core/contract before production integration; does not substitute for new integrated verification.",
+    "skipped": 0
+  },
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "src"
+  },
+  "extra_environment_not_authorized": [
+    "HF_HUB_OFFLINE",
+    "TRANSFORMERS_OFFLINE",
+    "DJAI_TECHNIQUES_REAL"
+  ],
+  "fresh_integrated_gates": {
+    "effects": "pending",
+    "focused": "pending",
+    "full_suite": "pending",
+    "public20": "pending"
+  },
+  "helper_delta": "Exact original physical/digest functions and strict source/test two-pass checks; main changes only three membership/report literals124 to125.",
+  "integration_capture": {
+    "bytes": 79193,
+    "declared_records": 244,
+    "path": ".runtime/SELECTOR-INTEGRATED-PINS.json",
+    "platform": "literal_local_windows; physical stamps preserved, not substituted for fresh cloud checks",
+    "sha256": "863fbd21e400d3b320d2ca7d5bfcbe3872351065bd88824ecefbf3fb4ed0fda4",
+    "source_count": 114,
+    "test_count": 125
+  },
+  "media_stat_hash_decode_reads": 0,
+  "predecessor_public_source_freeze": {
+    "bytes": 51816,
+    "path": "development/public-twenty-stems-admission-candidate/CURRENT-FREEZE.json",
+    "qualifies_new_source": false,
+    "sha256": "6d306d78d8c01616599866d984da2374d472806d3d6d95129d6102d967e4bd3b"
+  },
+  "request_seconds": 120.456,
+  "same_twenty_original_carriers": true,
+  "schema": "public-twenty-selector-production-source-origin-v1",
+  "scope": "New current-source preparation only. Same original driver/protocol/model settings/whole600/3072/256 and driver1536 headroom. No numeric launch, runtime qualification, performance or musical acceptance.",
+  "source_count": 114,
+  "source_generation_or_substitution": false,
+  "status": "prepared_source_only_NOT_numerically_admitted",
+  "target_frames": 5312110,
+  "test_count": 125,
+  "unchanged_driver": {
+    "bytes": 30538,
+    "path": "development/public-twenty-paired-production-candidate/verify_public_twenty.py",
+    "sha256": "f7552f80f1552cb851eeafcfcb04ad413cdbec70f162770bf17c06b9488aaf1a"
+  },
+  "unchanged_protocol": {
+    "bytes": 37015,
+    "path": "development/public-twenty-paired-production-candidate/ORIGINAL-PROTOCOL.json",
+    "sha256": "465f4fc194d1768858db06b9158ef477cde1fae13c223fad212c8e3f2b178721"
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "basis": {
+    "bytes": 18400,
+    "path": ".runtime/collect_prepared_entry568_nine_metadata_alias_successor.py",
+    "sha256": "302f82bb1800f1813ab717343a4175b0d016ac2f7c10f167c53f304c7fe1cc2d"
+  },
+  "command_template": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/collect_prepared_entry578_nine_metadata_alias_successor.py",
+    "--guard-directory",
+    "<root-observed-original-terminal-guard-directory>",
+    "--guard-bytes",
+    "<original-guard-bytes>",
+    "--guard-sha256",
+    "<original-guard-sha256>",
+    "--self-sha256",
+    "0bfc7bcb384eea05ddf32d3fab9933f976f4aa5af7fcb79de0cac08c07debddf"
+  ],
+  "exact_reverse": true,
+  "external": 546,
+  "helper_count": 7,
+  "literal_replacements": [
+    {
+      "after": "SOURCE-PROPORTIONAL-PRESENCE-SUCCESSOR-FREEZE.json",
+      "before": "SOURCE-REUSE-BASS-SUCCESSOR-FREEZE.json"
+    },
+    {
+      "after": "126772",
+      "before": "122560"
+    },
+    {
+      "after": "b1c862f504b2050ea4acedcf6dded59141c8de4698565656208aea41d3108065",
+      "before": "93378f28bccf4ca0520dbc6de76f22808d43935ab816c91c68a2df1d9c2c857e"
+    },
+    {
+      "after": "5822",
+      "before": "4963"
+    },
+    {
+      "after": "9ac6e0e874aca7f0486687bb13b4b24a92bc43a7d6453026530c251804900db7",
+      "before": "fa96f003fc2538003799e777fd532ca549c3e5cc3f6445fdfd58fa53fbb925d9"
+    },
+    {
+      "after": "74aa90ef949d4424a8dacc4f86c4c6b5",
+      "before": "aa87f1935d564908a3e54f306808b657"
+    },
+    {
+      "after": "collect_prepared_entry578_nine_metadata_alias_successor.py",
+      "before": "collect_prepared_entry568_nine_metadata_alias_successor.py"
+    },
+    {
+      "after": "len(source_rows)!=578",
+      "before": "len(source_rows)!=568"
+    },
+    {
+      "after": "len(freeze['owned_files'])!=32",
+      "before": "len(freeze['owned_files'])!=30"
+    },
+    {
+      "after": "len(freeze['external_files'])!=546",
+      "before": "len(freeze['external_files'])!=538"
+    },
+    {
+      "after": "Exact source578",
+      "before": "Exact source568"
+    },
+    {
+      "after": "prepared-entry578-nine-metadata-intake-v1",
+      "before": "prepared-entry568-nine-metadata-intake-v1"
+    },
+    {
+      "after": "All578 literal",
+      "before": "All568 literal"
+    }
+  ],
+  "manifest": {
+    "bytes": 5822,
+    "path": "development/two-track-prepared-entry-adapter-candidate/CONTROL-MANIFEST.json",
+    "sha256": "9ac6e0e874aca7f0486687bb13b4b24a92bc43a7d6453026530c251804900db7"
+  },
+  "owned": 32,
+  "safety_helpers_AST_exact": true,
+  "schema": "prepared-entry578-alias-collector-source-delta-v1",
+  "scope": [
+    "Only new source epoch pins/counts, fixed attempt paths/self filename and metadata schema labels differ.",
+    "Four alias literals and every tree/owner/metadata graph/bound/ZIP safety statement unchanged.",
+    "Guard UUID, original bytes/SHA remain mandatory caller input after terminal; no fabricated future pin.",
+    "Metadata only; failed omissions retained, no XML semantics/pytest outcome qualification claim."
+  ],
+  "source_freeze": {
+    "bytes": 126772,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-PROPORTIONAL-PRESENCE-SUCCESSOR-FREEZE.json",
+    "sha256": "b1c862f504b2050ea4acedcf6dded59141c8de4698565656208aea41d3108065"
+  },
+  "source_rows": 578,
+  "status": "source_only_unexecuted",
+  "successor": {
+    "bytes": 18411,
+    "path": ".runtime/collect_prepared_entry578_nine_metadata_alias_successor.py",
+    "sha256": "0bfc7bcb384eea05ddf32d3fab9933f976f4aa5af7fcb79de0cac08c07debddf"
+  }
+}

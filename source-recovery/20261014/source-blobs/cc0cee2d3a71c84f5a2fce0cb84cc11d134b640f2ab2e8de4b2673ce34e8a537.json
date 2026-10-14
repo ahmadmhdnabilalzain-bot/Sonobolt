@@ -1,0 +1,100 @@
+{
+  "CPU_threads": 2,
+  "attempt": "2c9751e3394048aa81f8ed7b433222dc",
+  "canonical_verification_earned": false,
+  "count_note": "Exact ten unchanged unparameterized IDs, no skips/xfails permitted.",
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "DJAI_QUEUE_TEST_MODE": "canonical",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_after_epoch_reference": {
+    "bytes": 61111,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "ea96e9893c7660ec34b762be022ee3ce9e44eae39220e260a3acb57384702e19"
+  },
+  "expected_case_names": [
+    "test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    "test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    "test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    "test_q7_late_second_map_observer_cannot_change_first_original_source",
+    "test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    "test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+  ],
+  "expected_classname": "tests.test_analysis_obligation_queue",
+  "expected_count": 10,
+  "failure_is_green": false,
+  "full_suite_no_filters": false,
+  "installation_manifest_reference": {
+    "bytes": 18663,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f3274d91df95bdbc566c5f166c86483c09dcccd7973f1ab2f63bdc2e9e360253"
+  },
+  "installation_receipt_path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/attempt-87efdbb30e7e48cc83b86b74de558902/INSTALLED.json",
+  "installer_reference": {
+    "bytes": 20021,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/install_queue_once.py",
+    "sha256": "7d7da914e16795eb0e7463d67e9e0ee5323860c6f934aff07d0b5298a435d41c"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "one_use_paths": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc.xml",
+    "reservation": "/workspaces/djai-engine/.runtime/cloud-reports/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc.xml.dispatch.json"
+  },
+  "parent_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_analysis_obligation_queue.py::test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    "tests/test_analysis_obligation_queue.py::test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    "tests/test_analysis_obligation_queue.py::test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    "tests/test_analysis_obligation_queue.py::test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    "tests/test_analysis_obligation_queue.py::test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    "tests/test_analysis_obligation_queue.py::test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    "tests/test_analysis_obligation_queue.py::test_q7_late_second_map_observer_cannot_change_first_original_source",
+    "tests/test_analysis_obligation_queue.py::test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    "tests/test_analysis_obligation_queue.py::test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    "tests/test_analysis_obligation_queue.py::test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/queue-canonical_ten-2c9751e3394048aa81f8ed7b433222dc.xml"
+  ],
+  "private_qualification_reference": {
+    "bytes": 13401,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/QUALIFIED.json",
+    "sha256": "d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2"
+  },
+  "proposal_reference": {
+    "bytes": 4837,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/SOURCE-PROPOSAL.json",
+    "sha256": "1bf243ef1e82ca0a237a0e1ba0ad4bedec38917b7f276579c859d4c005ff77af"
+  },
+  "proposal_review_reference": {
+    "bytes": 5178,
+    "path": ".runtime/natural-analysis-queue-independent/CANONICAL-INTEGRATION-SOURCE-REVIEW.json",
+    "sha256": "ac226b2f7b535639aa17432fb5a60105540adb0b41b2159b05bfba8680cf6786"
+  },
+  "schema": "queue-canonical-postinstall-verification-command-v1",
+  "scope": "canonical_ten",
+  "status": "prospective_source_only_requires_root_pinned_actual_installation"
+}

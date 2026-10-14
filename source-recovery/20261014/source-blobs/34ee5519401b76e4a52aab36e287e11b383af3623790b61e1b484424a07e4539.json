@@ -1,0 +1,67 @@
+{
+  "schema": "hdemucs-batch-two-root-operator-source-delta-v1",
+  "status": "held_source_only_unexecuted",
+  "original_operator": {
+    "path": ".runtime/dispatch_instrumental_entry_current116_red_once.py",
+    "bytes": 6852,
+    "sha256": "e4faa613046b53b8283dcd8341602154427bae67cbafcb04fcc73572d3ec1505"
+  },
+  "operator": {
+    "path": ".runtime/hdemucs-batch2-parity-operator-preparation/dispatch_once.py",
+    "bytes": 7348,
+    "sha256": "948d5a2e0b224205b46b0352eb9017cac86d2ac1b4934499f1876d65152832a3"
+  },
+  "source_freeze": {
+    "path": "development/hdemucs-batch2-parity-diagnostic/SOURCE-FREEZE.json",
+    "bytes": 24444,
+    "sha256": "2e62e46a1a0baf6c6e43d88ffa02eb1ba7946e3db199229e748688f5e2bd8ffd"
+  },
+  "command": {
+    "path": "development/hdemucs-batch2-parity-diagnostic/COMMAND.json",
+    "bytes": 1233,
+    "sha256": "5ac14591799fa2758afcf67c23f269dd5068faa2e46987105e4fe2ddc0eb48fb"
+  },
+  "specification": {
+    "path": "development/hdemucs-batch2-parity-diagnostic/SPECIFICATION.json",
+    "bytes": 5737,
+    "sha256": "05625a2d27209ab03590e8c1e9e90ee746474e2f848f03fd4ccef58a31d1904a"
+  },
+  "transfer_manifest": {
+    "path": ".runtime/hdemucs-batch2-parity-operator-preparation/TRANSFER-MANIFEST.json",
+    "bytes": 21014,
+    "sha256": "e96d56258f5c2bc6c2f69d8fa07a3ec0d2b0aa68a6a80fd0e3d63e0788caa32d"
+  },
+  "archive": {
+    "path": ".runtime/hdemucs-batch2-parity-operator-preparation/source124-plus-freeze125.zip",
+    "bytes": 364141,
+    "sha256": "f4e2e0f8e7da28c22c8401e9ae5f5490242e24c38b5af6cce185647aceb9891c"
+  },
+  "unchanged_helpers": [
+    "parents",
+    "read",
+    "physical"
+  ],
+  "changes": [
+    "Fixed diagnostic124 freeze and literal command/spec pins replace RED494 selection.",
+    "Exactly3 cases/13 windows/4 silence bypasses/15 forwards; strict original caps and fixed output.",
+    "Resolve only the two literal freeze placeholders without modifying COMMAND.json.",
+    "Absolute guard argv matches diagnostic direct-parent validation.",
+    "Existing exclusive FD reservation/readback/original held input proof remains through exec; reservation is sibling output.dispatch.json.",
+    "Recheck original output parent and absence immediately before exec.",
+    "Scrub inherited Python/pytest/DJAI injection and LD_PRELOAD/LD_LIBRARY_PATH/LD_AUDIT; no inner timer."
+  ],
+  "validation": {
+    "AST_compile_only": true,
+    "all_three_helper_ASTs_exact": true,
+    "archive_order_CRC_full_member_bytes_verified": true,
+    "all125_literal_source_refs_verified": true,
+    "target_imports": false,
+    "numerical_execution": false,
+    "cloud_execution": false
+  },
+  "source_byte_count_correction": "Actual root-pinned freeze is24444 bytes, not24544; original SHA2e62 matches24444.",
+  "expected_one_use_output": "/workspaces/djai-engine/.runtime/temp/hdemucs-batch2-850574bb7b3848679480c23c1b924991",
+  "old_operator_unchanged": true,
+  "activation": false,
+  "failure_is_green": false
+}

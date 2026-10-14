@@ -1,0 +1,78 @@
+{
+  "schema": "jamalt-current-word-owner-control-association-independent-source-review-v1",
+  "status": "source_clear_for_separate_single_guarded_seventeen_control_attempt",
+  "reviewer": "cloud_ci_setup; independent of control and driver authors",
+  "source_freeze": {
+    "path": "development/jamalt-current-word-owner-controls-successor/SOURCE-FREEZE.json",
+    "bytes": 47374,
+    "sha256": "49f0e6809b1236c73f1796a09a8635affe95f15d751a173f491e711c6c2471a0"
+  },
+  "manifest": {
+    "path": "development/jamalt-current-word-owner-controls-successor/CONTROL-MANIFEST.json",
+    "bytes": 6191,
+    "sha256": "dc7a55a4282b444ea5e8444f474424b87750cc330ab30914289288d33c2fc9be"
+  },
+  "test_source": {
+    "path": "development/jamalt-current-word-owner-controls-successor/test_connected_word.py",
+    "bytes": 20390,
+    "sha256": "15f4e91d92e049bb278b2aa9c337d29c114ba48dcbe5de45c9383ac2b396c42c"
+  },
+  "harness": {
+    "path": "development/jamalt-current-word-owner-controls-successor/harness.py",
+    "bytes": 15329,
+    "sha256": "24e1a328707b823555a4f84d32b3916674d254a0e83ff5443bfca0b76ac5b512"
+  },
+  "new_driver": {
+    "path": "development/jamalt-current-word-summary-owner-successor/driver_candidate.py",
+    "bytes": 29708,
+    "sha256": "608fd4d9242774ed8f74bfed275ab394cd4a4bf84c8ba1e80986438b88db6105"
+  },
+  "previous_reviews": {
+    "red": {
+      "path": ".runtime/jamalt-current-word-independent/CONTROLS-SOURCE-REVIEW.json",
+      "bytes": 9942,
+      "sha256": "b513c0e85ccaeb2f0db6c5d8c7f4825293ac174b3a75d627f4c22c3d3d93a10d"
+    },
+    "owner": {
+      "path": ".runtime/jamalt-current-word-independent/SUMMARY-OWNER-SUCCESSOR-REVIEW.json",
+      "bytes": 3470,
+      "sha256": "70e371d2a84a1158e3b8b1fb05dc709ce9a910ec28a713d1baf43e829103035e"
+    }
+  },
+  "checks": {
+    "owned": 5,
+    "external": 272,
+    "total": 277,
+    "all_full_byte_leaf_and_ancestor_pre_post_errors": [],
+    "full114_125_membership_match": true,
+    "source_pin_rows": 276,
+    "test_complete_byte_equality_to_red": true,
+    "harness_exact_reverse_single_folder_substitution": true,
+    "same17_manifest_ids_and_limits": true,
+    "distinct_fresh_basetemp_and_junit": true,
+    "old259_and271_current_hashes_preserved": true,
+    "two_python_modules_ast_compile_only": true
+  },
+  "meaningful_association": [
+    "Same strict17 tests now load only the separately reviewed29708/608fd4d driver through the sole harness folder substitution. No assertion, threshold, synthetic-report shape, numerical seam or verifier delegation changed.",
+    "Complete source fixture proofs retain old original required paths as historical authorities and additionally prove all current test/harness/driver leaves, full114/125, original pins document bytes/physical and ancestor identities.",
+    "Manifest expected_failures empty is a prospective requirement that all17 ordinary cases must pass; it does not assert an outcome. Original RED predicted-failure record remains byte-exact in its prior manifest.",
+    "Fresh root command uses same original600/3072/256/1536 caps, exact new testpath and one-use scratch/JUnit. Root must prove both absent/direct before separately reviewed dispatch; no replay/delete/extension is permitted.",
+    "In-process software scope is unchanged: genuine canonical lifecycle/word checks with controlled zero-PCM and TEST clock/resources; not authentic data/model, separate native launcher/worker or natural accuracy."
+  ],
+  "remaining_requirements": [
+    "Literal original new guard/stdout/stderr/JUnit and fresh source postflight must qualify actual17 before any earned software status.",
+    "Original RED attempt is a separate historical outcome and must never be reclassified.",
+    "Natural launcher remains unauthored/unreleased; new exact-source native admission remains a separate prerequisite."
+  ],
+  "scope": "No target imports/tests/numerics/media/cloud/network/API/Git/source edits or job dispatch. Own ignored additive review only.",
+  "claims": {
+    "actual17_pass": false,
+    "red_reclassified": false,
+    "natural_phase_word_or_music_accuracy": false,
+    "arabic_or_intro_acceptance": false,
+    "launcher_release": false,
+    "provider_activation": false,
+    "merge_clearance": false
+  }
+}

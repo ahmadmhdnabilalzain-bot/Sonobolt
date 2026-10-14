@@ -1,0 +1,44 @@
+{
+  "ci_association": "Existing qualifier proves full325 code/520 current closure against exact commit; CURRENT-SOURCE-ASSOCIATION continues to bind unchanged canonical116/test125 bodies. POLICY current publication ref and verify-template manifest SHA/bootstrapped POLICY SHA refresh to proposed metadata. prepare_current_ci/qualify/run_scope functions unchanged.",
+  "fresh_evidence_required": true,
+  "merge_or_activation_clearance": false,
+  "metadata_update_order": [
+    "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+    "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "development/pyin-production-ci-candidate/POLICY.json",
+    "development/pyin-production-ci-candidate/discover_and_qualify.py",
+    "development/pyin-production-ci-candidate/verify.yml"
+  ],
+  "not_integrated": "Private instrumental552/570 first-entry/tail policy code is not copied into these CI executors; source_epoch template is current116 route494 admission only.",
+  "schema": "pyin-current-adjacent-executable-source-delta-v1",
+  "status": "held_source_only_uninstalled_unexecuted",
+  "substantive_code_changes": [
+    {
+      "change": "Read CURRENT-SOURCE-ORIGIN; require schema/status/noactivation, exact current116 source and all125 permanent *.py membership, unique repository-relative rows, retain all original proofs plus current origin and final full proof/membership recheck. load/_bindings/import namespace and all algorithms unchanged.",
+      "function": "source_epoch",
+      "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+      "source_template": {
+        "bytes": 4594,
+        "path": "development/instrumental-entry-current116-route-successor/reuse.py",
+        "sha256": "21f5004b20b2144ebdac0dacb256b559b5b6fb688835522d432045eea6179f3c"
+      }
+    },
+    {
+      "change": "Exact worker production_source_count114→116 only; all other Python bytes unchanged.",
+      "function": "IntroController._result",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py"
+    }
+  ],
+  "unchanged": [
+    "all tests and fixtures, all53 historical software IDs/selectors",
+    "all four current audio scopes16/1/6/1",
+    "canonical116+permanent125",
+    "library pipeline/renderer/clock/components, bridgeconnection/worker/provider/authority",
+    "historical original341, original manifest refs,22 literal records,35 .runtime replay bodies/refs, all old qualifications/physical fields",
+    "all original600/3072/256/1536 limits"
+  ]
+}

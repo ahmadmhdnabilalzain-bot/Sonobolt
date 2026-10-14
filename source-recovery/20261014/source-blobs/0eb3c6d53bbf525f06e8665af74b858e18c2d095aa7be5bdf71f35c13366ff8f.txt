@@ -1,0 +1,32 @@
+{
+  "available_floor_mib": 256,
+  "deadline_seconds": 600,
+  "fixed_clock": "Original native984506@44100 mono; actual zero-seek decoded492253@22050 finite float samples; saved1117=ceil(984506/882) 50Hz logits. Refuse mismatches; no duration fit/retiming; padded source-tail evidence stays unknown.",
+  "minimum_launch_mib": 1536,
+  "original_guard": "development/generated-intro-tempo-candidate/musical_qualification/guard_b03.py",
+  "original_guard_pin": {
+    "bytes": 5982,
+    "sha256": "4d88519bd96816fb5f095eb94f8f3f4330903930ff9352be0115d16de2370eb4"
+  },
+  "output_schema": "beat-unit-ambiguity-runtime-admission-v1",
+  "process_tree_mib": 3072,
+  "prohibited": "Do not change only the schema on an old runtime, reset the original grant, bypass live PID/birth/stream/source association, or claim a local Linux physical proof from copied metadata.",
+  "required_closure": [
+    "fresh complete installed45 distribution RECORD membership and full bytes including original40 unchanged versions",
+    "original18 fingerprint METADATA states",
+    "actual code-only madmom build stages, original streams, wheel, source/license, mandatory compiled HMM and unchanged [3,4] constructor ABI receipt",
+    "fresh native mapped-library observation plus previous original mapped authorities",
+    "actual Python/FFmpeg/ffprobe/import roots and current114 source membership/full bytes; test125 may be retained by composer independently",
+    "exact acquired final0 checkpoint and original acquisition receipt, provenance only; never loaded by this driver",
+    "same original2 audio files, 2 JAMS files, corpus manifest and B03 protocol; exact saved2 logits, 4 baseline predictions and closed reference-derived result from SAVED-INPUTS",
+    "all current source implementation, helper, authority ledger, method documents, SAVED-INPUTS and admission requirements in this folder"
+  ],
+  "required_original_barriers": [
+    "one full pre-target-import file proof",
+    "one full after both sources/all16 new observation files before reference parsing",
+    "one full after final callbacks and original owned result publication followed by original pure context/source/runtime seal"
+  ],
+  "schema": "saved-logit-bar-audit-runtime-requirements-v1",
+  "stage_subset": "original114, actual helper/scripts/methods/protocol, import roots, source2/annotation2/manifest, model/receipt, saved7 original references, official inference/postprocessor, native roles and every newly retained output",
+  "status": "pending_new_root_composition_no_runtime_receipt"
+}

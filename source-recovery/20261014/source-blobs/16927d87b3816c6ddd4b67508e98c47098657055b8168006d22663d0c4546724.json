@@ -1,0 +1,44 @@
+{
+  "activation": false,
+  "author": "cloud_ci_setup",
+  "changes": [],
+  "cloud_actions": false,
+  "exact_delta": "Only manifest attempt UUID changes; operator/full574 before-after rows/sourcefreeze/all16nodeIDs/caps/environment exact original sibling-path successor.",
+  "execution_prerequisites": "Root disk recovery must complete and fresh selected source/space/one-use admission checks must pass before sole guarded execution. No old attempt/metadata or media overwritten; cleanup authorization is root-owned.",
+  "manifest_reference": {
+    "bytes": 236944,
+    "path": ".runtime/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784/manifest.json",
+    "sha256": "ed75103749e8c63140c5c5d2aa1256ef7c398bf3fad92be4151ff94b042cfe3d"
+  },
+  "merge_clearance": false,
+  "one_use_paths": {
+    "attempt": "current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784/pytest",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784.xml"
+  },
+  "original_incomplete_qualification": {
+    "bytes": 4792,
+    "path": ".runtime/current-library_sixteen-f389e01cb712453f9b67cf2960d0a616/QUALIFIED-DISKFULL-INCOMPLETE.json",
+    "sha256": "140ec8b55cb0cd4ab581b4cf1701cbdfde348aa05cb8fd82a43b798ec8adecd0"
+  },
+  "root_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784/run.py",
+    "ed75103749e8c63140c5c5d2aa1256ef7c398bf3fad92be4151ff94b042cfe3d"
+  ],
+  "run_reference": {
+    "bytes": 5566,
+    "path": ".runtime/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784/run.py",
+    "sha256": "cd4ea639159cfcb2437bddeb1b9e5ac9fb21aac45efbc43b8df1fec5d4b9afd1"
+  },
+  "schema": "current-library-sixteen-diskfull-fresh-retry-metadata-v1",
+  "source_freeze_reference": {
+    "bytes": 111561,
+    "path": ".runtime/current-library_sixteen-cfbeb9799c7f47c298e86fde8c252784/SOURCE-FREEZE.json",
+    "sha256": "7e0d9604b87ac0129688679ee17683bde6b0e9070db39443c7dc9a8fceb229f7"
+  },
+  "status": "source_only_fresh_attempt_no_execution",
+  "tests_executed": false
+}

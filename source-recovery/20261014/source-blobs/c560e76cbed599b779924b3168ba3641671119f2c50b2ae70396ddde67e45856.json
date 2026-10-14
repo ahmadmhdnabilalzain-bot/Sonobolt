@@ -1,0 +1,6 @@
+{
+  "source": "scripts/fetch_jam_alt_pilot.py",
+  "snapshot": "fetch_jam_alt_pilot-v1.py",
+  "sha256": "8698b23e9c81e4a0d2a4d7b48f2a552b44dc716da53a341df70d022ef5c60ebc",
+  "reason": "Preserve exact code bound to original pre-acquisition selection before a license-evidence-driven replacement."
+}

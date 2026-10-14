@@ -1,0 +1,215 @@
+{
+  "changes": [
+    {
+      "after": "Root-only two original constructed mixtures; separation damage/leakage diagnostics, no vocal-absence decision.",
+      "before": "Root-only six fixed residual-voice recipes; diagnostic observations, no vocal-absence decision.",
+      "count": 1
+    },
+    {
+      "after": "HERE=Path('/tmp/djai-constructed-separation-source-73e1bea75cf2457787f7890612cff9e9')",
+      "before": "HERE=Path('/tmp/djai-residual-six-source-fc04eeee74b64617882a50dd8788725a')",
+      "count": 1
+    },
+    {
+      "after": "OUTPUT=Path('/tmp/djai-constructed-separation-73e1bea75cf2457787f7890612cff9e9')",
+      "before": "OUTPUT=Path('/tmp/djai-residual-six-fc04eeee74b64617882a50dd8788725a')",
+      "count": 1
+    },
+    {
+      "after": "CASES=('C3_equal_RMS_singing','C6_minus20dB_Arabic_speech')",
+      "before": "CASES=('C1_guitar_only','C2_singing_only','C3_equal_RMS_singing','C4_minus20dB_singing','C5_damaged_accompaniment_same_voice','C6_minus20dB_Arabic_speech')",
+      "count": 1
+    },
+    {
+      "after": "SELF=Path('/tmp/dispatch_constructed_separation_once_73e1bea75cf2457787f7890612cff9e9.py')",
+      "before": "SELF=Path('/tmp/dispatch_residual_six_once_fc04eeee74b64617882a50dd8788725a.py')",
+      "count": 1
+    },
+    {
+      "after": "FREEZE_BYTES=72338",
+      "before": "FREEZE_BYTES=70857",
+      "count": 1
+    },
+    {
+      "after": "FREEZE_SHA='b456f622f70fbeb30c6f1045f296a15a47d44683513493f51ddab48c9bd6b659'",
+      "before": "FREEZE_SHA='c9ddac29ec1bcc4f1ba7441f118fd7b70affddded502839a9b32f400cb8d9523'",
+      "count": 1
+    },
+    {
+      "after": "MANIFEST_BYTES=2400",
+      "before": "MANIFEST_BYTES=2300",
+      "count": 1
+    },
+    {
+      "after": "MANIFEST_SHA='6b3269b312eba464ab94368c543f1066a9c251a67877255c8286adf93de599ca'",
+      "before": "MANIFEST_SHA='8f3de8438c5b4cf89f73f27c4d46ea4ac4e99a0433fd7789f245f57789be64ee'",
+      "count": 1
+    },
+    {
+      "after": "ARCHIVE_BYTES=39234",
+      "before": "ARCHIVE_BYTES=37499",
+      "count": 1
+    },
+    {
+      "after": "ARCHIVE_SHA='93a1865d44e9ff5316d4dbd82e3cefe98cec00073586be1e5e4a5429e057469d'",
+      "before": "ARCHIVE_SHA='771bf94075fa9db2204793d1cf651768488e9517db2d9e4d48c22761c7bcc098'",
+      "count": 1
+    },
+    {
+      "after": "constructed-separation-quality-source-v1",
+      "before": "natural-residual-six-calibration-source-v1",
+      "count": 1
+    },
+    {
+      "after": "assert len(freeze['owned_files'])+len(freeze['external_files'])==312 and len(freeze['owned_files'])==5 and len(freeze['external_files'])==307",
+      "before": "assert freeze['row_count']==312 and len(freeze['owned_files'])==5 and len(freeze['external_files'])==307",
+      "count": 1
+    },
+    {
+      "after": "assert z.namelist()==sorted(row['path'] for row in rows)",
+      "before": "assert z.namelist()==[row['path'] for row in rows]",
+      "count": 1
+    },
+    {
+      "after": "plan['schema']=='constructed-separation-quality-command-v1' and tuple(plan['case_order'])==CASES",
+      "before": "plan['schema']=='natural-residual-six-calibration-command-v1' and tuple(plan['expected_case_ids'])==CASES",
+      "count": 1
+    },
+    {
+      "after": "plan['attempt']=='73e1bea75cf2457787f7890612cff9e9'",
+      "before": "plan['attempt']=='fc04eeee74b64617882a50dd8788725a'",
+      "count": 1
+    },
+    {
+      "after": "assert (plan['maximum_model_calls'],plan['maximum_separation_calls'],plan['maximum_voice_calls'],plan['renders'])==(4,2,2,0)\n    assert plan['render_reserve_seconds']==90 and plan['minimum_worker_grants_seconds']=={'separation':25,'voice':5}",
+      "before": "assert (plan['maximum_model_calls'],plan['maximum_beat_calls'],plan['maximum_voice_calls'],plan['renders'],plan['separation_calls'])==(6,0,6,0,0)",
+      "count": 1
+    },
+    {
+      "after": "'members':40",
+      "before": "'members':48",
+      "count": 1
+    },
+    {
+      "after": "    original_root=Path('/tmp/djai-residual-six-fc04eeee74b64617882a50dd8788725a')\n    expected_inputs=[original_root/'RECIPES-SEALED.json',original_root/'RESULT.json',\n        original_root/(CASES[0]+'.wav'),original_root/(CASES[1]+'.wav')]\n    assert [Path(row['path']) for row in freeze['runtime_input_refs']]==expected_inputs\n    for row in freeze['runtime_input_refs']:\n        path=Path(row['path']);assert 0<row['bytes']<=16*1024**2\n        held[path]=hold(path,row['bytes'],row['sha256'])\n    guard=ROOT/'.runtime/run_guarded_check_tmp.py';assert held[guard][2:]==(GUARD_BYTES,GUARD_SHA)",
+      "before": "    guard=ROOT/'.runtime/run_guarded_check_tmp.py';assert held[guard][2:]==(GUARD_BYTES,GUARD_SHA)",
+      "count": 1
+    },
+    {
+      "after": "HERE/'run_diagnostic.py'",
+      "before": "HERE/'run_calibration.py'",
+      "count": 1
+    },
+    {
+      "after": "constructed-separation-quality-dispatch-v1",
+      "before": "natural-residual-six-dispatch-v1",
+      "count": 1
+    },
+    {
+      "after": "constructed-separation-quality-terminal-v1",
+      "before": "natural-residual-six-terminal-v1",
+      "count": 1
+    },
+    {
+      "after": "len(metadata)<39",
+      "before": "len(metadata)<47",
+      "count": 1
+    },
+    {
+      "after": "('INPUTS-SEALED.json','RESULT.json')",
+      "before": "('RECIPES-SEALED.json','RESULT.json')",
+      "count": 1
+    },
+    {
+      "after": "original_diagnostic_did_not_publish_leaf",
+      "before": "original_calibration_did_not_publish_leaf",
+      "count": 1
+    },
+    {
+      "after": "constructed-separation-quality-result-v1",
+      "before": "natural-residual-six-calibration-result-v1",
+      "count": 1
+    },
+    {
+      "after": "assert value['case_order']==list(CASES) and value['attempted_model_calls']<=4\n        assert value['separation_calls']<=2 and value['residual_voice_calls']<=2 and value['render_calls']==0 and value['new_fixture_generation'] is False",
+      "before": "assert value['separation_calls']==0 and value['case_order']==list(CASES) and value['attempted_model_calls']<=6",
+      "count": 1
+    },
+    {
+      "after": "if value['status']=='complete_two_case_diagnostic_only':\n            assert value['attempted_model_calls']==4 and value['completed_separations']==value['completed_residual_observations']==2 and len(value['cases'])==2\n            assert [row['id'] for row in value['cases']]==list(CASES) and all(row['status']=='objective_separation_measured' and row['residual_observation_status']=='complete_diagnostic_only' for row in value['cases'])",
+      "before": "if value['status']=='complete_six_diagnostic_observations_only':\n            assert value['attempted_model_calls']==value['completed_model_calls']==6 and len(value['cases'])==6\n            assert [row['id'] for row in value['cases']]==list(CASES) and all(row['status']=='complete_diagnostic_only' for row in value['cases'])",
+      "count": 1
+    },
+    {
+      "after": "assert 'INPUTS-SEALED.json' in metadata",
+      "before": "assert 'RECIPES-SEALED.json' in metadata",
+      "count": 1
+    },
+    {
+      "after": "allowed=('job.json','job-status.json','voice-activity.json','separation.json','worker-error.json','worker-progress.json','worker.log')\n    for kind in [case+suffix for suffix in ('-separation','-residual') for case in CASES]:",
+      "before": "allowed=('job.json','job-status.json','voice-activity.json','worker-error.json','worker-progress.json','worker.log')\n    for kind in CASES:",
+      "count": 1
+    },
+    {
+      "after": "constructed-separation-quality-original-metadata-stream-v1",
+      "before": "natural-residual-six-original-metadata-stream-v1",
+      "count": 1
+    },
+    {
+      "after": "len(metadata)<=40",
+      "before": "len(metadata)<=48",
+      "count": 1
+    },
+    {
+      "after": "CONSTRUCTED_SEPARATION_METADATA_BEGIN",
+      "before": "RESIDUAL_SIX_METADATA_BEGIN",
+      "count": 1
+    },
+    {
+      "after": "CONSTRUCTED_SEPARATION_METADATA_END",
+      "before": "RESIDUAL_SIX_METADATA_END",
+      "count": 1
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "main_changes": "Fixed family/pins/2cases/max4calls, existing two mixture+two metadata original holds before creation, exact new output job kinds/JSON leaf schema, forty-member metadata stream; original resource/environment/owner/proof/footer helpers retained.",
+  "media_model_collected": false,
+  "model_media_preflight_note": "The two existing saved mixtures are read/hashed on the cloud but never serialized into the metadata ZIP. Only named job JSON/TXT/log metadata is streamed.",
+  "new_framework": false,
+  "predecessor": {
+    "bytes": 18864,
+    "path": ".runtime/natural-residual-calibration-preparation/status-successor/dispatch_once.py",
+    "sha256": "a02229dcf91e8bd744f85432cf581c318c09aac5b0f8997e6143d2d1c28ad33c"
+  },
+  "root_only_invocation": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/dispatch_constructed_separation_once_73e1bea75cf2457787f7890612cff9e9.py",
+    "--no-jobs-asserted",
+    "--archive",
+    "/tmp/constructed-separation-source-73e1bea75cf2457787f7890612cff9e9.zip",
+    "--operator-bytes",
+    "19801",
+    "--operator-sha256",
+    "641fdb1b7ab938994ffe12b3d4b0f1c94133df37ffc0a40118e24712c92fce62"
+  ],
+  "schema": "constructed-separation-quality-operator-delta-v1",
+  "source_packet": {
+    "bytes": 39234,
+    "path": ".runtime/constructed-separation-quality-preparation/SOURCE6.zip",
+    "sha256": "93a1865d44e9ff5316d4dbd82e3cefe98cec00073586be1e5e4a5429e057469d"
+  },
+  "status": "source_only_unexecuted",
+  "successor": {
+    "bytes": 19801,
+    "path": ".runtime/constructed-separation-quality-preparation/dispatch_once.py",
+    "sha256": "641fdb1b7ab938994ffe12b3d4b0f1c94133df37ffc0a40118e24712c92fce62"
+  },
+  "ten_helper_ASTs_exact": true,
+  "whole_reverse_to_predecessor_text_exact": true
+}

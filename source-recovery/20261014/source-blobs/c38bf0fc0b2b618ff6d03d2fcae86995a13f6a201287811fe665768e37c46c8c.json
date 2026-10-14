@@ -1,0 +1,125 @@
+{
+  "attempt": "db51107be7884df188d8a76abecd15f5",
+  "entries": [
+    {
+      "after": {
+        "bytes": 39238,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+      },
+      "before": {
+        "bytes": 26923,
+        "path": ".github/workflows/verify.yml",
+        "sha256": "d4055f72ab0d89a7422cf415bbdb5119e08b7c67769adfc551ad98b1fbc38944"
+      },
+      "kind": "existing",
+      "payload": {
+        "bytes": 39238,
+        "path": "payload/00.txt",
+        "sha256": "74229e95fbffae48acc0d00c391a256ba071f1af0f261a81fe9662e8d792d557"
+      },
+      "target": ".github/workflows/verify.yml"
+    },
+    {
+      "after": {
+        "bytes": 1366,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "before": {
+        "bytes": 1358,
+        "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+        "sha256": "a6023039789b12310e0e0078ad1f6ed67f4f39cf8851cd013c24f5e3d1c5e8d6"
+      },
+      "kind": "existing",
+      "payload": {
+        "bytes": 1366,
+        "path": "payload/01.txt",
+        "sha256": "a6b173f327dd452813d69b212c060a06af60c879343aba8363e9b99306bb9174"
+      },
+      "target": "development/ci-arabic-stems25-current-candidate/conftest.py"
+    },
+    {
+      "after": {
+        "bytes": 9799,
+        "path": "development/structure-v3-forward-candidate/test_stem_admission.py",
+        "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+      },
+      "before": {
+        "bytes": 9747,
+        "path": "development/structure-v3-forward-candidate/test_stem_admission.py",
+        "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+      },
+      "kind": "existing",
+      "payload": {
+        "bytes": 9799,
+        "path": "payload/02.txt",
+        "sha256": "0a0dff41cbb47888de09001d5206e2fbae589a54c61d7213f76fc05b56d6ccad"
+      },
+      "target": "development/structure-v3-forward-candidate/test_stem_admission.py"
+    },
+    {
+      "after": {
+        "bytes": 19336,
+        "path": "development/spleeter-stem-only-bootstrap-candidate/frozen-before-bootstrap-repair.py",
+        "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+      },
+      "before": null,
+      "kind": "absent",
+      "payload": {
+        "bytes": 19336,
+        "path": "payload/03.txt",
+        "sha256": "a0b158cb7d00ef1dc242b635f4c4de8c470bc89108281977d194872783ce8cb4"
+      },
+      "target": "development/spleeter-stem-only-bootstrap-candidate/frozen-before-bootstrap-repair.py"
+    },
+    {
+      "after": {
+        "bytes": 9747,
+        "path": "development/structure-v3-forward-candidate/frozen-before-portability-test_stem_admission.py",
+        "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+      },
+      "before": null,
+      "kind": "absent",
+      "payload": {
+        "bytes": 9747,
+        "path": "payload/04.txt",
+        "sha256": "55934a585aefbee35838d6cb9424442a1146cff1bd35f1a1d540bfc8862a2a30"
+      },
+      "target": "development/structure-v3-forward-candidate/frozen-before-portability-test_stem_admission.py"
+    },
+    {
+      "after": {
+        "bytes": 3988,
+        "path": "development/structure-v3-forward-candidate/test_receipt_portability.py",
+        "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+      },
+      "before": null,
+      "kind": "absent",
+      "payload": {
+        "bytes": 3988,
+        "path": "payload/05.txt",
+        "sha256": "a08bc01548d630b4569264399950025e2814b221419d4fa6b5d46ef4449c56b3"
+      },
+      "target": "development/structure-v3-forward-candidate/test_receipt_portability.py"
+    }
+  ],
+  "expected_source": {
+    "bytes": 123859,
+    "path": "inputs/EXPECTED-SOURCE.json",
+    "sha256": "9bf89b59ccaec5119b2b281dc9d4443eff2b76589472c35b6c58b9ed6b7d14cb"
+  },
+  "limits_changed": false,
+  "metadata_root": "/tmp/djai-full-repair-six-sync-db51107be7884df188d8a76abecd15f5",
+  "preserve_partial_and_foreign": true,
+  "production_test_bytes_changed": false,
+  "schema": "full-repair-six-cloud-sync-installation-v1",
+  "scope": "Exact three root-observed cloud predecessor buffers and three missing fixture source bodies to match local already-declared494 direct-source epoch; source synchronization only, no historical outcome or CI acceptance.",
+  "source_scope_reference": {
+    "bytes": 129936,
+    "path": ".runtime/full-repair-tmp-diagnostic-preparation/SOURCE-SCOPE.json",
+    "sha256": "101f19adc0c61b23c828a5f26c12a9ab14896d7a3ca24cce95d0a5bd00dc7da4"
+  },
+  "status": "source_only_root_cloud_sync_not_invoked",
+  "workspace_root": "/workspaces/djai-engine"
+}

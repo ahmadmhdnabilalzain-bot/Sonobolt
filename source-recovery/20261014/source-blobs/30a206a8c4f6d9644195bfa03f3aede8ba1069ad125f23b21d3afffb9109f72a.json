@@ -1,0 +1,112 @@
+{
+  "added_src": [
+    "src/djai/pyin_exact.py",
+    "src/djai/pyin_frontend.py"
+  ],
+  "added_test": [
+    "tests/test_analysis_obligation_queue.py"
+  ],
+  "changed": [
+    {
+      "current_bytes": 11379,
+      "current_sha256": "fa3cfa96be52391181d4aa73e4441e05044069a4ce4940ffc9093a09a08ebdde",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+      "previous_bytes": 9209,
+      "previous_sha256": "952c079c588ccf66c73336ce5a84db4693f6b6d5f8e8266a51e77902131a8c58"
+    },
+    {
+      "current_bytes": 28952,
+      "current_sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89",
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+      "previous_bytes": 28952,
+      "previous_sha256": "c3ef9f1190c18a1f30c7fa9560c102040a735ece42d4ee906b7c872d1abec300"
+    },
+    {
+      "current_bytes": 1034,
+      "current_sha256": "6c00f13cb6ba0dc41eb4dbc234e936e8ced4a20794f0fac39dd3d8293417cb6c",
+      "path": "pyproject.toml",
+      "previous_bytes": 993,
+      "previous_sha256": "eb1f2d8b9d22bf9cd4e06990d1b30bc076c3407096332fae81097b3d6a56c838"
+    },
+    {
+      "current_bytes": 85159,
+      "current_sha256": "2837e63f6a6e14e7ed281788516f7075cfa500abe783327f44ec6b2cc70d9114",
+      "path": "src/djai/automatic_analysis.py",
+      "previous_bytes": 43882,
+      "previous_sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+    },
+    {
+      "current_bytes": 49855,
+      "current_sha256": "a2c8bea8247b39706ec5c18b95e77c4e29fa06892aaa23c8781575ba14c8fe99",
+      "path": "src/djai/mix_controller.py",
+      "previous_bytes": 48067,
+      "previous_sha256": "da556d12ddcc30e3e7124d7b55822147b187ed00c722272c74822e2334f30850"
+    },
+    {
+      "current_bytes": 21091,
+      "current_sha256": "3a37f731a43d1bf5ce56866b4028b5c3bb29567305af56fd845e2b080aee7ca9",
+      "path": "src/djai/mix_job.py",
+      "previous_bytes": 20646,
+      "previous_sha256": "ccb7fa8c060bcca3d75eb64ec2ad40b420926196d611732aa8218913d72380e9"
+    },
+    {
+      "current_bytes": 4010,
+      "current_sha256": "26b5b2c8aae73da6da0a192dc605c5abdb2fdb3f430235d1a50a578efdae5cf9",
+      "path": "src/djai/pitch_tracking.py",
+      "previous_bytes": 3711,
+      "previous_sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+    },
+    {
+      "current_bytes": 5054,
+      "current_sha256": "9e0c183d0ee15efe775c665b7455660fc507a5362aa7f50b470ea6df7594fa71",
+      "path": "src/djai/pitch_worker.py",
+      "previous_bytes": 3107,
+      "previous_sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+    },
+    {
+      "current_bytes": 8910,
+      "current_sha256": "d030d11e9aa629d231db4abb369df82563e8dab07eec59906d8894d694ed0340",
+      "path": "src/djai/turbo_int8_model.py",
+      "previous_bytes": 8880,
+      "previous_sha256": "03e9f216410ff7c97f755be3fa6316291f3076ca88e7d976ba629e32af432d5f"
+    },
+    {
+      "current_bytes": 8840,
+      "current_sha256": "f1dcbe54b6ee6695a7ff53b6ac012e9e328dc39d622d9cd7c754b5e980c8855d",
+      "path": "src/djai/turbo_lyric_model.py",
+      "previous_bytes": 8810,
+      "previous_sha256": "1cc2a1bbed06be62e421de75f5b1a67cb5473abc7f1e29cf10386c0a458a1a90"
+    },
+    {
+      "current_bytes": 14628,
+      "current_sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270",
+      "path": "tests/test_mix_automatic_job.py",
+      "previous_bytes": 14059,
+      "previous_sha256": "e8cde0de8f5bf55faa2a151dacfeeb7dd9a87cf5d823b8fa51ad82176f03e617"
+    },
+    {
+      "current_bytes": 14739,
+      "current_sha256": "79a8dd0f187005cf573bb4ac1f15081f61c33e24f39c85a4e269add168212c1c",
+      "path": "tests/test_mix_job_integrity.py",
+      "previous_bytes": 14666,
+      "previous_sha256": "9f2e9fc9d2cedc614f4eeadc966a3c83c9bf13eb93d47408b04c34568ccbfe37"
+    },
+    {
+      "current_bytes": 7675,
+      "current_sha256": "bc123114ecd8876ceff0ac74b3114477617a2aee8b25d29a3104cae2c0e13eb4",
+      "path": "tests/test_turbo_int8_model.py",
+      "previous_bytes": 4442,
+      "previous_sha256": "6734e57769f8e361e329f3bf55b278ec168dfe68faa1b557d86a174ba9efadae"
+    },
+    {
+      "current_bytes": 7180,
+      "current_sha256": "735f3c50b03acb80e9f0403138c7480c17d0b3696fc0b6a85617d251f221e9c5",
+      "path": "tests/test_turbo_lyric_model.py",
+      "previous_bytes": 3967,
+      "previous_sha256": "c06864db45df9dba69e51c0a4dd6035a2137b98db9ed11c2d94b7ab90a125983"
+    }
+  ],
+  "matched": 455,
+  "missing": [],
+  "rows": 469
+}

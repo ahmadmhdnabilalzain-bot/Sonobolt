@@ -1,0 +1,73 @@
+{
+  "external_files": [
+    {
+      "bytes": 37540,
+      "path": ".github/workflows/verify.yml",
+      "sha256": "ae90ecfe601f1102670f45dd742a3cb4478abcb9d8f374ab6bf2b0b83eed8352"
+    },
+    {
+      "bytes": 77804,
+      "path": "development/adjacent-set-ci-qualification-candidate/fixtures/original-244-connected-tests.xml",
+      "sha256": "030f1b7ad7b13bbfbb5f7b5b2e7c33c38d446933da6bd3bb0a6f79fc3ca01b33"
+    },
+    {
+      "bytes": 77804,
+      "path": "development/merge-qualification-candidate/fixtures/original-244-connected-tests.xml",
+      "sha256": "030f1b7ad7b13bbfbb5f7b5b2e7c33c38d446933da6bd3bb0a6f79fc3ca01b33"
+    },
+    {
+      "bytes": 77804,
+      "path": "development/merge-qualification-controls-successor/fixtures/original-244-connected-tests.xml",
+      "sha256": "030f1b7ad7b13bbfbb5f7b5b2e7c33c38d446933da6bd3bb0a6f79fc3ca01b33"
+    },
+    {
+      "bytes": 130087,
+      "path": ".runtime/ci-32cf9f6-review/linux-original-job-log-intake.bin",
+      "sha256": "eb09280a55143aa10462fdfe072c4a0ae81f82b0b5dc99151dcc258f837047aa"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 6903,
+      "path": "development/ci-literal-fixture-whitespace-candidate/check_literal_whitespace.py",
+      "sha256": "2c94198ae3461a2c62fc5330b6348125c3b94dcfe8c2de4b014257d0c7e211db"
+    },
+    {
+      "bytes": 3143,
+      "path": "development/ci-literal-fixture-whitespace-candidate/DESIGN.json",
+      "sha256": "80b8b7afcc63ac1371c0ba85d85753793fcd108d153a7c77b7f2bc0c1c6b2185"
+    },
+    {
+      "bytes": 0,
+      "path": "development/ci-literal-fixture-whitespace-candidate/original-baseline-diff-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 26263,
+      "path": "development/ci-literal-fixture-whitespace-candidate/original-baseline-diff-stdout.txt",
+      "sha256": "92a23449c6bed53be09b919f80cf8dfbb57a552d04aa8dc71e212f31cbf64003"
+    },
+    {
+      "bytes": 1595,
+      "path": "development/ci-literal-fixture-whitespace-candidate/README.md",
+      "sha256": "d03fb8a971a75ea72bbfef535d0d47af0da9c89dd44e77fda62108586e77bff3"
+    },
+    {
+      "bytes": 5600,
+      "path": "development/ci-literal-fixture-whitespace-candidate/test_literal_whitespace_controls.py",
+      "sha256": "79c8e78660b57f5126bb0f596aaec54768656ee5664a9ae0fbb827253d8669dc"
+    },
+    {
+      "bytes": 37540,
+      "path": "development/ci-literal-fixture-whitespace-candidate/verify-at-32cf.yml.txt",
+      "sha256": "ae90ecfe601f1102670f45dd742a3cb4478abcb9d8f374ab6bf2b0b83eed8352"
+    },
+    {
+      "bytes": 37612,
+      "path": "development/ci-literal-fixture-whitespace-candidate/verify.proposed.yml",
+      "sha256": "96fffd95ca970d508a8b8a0b474b41405e8c429107b9278d01bfa2a24f9e0927"
+    }
+  ],
+  "schema": "ci-literal-fixture-whitespace-source-freeze-v1",
+  "status": "unexecuted_source_and_controls"
+}

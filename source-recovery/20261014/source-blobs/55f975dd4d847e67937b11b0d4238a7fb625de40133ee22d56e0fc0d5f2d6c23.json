@@ -1,0 +1,55 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 29760,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-pair-order270/test_fine_phase.py.txt",
+        "sha256": "45ac8bfd8bcaffeabdac5815e67c0da153f288785baf1bf0fbdf0d1b27db56d5"
+      },
+      "original": {
+        "bytes": 29760,
+        "path": "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py",
+        "sha256": "45ac8bfd8bcaffeabdac5815e67c0da153f288785baf1bf0fbdf0d1b27db56d5"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 64490,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-pair-order270/SOURCE-ORIGIN.json.txt",
+        "sha256": "f070a358b522a89aa0f488801c58c70211693267970e4f7efc4391f82cf966b8"
+      },
+      "original": {
+        "bytes": 64490,
+        "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+        "sha256": "f070a358b522a89aa0f488801c58c70211693267970e4f7efc4391f82cf966b8"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 5627,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-pair-order270/CONTROL-MANIFEST.json.txt",
+        "sha256": "3988a698474f230769312c73cec310f8ba9c9cc76aad73e717b2f51a69712a67"
+      },
+      "original": {
+        "bytes": 5627,
+        "path": "development/original-source-fine-phase-measurement-candidate/CONTROL-MANIFEST.json",
+        "sha256": "3988a698474f230769312c73cec310f8ba9c9cc76aad73e717b2f51a69712a67"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 48018,
+        "path": "development/original-source-fine-phase-measurement-candidate/frozen-unexecuted-pair-order270/SOURCE-SCRATCH-SUCCESSOR-FREEZE.json.txt",
+        "sha256": "e3fd14459c674507429cab22959b731ab45f7befc828202fe1750488ee46073a"
+      },
+      "original": {
+        "bytes": 48018,
+        "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-SCRATCH-SUCCESSOR-FREEZE.json",
+        "sha256": "e3fd14459c674507429cab22959b731ab45f7befc828202fe1750488ee46073a"
+      }
+    }
+  ],
+  "reason": "F1/F2 must publish both source observations before known-center scoring; companion/F8 already does so.",
+  "schema": "fine-phase-unexecuted-pair-order270-archive-v1",
+  "status": "unexecuted_source_preserved_before_control_order_repair"
+}

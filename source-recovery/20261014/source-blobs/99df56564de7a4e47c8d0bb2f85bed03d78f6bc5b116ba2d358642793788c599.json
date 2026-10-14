@@ -1,0 +1,48 @@
+{
+  "external_files": [
+    {
+      "bytes": 59920,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-SUCCESSOR-FREEZE.json",
+      "sha256": "06d108f63ebcf1c30b7efb481c87cc7f2149881b78567caffdb55634a4358b1f"
+    },
+    {
+      "bytes": 3539,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/CONTROL-MANIFEST.json",
+      "sha256": "144f22e6fd6b41ce76d10ead3d2fdfa81f1efbd24f70c5e27dc782804c7c0113"
+    },
+    {
+      "bytes": 3836,
+      "path": "development/artbeat-timing-diagnostic-candidate/implementation/RUNTIME-REQUIREMENTS.json",
+      "sha256": "8dd7fbe08421b2b303464d1936361f8e672164536f9928ac5925dfad52cadb54"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 2447,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/INSTRUCTIONS.md",
+      "sha256": "55ff8d7686f4b00234ac98341091c625957b0f5d78fd14c0cb2ed8ece45e8f66"
+    },
+    {
+      "bytes": 58913,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/PREFLIGHT-ROWS.json",
+      "sha256": "7b9494ebd3f3dad626b37d76cca022b5302f012f45cb33a1f48133f1d3f79d6d"
+    },
+    {
+      "bytes": 2728,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/RUNTIME-COMPOSITION-PLAN.md",
+      "sha256": "ae3c7b47eefabac2304f3626b340b931fd52030c30c576ce7643b190ff11d112"
+    },
+    {
+      "bytes": 2921,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/TRANSFER-PATHS.nul",
+      "sha256": "eeb35462411f5bdf3d3dcc4faed5ff7bf2c5552b8c57345cf81f79c69a447aa7"
+    },
+    {
+      "bytes": 68421,
+      "path": ".runtime/artbeat-timing333-transfer-preparation/TRANSFER-PLAN.json",
+      "sha256": "5c5113d421773d4911b6aee8b8c396c1072f6f3ee42a979a0329c9a80ab4d314"
+    }
+  ],
+  "schema": "timing333-transfer-and-pending-runtime-plan-source-v1",
+  "status": "metadata_preparation_only"
+}

@@ -1,0 +1,80 @@
+{
+  "CPU_threads": 2,
+  "attempt": "4c5f37b2bfc548c3a87da4a845e0d53e",
+  "canonical_verification_earned": false,
+  "count_note": "Fullsuite collection must be observed; previous static1624 plus ten new unparameterized cases implies1634 if every prior group is collected. No inherited actual collection count.",
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "DJAI_QUEUE_TEST_MODE": "canonical",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_after_epoch_reference": {
+    "bytes": 61111,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/EXPECTED-AFTER-EPOCH.json",
+    "sha256": "ea96e9893c7660ec34b762be022ee3ce9e44eae39220e260a3acb57384702e19"
+  },
+  "expected_case_names": null,
+  "expected_classname": null,
+  "expected_count": null,
+  "failure_is_green": false,
+  "full_suite_no_filters": true,
+  "installation_manifest_reference": {
+    "bytes": 18663,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/INSTALLATION-MANIFEST.json",
+    "sha256": "f3274d91df95bdbc566c5f166c86483c09dcccd7973f1ab2f63bdc2e9e360253"
+  },
+  "installation_receipt_path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/attempt-87efdbb30e7e48cc83b86b74de558902/INSTALLED.json",
+  "installer_reference": {
+    "bytes": 20021,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-installation-preparation/install_queue_once.py",
+    "sha256": "7d7da914e16795eb0e7463d67e9e0ee5323860c6f934aff07d0b5298a435d41c"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "one_use_paths": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/queue-full_permanent_suite-4c5f37b2bfc548c3a87da4a845e0d53e",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/queue-full_permanent_suite-4c5f37b2bfc548c3a87da4a845e0d53e.xml",
+    "reservation": "/workspaces/djai-engine/.runtime/cloud-reports/queue-full_permanent_suite-4c5f37b2bfc548c3a87da4a845e0d53e.xml.dispatch.json"
+  },
+  "parent_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/queue-full_permanent_suite-4c5f37b2bfc548c3a87da4a845e0d53e",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/queue-full_permanent_suite-4c5f37b2bfc548c3a87da4a845e0d53e.xml"
+  ],
+  "private_qualification_reference": {
+    "bytes": 13401,
+    "path": ".runtime/natural-analysis-queue-preparation/failure-journal-successor/QUALIFIED.json",
+    "sha256": "d671101e0de63a98c2d4684657cac70ab78909dc3c9efbd896b267726f7b3ac2"
+  },
+  "proposal_reference": {
+    "bytes": 4837,
+    "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/SOURCE-PROPOSAL.json",
+    "sha256": "1bf243ef1e82ca0a237a0e1ba0ad4bedec38917b7f276579c859d4c005ff77af"
+  },
+  "proposal_review_reference": {
+    "bytes": 5178,
+    "path": ".runtime/natural-analysis-queue-independent/CANONICAL-INTEGRATION-SOURCE-REVIEW.json",
+    "sha256": "ac226b2f7b535639aa17432fb5a60105540adb0b41b2159b05bfba8680cf6786"
+  },
+  "schema": "queue-canonical-postinstall-verification-command-v1",
+  "scope": "full_permanent_suite",
+  "status": "prospective_source_only_requires_root_pinned_actual_installation"
+}

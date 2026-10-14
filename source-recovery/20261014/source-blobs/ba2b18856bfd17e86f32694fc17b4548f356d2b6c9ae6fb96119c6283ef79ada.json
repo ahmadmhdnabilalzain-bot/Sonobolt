@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "bytes": 16427,
+      "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/frozen-unexecuted25/associate_once.py.txt",
+      "sha256": "ad986472d2e92955681ef09cebc6be0f70d16b593305768529a8d612a4df9e13"
+    },
+    {
+      "bytes": 5872,
+      "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/frozen-unexecuted25/SOURCE-PREPARATION-FREEZE.json.txt",
+      "sha256": "3625b8bdcd79afe560a0b9dd22fb34079d0d01a1da741ae854abd33307fd3d3c"
+    }
+  ],
+  "status": "unexecuted_source_history"
+}

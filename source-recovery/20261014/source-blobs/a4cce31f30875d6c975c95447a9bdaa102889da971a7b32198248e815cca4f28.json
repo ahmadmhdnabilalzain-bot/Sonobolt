@@ -1,0 +1,571 @@
+{
+  "schema": "jamalt-pyin-current116-pair-command-manifest-v1",
+  "status": "held_source_only_one_new_attempt_not_executed",
+  "attempt_id": "4e64395a9a814a5189ecb678183a8326",
+  "maximum_invocations": 1,
+  "activation": false,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "current_admission_reference": {
+    "path": "development/jamalt-pyin-current116-pair-successor/CURRENT-ADMISSION.json",
+    "bytes": 3094,
+    "sha256": "9bd99841298d5ed0da1cfeb206d54e3b85cda11e4028190d873ebc711a82a300"
+  },
+  "source_delta_reference": {
+    "path": "development/jamalt-pyin-current116-pair-successor/SOURCE-DELTA.json",
+    "bytes": 10695,
+    "sha256": "8f33b58c72e4fe884cab3a0e2056e014ae6479538cde6882c944bb183e56dd87"
+  },
+  "independent_source_review": {
+    "path": ".runtime/jamalt-current116-pair-independent/SOURCE-REVIEW.json",
+    "bytes": 6585,
+    "sha256": "b00082b559bd53fdf600c19a53cab945b0f6ecd41cefd1cf4d7ebd2a3d087ea8"
+  },
+  "historical_source_freeze": {
+    "path": "development/jamalt-current-word-fixed-pair-admission-candidate/SOURCE-FREEZE.json",
+    "bytes": 69523,
+    "sha256": "3e334037994bea7aa393745218127f631ee09a9900ccb13a371f2f7960dcfeb6"
+  },
+  "canonical_prerequisites": [
+    {
+      "path": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "bytes": 10060,
+      "sha256": "5cbe664c08029a0bd84adc8f9a0b397a09769755bdd8f18e0abf4e8b8d4104d5"
+    },
+    {
+      "path": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "bytes": 12963,
+      "sha256": "111ceb9c78e888b89706e3bc679027e69592826f3482db5f39af267c29c92981"
+    }
+  ],
+  "command": {
+    "cwd": "/workspaces/djai-engine",
+    "argv": [
+      "/workspaces/djai-engine/.venv/bin/python",
+      "/workspaces/djai-engine/development/jamalt-pyin-current116-pair-successor/supervisor_candidate.py",
+      "--jam-alt-launcher"
+    ],
+    "environment": {
+      "PYTHONPATH": "/workspaces/djai-engine/src",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "argument_constraints": "No parent -B, extra wrapper/resource flags, command/provider substitution or second supervisor. Same source-pinned defaults and genuine live issuer argv."
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "headroom_wait_seconds": 0
+  },
+  "one_use_and_output": {
+    "root_reservation_suggested_path": "/workspaces/djai-engine/.runtime/jamalt-pyin-current116-pair-4e64395a9a814a5189ecb678183a8326-ATTEMPT.json",
+    "reservation_created": false,
+    "guard_directory": "Assigned exclusively by unchanged supervisor under .runtime/verification/guarded-<new UUID>. No fabricated future ID or physical owner.",
+    "grant": "Original assigned guard directory/launcher-grant.json with producer bytes/SHA.",
+    "worker_root": "Exactly original grant output_root, confined to guard directory/worker.",
+    "summary": "Only original worker_root/summary.json if actually published; no latest-directory guessing or synthetic footer."
+  },
+  "fixed_protocol": {
+    "reference": {
+      "path": "development/jamalt-pyin-current116-pair-successor/FIXED-PROTOCOL.json",
+      "bytes": 3956,
+      "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+    },
+    "duration_seconds": 60,
+    "maximum_renders": 2,
+    "allow_pair_substitution": false,
+    "source_references_only_not_packet_members": [
+      {
+        "path": "benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+        "bytes": 5672448,
+        "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44"
+      },
+      {
+        "path": "benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+        "bytes": 6289920,
+        "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7"
+      }
+    ],
+    "reference_after_both_predictions_saved": true,
+    "annotation_unit": "lyric_line_envelope"
+  },
+  "production_members": [
+    "src/djai/__init__.py",
+    "src/djai/__main__.py",
+    "src/djai/activation_max.py",
+    "src/djai/audio.py",
+    "src/djai/audio_text_similarity.py",
+    "src/djai/automatic_analysis.py",
+    "src/djai/basic_pitch_model.py",
+    "src/djai/basic_pitch_notes.py",
+    "src/djai/basic_pitch_worker.py",
+    "src/djai/batch.py",
+    "src/djai/beat_frontend_worker.py",
+    "src/djai/cache.py",
+    "src/djai/candidate_comparison.py",
+    "src/djai/candidate_proposals.py",
+    "src/djai/candidates.py",
+    "src/djai/chunks.py",
+    "src/djai/clap_model.py",
+    "src/djai/clap_worker.py",
+    "src/djai/cli.py",
+    "src/djai/contracts.py",
+    "src/djai/ct2_lyric_output.py",
+    "src/djai/cue_observations.py",
+    "src/djai/cut_boundaries.py",
+    "src/djai/deck.py",
+    "src/djai/deck_filter.py",
+    "src/djai/dedicated_voice_activity.py",
+    "src/djai/demo.py",
+    "src/djai/downbeat_constraints.py",
+    "src/djai/duration.py",
+    "src/djai/effects.py",
+    "src/djai/engine.py",
+    "src/djai/evaluation.py",
+    "src/djai/evaluation_uncertainty.py",
+    "src/djai/fast_lyric_model.py",
+    "src/djai/features.py",
+    "src/djai/filter_sweep.py",
+    "src/djai/fusion.py",
+    "src/djai/harmony.py",
+    "src/djai/htdemucs_model.py",
+    "src/djai/htdemucs_worker.py",
+    "src/djai/instrument_evaluation.py",
+    "src/djai/instrument_profile.py",
+    "src/djai/instrument_thresholds.py",
+    "src/djai/jobs.py",
+    "src/djai/loop_regions.py",
+    "src/djai/lyric_comparison_summary.py",
+    "src/djai/lyric_model.py",
+    "src/djai/lyric_recurrence.py",
+    "src/djai/lyrics.py",
+    "src/djai/lyrics_policy_diagnostic_worker.py",
+    "src/djai/lyrics_worker.py",
+    "src/djai/mix_controller.py",
+    "src/djai/mix_execution.py",
+    "src/djai/mix_gui.py",
+    "src/djai/mix_instructions.py",
+    "src/djai/mix_job.py",
+    "src/djai/mix_job_worker.py",
+    "src/djai/mix_request.py",
+    "src/djai/models.py",
+    "src/djai/music_reference.py",
+    "src/djai/note_evaluation.py",
+    "src/djai/optional_branches.py",
+    "src/djai/passage_activity.py",
+    "src/djai/passages.py",
+    "src/djai/performance_contract.py",
+    "src/djai/pitch.py",
+    "src/djai/pitch_distribution.py",
+    "src/djai/pitch_evaluation.py",
+    "src/djai/pitch_expression.py",
+    "src/djai/pitch_tracking.py",
+    "src/djai/pitch_worker.py",
+    "src/djai/pulse_cycles.py",
+    "src/djai/pyin_exact.py",
+    "src/djai/pyin_frontend.py",
+    "src/djai/quality.py",
+    "src/djai/render.py",
+    "src/djai/render_audit.py",
+    "src/djai/repetition.py",
+    "src/djai/report.py",
+    "src/djai/resources.py",
+    "src/djai/scheduled_render.py",
+    "src/djai/semantic.py",
+    "src/djai/semantic_chunks.py",
+    "src/djai/separation.py",
+    "src/djai/set_planner.py",
+    "src/djai/set_render.py",
+    "src/djai/sound_tags.py",
+    "src/djai/source_activity.py",
+    "src/djai/source_pitch.py",
+    "src/djai/stem_model.py",
+    "src/djai/stems_worker.py",
+    "src/djai/structure.py",
+    "src/djai/structure_evaluation.py",
+    "src/djai/structure_features.py",
+    "src/djai/structure_model.py",
+    "src/djai/structure_worker.py",
+    "src/djai/tag_model.py",
+    "src/djai/tag_model_cnn14.py",
+    "src/djai/technique_controls.py",
+    "src/djai/technique_selection.py",
+    "src/djai/text_evaluation.py",
+    "src/djai/timing.py",
+    "src/djai/transition.py",
+    "src/djai/turbo_int8_model.py",
+    "src/djai/turbo_lyric_model.py",
+    "src/djai/turbo_probe_worker.py",
+    "src/djai/veracity_activity_worker.py",
+    "src/djai/veracity_model.py",
+    "src/djai/veracity_network.py",
+    "src/djai/veracity_probe_worker.py",
+    "src/djai/veracity_streaming.py",
+    "src/djai/vocal_worker.py",
+    "src/djai/voice_activity_query.py",
+    "src/djai/word_execution.py",
+    "src/djai/word_overlap.py",
+    "src/djai/worker_publication.py"
+  ],
+  "permanent_test_members": [
+    "tests/test_accepted_word_projection.py",
+    "tests/test_activity_contract.py",
+    "tests/test_audio.py",
+    "tests/test_audio_text_similarity.py",
+    "tests/test_automatic_analysis.py",
+    "tests/test_bandlimited_trajectory.py",
+    "tests/test_basic_pitch.py",
+    "tests/test_batch.py",
+    "tests/test_cache.py",
+    "tests/test_candidate_comparison.py",
+    "tests/test_candidate_proposals.py",
+    "tests/test_candidates.py",
+    "tests/test_chunks.py",
+    "tests/test_clap_model.py",
+    "tests/test_compact_analysis.py",
+    "tests/test_contracts.py",
+    "tests/test_create_mix_cli.py",
+    "tests/test_ct2_lyric_output.py",
+    "tests/test_cue_observations.py",
+    "tests/test_cut_boundaries.py",
+    "tests/test_deck.py",
+    "tests/test_deck_filter.py",
+    "tests/test_deck_timing.py",
+    "tests/test_decode_48k.py",
+    "tests/test_dedicated_voice_activity.py",
+    "tests/test_demo.py",
+    "tests/test_downbeat_constraints.py",
+    "tests/test_duration.py",
+    "tests/test_effects.py",
+    "tests/test_engine.py",
+    "tests/test_engine_voice_activity.py",
+    "tests/test_evaluation.py",
+    "tests/test_evaluation_uncertainty.py",
+    "tests/test_features.py",
+    "tests/test_filter_sweep.py",
+    "tests/test_fusion.py",
+    "tests/test_harmony.py",
+    "tests/test_hdemucs_admission.py",
+    "tests/test_htdemucs_model.py",
+    "tests/test_htdemucs_worker.py",
+    "tests/test_instrument_evaluation.py",
+    "tests/test_instrument_profile.py",
+    "tests/test_instrument_thresholds.py",
+    "tests/test_isolated_worker_supervisor.py",
+    "tests/test_local_pulse_planner.py",
+    "tests/test_loop_integration.py",
+    "tests/test_loop_regions.py",
+    "tests/test_lyric_comparison_summary.py",
+    "tests/test_lyric_word_boundaries.py",
+    "tests/test_lyrics.py",
+    "tests/test_lyrics_entrypoint.py",
+    "tests/test_lyrics_policy_diagnostic.py",
+    "tests/test_lyrics_rejections.py",
+    "tests/test_lyrics_worker_backends.py",
+    "tests/test_mix_automatic_job.py",
+    "tests/test_mix_controller.py",
+    "tests/test_mix_execution.py",
+    "tests/test_mix_gui.py",
+    "tests/test_mix_instructions.py",
+    "tests/test_mix_job.py",
+    "tests/test_mix_job_integrity.py",
+    "tests/test_mix_performance_contract.py",
+    "tests/test_mix_request.py",
+    "tests/test_models.py",
+    "tests/test_native_clock_endpoints.py",
+    "tests/test_native_clock_workers.py",
+    "tests/test_native_decoded_timeline.py",
+    "tests/test_note_evaluation.py",
+    "tests/test_observed_word_planner.py",
+    "tests/test_observed_word_unknown_coverage.py",
+    "tests/test_optional_branches.py",
+    "tests/test_optional_budget_allocation.py",
+    "tests/test_paired_word_overlap.py",
+    "tests/test_passage_activity.py",
+    "tests/test_passages.py",
+    "tests/test_pitch.py",
+    "tests/test_pitch_distribution.py",
+    "tests/test_pitch_evaluation.py",
+    "tests/test_pitch_expression.py",
+    "tests/test_pitch_tracking.py",
+    "tests/test_pulse_cycles.py",
+    "tests/test_quality.py",
+    "tests/test_render.py",
+    "tests/test_render_audit.py",
+    "tests/test_repetition.py",
+    "tests/test_report.py",
+    "tests/test_report_source_identity.py",
+    "tests/test_scheduled_render.py",
+    "tests/test_selector_word_authority.py",
+    "tests/test_semantic.py",
+    "tests/test_semantic_chunks.py",
+    "tests/test_separation.py",
+    "tests/test_set_planner.py",
+    "tests/test_set_render.py",
+    "tests/test_sound_tags.py",
+    "tests/test_source_activity.py",
+    "tests/test_source_pitch.py",
+    "tests/test_structure_evaluation.py",
+    "tests/test_structure_features.py",
+    "tests/test_structure_orchestration.py",
+    "tests/test_tag_model_cnn14.py",
+    "tests/test_technique_automation.py",
+    "tests/test_technique_cut_suppression_protection.py",
+    "tests/test_technique_selection.py",
+    "tests/test_text_detailed.py",
+    "tests/test_text_evaluation.py",
+    "tests/test_timing.py",
+    "tests/test_transition_identity.py",
+    "tests/test_true_peak_publication.py",
+    "tests/test_turbo_int8_model.py",
+    "tests/test_turbo_lyric_model.py",
+    "tests/test_turbo_probe_worker.py",
+    "tests/test_twenty_admission.py",
+    "tests/test_veracity_activity_worker.py",
+    "tests/test_veracity_network.py",
+    "tests/test_veracity_probe.py",
+    "tests/test_veracity_streaming.py",
+    "tests/test_vocal_worker_identity.py",
+    "tests/test_voice_activity_cli.py",
+    "tests/test_voice_activity_query.py",
+    "tests/test_voice_activity_report.py",
+    "tests/test_windows_atomic_replace.py",
+    "tests/test_word_overlap.py",
+    "tests/test_worker_adapter_publication.py",
+    "tests/test_worker_lifecycle.py"
+  ],
+  "historical_current_source_associations": [
+    {
+      "historical_row": {
+        "path": "src/djai/automatic_analysis.py",
+        "bytes": 43882,
+        "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+      },
+      "preserved_original_body": {
+        "path": "development/pyin-production-integration-candidate/originals/automatic_analysis.py.txt",
+        "bytes": 43882,
+        "sha256": "d1d822a0d71046917ad1361ecdf91bd22400aef7151816a80c762dbc7e2057bf"
+      },
+      "current_row": {
+        "path": "src/djai/automatic_analysis.py",
+        "bytes": 45682,
+        "sha256": "b7282c78525277b3b31a07365a0fc45b69cc43e6a4d32b12632555ec94ac0c33"
+      }
+    },
+    {
+      "historical_row": {
+        "path": "src/djai/mix_controller.py",
+        "bytes": 48067,
+        "sha256": "da556d12ddcc30e3e7124d7b55822147b187ed00c722272c74822e2334f30850"
+      },
+      "preserved_original_body": {
+        "path": "development/pyin-production-integration-candidate/originals/mix_controller.py.txt",
+        "bytes": 48067,
+        "sha256": "da556d12ddcc30e3e7124d7b55822147b187ed00c722272c74822e2334f30850"
+      },
+      "current_row": {
+        "path": "src/djai/mix_controller.py",
+        "bytes": 49855,
+        "sha256": "a2c8bea8247b39706ec5c18b95e77c4e29fa06892aaa23c8781575ba14c8fe99"
+      }
+    },
+    {
+      "historical_row": {
+        "path": "src/djai/pitch_tracking.py",
+        "bytes": 3711,
+        "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+      },
+      "preserved_original_body": {
+        "path": "development/pyin-production-integration-candidate/originals/pitch_tracking.py.txt",
+        "bytes": 3711,
+        "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+      },
+      "current_row": {
+        "path": "src/djai/pitch_tracking.py",
+        "bytes": 4010,
+        "sha256": "26b5b2c8aae73da6da0a192dc605c5abdb2fdb3f430235d1a50a578efdae5cf9"
+      }
+    },
+    {
+      "historical_row": {
+        "path": "src/djai/pitch_worker.py",
+        "bytes": 3107,
+        "sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+      },
+      "preserved_original_body": {
+        "path": "development/pyin-production-integration-candidate/originals/pitch_worker.py.txt",
+        "bytes": 3107,
+        "sha256": "74e59924ec466cc0a5b0c99ee6cc1bcf99f2333886ca1b222700ae33c5d58044"
+      },
+      "current_row": {
+        "path": "src/djai/pitch_worker.py",
+        "bytes": 5054,
+        "sha256": "9e0c183d0ee15efe775c665b7455660fc507a5362aa7f50b470ea6df7594fa71"
+      }
+    }
+  ],
+  "original_metadata_transport": [
+    {
+      "qualification": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "role": "guard",
+      "original_cloud_reference": {
+        "bytes": 15844,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5f3cd0e418248a8bdf45cdfb894ede6/result.json",
+        "sha256": "f05517039ea6a348218860a873279ac1546589cafe18af3711ed6ca90a298b48"
+      },
+      "local_transport_copy": {
+        "bytes": 15844,
+        "path": ".runtime/pyin-canonical28-actual/result.json",
+        "sha256": "f05517039ea6a348218860a873279ac1546589cafe18af3711ed6ca90a298b48"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "role": "junit",
+      "original_cloud_reference": {
+        "bytes": 3863,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-canonical28-b5d91071da8c49de97f5d845b8474e61.xml",
+        "sha256": "676a5763f76a0b06e865acd5360d2286f1d40b37e3e1263db07a8fb9a4a8b869"
+      },
+      "local_transport_copy": {
+        "bytes": 3863,
+        "path": ".runtime/pyin-canonical28-junit.xml",
+        "sha256": "676a5763f76a0b06e865acd5360d2286f1d40b37e3e1263db07a8fb9a4a8b869"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "role": "stderr",
+      "original_cloud_reference": {
+        "bytes": 0,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5f3cd0e418248a8bdf45cdfb894ede6/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "local_transport_copy": {
+        "bytes": 0,
+        "path": ".runtime/pyin-canonical28-actual/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "role": "stdout",
+      "original_cloud_reference": {
+        "bytes": 225,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5f3cd0e418248a8bdf45cdfb894ede6/stdout.txt",
+        "sha256": "fe5564c5756a9860b8265d47cd95873da209239490e9999432885253b9b6a7c3"
+      },
+      "local_transport_copy": {
+        "bytes": 225,
+        "path": ".runtime/pyin-canonical28-actual/stdout.txt",
+        "sha256": "fe5564c5756a9860b8265d47cd95873da209239490e9999432885253b9b6a7c3"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "guard",
+      "original_cloud_reference": {
+        "bytes": 15484,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5a5e4c142104107b885b857cc812788/result.json",
+        "sha256": "a4144286cc7141605077a1e7a5b681393ee0fa4d8fed2637c1ae2cbe28484d34"
+      },
+      "local_transport_copy": {
+        "bytes": 15484,
+        "path": ".runtime/pyin-canonical-full310-actual/result.json",
+        "sha256": "a4144286cc7141605077a1e7a5b681393ee0fa4d8fed2637c1ae2cbe28484d34"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "job_request",
+      "original_cloud_reference": {
+        "bytes": 360,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-canonical-full-58d60d1f6ec143b1bbaa9d04a281601b/job-ad13891fb4b34111a05008fe97e6deab/job.json",
+        "sha256": "ab3e0dd07d9f306444c0c5444e181e22f085f1c503eb0434868cee8350cfbbe6"
+      },
+      "local_transport_copy": {
+        "bytes": 360,
+        "path": ".runtime/pyin-canonical-full310-actual/job.json",
+        "sha256": "ab3e0dd07d9f306444c0c5444e181e22f085f1c503eb0434868cee8350cfbbe6"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "job_status",
+      "original_cloud_reference": {
+        "bytes": 15796,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-canonical-full-58d60d1f6ec143b1bbaa9d04a281601b/job-ad13891fb4b34111a05008fe97e6deab/job-status.json",
+        "sha256": "7a43012c38cb6bd6ff8fcd8c0c7ef5394d9ebf0c5bb5a9f03108afe7465211e3"
+      },
+      "local_transport_copy": {
+        "bytes": 15796,
+        "path": ".runtime/pyin-canonical-full310-actual/job-status.json",
+        "sha256": "7a43012c38cb6bd6ff8fcd8c0c7ef5394d9ebf0c5bb5a9f03108afe7465211e3"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "pitch",
+      "original_cloud_reference": {
+        "bytes": 3363868,
+        "path": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-canonical-full-58d60d1f6ec143b1bbaa9d04a281601b/job-ad13891fb4b34111a05008fe97e6deab/pitch.json",
+        "sha256": "22775dd239d2316b3523a3c5cef3bf2a56c8a70efa075ca8520dee20b5fe38ad"
+      },
+      "local_transport_copy": {
+        "bytes": 3363868,
+        "path": ".runtime/pyin-canonical-full310-actual/pitch.json",
+        "sha256": "22775dd239d2316b3523a3c5cef3bf2a56c8a70efa075ca8520dee20b5fe38ad"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "stderr",
+      "original_cloud_reference": {
+        "bytes": 0,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5a5e4c142104107b885b857cc812788/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "local_transport_copy": {
+        "bytes": 0,
+        "path": ".runtime/pyin-canonical-full310-actual/stderr.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    },
+    {
+      "qualification": ".runtime/pyin-canonical-full310-actual/QUALIFIED.json",
+      "role": "stdout",
+      "original_cloud_reference": {
+        "bytes": 1144,
+        "path": "/workspaces/djai-engine/.runtime/verification/guarded-e5a5e4c142104107b885b857cc812788/stdout.txt",
+        "sha256": "f4129c20d3330cd995944e5326e8b1dd2a67a6947b7aa178ad686d815f54a52f"
+      },
+      "local_transport_copy": {
+        "bytes": 1144,
+        "path": ".runtime/pyin-canonical-full310-actual/stdout.txt",
+        "sha256": "f4129c20d3330cd995944e5326e8b1dd2a67a6947b7aa178ad686d815f54a52f"
+      },
+      "copy_kind": "literal_metadata_bytes; no new producer fields or Linux physical proof"
+    }
+  ],
+  "root_preflight_in_order": [
+    "Independent final freeze/manifest and root-owned operator review; no executable operator supplied here.",
+    "Confirm sole numerical slot and fresh absent one-use reservation; exclusive original FD/parents/write/fsync/readback association; preserve reservation on all failures, never reset/replay.",
+    "Retain/reprove every final freeze row and complete current116/permanent125 membership. Historical freeze bytes stay literal; do not require old114 live bodies at replaced canonical paths or reinterpret history as current.",
+    "Read exact historical12/14/17 and current28/full310 Q and original raw guard/streams/JUnit associations at original cloud paths. Local transport copies remain separate lossless aliases.",
+    "Retain genuine venv alias/regular executable/ancestors and exact source/default argv. Clear unrelated Python/pytest injection controls; preserve declared existing runtime. Metadata preflight performs no audio or target import.",
+    "Final reprove every original retained source/metadata/alias plus membership before same-process exec. Unchanged supervisor alone starts genuine original600/PIDbirth/launch1536 grant and child.",
+    "Original source/model/annotation/reference/word/render/performance gates execute under original request/lifecycle. Never skip unavailable branches or widen allowance; actual failure/refusal remains failure.",
+    "After closure preserve literal original records plus independent current-source postflight. Do not populate missing failed producer fields. New outcome grants no old-failure pass, population quality, intro/vocal policy, activation or merge clearance."
+  ],
+  "pending": "Root-owned dispatcher not authored or invoked; final freeze pinned separately to avoid a hash cycle."
+}

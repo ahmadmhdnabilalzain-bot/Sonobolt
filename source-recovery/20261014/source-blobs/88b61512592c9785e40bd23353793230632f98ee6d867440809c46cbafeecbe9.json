@@ -1,0 +1,51 @@
+{
+  "attempt": "214fbc00db56440da18451a32b9d3864",
+  "candidate_metadata_root": "/tmp/djai-guitarset-eight-bar-214fbc00db56440da18451a32b9d3864",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-guitarset-eight-bar-214fbc00db56440da18451a32b9d3864/run_assessment.py"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-guitarset-eight-bar-214fbc00db56440da18451a32b9d3864:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_arithmetic_controls": 5,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-guitarset-eight-bar-214fbc00db56440da18451a32b9d3864/run_assessment.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 2,
+  "maximum_model_calls": 2,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 32,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "reference_timing_barrier": "Both actual prediction artifacts sealed and original owners reproved before any realJAMS timingparse",
+  "renders": 0,
+  "schema": "guitarset-whole-source-assessment-command-v1",
+  "status": "source_only_requires_independent_peer"
+}

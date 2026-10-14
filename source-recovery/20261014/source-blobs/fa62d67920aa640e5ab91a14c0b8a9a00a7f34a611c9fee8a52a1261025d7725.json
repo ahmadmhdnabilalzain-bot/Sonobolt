@@ -1,0 +1,33 @@
+{
+  "status": "INDEPENDENT_REFERENCE_CORROBORATION_PARTIAL",
+  "reference": {
+    "title": "Rebound - Josh Woodward official song page",
+    "url": "https://www.joshwoodward.com/song/Rebound",
+    "access": "Official-domain indexed search content retrieved; direct open returned HTTP403.",
+    "use": "Evaluation only. Reference text and evaluated timestamps are not supplied to the resolver."
+  },
+  "actual_lyrics_stage": {
+    "path": ".runtime\\three-song-second-chorus-demo\\evidence-snapshot2\\analysis\\rebound\\lyrics\\result.json",
+    "bytes": 169179,
+    "sha256": "e28b8f1dc38a6b2b5c7fd61d3c6891cb65f0bf56120a885b354b225df86c61df"
+  },
+  "corroboration": [
+    "Official reference prints initial hook followed by two chorus reprise markers separated by second verse and bridge.",
+    "Actual accepted ASR phrases follow first hook opening/question material, second verse, second hook opening/question material, terminal title token, bridge, then third hook.",
+    "The terminal title token in second occurrence is timestamped to104.50 seconds inside model second interval86.24-108.74. Model interval therefore includes the recognized terminal hook word.",
+    "First hook terminal repeated title/tag is absent from ASR. Missing words cannot prove complete first-hook coverage or absent vocals.",
+    "Crossing ASR segment100.98-112.28 includes both terminal second hook and next bridge. Protecting to112.28 conservatively retains bridge material; it is not verified chorus-last-word timing.",
+    "Model second start86.24 overlaps ASR opening-word duration84.34-86.70, illustrating unqualified boundary timing. The mix keeps earlier original material rather than entering the second hook at that cue."
+  ],
+  "conclusion": "Song order and recognized text independently corroborate second-hook identity for Rebound; exact complete chorus boundaries, ASR alignment and waveform vocal behavior remain unverified.",
+  "lyrics_verbatim_words_in_this_receipt": 0,
+  "checks": {
+    "saved_json_and_word_endpoint_consistency": "exit 0",
+    "reviewer_audio_listening_or_target_execution": 0
+  },
+  "does_not_grant": [
+    "Universal or other-song semantic accuracy",
+    "Vocal absence or full first-hook recognition",
+    "Full engine or merge readiness"
+  ]
+}

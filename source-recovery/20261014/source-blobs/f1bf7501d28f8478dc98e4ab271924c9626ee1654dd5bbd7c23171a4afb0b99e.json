@@ -1,0 +1,73 @@
+{
+  "external": [],
+  "owned": [
+    {
+      "bytes": 2691,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/BUILD-PROPOSAL.json",
+      "sha256": "e645644614fe3a3b9271be853cb2f27ef10569783dccd916f9b3f6b94efa31f9"
+    },
+    {
+      "bytes": 29558,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/include/sndfile.h",
+      "sha256": "911098ea4b66f0c5ad59785b176f2b19f6e657042c15c93791edb53467efd6c0"
+    },
+    {
+      "bytes": 41356,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/main/main.cpp",
+      "sha256": "3b3c0380f291d60511e9dae407b70725848787be8009f8a0654532f1a24f0486"
+    },
+    {
+      "bytes": 26518,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/notices/LIBSNDFILE-COPYING.txt",
+      "sha256": "ad01ea5cd2755f6048383c8d54c88459cd6fcb17757c5c8892f8c5ea060f6140"
+    },
+    {
+      "bytes": 30260,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/notices/RUBBERBAND-COPYING.txt",
+      "sha256": "cedd4c1885d75991bf1077cc6e33359103cf04fbc996f20d30ab043d5fc5fcc5"
+    },
+    {
+      "bytes": 713,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/ONLY-PATCH.diff",
+      "sha256": "cf15576beb1ef921bf0620f0ac590efabd9e0fa6f8cea505daa7c0c3dad636d9"
+    },
+    {
+      "bytes": 3023,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/README.md",
+      "sha256": "74b3f28d6f10ae6e90e690c2da5da8aae1c1d67babf2bb46bcc1c3c2a6fa6b24"
+    },
+    {
+      "bytes": 47419,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/rubberband/RubberBandStretcher.h",
+      "sha256": "3fb56cb97f3ddf592c63c77f40a2733648ae9b1a56ffd022965e500956f6ec48"
+    },
+    {
+      "bytes": 4078,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-MANIFEST.json",
+      "sha256": "bc253ca22b7f9b0535209899ca41fcc40a8a1b6712096666f64234918ebdbc0b"
+    },
+    {
+      "bytes": 2834,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/src/common/Profiler.h",
+      "sha256": "310ed8cd2d86c9831d24d982b131217b29e4b1ea73a0d3a77685aa6f65c4ec71"
+    },
+    {
+      "bytes": 3301,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/src/common/sysutils.h",
+      "sha256": "7cc30f0c05e1354a6cf3e22d40452c243987c81271af3ca968980d00982787d7"
+    },
+    {
+      "bytes": 40930,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/upstream/main-main.cpp.txt",
+      "sha256": "26a09282848bac55d482892e7242e1a3cdf0c57241bb5d4cce5cbd777dfa7be5"
+    },
+    {
+      "bytes": 3165,
+      "path": "development/rubberband-anchor-aligned-cli-candidate/SOURCE-PROPOSAL.json",
+      "sha256": "84d3f7f1d23b29ab74df4a8b15977702f59ee39fa753aba3b22e205dcedbdb9c"
+    }
+  ],
+  "rows": 13,
+  "schema": "rubberband-anchor-aligned-cli-source-freeze-v1",
+  "scope": "Literal native source closure only; no executable or timing acceptance; generic anchor-aligned submissions not guarantee R3 consumed phase."
+}

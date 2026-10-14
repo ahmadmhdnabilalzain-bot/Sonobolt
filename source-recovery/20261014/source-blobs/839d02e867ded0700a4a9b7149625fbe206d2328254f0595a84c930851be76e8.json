@@ -1,0 +1,41 @@
+{
+  "activation": false,
+  "external_files": [],
+  "member_count_excluding_freeze": 5,
+  "natural_acceptance": false,
+  "owned_files": [
+    {
+      "bytes": 6422,
+      "path": ".runtime/natural-analysis-queue-preparation/canonical-verification-preparation/canonical_ten/QUALIFIED.json",
+      "sha256": "f50e527f81ea600322889f827e42319b0b831e7338f6f0cd225d1c51ba8305e5"
+    },
+    {
+      "bytes": 8578,
+      "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-verification-preparation/QUALIFIED.json",
+      "sha256": "c761f557c97d6af513ea732013d6f3a5debee642651d1a00bf79d3dab3a4f34b"
+    },
+    {
+      "bytes": 8936,
+      "path": ".runtime/queue-current-pyin-canonical28-preparation/QUALIFIED.json",
+      "sha256": "151e2154a094418264d35d1767af8572259883707430173d9823906810c58155"
+    },
+    {
+      "bytes": 8814,
+      "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/dispatch_once.py",
+      "sha256": "7ba227bb9da53028adb08032c81219635ddf526e5eddb0cbb50bdb9cc37bd21c"
+    },
+    {
+      "bytes": 1159,
+      "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/ACTUAL-QUALIFICATION-INPUT.json",
+      "sha256": "fda50dadbd28173eed4a25b31e725d9e7d13547cde1ab2133ccde020ad740124"
+    }
+  ],
+  "schema": "jamalt-queued-pair-finite-runtime-prerequisites-v1",
+  "scope": "Exactly three earned qualification JSONs, unchanged reviewed dispatcher and root-selected input. Original cloud guard/streams/XML and command/source associations already retained; no historical recursion, media, models or release relabeling.",
+  "source_admission_reference": {
+    "bytes": 10933,
+    "path": "development/jamalt-queued-pair-current126-candidate/CURRENT-ADMISSION.json",
+    "sha256": "e642b0e6a3b9d0cba3967f67a7bc6b9c37ca349df281bb40037cff069561b50b"
+  },
+  "status": "actual_software_prerequisites_bound_natural_attempt_unexecuted"
+}

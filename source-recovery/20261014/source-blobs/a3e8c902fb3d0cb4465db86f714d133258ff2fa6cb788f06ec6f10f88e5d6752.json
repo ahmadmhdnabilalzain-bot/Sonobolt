@@ -1,0 +1,247 @@
+{
+  "schema": "artbeat-timing-attempted333-literal-preservation-v1",
+  "status": "old_eight_controls_passed_then_actual_diagnostic_failed_before_reference",
+  "members": [
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/ADMISSION-REQUIREMENTS.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/ADMISSION-REQUIREMENTS.json.txt",
+      "bytes": 2336,
+      "sha256": "e51bbbdc266b0844e698cd75c0a193095c0fa7d8a56c5713a90217e8d10ef1e6"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/assessment_core.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/assessment_core.py.txt",
+      "bytes": 7635,
+      "sha256": "5e37b8eb8a0c7394d8ce269a5f5f95dc475223f833cd315ef4a0dd4669d7655b"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/authority.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/authority.py.txt",
+      "bytes": 4042,
+      "sha256": "1d6be204327af2a99244f2eac565b803f30e6ddfb79d96e93879e2fdebb08107"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/bar_audit.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/bar_audit.py.txt",
+      "bytes": 17399,
+      "sha256": "0c68617107a2b1a2e28b7d9006313cbd6e7e864faa89ca3588d21413697555a4"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/CONTROL-MANIFEST.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/CONTROL-MANIFEST.json.txt",
+      "bytes": 3539,
+      "sha256": "144f22e6fd6b41ce76d10ead3d2fdfa81f1efbd24f70c5e27dc782804c7c0113"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/diagnostic_core.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/diagnostic_core.py.txt",
+      "bytes": 10866,
+      "sha256": "c2194114f88f6e037a8fde497e4962d1b1da3c7cf4132c4a150d9d8f41044007"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/ADMISSION-REQUIREMENTS.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/ADMISSION-REQUIREMENTS.json.txt.txt",
+      "bytes": 2336,
+      "sha256": "e51bbbdc266b0844e698cd75c0a193095c0fa7d8a56c5713a90217e8d10ef1e6"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/assessment_core.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/assessment_core.py.txt.txt",
+      "bytes": 7635,
+      "sha256": "5e37b8eb8a0c7394d8ce269a5f5f95dc475223f833cd315ef4a0dd4669d7655b"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/authority.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/authority.py.txt.txt",
+      "bytes": 4042,
+      "sha256": "1d6be204327af2a99244f2eac565b803f30e6ddfb79d96e93879e2fdebb08107"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/bar_audit.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/bar_audit.py.txt.txt",
+      "bytes": 17399,
+      "sha256": "0c68617107a2b1a2e28b7d9006313cbd6e7e864faa89ca3588d21413697555a4"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/CONTROL-MANIFEST.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/CONTROL-MANIFEST.json.txt.txt",
+      "bytes": 3539,
+      "sha256": "be2cbdb6d5e1d65b97782032626512eff3b377f6ccb1ee1f4d592e133aa28d17"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/diagnostic_core.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/diagnostic_core.py.txt.txt",
+      "bytes": 10866,
+      "sha256": "c2194114f88f6e037a8fde497e4962d1b1da3c7cf4132c4a150d9d8f41044007"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/MANIFEST.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/MANIFEST.json.txt",
+      "bytes": 6766,
+      "sha256": "f29ffe35395b73130a4cf5e37a688d04cfed8d825ae7fac97680222fb5e705c5"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/measure_diagnostic.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/measure_diagnostic.py.txt.txt",
+      "bytes": 25699,
+      "sha256": "86ad17ebd4f199f04b4180156dd1a81deaf86f023f692771964dc409304b1f0a"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/original-measure_b03.py.txt.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/original-measure_b03.py.txt.txt.txt",
+      "bytes": 22832,
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/original-phase.py.txt.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/original-phase.py.txt.txt.txt",
+      "bytes": 21977,
+      "sha256": "8e517d9ba99e518104ae3dacc15d341cbecd5fb48f9665beab5accc52e736bb7"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/original-run_artbeat.py.txt.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/original-run_artbeat.py.txt.txt.txt",
+      "bytes": 25909,
+      "sha256": "ff842faa3806572d5283526411b334650578215359dbcea8a99a5d0943b1f120"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/PROTOCOL.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/PROTOCOL.json.txt.txt",
+      "bytes": 17119,
+      "sha256": "6c64e6f029861e3eba6d9519b0963534d42a1802a3df8e6b44e0057053bf46aa"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/README.md.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/README.md.txt.txt",
+      "bytes": 4211,
+      "sha256": "75a064975b0bd7868839a0c4648b13b1b1fd3837d8fb0588fcbd4875ac43730e"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/run_diagnostic.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/run_diagnostic.py.txt.txt",
+      "bytes": 29440,
+      "sha256": "0a9b696a50cf4e780ee24f6086a35c5cd800e90fd973b6e4e46cf44cff296d6e"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/RUNTIME-REQUIREMENTS.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/RUNTIME-REQUIREMENTS.json.txt.txt",
+      "bytes": 3828,
+      "sha256": "570035829b5ee727b1298cba214c70e1f698f08a8d214e8020ce58645b4c32ec"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/SELECTION-TEMPLATE.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/SELECTION-TEMPLATE.json.txt.txt",
+      "bytes": 11472,
+      "sha256": "b4028c3a3539c1e8e01ec5c85c72d0499aef80b867dccec0727fa9a26a5bf593"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/SOURCE-ADAPTATION.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/SOURCE-ADAPTATION.json.txt.txt",
+      "bytes": 4143,
+      "sha256": "137c10fcd02e1c09ce1a909b23c1eec9bcd638618e9a8f868c6d3fc17a11d226"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/SOURCE-FREEZE.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/SOURCE-FREEZE.json.txt.txt",
+      "bytes": 54577,
+      "sha256": "53fd19bfc40b6969a4e0d96c7f3e2ec09aef23f4491a4974bdc843cbdcd6d63f"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/SOURCE-ORIGIN.json.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/SOURCE-ORIGIN.json.txt.txt",
+      "bytes": 74650,
+      "sha256": "7d1006991d1596305e599eb5a641a6ae4516bf9729006235eb7206a9dfc7252a"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/frozen-unexecuted312/test_timing_controls.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/frozen-unexecuted312/test_timing_controls.py.txt.txt",
+      "bytes": 20612,
+      "sha256": "06a1ec5dba556fc9d0ab4e608df00414ffe6d00520646624334d8f84f65dbc09"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/measure_diagnostic.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/measure_diagnostic.py.txt",
+      "bytes": 26250,
+      "sha256": "2edcdcf70d2a41db75c51b1243961aa86fb67ffd7c3d0037a1568c06e70df8a6"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/original-measure_b03.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/original-measure_b03.py.txt.txt",
+      "bytes": 22832,
+      "sha256": "d1a27921206f7ae296a0153b9adbcb73b33c6d0f1e2660b97a7bda8537e921b4"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/original-phase.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/original-phase.py.txt.txt",
+      "bytes": 21977,
+      "sha256": "8e517d9ba99e518104ae3dacc15d341cbecd5fb48f9665beab5accc52e736bb7"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/original-run_artbeat.py.txt",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/original-run_artbeat.py.txt.txt",
+      "bytes": 25909,
+      "sha256": "ff842faa3806572d5283526411b334650578215359dbcea8a99a5d0943b1f120"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/PROTOCOL.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/PROTOCOL.json.txt",
+      "bytes": 17119,
+      "sha256": "6c64e6f029861e3eba6d9519b0963534d42a1802a3df8e6b44e0057053bf46aa"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/README.md",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/README.md.txt",
+      "bytes": 5028,
+      "sha256": "e0f5598f10bc7bca58a930a3157719f4136295a17e661b47ac66480accfa5ed1"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/run_diagnostic.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/run_diagnostic.py.txt",
+      "bytes": 29440,
+      "sha256": "24db92ce3d6b07b464fc2d4450e760599c1ff1d2e6f73d179305d3a8cc92cef2"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/RUNTIME-REQUIREMENTS.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/RUNTIME-REQUIREMENTS.json.txt",
+      "bytes": 3836,
+      "sha256": "8dd7fbe08421b2b303464d1936361f8e672164536f9928ac5925dfad52cadb54"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/SELECTION-TEMPLATE.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/SELECTION-TEMPLATE.json.txt",
+      "bytes": 11472,
+      "sha256": "b4028c3a3539c1e8e01ec5c85c72d0499aef80b867dccec0727fa9a26a5bf593"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-ADAPTATION.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/SOURCE-ADAPTATION.json.txt",
+      "bytes": 5163,
+      "sha256": "e8068ff3ef39506c23f6de6a5559ebd59bcf55c15db369a0f31b42defaff79f6"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-FREEZE.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/SOURCE-FREEZE.json.txt",
+      "bytes": 54577,
+      "sha256": "53fd19bfc40b6969a4e0d96c7f3e2ec09aef23f4491a4974bdc843cbdcd6d63f"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-ORIGIN.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/SOURCE-ORIGIN.json.txt",
+      "bytes": 82051,
+      "sha256": "bba172f474cd1004c1e446ed36baebfa44971ed3e9256f926a5242a59238126c"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/test_timing_controls.py",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/test_timing_controls.py.txt",
+      "bytes": 23236,
+      "sha256": "3a6d25461ce0f1be62844b1f59cfaa086d39968ca4e9d4a026774577fa474c11"
+    },
+    {
+      "original": "development/artbeat-timing-diagnostic-candidate/implementation/SOURCE-SUCCESSOR-FREEZE.json",
+      "archive": "development/artbeat-timing-diagnostic-extent-candidate/implementation/frozen-attempted333/SOURCE-SUCCESSOR-FREEZE.json.txt",
+      "bytes": 59920,
+      "sha256": "06d108f63ebcf1c30b7efb481c87cc7f2149881b78567caffdb55634a4358b1f"
+    }
+  ],
+  "original_live_paths_untouched": true
+}

@@ -1,0 +1,172 @@
+{
+  "pyin_integration_current": {
+    "a1_f3_peer": {
+      "bytes": 7220,
+      "path": ".runtime/pyin-production-independent/AUDIO-ARCHITECTURE-A1-F3-REVIEW.json",
+      "sha256": "d335e5875b058c4353942b8441839386c022698bf352266c709d7eaab1da7362"
+    },
+    "architecture_delta": {
+      "bytes": 13425,
+      "path": "development/pyin-production-integration-candidate/ARCHITECTURE-DELTA.json",
+      "sha256": "d2ca207a4a4507cae0280d406f977da03dbf369dd5b22145d2f6e536225d9899"
+    },
+    "audio_delta": {
+      "bytes": 11544,
+      "path": "development/pyin-production-integration-candidate/AUDIO-DELTA.json",
+      "sha256": "339ace8c407c6b7c939806e67ca2fbf9f20b281baa218d8a02c863a6d986dea5"
+    },
+    "blocked_independent_review": {
+      "bytes": 8328,
+      "path": ".runtime/pyin-production-independent/AUDIO-ARCHITECTURE-REVIEW.json",
+      "sha256": "46b6e6540bfff82b7fa4cc8477a7446aa1b60c60fdb51fe2798dfdabfafb415b"
+    },
+    "blocker": null,
+    "canonical28_freeze": {
+      "bytes": 50807,
+      "path": "development/pyin-canonical28-connection-selection/SOURCE-FREEZE.json",
+      "sha256": "ab932983a54c8eb10da91df97c5ab8b1b97e87cbbd2012a7e802e262cb5cd341"
+    },
+    "canonical28_operator": {
+      "bytes": 5343,
+      "path": ".runtime/dispatch_pyin_canonical28_once.py",
+      "sha256": "5293dbf64774a1f71355469beecdc9807b5b1e80ff9d75665b21c56c208ed82f"
+    },
+    "canonical28_qualification": {
+      "path": ".runtime/pyin-canonical28-actual/QUALIFIED.json",
+      "bytes": 10060,
+      "sha256": "5cbe664c08029a0bd84adc8f9a0b397a09769755bdd8f18e0abf4e8b8d4104d5"
+    },
+    "canonical28_source_peer": {
+      "bytes": 5489,
+      "path": ".runtime/pyin-canonical28-selection-independent/REVIEW.json",
+      "sha256": "4626bf4700a6fea88af945f72b2fb1a6b667f518ec268f9d4599ea20dbdd77e3"
+    },
+    "canonical_full_worker_peer": {
+      "bytes": 7722,
+      "path": ".runtime/pyin-production-independent/CANONICAL-FULL-WORKER-SOURCE-REVIEW.json",
+      "sha256": "ac4876662b506c38f257e77b2fb625a8126359b3c4ba364d45f75478d9112bbe"
+    },
+    "canonical_full_worker_proposal": {
+      "bytes": 30410,
+      "path": "development/pyin-canonical-full-worker-candidate/DRIVER-DELTA.json",
+      "sha256": "073dfb939ba5c404c7467510cf0472debc53a2e07ba74b0cdeff82ed1e9b2bd8"
+    },
+    "canonical_source_mutations": true,
+    "ci_draft": {
+      "bytes": 6177,
+      "path": "development/pyin-production-ci-candidate/DRAFT-DELTA2.json",
+      "sha256": "d19bdc3e5a625b9d358d3a67b615bf8ed2a8edcbfebbb211557f44c50706644d"
+    },
+    "ci_final_population_delta": {
+      "bytes": 7669,
+      "path": "development/pyin-production-ci-candidate/FINAL-POPULATION-DELTA4.json",
+      "sha256": "f6998261ab3a0951e06fbf8951a07e4664f8bfe7d94cd38aab16be321146a9da"
+    },
+    "cloud_installation_reference": {
+      "bytes": 3850,
+      "path": "/workspaces/djai-engine/.runtime/pyin-integrated-source-install-cloud.json",
+      "sha256": "788d888d68d831377ec29a5827e3afd0c4f5637a6cfa7e03df880735ff4c0c7d"
+    },
+    "cloud_session": 96261,
+    "command_manifest": {
+      "bytes": 9818,
+      "path": "development/pyin-production-integration-candidate/CONTROL-MANIFEST.json",
+      "sha256": "99d9effc42c5b2c2fac32eb9e8590f284982f31cd64b6bc4975386bfb5a310d0"
+    },
+    "current_ci_closure_rows": 520,
+    "current_ci_code_rows": 325,
+    "current_ci_four_installation": {
+      "bytes": 1131,
+      "path": ".runtime/pyin-current-ci-four-installed.json",
+      "sha256": "4a7fb056d16150967952a647bab87a1bc423ea4235b8da636a45191c5379ac86"
+    },
+    "current_ci_manifest": {
+      "bytes": 305737,
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "e79f25281daca6880a3e949ef3f88895d68a312027881f6b1857545cbfd1a2be"
+    },
+    "current_origin": {
+      "bytes": 131343,
+      "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+      "sha256": "4b0d3fd31a42b7cc34d2057ed4599d3af2bfeab86ea0fcdb6e480c2879e596a5"
+    },
+    "expected_private_count": 28,
+    "final286_peer": {
+      "bytes": 2363,
+      "path": ".runtime/pyin-production-integration-independent/FINAL286-SOURCE-REVIEW.json",
+      "sha256": "2a2e7fff8b85defb6c215c483e0d81e48f835b8c4045cf48c7fac93c62b29a17"
+    },
+    "fresh_ci_executed": false,
+    "git_head_unchanged": "96c1e07c34925614801fabf9b7c168e2de0d67b8",
+    "installer": {
+      "bytes": 11524,
+      "path": ".runtime/install_pyin_reviewed_integration.py",
+      "sha256": "df846285b5ec3be78f0f6a4bae16aa51371e8ec1e3529de66b5adcd1c89d19f9"
+    },
+    "installer_peer": {
+      "bytes": 4961,
+      "path": ".runtime/pyin-production-independent/INSTALLER-SUCCESSOR-REVIEW.json",
+      "sha256": "a6e3ae73bb6263a1c25e1ea646b562824955cce49e38eaef6fbaf2841542d190"
+    },
+    "local_installation": {
+      "bytes": 3859,
+      "path": ".runtime/pyin-integrated-source-install-local.json",
+      "sha256": "a12722afa266ed3854ae6ebb34b31c07b1f31e8bed8dbd8c34e63c25a74c6aad"
+    },
+    "merge_clearance": false,
+    "operator": {
+      "bytes": 5330,
+      "path": ".runtime/dispatch_pyin_private28_once.py",
+      "sha256": "b81f3cd47b146c0b7ac6abc75faa283da90caddafe262c01bddf6fd707f4109f"
+    },
+    "operator_peer": {
+      "bytes": 3376,
+      "path": ".runtime/pyin-private28-operator-independent/REVIEW.json",
+      "sha256": "d37e696b9366f69936aeabcf4daa628de925a3ab9f8fc65b4e0a5952fc70ae19"
+    },
+    "original_origin_v1": {
+      "bytes": 130791,
+      "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+      "sha256": "1c6b5522a7b56c35a876b80706b5e03e323fe086fd23c6c78c0308d4efc67352"
+    },
+    "performance_qualification": {
+      "bytes": 13254,
+      "path": ".runtime/pyin-full176-actual/QUALIFIED.json",
+      "sha256": "ed7d9a7a008d309d567faf0165a2c597bb98008861e3f433f08853931459353b"
+    },
+    "permanent_python_files": 125,
+    "private_freeze": {
+      "bytes": 49031,
+      "path": "development/pyin-production-integration-candidate/SOURCE-FREEZE.json",
+      "sha256": "1583f6083d6d1184ed6dbd3c028faddd6c7333983c4113cb141cfe0aad41d30b"
+    },
+    "private_manifest_namespace_match": false,
+    "private_qualification": {
+      "bytes": 24297,
+      "path": ".runtime/pyin-private28-actual/QUALIFIED.json",
+      "sha256": "e6347f6aef94de2542039a1149cf7fd0af5087a00a5f563d594f17dc1b8e4c28"
+    },
+    "private_unique_selected_file_function_mapping": true,
+    "production_source_members": 116,
+    "source_contract": "Exactly one whole baseline114 or integrated116 production epoch with125 permanent tests; CI explicit28canonical controls plus10 CI gate controls and freshfour adjacent scopes.",
+    "status": "source116_installed_canonical28_qualified_full310_ready",
+    "tests_executed": false
+  },
+  "current_cloud_guarded_job": {
+    "returncode": 0,
+    "status": "none_running",
+    "closed_session": 96261
+  },
+  "latest_user_transition_policy": {
+    "required_overlap_bars_min": 4,
+    "status": "requirement_audit_in_progress",
+    "every_track_instrumental_entry_required": true,
+    "bytes": 12100490,
+    "reference_path": "C:\\Users\\Opera\\OneDrive\\Documents\\ChatGPT\\DJ Software\\AI-DJ-Mixing-System\\songs\\Aaliyah - One In A Million (Intro Clean).mp3",
+    "reference_audio_comparison": "not_performed",
+    "required_overlap_bars_max": 8,
+    "sha256": "530aaeb19eab6d18d9f2b980fb4f745fe70b7649082db8f66e23576fcc0eaad6",
+    "simultaneous_vocal_parts_allowed": 1,
+    "merge_clearance": false
+  }
+}

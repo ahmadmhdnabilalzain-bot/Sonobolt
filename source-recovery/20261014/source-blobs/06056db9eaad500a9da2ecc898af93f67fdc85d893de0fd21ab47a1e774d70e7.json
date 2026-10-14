@@ -1,0 +1,43 @@
+{
+  "activation": false,
+  "external_files": [],
+  "owned_files": [
+    {
+      "bytes": 3816,
+      "path": ".runtime/technique-current247-first-actual/stdout.txt",
+      "sha256": "05f054dd7a135b9b55f733075cc83f73020bdb5635b4d896340505f57cc54384"
+    },
+    {
+      "bytes": 12598,
+      "path": ".runtime/technique-parent-pitch-state-installation-preparation/install_parent_pitch_state_cloud_once.py",
+      "sha256": "1378465df27da684a5f39f58b7932c99a9341badebeca44ada6e78d495d59f1d"
+    },
+    {
+      "bytes": 45193,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/SOURCE-PROPOSAL.json",
+      "sha256": "85b647e9c4c05e4fc8f3ba287ac64c12e551857f7dd31055893b30e748caa776"
+    },
+    {
+      "bytes": 46500,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/original/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "dbdf102e96d048008cc51bb617d745968a026d37a279f1b343cecaf5a7344728"
+    },
+    {
+      "bytes": 5026,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/original/test_parent_publication.py.txt",
+      "sha256": "25138b541032b1425d1c4fc56c09b529d0c1d1cb7b58d17b7df684d93226f7a2"
+    },
+    {
+      "bytes": 46500,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/proposed/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "87f7b89b5eb938de653b95142f8fc815a1a6f80e9271dd36d53ede88eb591c18"
+    },
+    {
+      "bytes": 5181,
+      "path": ".runtime/technique-parent-pitch-state-preserving-successor/proposed/test_parent_publication.py",
+      "sha256": "02a148fd517043e1aead76230fb4a8adf54315022f5af98574f615f6821e0797"
+    }
+  ],
+  "row_count": 7,
+  "schema": "parent-state-seven-literal-inputs-transfer-v1"
+}

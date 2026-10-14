@@ -1,0 +1,7 @@
+{
+  "active_numerical_jobs": 1,
+  "current_numerical_job": {"root_session_id": 27705, "status": "fresh_strict_canonical28_running", "deadline_seconds": 600, "maximum_attempts": 1},
+  "fresh_fullmirror_qualification": {"path": ".runtime/jamalt-discovery-prerequisite-recovery/fresh-fullmirror/actual-review/QUALIFIED.json", "bytes": 54093, "sha256": "c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c"},
+  "fresh_discovery10_terminal": {"status": "root_exit_0_independent_raw_review_pending", "root": "/tmp/djai-discovery-retention-41dd4b09d9ca4fa1998a7bc83e5025f5", "terminal_bytes": 940, "terminal_sha256": "f2e618ea3602140c222c2e4771e709a0601125e2d6996cd2d385e0fb54b75e97"},
+  "verified_integration_run": {"run_id": 38038773490, "head": "799b02783963bfb45860f9eb19f8088c885f9ec9", "status": "workflow_dispatched_pending"}
+}

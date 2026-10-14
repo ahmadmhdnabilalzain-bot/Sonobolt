@@ -1,0 +1,45 @@
+{
+  "activation": false,
+  "changed_function_AST_only": "main",
+  "collector_reference": {
+    "bytes": 18400,
+    "path": ".runtime/collect_prepared_entry568_nine_metadata_alias_successor.py",
+    "sha256": "302f82bb1800f1813ab717343a4175b0d016ac2f7c10f167c53f304c7fe1cc2d"
+  },
+  "delta": [
+    "successor self-script path",
+    "exact four BASE-root pytest aliases captured as full lstat seven fields/readlink/parents plus literal direct sibling directory proof",
+    "same complete tree snapshot and final reproof retain aliases; require all four, reject every other link",
+    "alias paths excluded from metadata graph traversal and recorded separately without payloads"
+  ],
+  "explicit_root_aliases": {
+    "prepared-entry-positive-4current": "prepared-entry-positive-40",
+    "prepared-entry-positive-8current": "prepared-entry-positive-80",
+    "prepared-entry-sourcescurrent": "prepared-entry-sources0",
+    "test_P4_unknown_wet_tail_refuscurrent": "test_P4_unknown_wet_tail_refus0"
+  },
+  "inherited_helper_AST_exact": [
+    "encode",
+    "digest",
+    "parse",
+    "parents",
+    "stamp",
+    "read",
+    "expired"
+  ],
+  "merge_clearance": false,
+  "preserved_original_reference": {
+    "bytes": 15735,
+    "path": ".runtime/collect_prepared_entry568_nine_metadata.py",
+    "sha256": "35091145eb98b1522f5d6e6e1a13a5854cb7c60527d1a71cda91f9a07c3e8c8c"
+  },
+  "schema": "prepared-entry568-nine-collector-alias-successor-source-association-v1",
+  "scope": "Collection provenance only; source568 and original failed TEST9 remain unchanged.",
+  "status": "source_written_compile_only_not_invoked",
+  "unchanged": "568 source closure, terminal guard command/caps/streams associations, all metadata/ZIP bounds and output, original-owner finality, failed-field omissions, no target/source mutations.",
+  "unexecuted_initial_alias_draft_preserved": {
+    "bytes": 18198,
+    "path": ".runtime/frozen-unexecuted-prepared-entry568-alias-draft.py.txt",
+    "sha256": "3da83bfd4a4ccd48cf33b05c85d2ddc5e3fa186cbb388c3e9b155c642b60b724"
+  }
+}

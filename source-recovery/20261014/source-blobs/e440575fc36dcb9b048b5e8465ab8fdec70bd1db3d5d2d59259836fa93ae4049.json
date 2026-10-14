@@ -1,0 +1,71 @@
+{
+  "bounds": {
+    "aggregate_bytes": 67108864,
+    "graph_container_nodes": 500000,
+    "graph_edges": 4000,
+    "leaf_bytes": 16777216,
+    "payload_leaves": 399,
+    "seconds": 300,
+    "tree_depth": 10,
+    "tree_directories": 128,
+    "tree_entries": 2000
+  },
+  "changed_top_level_functions": [
+    "main"
+  ],
+  "changes": [
+    "Exact family/command/self/archive identity pointers.",
+    "Replace old381/current125 schema admission with source318/current116126 and immutable earned10/full/28 runtime qualification references.",
+    "Full318 collection-time source proof retained separately from historical producer and root postflight fields."
+  ],
+  "cloud_invocation": false,
+  "numerical_execution": false,
+  "original": {
+    "bytes": 22555,
+    "path": ".runtime/collect_current116_pair_metadata_containers.py",
+    "sha256": "3567ff23b9b30fdd5c3b5aa99776faa116f203bd911505234d506142a04f934f"
+  },
+  "outcome_scope": "Collect bounded produced JSON and explicit text only. No fixed output count or completion prediction. Producer absent fields remain absent. Original source/media/model/publisher bodies excluded from archive. Three earned Q JSONs held, only runtime selection archived. Root alone invokes after terminal guard and peer review.",
+  "runtime_input": {
+    "bytes": 1159,
+    "path": ".runtime/jamalt-queued-pair-current126-operator-preparation/ACTUAL-QUALIFICATION-INPUT.json",
+    "sha256": "fda50dadbd28173eed4a25b31e725d9e7d13547cde1ab2133ccde020ad740124"
+  },
+  "schema": "queued318-metadata-collector-source-delta-v1",
+  "source_freeze": {
+    "bytes": 65142,
+    "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-FREEZE.json",
+    "sha256": "7385084d9bc687ad36f00718e99dec1355efcd6762099685e9b9df999ac68aa9"
+  },
+  "status": "held_source_only_unexecuted",
+  "successor": {
+    "bytes": 25137,
+    "path": ".runtime/collect_queued318_pair_metadata.py",
+    "sha256": "e5b328cd064aa5c7aef1577d3649ae0c15754486f92f3e23d0d51e04a6c3b01c"
+  },
+  "target_imports": false,
+  "terminal_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/collect_queued318_pair_metadata.py",
+    "--guard-directory",
+    "ROOT_EXACT_TERMINAL_GUARD_DIRECTORY",
+    "--guard-bytes",
+    "ROOT_EXACT_GUARD_BYTES",
+    "--guard-sha256",
+    "ROOT_EXACT_GUARD_SHA256",
+    "--self-sha256",
+    "e5b328cd064aa5c7aef1577d3649ae0c15754486f92f3e23d0d51e04a6c3b01c"
+  ],
+  "unchanged_helper_function_ASTs": [
+    "encode",
+    "digest",
+    "parse",
+    "parents",
+    "stamp",
+    "read",
+    "expired"
+  ],
+  "unchanged_publication_and_finality_tail_except_archive_prefix": true
+}

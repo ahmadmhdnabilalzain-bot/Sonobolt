@@ -1,0 +1,140 @@
+{
+  "CPU_threads": 2,
+  "actual_results": null,
+  "baseline_reference": {
+    "bytes": 55037,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/CURRENT-BASELINE.json",
+    "sha256": "5a46381cfedbbfdfee0be940d69a81b02a177079b2d842e5bab2a9932e342490"
+  },
+  "canonical_activation": false,
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--import-mode=importlib",
+    "-c",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/pytest.ini",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q7_late_second_map_observer_cannot_change_first_original_source",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    "/workspaces/djai-engine/.runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/natural-analysis-queue-red10-cf33c7caee9a405297a6612a6b672ebc",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/natural-analysis-queue-red10-cf33c7caee9a405297a6612a6b672ebc.xml"
+  ],
+  "cwd": "/workspaces/djai-engine",
+  "environment": {
+    "DJAI_QUEUE_TEST_MODE": "legacy",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q1_deferred_first_stems_is_revisited_without_worker_replay"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q2_pool_reserves_other_startups_and_charges_only_actual_time"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q3_discovery_and_final_resource_callbacks_consume_original_grant"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q7_late_second_map_observer_cannot_change_first_original_source"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q8_both_obligation_sets_settle_before_any_final_map_is_published"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q9_genuine_create_mix_retains_both_closures_before_planning"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+    }
+  ],
+  "expected_count": 10,
+  "expected_failures": "Scheduling assertions are deliberately strict against historical sequential behavior. Preserve all actual outcomes; no exact failure count is inferred. Setup errors do not earn reached policy credit.",
+  "failure_is_green": false,
+  "historical_test_reference": {
+    "bytes": 19794,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/tests/test_analysis_obligation_queue.py",
+    "sha256": "fb1345cede4273f1120f3e5233736dab71aa998495092db5bde9473f393aeca0"
+  },
+  "implementation_changes_before_RED": false,
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "mode": "legacy",
+  "natural_acceptance": false,
+  "node_ids": [
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q1_deferred_first_stems_is_revisited_without_worker_replay",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q2_pool_reserves_other_startups_and_charges_only_actual_time",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q3_discovery_and_final_resource_callbacks_consume_original_grant",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q7_late_second_map_observer_cannot_change_first_original_source",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q8_both_obligation_sets_settle_before_any_final_map_is_published",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q9_genuine_create_mix_retains_both_closures_before_planning",
+    ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py::test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+  ],
+  "one_use": {
+    "attempt_id": "cf33c7caee9a405297a6612a6b672ebc",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/natural-analysis-queue-red10-cf33c7caee9a405297a6612a6b672ebc",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/natural-analysis-queue-red10-cf33c7caee9a405297a6612a6b672ebc.xml"
+  },
+  "original_proposal_reference": {
+    "bytes": 8381,
+    "path": ".runtime/natural-analysis-queue-preparation/proposed/SOURCE-FREEZE.json",
+    "sha256": "eefd46425bbf935e6ac159f56b231a31faa441b79bcb2d070047b269467d5a60"
+  },
+  "proposed_mode_dispatch_authorized": false,
+  "purpose": "controlled_software_scheduling_diagnosis_original_sequential_pair",
+  "pytest_config_reference": {
+    "bytes": 37,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/pytest.ini",
+    "sha256": "e3e9e02cbcf0b8d5307f64c607547b503facf6d2a773f8bc3c6063c474fef76f"
+  },
+  "schema": "natural-analysis-queue-current-legacy-red-ten-controls-v1",
+  "source_predicted_RED": true,
+  "status": "source_only_pending_root_legacy_RED",
+  "target_execution_scope": "Preserved original automatic_analysis/mix_job plus current canonical dependency bodies; controlled numeric adapters and clock; genuine scheduler/artifact validation/closure and create_mix caller. No worker subprocess, model, PCM, provider or render call.",
+  "test_reference": {
+    "bytes": 19814,
+    "path": ".runtime/natural-analysis-queue-preparation/current-red/tests/test_analysis_obligation_queue.py",
+    "sha256": "6112a0f53402819eb4e5c45c458b1e869f73d091fbd66a39adda23385927a81d"
+  },
+  "xfail_or_skip_added": false
+}

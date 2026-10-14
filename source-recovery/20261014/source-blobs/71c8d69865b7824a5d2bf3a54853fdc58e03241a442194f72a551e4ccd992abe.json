@@ -1,0 +1,384 @@
+{
+  "archive_reference": {
+    "bytes": 186429,
+    "path": "/tmp/djai-jamalt-discovery-intake-48e3f11bbf20470393d3a247913709bf/NATURAL-FIXED-TMP-PACKET.zip",
+    "sha256": "17a74fb576703a773805fac34451c20df91807993b813183bfeef54fe34ef693"
+  },
+  "failure_policy": "Stop and retain any exclusively owned partial files and attempt record. No retry, replacement, rollback or foreign-file cleanup.",
+  "fixed_family_root": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae",
+  "fixed_intake_root": "/tmp/djai-jamalt-discovery-intake-48e3f11bbf20470393d3a247913709bf",
+  "member_count": 20,
+  "members": [
+    {
+      "destination": {
+        "bytes": 48580,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CODE-PINS.json",
+        "sha256": "9a5a9967d8fa71ff57491dc48c59be883f421b8f9a4294d367a9ca7878130e7b"
+      },
+      "zip_metadata": {
+        "CRC": 3559728421,
+        "compress_size": 15672,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 48580,
+        "filename": "CODE-PINS.json",
+        "flag_bits": 0,
+        "header_offset": 0
+      }
+    },
+    {
+      "destination": {
+        "bytes": 4020,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/COMMAND-MANIFEST.json",
+        "sha256": "85d1eb66a9ccba70758d99d047caccfe2212515e8c17c567314f2f0506f81e43"
+      },
+      "zip_metadata": {
+        "CRC": 2683050749,
+        "compress_size": 1473,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 4020,
+        "filename": "COMMAND-MANIFEST.json",
+        "flag_bits": 0,
+        "header_offset": 15716
+      }
+    },
+    {
+      "destination": {
+        "bytes": 187559,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-ADMISSION.json",
+        "sha256": "1720f6997f496754db4b63e021549520628cd3acd2784beb02d930dd0ca27d9f"
+      },
+      "zip_metadata": {
+        "CRC": 1207080938,
+        "compress_size": 37677,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 187559,
+        "filename": "CURRENT-ADMISSION.json",
+        "flag_bits": 0,
+        "header_offset": 17240
+      }
+    },
+    {
+      "destination": {
+        "bytes": 202418,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/CURRENT-EPOCH.json",
+        "sha256": "492018b253838906342ffae571ef811caea798385c31fb98c9d774ac7501348c"
+      },
+      "zip_metadata": {
+        "CRC": 1985331100,
+        "compress_size": 20900,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 202418,
+        "filename": "CURRENT-EPOCH.json",
+        "flag_bits": 0,
+        "header_offset": 54969
+      }
+    },
+    {
+      "destination": {
+        "bytes": 3956,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/FIXED-PROTOCOL.json",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      },
+      "zip_metadata": {
+        "CRC": 3433161735,
+        "compress_size": 1506,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 3956,
+        "filename": "FIXED-PROTOCOL.json",
+        "flag_bits": 0,
+        "header_offset": 75917
+      }
+    },
+    {
+      "destination": {
+        "bytes": 695,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/HISTORICAL-QUEUED-BASELINE.json",
+        "sha256": "a8371be739a1ba35bc045dace4de34af292a95ae059c4fbb6ed66e8d17fa18c9"
+      },
+      "zip_metadata": {
+        "CRC": 2980046402,
+        "compress_size": 394,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 695,
+        "filename": "HISTORICAL-QUEUED-BASELINE.json",
+        "flag_bits": 0,
+        "header_offset": 77472
+      }
+    },
+    {
+      "destination": {
+        "bytes": 518,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/PAIR-PINS.json",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      },
+      "zip_metadata": {
+        "CRC": 14013197,
+        "compress_size": 287,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 518,
+        "filename": "PAIR-PINS.json",
+        "flag_bits": 0,
+        "header_offset": 77927
+      }
+    },
+    {
+      "destination": {
+        "bytes": 1499,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/RUNTIME-QUALIFICATIONS.json",
+        "sha256": "6d0776bb62c8ec66ca42505a3c061510b1bd48609a29c0d772f6be2658dd3658"
+      },
+      "zip_metadata": {
+        "CRC": 232157898,
+        "compress_size": 625,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 1499,
+        "filename": "RUNTIME-QUALIFICATIONS.json",
+        "flag_bits": 0,
+        "header_offset": 78258
+      }
+    },
+    {
+      "destination": {
+        "bytes": 130196,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-FREEZE.json",
+        "sha256": "eb8b2d0bdfa2e7508a7e56d181dfa6da70b586f88e899968204b1d86f2f70b88"
+      },
+      "zip_metadata": {
+        "CRC": 1853754282,
+        "compress_size": 34363,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 130196,
+        "filename": "SOURCE-FREEZE.json",
+        "flag_bits": 0,
+        "header_offset": 78940
+      }
+    },
+    {
+      "destination": {
+        "bytes": 4960,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/SOURCE-PINS.json",
+        "sha256": "ccd311bf397ea9c01fbfbf65a636e3c006decdfcb3d9783076c3e4dc08816ab1"
+      },
+      "zip_metadata": {
+        "CRC": 2159411879,
+        "compress_size": 2082,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 4960,
+        "filename": "SOURCE-PINS.json",
+        "flag_bits": 0,
+        "header_offset": 113351
+      }
+    },
+    {
+      "destination": {
+        "bytes": 38582,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/child_candidate.py",
+        "sha256": "1360740e8a620d1e09fc3f13f94f640c866d84d468bbd6e35a7b67c5d52e4ede"
+      },
+      "zip_metadata": {
+        "CRC": 1974592688,
+        "compress_size": 10028,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 38582,
+        "filename": "child_candidate.py",
+        "flag_bits": 0,
+        "header_offset": 115479
+      }
+    },
+    {
+      "destination": {
+        "bytes": 9165,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/dispatch_once.py",
+        "sha256": "633f1693eee7b21ee0aaafbb0b5bac7441b110cbb0ae6279ec928779d2363327"
+      },
+      "zip_metadata": {
+        "CRC": 2150197908,
+        "compress_size": 3284,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 9165,
+        "filename": "dispatch_once.py",
+        "flag_bits": 0,
+        "header_offset": 125555
+      }
+    },
+    {
+      "destination": {
+        "bytes": 29846,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/driver_candidate.py",
+        "sha256": "d436e68c0efb075f76d482c8d8c42201a43a9a592ca79c760ec68920717eb9a0"
+      },
+      "zip_metadata": {
+        "CRC": 2510142646,
+        "compress_size": 7780,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 29846,
+        "filename": "driver_candidate.py",
+        "flag_bits": 0,
+        "header_offset": 128885
+      }
+    },
+    {
+      "destination": {
+        "bytes": 32315,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/launcher_candidate.py",
+        "sha256": "649d46793444482f9f59a0efbbe88ad7573aa64d6525ec08bea534e052f764eb"
+      },
+      "zip_metadata": {
+        "CRC": 3152281333,
+        "compress_size": 8783,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 32315,
+        "filename": "launcher_candidate.py",
+        "flag_bits": 0,
+        "header_offset": 136714
+      }
+    },
+    {
+      "destination": {
+        "bytes": 16001,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/publisher_reference.py",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      },
+      "zip_metadata": {
+        "CRC": 386372881,
+        "compress_size": 4479,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 16001,
+        "filename": "publisher_reference.py",
+        "flag_bits": 0,
+        "header_offset": 145548
+      }
+    },
+    {
+      "destination": {
+        "bytes": 10406,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_discovery_ten.json",
+        "sha256": "175596414f1acb2bb18cfdbac29724aab952ff6f0c3a5709ac5b9ab836687b2f"
+      },
+      "zip_metadata": {
+        "CRC": 2226942734,
+        "compress_size": 3217,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 10406,
+        "filename": "qualifications/canonical_discovery_ten.json",
+        "flag_bits": 0,
+        "header_offset": 150079
+      }
+    },
+    {
+      "destination": {
+        "bytes": 54093,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_full_suite.json",
+        "sha256": "c55a07dc5817f1ef1d815f689a1a03b784ebb640a4b29f1d6baaafcf8bbfbf5c"
+      },
+      "zip_metadata": {
+        "CRC": 2509000953,
+        "compress_size": 16894,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 54093,
+        "filename": "qualifications/canonical_full_suite.json",
+        "flag_bits": 0,
+        "header_offset": 153369
+      }
+    },
+    {
+      "destination": {
+        "bytes": 13924,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/qualifications/canonical_pyin_twenty_eight.json",
+        "sha256": "a889a466eeaf5a04be970be8de5646e5130403b4be4e8ed257ae1dbde73649d8"
+      },
+      "zip_metadata": {
+        "CRC": 2574208966,
+        "compress_size": 3922,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 13924,
+        "filename": "qualifications/canonical_pyin_twenty_eight.json",
+        "flag_bits": 0,
+        "header_offset": 170333
+      }
+    },
+    {
+      "destination": {
+        "bytes": 19137,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/scorer_candidate.py",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      },
+      "zip_metadata": {
+        "CRC": 2676525628,
+        "compress_size": 5387,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 19137,
+        "filename": "scorer_candidate.py",
+        "flag_bits": 0,
+        "header_offset": 174332
+      }
+    },
+    {
+      "destination": {
+        "bytes": 17313,
+        "path": "/tmp/djai-jamalt-discovery-family-768024a08a574d5297ea3adfdc80a6ae/supervisor_candidate.py",
+        "sha256": "c78fc50349a9c9eeb9ba22e05c4d982dd4f09df686129f365e90fca914ea5e0f"
+      },
+      "zip_metadata": {
+        "CRC": 1487507773,
+        "compress_size": 5198,
+        "compress_type": 8,
+        "create_system": 0,
+        "external_attr": 25165824,
+        "file_size": 17313,
+        "filename": "supervisor_candidate.py",
+        "flag_bits": 0,
+        "header_offset": 179768
+      }
+    }
+  ],
+  "overwrite": false,
+  "payload_execution": false,
+  "schema": "jamalt-discovery-twenty-file-fixed-tmp-intake-v1",
+  "source_association_reference": {
+    "bytes": 26536,
+    "path": "/tmp/djai-jamalt-discovery-intake-48e3f11bbf20470393d3a247913709bf/SEALED-SOURCE-ASSOCIATION.json",
+    "sha256": "cca07802a000f4d1073baa97c947e58923f3caf4935b922c4610b10768ef8ca4"
+  },
+  "source_only": true,
+  "status": "source_proposal_no_cloud_execution",
+  "uncompressed_bytes": 825183
+}

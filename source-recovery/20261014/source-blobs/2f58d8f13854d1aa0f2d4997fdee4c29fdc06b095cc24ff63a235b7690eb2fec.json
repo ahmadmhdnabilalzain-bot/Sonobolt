@@ -1,0 +1,153 @@
+{
+  "schema": "intro-rhythm-producer-proposal-freeze-v1",
+  "status": "source_only_concrete_proposal_no_model_execution_or_customer_activation",
+  "files": {
+    "AUDIT-FREEZE.json": {
+      "bytes": 4820,
+      "sha256": "f1f7780509efc65b8a3c2786e81bbd6f6050032249b18cd62c952aa9f25cacd3"
+    },
+    "AUDIT.md": {
+      "bytes": 7585,
+      "sha256": "537d4ecab1d5b1e9a44359e2e9741447bae2bd9d714ae017cde59f7cd3a83960"
+    },
+    "BRIDGE-CONTRACT.json": {
+      "bytes": 3648,
+      "sha256": "37d9f093d18f0a0e2a12d1611e2d780f055cc598c0736ad41b34bcc382bbf997"
+    },
+    "PRODUCER-PROPOSAL.json": {
+      "bytes": 7883,
+      "sha256": "47744656ce05eebff1583ab865654778df03bdc4668f177a31770db30a40369e"
+    },
+    "TEST-SPEC.json": {
+      "bytes": 4012,
+      "sha256": "e312425ce8239c352cbee256ee6f6b61ba719a7c43c4656aca645eee43cc3caa"
+    }
+  },
+  "external_files": {
+    "development/generated-intro-tempo-candidate/INTERFACE-FREEZE.json": {
+      "bytes": 19551,
+      "sha256": "fc0211a965f4c1a2e53829016bf9cd2cc1291bddd1128c17383c4ca8108ad487"
+    },
+    "development/generated-intro-tempo-candidate/INTERFACE.json": {
+      "bytes": 15864,
+      "sha256": "ff8bdf3c23f62253837b7a0e8ef2937640f41eca05a9abf43eca92387d9d6dae"
+    },
+    "development/generated-intro-tempo-candidate/frozen-initial-interface/INTERFACE-FREEZE.json": {
+      "bytes": 17950,
+      "sha256": "2d1109cccaa310d24f2e2b669e88f74df02dafaec3c2eb674950aafc8925dcbe"
+    },
+    "development/generated-intro-tempo-candidate/frozen-initial-interface/INTERFACE.json": {
+      "bytes": 14923,
+      "sha256": "fad088103267ea371888cfd8dd01d33a0aac8136b138b49d6519a1ea23211d35"
+    },
+    "development/observed-word-fixture-compatibility/FULL-SUITE-COMPATIBILITY-PINS.json": {
+      "bytes": 37734,
+      "sha256": "d97b16f62746b85fb0bc29a09aaed609324801cacdb5e2455a72eccbd4ccad42"
+    },
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/automatic_analysis.py": {
+      "bytes": 43549,
+      "sha256": "b8dc5d03a875ab8b06031d40e7f4abd7f1e937685d90a1176b17a79a8349e7f7"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/contracts.py": {
+      "bytes": 13080,
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    "src/djai/cut_boundaries.py": {
+      "bytes": 14731,
+      "sha256": "2d339e3eeddd8972ae37d1c4dbfbe33aa6e9433dd98b959f4f2278b45b6edd24"
+    },
+    "src/djai/dedicated_voice_activity.py": {
+      "bytes": 2038,
+      "sha256": "97b4f77b3c9c2499fecc6c4c25bc5a0005a3b9d96f238138d045c0e14fa3c6ec"
+    },
+    "src/djai/downbeat_constraints.py": {
+      "bytes": 7823,
+      "sha256": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa"
+    },
+    "src/djai/engine.py": {
+      "bytes": 12536,
+      "sha256": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70"
+    },
+    "src/djai/features.py": {
+      "bytes": 11607,
+      "sha256": "638b7f238a8628927f04052712c04355e1da362988228a00ac3feef8d0e4a465"
+    },
+    "src/djai/fusion.py": {
+      "bytes": 13477,
+      "sha256": "7ebb2aed8c07fc4c3ed1dea30588869625dfcea57c92747b3e70115354f08f34"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 28629,
+      "sha256": "f67615abd869b4de88a3637f3ba58b6ce10957a6a85f45c514d897f7dbc7a184"
+    },
+    "src/djai/loop_regions.py": {
+      "bytes": 19434,
+      "sha256": "2515bdc417e3bd9552cb7cf44d6e533fe5955d721ec8f714879beea4b6a4e3a4"
+    },
+    "src/djai/mix_execution.py": {
+      "bytes": 11031,
+      "sha256": "efa5eba961465fcdbd00d05966ee30992977c87cd7708e8319c6d82484befaf3"
+    },
+    "src/djai/mix_job.py": {
+      "bytes": 17653,
+      "sha256": "102a82c94fbb6e3949046965cfe3f037a1c0d5474a0cfe240607861ececd0b36"
+    },
+    "src/djai/mix_request.py": {
+      "bytes": 3405,
+      "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
+    },
+    "src/djai/models.py": {
+      "bytes": 5324,
+      "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+    },
+    "src/djai/pulse_cycles.py": {
+      "bytes": 10674,
+      "sha256": "f64e512aabeaa8995fe245d98101798057a8c3f8648fa88bc136483fc59cec3e"
+    },
+    "src/djai/semantic.py": {
+      "bytes": 2128,
+      "sha256": "8795c372c18f4edecd67ea8aa687e059e9fd758277b7d8c7c28d5879434af524"
+    },
+    "src/djai/separation.py": {
+      "bytes": 1369,
+      "sha256": "7767171f232340fcf203d92b91f66ac813311b45adc6786e8a0574885be39e4f"
+    },
+    "src/djai/set_planner.py": {
+      "bytes": 13984,
+      "sha256": "b833d6dcf7e4ee1992ba2cee52b93fb7fb27778d13733548cc627cdbf07beb22"
+    },
+    "src/djai/stems_worker.py": {
+      "bytes": 5482,
+      "sha256": "33e028053c4dbeabb3e2564b8b531aa2c4968791c2d2e52257fb2029c198822e"
+    },
+    "src/djai/structure_evaluation.py": {
+      "bytes": 12559,
+      "sha256": "9cf1014a1ebb3df5d762664192a6f4622ef1e974834240b831c42922e4c6c093"
+    },
+    "src/djai/structure_worker.py": {
+      "bytes": 5837,
+      "sha256": "b5ed751cec7d03b9654193081a8326a6c699c3aa9a8f8106497b938a9e2933e3"
+    },
+    "src/djai/veracity_activity_worker.py": {
+      "bytes": 5302,
+      "sha256": "f268cd186b1113111badb6ca8e3f19812afcaff7f8f26f722d79ec4412a96f5b"
+    },
+    "src/djai/voice_activity_query.py": {
+      "bytes": 7402,
+      "sha256": "a0ae936ea28159e927686c3f38ce8c9d3884fe856f244094d17f0bb954117af5"
+    }
+  },
+  "historical_audit_redirects": {
+    "development/generated-intro-tempo-candidate/INTERFACE.json": "development/generated-intro-tempo-candidate/frozen-initial-interface/INTERFACE.json",
+    "development/generated-intro-tempo-candidate/INTERFACE-FREEZE.json": "development/generated-intro-tempo-candidate/frozen-initial-interface/INTERFACE-FREEZE.json"
+  },
+  "runtime_binding": "Pending root-provided exact installed runtime/native/model metadata before actual model invocation; no download requested."
+}

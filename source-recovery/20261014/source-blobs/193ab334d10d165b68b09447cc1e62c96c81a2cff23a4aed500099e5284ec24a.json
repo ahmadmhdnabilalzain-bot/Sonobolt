@@ -1,0 +1,15 @@
+{
+  "audit_source_freeze": {
+    "bytes": 37071,
+    "path": "/workspaces/djai-engine/development/beat-unit-ambiguity-audit-candidate/SOURCE-FREEZE.json",
+    "sha256": "0fc7efa2a1d0afe3726f7825351e1dcfe488e9b3c3f56d6fbf6dc14e63b01a0d"
+  },
+  "records": {
+    "guard": null,
+    "junit": null,
+    "stderr": null,
+    "stdout": null
+  },
+  "schema": "saved-logit-bar-audit-controls-selection-v1",
+  "status": "pending_actual_eight_controls_do_not_execute"
+}

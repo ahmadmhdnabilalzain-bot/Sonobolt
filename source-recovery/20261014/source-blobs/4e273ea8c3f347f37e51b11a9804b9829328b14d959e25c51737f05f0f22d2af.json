@@ -1,0 +1,55 @@
+{
+  "schema": "closed-natural-terminal-snapshot-v1",
+  "guard_id": "6224c347a3064e12aa1b70ff3517901a",
+  "source_commit": "244e6a230a08e81bb8258d24f2c6fea733f8d1cc",
+  "preflight_and_postflight": {
+    "members": 159,
+    "errors": 0
+  },
+  "preserved_invocation_failure": "First postflight omitted manifest size/hash arguments and failed before checks; corrected exact invocation passed. No numerical replay.",
+  "scope": "One constructed eight-second mixture from separate VocalSet and GuitarSet recordings. Seven of eight fixed windows improve over unchanged mixture; first second is worse. No vocal absence, musical quality, generated intro, held-out generalization or production activation certificate.",
+  "files": {
+    "guard.json": {
+      "bytes": 15161,
+      "sha256": "434955f210640d3ca1dbe71f37c9ad14b38bff17d9d3a0387174b2cf9fbbb692"
+    },
+    "launch.json": {
+      "bytes": 36249,
+      "sha256": "be6c503b9b4b9c6d04c9f51e5178915fa198ce75862a82b61c523f3ff2e73862"
+    },
+    "lineage.json": {
+      "bytes": 2931,
+      "sha256": "85133285a56f89f71fcebecf689af77e956de1d84b934c15878f5a983b2612c0"
+    },
+    "stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.txt": {
+      "bytes": 605,
+      "sha256": "1e3f47ecec95cc8c6045def781c304f8d72f9b310b5d9de5e46e6645b8f9a92c"
+    },
+    "summary.json": {
+      "bytes": 18785,
+      "sha256": "bc5e282a77482f87d48e2d591da224127592727087296d2d8ced8b28e1ba41a4"
+    },
+    "worker_request.json": {
+      "bytes": 453,
+      "sha256": "aba200202f2bb2976f9e23c7a3b012ee15e4f4104acd3ebc4884ed36471671bb"
+    },
+    "worker_result.json": {
+      "bytes": 20843,
+      "sha256": "602a021718febfbda7a71851bb82bfe5f24e482835780bc4562023f2d8656f5a"
+    },
+    "worker_status.json": {
+      "bytes": 15589,
+      "sha256": "7acc376a06069af45baac08f042918b870d1fb16067bc09956bd0191c8821926"
+    },
+    "independent-review.json": {
+      "bytes": 4791,
+      "sha256": "08009e65e6de8b5299f5e6d56d5d849e35941e6e2c163b6890786b5188894f92"
+    }
+  },
+  "published": false,
+  "registry_mutated": false
+}

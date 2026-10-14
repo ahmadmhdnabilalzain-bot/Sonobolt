@@ -1,0 +1,287 @@
+{
+  "accepted_outcome": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 28,
+    "skipped": 0
+  },
+  "activation": false,
+  "actual_cloud_epoch_reference": {
+    "bytes": 48792,
+    "path": ".runtime/DISCOVERY-TMP-CLOUD-CURRENT-EPOCH.json",
+    "sha256": "41be87c0313f48178f4980dd41acf241b84c66cc316bc227912f6feb7e61057c"
+  },
+  "admission_after": {
+    "bytes": 132606,
+    "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+  },
+  "admission_before": {
+    "bytes": 132606,
+    "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+    "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+  },
+  "admission_edit_mode": "serialized_same_size_original_fd_not_atomic",
+  "attempt": "052eb446d4544c5d95280fcb2f0cb8e31",
+  "basetemp": "/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/pytest-workspace",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py",
+    "development/pyin-production-integration-candidate/tests/test_pitch_connection.py",
+    "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/pytest-workspace",
+    "--junitxml=/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/strict-canonical28.xml"
+  ],
+  "environment": {
+    "DJAI_PYIN_CANONICAL": "1",
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "exact_existing_length": 132606,
+  "expected_cases": [
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c1_ordinary_explicit_path_and_score",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c2_fixed_random_exact_parity",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c3_banded_with_finite_floor",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c4_dense_transitions_and_interior_minimum",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c5_equal_scores_choose_first_original_index",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c6_floor_transition_can_win",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c7_floor_argmax_occurs_after_rounded_addition",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c8_one_frame_and_one_state",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c9_extremes_subnormal_and_signed_zero",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c10_noncontiguous_array_views",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c11_outside_domain_uses_genuine_original_fallback",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_exact_viterbi",
+      "name": "test_c12_original_pyin_frontend_isolated_exact_parity",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p1_original_source_records_reject_replacement_and_mutated_alias",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p2_unadmitted_host_and_version_select_original_before_private",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p3_tracker_default_and_private_have_identical_full_timeline",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p4_genuine_worker_decode_outputs_equal_original_frontend",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p5_low_bass_and_yin_keep_original_worker_routes",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p6_generic_geometry_refuses_lost_hop_window_or_clock",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p7_late_source_mutation_blocks_worker_publication",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pitch_connection",
+      "name": "test_p8_real_private_worker_cli_preserves_cold_complete_input",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p1_closure_retains_exact_original_installed_records",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p2_same_byte_foreign_inode_cannot_replace_producer_authority",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p3_missing_duplicate_and_malformed_producer_membership_refused",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p4_parent_permission_is_exact_pair_not_directory_whitelist",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p5_parent_state_and_fresh_rebaseline_cannot_replace_original_epoch",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p6_genuine_parent_capture_and_terminal_file_proof_reject_replacement",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p7_late_same_byte_mutation_after_hash_before_original_final_proof",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    },
+    {
+      "junit_classname": "tests.test_pyin_implementation_closure",
+      "name": "test_p8_original_pitch_dependency_cannot_be_relabelled_as_model_asset",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
+    }
+  ],
+  "expected_count": 28,
+  "guard_output_root": "/tmp/djai-guarded-verification",
+  "guard_reference": {
+    "bytes": 5784,
+    "path": ".runtime/run_guarded_check_tmp.py",
+    "sha256": "3146e682020242b902e00ae056c8ca3ebfbe9c9d1d1d46bfbb404b5731d0e3fd"
+  },
+  "junit": "/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/strict-canonical28.xml",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "mandatory_flag": {
+    "DJAI_PYIN_CANONICAL": "1"
+  },
+  "merge_clearance": false,
+  "metadata_inputs": [
+    {
+      "bytes": 132606,
+      "path": "inputs/ORIGINAL-ASSOCIATION.json",
+      "sha256": "3542479e67c2f701d85ac9b50ff2f30ada9bf44ee3b4bf8188eb021d79edbec0"
+    },
+    {
+      "bytes": 132606,
+      "path": "inputs/PROPOSED-ASSOCIATION.json",
+      "sha256": "ee93fd8b1d4c7311e4d3e651bb2d6e919accce1795388a83820e3e492c4e537a"
+    },
+    {
+      "bytes": 48792,
+      "path": "inputs/CLOUD-CURRENT-EPOCH.json",
+      "sha256": "41be87c0313f48178f4980dd41acf241b84c66cc316bc227912f6feb7e61057c"
+    },
+    {
+      "bytes": 8936,
+      "path": "inputs/ORIGINAL-QUALIFIED.json",
+      "sha256": "151e2154a094418264d35d1767af8572259883707430173d9823906810c58155"
+    },
+    {
+      "bytes": 9346,
+      "path": "inputs/ORIGINAL-CONTROL-MANIFEST.json",
+      "sha256": "fba06421e58dc10945b68a68fd1737933c41fb8861fb2c70e49ea5de706da27f"
+    },
+    {
+      "bytes": 9587,
+      "path": "inputs/ORIGINAL-DISPATCHER.py.txt",
+      "sha256": "6999317e354f2e95dc33780eecd4afe5f523f25556368958f719c8e34e19c826"
+    },
+    {
+      "bytes": 1873,
+      "path": "inputs/ADMISSION-PROJECTION.json",
+      "sha256": "47ca44ec83f13c9b0d2484d70d537c275cb5627b633f908c06126e83e3f41855"
+    },
+    {
+      "bytes": 65470,
+      "path": "inputs/BEFORE-SOURCE.json",
+      "sha256": "9ab904a8177351e1c4db50248b8acaa73dc4dcf7f0c187cb47891e67fb4dee63"
+    }
+  ],
+  "metadata_root": "/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31",
+  "parent_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py",
+    "development/pyin-production-integration-candidate/tests/test_pitch_connection.py",
+    "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/pytest-workspace",
+    "--junitxml=/tmp/djai-discovery-pyin28-052eb446d4544c5d95280fcb2f0cb8e31/strict-canonical28.xml"
+  ],
+  "permanent_python_files": 126,
+  "prior_qualification_reference": {
+    "bytes": 8936,
+    "path": ".runtime/queue-current-pyin-canonical28-preparation/QUALIFIED.json",
+    "sha256": "151e2154a094418264d35d1767af8572259883707430173d9823906810c58155"
+  },
+  "root_serialization_precondition": "All numerical/test/source-mutating jobs closed before invocation; no concurrent reader or writer of this admission JSON throughout editing.",
+  "schema": "discovery-current-strict-pyin28-launch-v1",
+  "scope": "Fresh actual canonical strict28 pending; original28 controls and real-worker/native observer source unchanged. No pYIN/natural-quality/speedup/CI acceptance is inferred.",
+  "status": "source_only_unexecuted",
+  "workspace_root": "/workspaces/djai-engine",
+  "workspace_stage_created": false
+}

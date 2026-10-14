@@ -1,0 +1,48 @@
+{
+  "actual_counts": {
+    "errors": 0,
+    "failures": 4,
+    "junit_seconds": 22.336,
+    "passed": 3,
+    "skipped": 0,
+    "tests": 7
+  },
+  "files": {
+    "ACTUAL-result.json": {
+      "bytes": 15080,
+      "original_path": ".runtime/cloud-reports/generated-intro-variable-initial-result.json",
+      "sha256": "9419ecea871116161f25839c848779b06b8bf758e6f6e8e08b444344f0379550"
+    },
+    "ACTUAL-stderr.txt": {
+      "bytes": 0,
+      "original_path": ".runtime/cloud-reports/generated-intro-variable-initial-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ACTUAL-stdout.txt": {
+      "bytes": 41134,
+      "original_path": ".runtime/cloud-reports/generated-intro-variable-initial-stdout.txt",
+      "sha256": "3cbf7b77fe9a8f57c87652abe663e141f57226c386413584240ae82ecdd9fa00"
+    },
+    "ACTUAL-tests.xml": {
+      "bytes": 41868,
+      "original_path": ".runtime/cloud-reports/generated-intro-variable-initial-tests.xml",
+      "sha256": "5017258cc66b442846984970716a21cc41cf7a9a4f2f467329cd9f89af820b45"
+    },
+    "VARIABLE-AUDIO-DESIGN.md": {
+      "bytes": 3790,
+      "sha256": "f03222e6f9bccdf684fcca8ba912e36d1891881fb48f4dd573893939374ea107"
+    },
+    "VARIABLE-AUDIO-FREEZE.json": {
+      "bytes": 29976,
+      "sha256": "9c4979b9b728a0c40ffa9b3d06ef376cac39c7cbb3ed5f16ff36129d893bb0c4"
+    },
+    "test_variable_deck_audio.py": {
+      "bytes": 15601,
+      "sha256": "47d9fc92fb5dda566060ed655416cb8bb631381bb395f92e44b6adb1f59a6300"
+    }
+  },
+  "guard": "1fac562dbf97452ebbafd9f0d8cd6a57",
+  "initial_freeze_identities": 175,
+  "schema": "variable-audio-initial-epoch-archive-v1",
+  "source_epoch": "Actual175 cloud pre/post matched by parent; four positives stop at candidate diagnostics rejection before pitch/frame/beat/gain observations. Failed guard has no successful final source assertion or terminal stream digests. Original mutable candidate code is separately archived by its owner, never silently rebased here."
+}

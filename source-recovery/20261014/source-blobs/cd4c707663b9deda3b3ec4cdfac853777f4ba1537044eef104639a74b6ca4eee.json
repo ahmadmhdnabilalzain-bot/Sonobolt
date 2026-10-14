@@ -1,0 +1,198 @@
+{
+  "files": [
+    {
+      "archive": {
+        "bytes": 37081,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/child_candidate.py.txt",
+        "sha256": "852d83b5b54bacc8f61b42d60ca5cb642b74535d9759f8fc87fa5f89b5ce5e4f"
+      },
+      "original": {
+        "bytes": 37081,
+        "path": "development/jamalt-queued-pair-current126-candidate/child_candidate.py",
+        "sha256": "852d83b5b54bacc8f61b42d60ca5cb642b74535d9759f8fc87fa5f89b5ce5e4f"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 48485,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/CODE-PINS.json.txt",
+        "sha256": "d389692c5aa1d232b06b6b189a037957eb0130752572eb03014b8a2b8edc83d1"
+      },
+      "original": {
+        "bytes": 48485,
+        "path": "development/jamalt-queued-pair-current126-candidate/CODE-PINS.json",
+        "sha256": "d389692c5aa1d232b06b6b189a037957eb0130752572eb03014b8a2b8edc83d1"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 4175,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/COMMAND-MANIFEST.json.txt",
+        "sha256": "a60e478dfc4764d8e3cfb1cb52e17157b53620dfc7141bd52133ae123cf4c4a0"
+      },
+      "original": {
+        "bytes": 4175,
+        "path": "development/jamalt-queued-pair-current126-candidate/COMMAND-MANIFEST.json",
+        "sha256": "a60e478dfc4764d8e3cfb1cb52e17157b53620dfc7141bd52133ae123cf4c4a0"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 10868,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/CURRENT-ADMISSION.json.txt",
+        "sha256": "f931d12d5cbb2d989203a193ebff261952d801f03b065e8391ebc04aab73ec45"
+      },
+      "original": {
+        "bytes": 10868,
+        "path": "development/jamalt-queued-pair-current126-candidate/CURRENT-ADMISSION.json",
+        "sha256": "f931d12d5cbb2d989203a193ebff261952d801f03b065e8391ebc04aab73ec45"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 29830,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/driver_candidate.py.txt",
+        "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+      },
+      "original": {
+        "bytes": 29830,
+        "path": "development/jamalt-queued-pair-current126-candidate/driver_candidate.py",
+        "sha256": "67d54f6c06fc56b25e35c82a847832988f848f9555e9a0524f0f40678e8af94c"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 3956,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/FIXED-PROTOCOL.json.txt",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      },
+      "original": {
+        "bytes": 3956,
+        "path": "development/jamalt-queued-pair-current126-candidate/FIXED-PROTOCOL.json",
+        "sha256": "072ad3099df7662ba905c3db83a2577c5cdf3818281bf8a119f8c4806763aa6e"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 31719,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/launcher_candidate.py.txt",
+        "sha256": "72650b6e0c75a2c093e9710ccea03c49df0a23cb13d8fce9bd839c93d8ca0986"
+      },
+      "original": {
+        "bytes": 31719,
+        "path": "development/jamalt-queued-pair-current126-candidate/launcher_candidate.py",
+        "sha256": "72650b6e0c75a2c093e9710ccea03c49df0a23cb13d8fce9bd839c93d8ca0986"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 518,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/PAIR-PINS.json.txt",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      },
+      "original": {
+        "bytes": 518,
+        "path": "development/jamalt-queued-pair-current126-candidate/PAIR-PINS.json",
+        "sha256": "6875fa5ecde4a0b1367191eaea7b8fb72ff0c02b18a4a858f4cd87e04a99c636"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 1079,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/PENDING-QUALIFICATION-INPUT.json.txt",
+        "sha256": "028972b04bc73d9d861f66432863ac69cb9c8c5d64c43eac72410562aee30690"
+      },
+      "original": {
+        "bytes": 1079,
+        "path": "development/jamalt-queued-pair-current126-candidate/PENDING-QUALIFICATION-INPUT.json",
+        "sha256": "028972b04bc73d9d861f66432863ac69cb9c8c5d64c43eac72410562aee30690"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 16001,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/publisher_reference.py.txt",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      },
+      "original": {
+        "bytes": 16001,
+        "path": "development/jamalt-queued-pair-current126-candidate/publisher_reference.py",
+        "sha256": "17939eaf9b5925bb33caacb3d9f9dbdb5638de2ddf058a213bb417f0468d6024"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 2132,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/README.md.txt",
+        "sha256": "7219b430bd382de2ab02fd0fd0e89a3e20fe9783e3393a289a014dc5df2764f4"
+      },
+      "original": {
+        "bytes": 2132,
+        "path": "development/jamalt-queued-pair-current126-candidate/README.md",
+        "sha256": "7219b430bd382de2ab02fd0fd0e89a3e20fe9783e3393a289a014dc5df2764f4"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 19137,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/scorer_candidate.py.txt",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      },
+      "original": {
+        "bytes": 19137,
+        "path": "development/jamalt-queued-pair-current126-candidate/scorer_candidate.py",
+        "sha256": "934fd9ddb89f64c1c85fa7076eba2a6821367c0dc0621afdcb44e5f6eafeeca8"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 8258,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/SOURCE-DELTA.json.txt",
+        "sha256": "e331fd523559b7c51a78f8ba9b6a0fe2f1db25e8a9a4bf2796aed9d8f5a90cf8"
+      },
+      "original": {
+        "bytes": 8258,
+        "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-DELTA.json",
+        "sha256": "e331fd523559b7c51a78f8ba9b6a0fe2f1db25e8a9a4bf2796aed9d8f5a90cf8"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 64945,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/SOURCE-FREEZE.json.txt",
+        "sha256": "9594381ab0b662295a885f78e63690863bd4e956374f9bcf9a51b88149f56e2c"
+      },
+      "original": {
+        "bytes": 64945,
+        "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-FREEZE.json",
+        "sha256": "9594381ab0b662295a885f78e63690863bd4e956374f9bcf9a51b88149f56e2c"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 4715,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/SOURCE-PINS.json.txt",
+        "sha256": "fb43fe2e8314acad13b8a1d9a8a428079ec77ef59a63caa7fb1e74abc5267d44"
+      },
+      "original": {
+        "bytes": 4715,
+        "path": "development/jamalt-queued-pair-current126-candidate/SOURCE-PINS.json",
+        "sha256": "fb43fe2e8314acad13b8a1d9a8a428079ec77ef59a63caa7fb1e74abc5267d44"
+      }
+    },
+    {
+      "archive": {
+        "bytes": 17222,
+        "path": ".runtime/jamalt-queued-pair-frozen-unexecuted317/supervisor_candidate.py.txt",
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      },
+      "original": {
+        "bytes": 17222,
+        "path": "development/jamalt-queued-pair-current126-candidate/supervisor_candidate.py",
+        "sha256": "04a27ce48c5fb3e6f1da5f34d567e6b75f0694bbcfa5d6d136d8281905518500"
+      }
+    }
+  ],
+  "schema": "queued-pair-unexecuted317-original-buffers-v1",
+  "scope": "Original exact source buffers before additive actual fullsuite Q classname predicate association. No execution."
+}

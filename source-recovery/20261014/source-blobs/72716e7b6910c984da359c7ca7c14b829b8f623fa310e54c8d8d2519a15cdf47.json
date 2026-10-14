@@ -1,0 +1,41 @@
+{
+  "changed_function_ASTs": [
+    "create_context",
+    "main",
+    "preflight"
+  ],
+  "changes": {
+    "create_context": "Owned result-root path only; same actual original guard, from_launch, entry original600 and implementation/source proofs.",
+    "main": "One fixed constructed reference, arithmetic controls, genuine HDEMUCS worker, original result verifier then gain-sensitive independent metrics, final original full proof/footer.",
+    "preflight": "New inactive status/runtime schema, exact two source/license/protocol/metric and successful source-admission requirements. Original full runtime/native/checkpoint/current-source checks retained."
+  },
+  "checks": "stdlib AST/compile only, no project/third-party imports or numerical execution",
+  "new_entry": {
+    "bytes": 38717,
+    "path": "measure_constructed_reference.py",
+    "sha256": "ef9cf10405bfb715ca3e97e4538b41ef18f80ece87f148b36afdfa5e432a9bdc"
+  },
+  "new_function_ASTs": [
+    "prepare_references",
+    "read_metric_output",
+    "validate_window"
+  ],
+  "predecessor": {
+    "bytes": 31399,
+    "path": "development/installed-hdemucs-observation-candidate/ready/observe_installed.py",
+    "sha256": "532672c145e76e01b3ec3794865b3fe6a4e19b0446bde84746f7fbec3abea842"
+  },
+  "schema": "constructed-reference-source-delta-v1",
+  "unchanged_function_ASTs": [
+    "alias_record",
+    "distribution_proof",
+    "encode",
+    "file_ref",
+    "inspect_result",
+    "pure_proof",
+    "read_json",
+    "stamp",
+    "tick",
+    "write_json"
+  ]
+}

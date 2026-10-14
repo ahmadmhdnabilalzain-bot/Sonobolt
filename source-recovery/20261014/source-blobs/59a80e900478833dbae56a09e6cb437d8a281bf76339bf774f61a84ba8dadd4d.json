@@ -1,0 +1,112 @@
+{
+  "schema": "jamalt-current-word-loader-relative-fourteen-controls-manifest-v1",
+  "status": "held_source_only_relative_reference_control_successor_pending_actual",
+  "scope": "Genuine default-loader import and original physical/reference metadata admission with invented opaque non-audio source/annotation anchors. No run_pair, model, decoding, authentic media or label body access.",
+  "launcher_reference": {
+    "path": "development/jamalt-current-word-natural-launch-candidate/launcher_candidate.py",
+    "bytes": 30818,
+    "sha256": "7ba2ae6de9933f2d9df2bc0b118ce988f5f3fade36d95abf7e22674b603bead7"
+  },
+  "test_reference": {
+    "path": "development/jamalt-current-word-loader-relative-controls-successor/test_default_loader.py",
+    "bytes": 11214,
+    "sha256": "b9a1fe09ff34f979c01683e5470c0664a2d2c15ee1f55b5df450d4fb065e8437"
+  },
+  "fixture_reference": {
+    "path": "development/jamalt-current-word-loader-relative-controls-successor/original_fixture.py",
+    "bytes": 2982,
+    "sha256": "bfe552950df8b875bedc8408fc2342b2c515f67d531646f29dff9db80f84adef"
+  },
+  "qualified_word_driver_prerequisite": {
+    "path": ".runtime/jamalt-valid-fade17-actual/QUALIFIED.json",
+    "bytes": 11329,
+    "sha256": "b55e4638d9a13a0edd987018e64f5c7e93f15093c1a365af5b72c1f87773a937"
+  },
+  "expected_case_count": 14,
+  "expected_cases": [
+    "test_current_inventory_binds_full_source_and_exact_qualified_word_driver",
+    "test_admission_binds_exact_existing_prepared_clock_without_opening_raw_reference",
+    "test_real_default_loader_imports_current_word_driver_parser_and_scorer_without_numeric_execution",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher10_green]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[earned_actual_publisher20_green]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[pending_actual_publisher10_green_no_authentic_activation]",
+    "test_old_pending_or_unknown_source_epoch_cannot_enter_default_loader[unknown]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[driver_candidate.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[publisher_reference.py]",
+    "test_wrong_upstream_bytes_are_rejected_before_default_module_return[scorer_candidate.py]",
+    "test_existing_prepared_clock_identity_cannot_be_rebased_to_changed_bytes",
+    "test_coherent_qualification_metadata_cannot_bless_wrong_scope_or_driver[wrong-status]",
+    "test_coherent_qualification_metadata_cannot_bless_wrong_scope_or_driver[wrong-driver]",
+    "test_genuine_module_import_cannot_change_original_word_qualification"
+  ],
+  "junit_classname": "development.jamalt-current-word-loader-relative-controls-successor.test_default_loader",
+  "expected_failures": [],
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-loader-relative-controls-successor/test_default_loader.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79.xml"
+  ],
+  "child_command": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/jamalt-current-word-loader-relative-controls-successor/test_default_loader.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79.xml"
+  ],
+  "working_directory": "/workspaces/djai-engine",
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "scratch": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79",
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/jamalt-current-word-loader-relative14-b8181df8d77546f2b053a535ab2a9c79.xml",
+    "one_use": true,
+    "root_must_prove_absent_and_direct_before_dispatch": true,
+    "no_delete_or_reuse": true
+  },
+  "admission": "Only root may execute after independent sealed source review and full source preflight. Exact14 PASS0other with original streams/JUnit/caps/source postflight earns loader software only. Separate new child release and alias/default delegation controls still required.",
+  "natural_release": false,
+  "activation": false,
+  "merge_clearance": false,
+  "history": {
+    "attempted_control_source_freeze": {
+      "path": "development/jamalt-current-word-loader-controls-candidate/SOURCE-FREEZE.json",
+      "bytes": 53685,
+      "sha256": "804955cd927fa2457f6a935d30866e5c6e8ac7300b956464d64d0389833bc3fa"
+    },
+    "actual_result": "12 PASS2 FAIL before intended qualification scope/source branch",
+    "actual_guard": {
+      "path": ".runtime/jamalt-current-word-loader14-red-actual/guarded-a76ce75be9944deab187300c845b4e5e/result.json",
+      "bytes": 15302,
+      "sha256": "401efad45f1210ba267f4389f67783d89cdc4d63edf4830c6a7db60d249860e1"
+    },
+    "actual_junit": {
+      "path": ".runtime/jamalt-current-word-loader14-red-actual/junit.xml",
+      "bytes": 12924,
+      "sha256": "c38bbd25b9384458c27048496df00f30939e6fe09b4410c2e0fd18a46d84f8e7"
+    },
+    "old_result_reclassified": false
+  },
+  "delta": "Only coherent mutation row.path restored to original declared relative path after private fixture.save; size/SHA still describe modified bytes. All14 IDs/strict assertions and launcher30818 unchanged."
+}

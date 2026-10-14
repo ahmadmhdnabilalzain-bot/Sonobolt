@@ -1,0 +1,51 @@
+{
+  "cases": [
+    {
+      "case": "Reused constructed90/92 regular sharp pulse/tone originals",
+      "id": "F1",
+      "requires": "Full one-to-one association, <=44frame center error, report/source unchanged; no presumed pass."
+    },
+    {
+      "case": "Prospective constructed holdout87/89, triangular broad pulses, carriers330/550, pickup0.037s",
+      "id": "F2",
+      "requires": "Same fixed extractor/scorer; all precision and source assertions unchanged; holdout only relative to this new source proposal, not natural music."
+    },
+    {
+      "case": "Opposite-polarity stereo pulses and channel swap",
+      "id": "F3",
+      "requires": "Power-domain candidates agree without mono cancellation; original per-channel geometry retained."
+    },
+    {
+      "case": "Two equal prominent attacks in one reported neighborhood plus a plateau",
+      "id": "F4",
+      "requires": "Retain ties/whole plateau; ambiguous or unstable, no nearest-to-report winner."
+    },
+    {
+      "case": "Missing acoustic event, boundary support, silence and sustained carrier",
+      "id": "F5",
+      "requires": "All relevant rows remain unknown; no nominal-period insertion or absence certificate."
+    },
+    {
+      "case": "Coarse report at half/double pulse rate and alternating-accent ambiguity",
+      "id": "F6",
+      "requires": "Missing or midpoint attack warnings retained; no octave choice to make pair close; ambiguous musical grouping never certified."
+    },
+    {
+      "case": "Small nonuniform true event intervals versus abrupt rate change",
+      "id": "F7",
+      "requires": "Preserve original measured intervals; exact interval uncertainty propagation refuses any counterexample to unchanged adjacent-rate bound, even if midpoint would pass."
+    },
+    {
+      "case": "Source/report mutation and scorer-before-freeze attempt",
+      "id": "F8",
+      "requires": "Original source/closure/full report proof rejects; reference observer cannot run before all source descriptors freeze; original owned publication retracts without removing foreign replacement."
+    }
+  ],
+  "constants_are_prospective_not_calibrated": true,
+  "count": 8,
+  "inference_input_scope": "PCM+native geometry+original reported events only. No fixture identity, reference schedule, desired sharedclock or score feedback. All outputs frozen before scorer labels.",
+  "no_automatic_activation": true,
+  "phase_metric": "Each known event is scored against the independently composed amplitude-envelope maximum coordinate, with absolute error <=44nativeframes (approximately1ms). Retain event-count/missing/ambiguity and original support interval separately. This is synthetic acoustic-center precision, not perceptual-onset accuracy.",
+  "schema": "original-fine-phase-prospective-controls-v1",
+  "status": "design_only_unexecuted"
+}

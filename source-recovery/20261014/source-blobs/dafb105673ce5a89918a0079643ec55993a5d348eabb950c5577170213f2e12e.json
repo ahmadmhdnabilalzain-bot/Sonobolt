@@ -1,0 +1,18 @@
+{
+  "after": {
+    "bytes": 2680,
+    "path": "development/ci-current116126-association-candidate/proposed/development/ci-selector-stems25-current-candidate/conftest.py",
+    "sha256": "45ad616858cc56e4a08a31b09340f931a679513405935999a288536fa7a3ba1b"
+  },
+  "before_archive": {
+    "bytes": 2602,
+    "path": "development/ci-current116126-association-candidate/frozen-unexecuted-selector-count-only-v1.txt",
+    "sha256": "4f2be10d589cf7f01e6704b8128b1dc19b8e2fa696f9569ce18681bfa4096c88"
+  },
+  "reason": "Parent fixture original installed-source capture is explicitly included in exact selector-session leaf membership and current byte proof; no bypass or selection change.",
+  "reverse_byte_exact": true,
+  "schema": "ci-current126-selector-parent-fixture-admission-delta-v1",
+  "sole_additive_change": "    'development/technique-integration-candidate/test_parent_publication.py',\n",
+  "status": "source_only_not_executed",
+  "target": "development/ci-selector-stems25-current-candidate/conftest.py"
+}

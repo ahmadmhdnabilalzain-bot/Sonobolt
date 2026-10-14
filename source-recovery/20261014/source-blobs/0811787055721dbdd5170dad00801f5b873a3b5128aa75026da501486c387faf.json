@@ -1,0 +1,49 @@
+{
+  "actual_installation": false,
+  "cloud_archive_path": ".runtime/cloud-reports/public-a358-original-metadata.zip",
+  "helper_AST_count_exact": 12,
+  "inherited_parent": {
+    "bytes": 14642,
+    "path": ".runtime/natural-analysis-queue-preparation/integrity-fixture-installation-preparation/install_fixture_once.py",
+    "sha256": "bce6c0e471777f5486644f549aa4cae0849daec296533257269e12ed51ff0c53"
+  },
+  "installer": {
+    "bytes": 13970,
+    "path": ".runtime/public-deadline-addition-successor/installation/install_once.py",
+    "sha256": "3d6c8139776e1e4f764f2052dd48f4ec1024726273c94ceefa2c6bc108bd60ff"
+  },
+  "invocation": [
+    "PYTHON311",
+    "-I",
+    "-B",
+    ".runtime/public-deadline-addition-successor/installation/install_once.py",
+    "--root",
+    "EXACT_ACTIVE_ROOT",
+    "--self-bytes",
+    "13970",
+    "--self-sha256",
+    "3d6c8139776e1e4f764f2052dd48f4ec1024726273c94ceefa2c6bc108bd60ff",
+    "--original-archive-path",
+    "ONE_EXACT_MANIFEST_LOCAL_OR_CLOUD_PATH",
+    "--install"
+  ],
+  "limits_changed": false,
+  "local_archive_path": ".runtime/public-a358-original-actual/actual-metadata.zip",
+  "one_target": "scripts/verify_autonomous_mix.py",
+  "packet": {
+    "bytes": 53689,
+    "path": ".runtime/public-deadline-addition-successor/source10.zip",
+    "sha256": "3d8ed736c2d7c9372fc0c7bc2dbf12f2ce2b37726ee244e45b4620b5820861b8"
+  },
+  "packet_members": 10,
+  "permanent_tests_before_after": 126,
+  "schema": "public-deadline-one-verifier-installer-association-v1",
+  "source_freeze": {
+    "bytes": 2405,
+    "path": ".runtime/public-deadline-addition-successor/SOURCE-FREEZE.json",
+    "sha256": "d8e63896cb24e60a91d7e172c0391d5c63c100560e4f1b46d634ea616a2ca14a"
+  },
+  "source_members_before_after": 116,
+  "status": "held_source_only_unexecuted",
+  "target_imports_or_tests": false
+}

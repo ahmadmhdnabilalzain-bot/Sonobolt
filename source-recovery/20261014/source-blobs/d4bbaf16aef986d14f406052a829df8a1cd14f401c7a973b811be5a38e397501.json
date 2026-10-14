@@ -1,0 +1,94 @@
+{
+  "change": "Only core docstrings/output provenance literals and contract attribution changed; numerical algorithms/test bodies unchanged. Three affected initial buffers archived once; original SOURCE-PROPOSAL remains historical.",
+  "external": [
+    {
+      "bytes": 9938,
+      "path": "development/generated-intro-tempo-candidate/tempo_clock.py",
+      "sha256": "e852267ec147b2d09ee5fe3cb5d8c1ad41541250555685cd39fc7afd2648e546"
+    },
+    {
+      "bytes": 16385,
+      "path": "development/generated-intro-tempo-candidate/variable_deck.py",
+      "sha256": "ca9b2e3e32f36c31cb5c501bc71a243700c1c8e032c98f45b5b00711c97d0937"
+    },
+    {
+      "bytes": 15541,
+      "path": "src/djai/word_execution.py",
+      "sha256": "7a5558347aeb8fe361fd10a60931d9fed6129f5d333aeb6fb28b5653f5c90f18"
+    },
+    {
+      "bytes": 14731,
+      "path": "src/djai/cut_boundaries.py",
+      "sha256": "2d339e3eeddd8972ae37d1c4dbfbe33aa6e9433dd98b959f4f2278b45b6edd24"
+    },
+    {
+      "bytes": 13080,
+      "path": "src/djai/contracts.py",
+      "sha256": "b50d2a81860807e0bff2dbf67bd9a999de7d7a6a63d5853c5165014459563820"
+    },
+    {
+      "bytes": 23592,
+      "path": "src/djai/scheduled_render.py",
+      "sha256": "723019c900fa111532b5bd82c80d57656ad86cb48d5484f3b1196d23d95e1c8d"
+    },
+    {
+      "bytes": 11607,
+      "path": "src/djai/features.py",
+      "sha256": "638b7f238a8628927f04052712c04355e1da362988228a00ac3feef8d0e4a465"
+    }
+  ],
+  "external_members": 7,
+  "owned": [
+    {
+      "bytes": 7059,
+      "path": "development/original-source-local-tempo-public-candidate/clock/CONTRACT.json",
+      "sha256": "9d671d4ad3dcd5beb8c82bd90eda9db0012a009a59bbbca83afd12f9859437f4"
+    },
+    {
+      "bytes": 6498,
+      "path": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/CONTRACT.json.txt",
+      "sha256": "dd01facb453fb12a0b3f14dea419f68f0295e1b29c4d53d3c2e41af1493facf9"
+    },
+    {
+      "bytes": 11887,
+      "path": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/local_clock.py.txt",
+      "sha256": "4259e9d72570fe5f37ce8530285bad40a6ab62e535e7cbf104b8021ca28bd2dc"
+    },
+    {
+      "bytes": 1278,
+      "path": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/MANIFEST.json",
+      "sha256": "b7f013baa173b3cce0696f1537a51d6210126f855a4c3ba6815d71598cf4347e"
+    },
+    {
+      "bytes": 2416,
+      "path": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/SOURCE-PROPOSAL.json.txt",
+      "sha256": "2244c30c0ea64c24874c2090e55d267314ef911ec0d36d6d90fb6a808122ffa5"
+    },
+    {
+      "bytes": 12162,
+      "path": "development/original-source-local-tempo-public-candidate/clock/local_clock.py",
+      "sha256": "34870f80fe97a734c3554249611c4c4fdf97dd36626e182cc174b1e92bd74159"
+    },
+    {
+      "bytes": 2416,
+      "path": "development/original-source-local-tempo-public-candidate/clock/SOURCE-PROPOSAL.json",
+      "sha256": "2244c30c0ea64c24874c2090e55d267314ef911ec0d36d6d90fb6a808122ffa5"
+    },
+    {
+      "bytes": 14627,
+      "path": "development/original-source-local-tempo-public-candidate/clock/test_clock_words.py",
+      "sha256": "33944245997eee7bd8648aa28c57902bb531d1f8e9851b2799997d8fac6e17b9"
+    },
+    {
+      "bytes": 8995,
+      "path": "development/original-source-local-tempo-public-candidate/clock/word_projection.py",
+      "sha256": "21ac8206d0378108bd959284c7f2f548014d86128a40a0b492408fcb3c5c71eb"
+    }
+  ],
+  "owned_members": 9,
+  "schema": "original-source-local-clock-source-provenance-successor-v1",
+  "scope": "Exactly two original native44100 stereo recordings and genuine frozen automatic reports. Detector-reported estimated pulse intervals are global-tempo-constrained tracker hypotheses, not verified beats, bars, phrases or natural rhythm truth. Pure clock functions perform no file access; connected original authority belongs to clock_authority.py.",
+  "status": "source_only_pending_peer_full_family_origin_and_actual_controls",
+  "test_cases": 10,
+  "total_members": 16
+}

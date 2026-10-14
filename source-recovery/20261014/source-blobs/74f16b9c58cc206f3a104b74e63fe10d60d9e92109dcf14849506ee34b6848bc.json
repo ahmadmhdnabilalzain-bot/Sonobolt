@@ -1,0 +1,179 @@
+{
+  "attempt": "1649de3b076a40448c32f102c3b0cb84",
+  "author_archive_reference": {
+    "bytes": 448387,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/SOURCE-PACKET.zip",
+    "sha256": "cb919414c1d26007f47e0e59c748e9bc5a67af3ba13bcbb9119e9cb838b20b34"
+  },
+  "boot_id_required": "c5befbc5-e5d2-4eb7-9c17-5b8dcab3da4d",
+  "candidate_root": "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/pytest.ini",
+    "--rootdir=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_pulse_lattice.py",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_natural_execution.py",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_natural_default_refusal.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/pytest-temp",
+    "--junitxml=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests.xml"
+  ],
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/temporary"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_consistent_four_and_eight_cycles_preserve_inputs_without_bar_authority"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_fixed_offset_inside_bound_consistent_outside_bound_unresolved"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_cumulative_drift_refuses_complete_interval_even_with_good_opening"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_extra_interior_pulse_is_not_hidden_by_matching_all_dbn_events"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_missing_interior_pulse_is_retained_as_missing"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_edges_do_not_crop_away_missing_endpoints_or_close_competitors"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_half_and_double_pulse_sequences_do_not_pass"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_downbeat_regularization_does_not_require_equal_downbeat_lists"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_ambiguous_reverse_match_stays_unresolved"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_source_logits_prediction_and_method_substitutions_refuse"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_window_extent_order_and_unknown_caller_flags_refuse"
+    },
+    {
+      "classname": "tests.test_pulse_lattice",
+      "name": "test_shared_wrong_grid_still_never_becomes_truth_or_eligibility"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[5]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[6]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[7]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_unqualified_score_and_outside_applicability_cannot_admit"
+    },
+    {
+      "classname": "tests.test_natural_default_refusal",
+      "name": "test_genuine_default_refuses_without_optional_workers_or_master"
+    }
+  ],
+  "expected_count": 17,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--wait-headroom-seconds",
+    "0",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/pytest.ini",
+    "--rootdir=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_pulse_lattice.py",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_natural_execution.py",
+    "/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests/test_natural_default_refusal.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/pytest-temp",
+    "--junitxml=/tmp/djai-pulse-natural-union-1649de3b076a40448c32f102c3b0cb84/tests.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 4,
+  "maximum_final_renders": 3,
+  "maximum_optional_model_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 4194304,
+    "media_or_models": false,
+    "members": 64,
+    "total_bytes": 33554432
+  },
+  "natural_calibration_or_acceptance": false,
+  "runtime_admission": "Fresh root116/126/53 bytes and original owners, selected interpreter/three system tools and installed metadata. No old TMP outputs required; no full third-party-code inventory claim.",
+  "schema": "pulse-natural-seventeen-command-v1",
+  "scope": "Three fake-software-calibration genuine create_mix/component/clock/render positives; genuine empty application catalogue refusal; twelve pure pulse-consistency controls. No learned producer, natural calibration, parent-positive or production acceptance.",
+  "source_freeze_reference": {
+    "bytes": 99017,
+    "path": ".runtime/customer-readiness-next-step/natural-production-kernels-first-connected-retained-refusal-successor/packet/SOURCE-FREEZE.json",
+    "sha256": "4a43b536004bff1f6c152cc1de4f30da7b3c233bf4d99661351e683c7c9085f0"
+  },
+  "source_peer_reference": {
+    "bytes": 3007,
+    "path": ".runtime/natural-production-kernels-first-independent/SOURCE-REVIEW.json",
+    "sha256": "5661fafd1d544e6b3caa19bad3f664878eff2e5e993c83c317a3c2f049a47552"
+  },
+  "source_scope": {
+    "author_archive_members": 144,
+    "author_external_rows": 295,
+    "author_owned_rows": 143,
+    "candidate_python": 137,
+    "canonical_scripts": 53,
+    "canonical_source": 116,
+    "canonical_tests": 126
+  },
+  "sources_per_create_mix": 3
+}

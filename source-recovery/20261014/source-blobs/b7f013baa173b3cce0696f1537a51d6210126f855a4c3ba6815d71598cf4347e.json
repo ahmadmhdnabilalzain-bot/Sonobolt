@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "archive": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/local_clock.py.txt",
+      "bytes": 11887,
+      "original": "development/original-source-local-tempo-public-candidate/clock/local_clock.py",
+      "sha256": "4259e9d72570fe5f37ce8530285bad40a6ab62e535e7cbf104b8021ca28bd2dc"
+    },
+    {
+      "archive": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/CONTRACT.json.txt",
+      "bytes": 6498,
+      "original": "development/original-source-local-tempo-public-candidate/clock/CONTRACT.json",
+      "sha256": "dd01facb453fb12a0b3f14dea419f68f0295e1b29c4d53d3c2e41af1493facf9"
+    },
+    {
+      "archive": "development/original-source-local-tempo-public-candidate/clock/frozen-initial-provenance/SOURCE-PROPOSAL.json.txt",
+      "bytes": 2416,
+      "original": "development/original-source-local-tempo-public-candidate/clock/SOURCE-PROPOSAL.json",
+      "sha256": "2244c30c0ea64c24874c2090e55d267314ef911ec0d36d6d90fb6a808122ffa5"
+    }
+  ],
+  "reason": "Parent requested explicit detector-reported globally tempo-constrained estimated pulse provenance before source or numerical admission.",
+  "schema": "original-clock-unexecuted-provenance-snapshot-v1"
+}

@@ -1,0 +1,587 @@
+{
+  "attempt": "9c848a203985436588c8700e8f371ed7",
+  "author_archive_reference": null,
+  "boot_id_required": "1c890479-4686-4cb8-974c-130a193a7898",
+  "candidate_root": "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_automatic_analysis.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_analysis_obligation_queue.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_learned_rhythm_bridge.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_learned_observation.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_learned_producer.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_execution.py::test_software_calibrated_natural_execution_full_set_pcm",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_original_proofs.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_pcm_normalize.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_decoded_source.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_order.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_order_connected.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests.xml"
+  ],
+  "component_proposals": [
+    {
+      "bytes": 20638,
+      "path": ".runtime/automatic-learned-producer-union-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "7b54187a2fd799290cb4c46b1f869c2469fe225dda9a3aa6006222e882faef30"
+    },
+    {
+      "bytes": 4109,
+      "path": ".runtime/decoded-pcm-normalizer-preparation/callback-closure-successor/SOURCE-PROPOSAL.json",
+      "sha256": "82ccc17b3c86520e17dbe788cebc00984d78639763113db8b32dacce47d8b3ec"
+    },
+    {
+      "bytes": 3930,
+      "path": ".runtime/customer-readiness-next-step/natural-automatic-order-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "7ebd8d71bd6909dc89e2d7417d63f2d78d0c27a90d33e943ba94bfe2d433e548"
+    },
+    {
+      "bytes": 6211,
+      "path": ".runtime/customer-readiness-next-step/natural-original-proof-roundtrip-successor/ordering-composition/SOURCE-PROPOSAL.json",
+      "sha256": "c18b349d23a68823590beca7a51bac1304628453898f16eeb4afd512c5891fe0"
+    },
+    {
+      "bytes": 3855,
+      "path": ".runtime/customer-readiness-next-step/natural-order-connected-control-preparation/SOURCE-PROPOSAL.json",
+      "sha256": "b4717da7ebf70633c268ae54d38b1476df5b5b3b3d5e539a7074076e35681fc3"
+    }
+  ],
+  "controlled_residual_adapter_calls": 2,
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/temporary"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_all_installed_branches_serially_reuse_dependencies_and_remain_partial"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_missing_sound_model_skips_lyrics_without_download_or_losing_baseline"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_failed_stems_prevent_hidden_duplicate_separation_for_sections"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[source]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[timeline]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[model]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[outside]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_bad_source_bound_artifact_is_not_attached[persisted]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_changed_model_is_not_attached"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_original_mutation_aborts_with_durable_failed_record"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_low_optional_headroom_is_explicit_and_never_becomes_instrumental"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_job_resource_violation_prevents_baseline[255.0-64.0]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_job_resource_violation_prevents_baseline[4096.0-3073.0]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_shared_fairness_reserves_later_tracks_and_rendering"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_baseline_cannot_consume_render_reserve_then_claim_deliverable_map"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_invalid_remaining_tracks_fails_before_expensive_work"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_outer_supervisor_stop_is_not_converted_to_optional_success"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_local_adapter_registry_calls_only_installed_functions"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_existing_base_lyric_default_is_not_promoted_by_larger_name"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_one_shot_supervisor_stop_is_fatal_even_if_condition_later_clears"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_unavailable_resource_observation_after_registry_is_fatal"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_changed_then_restored_source_cannot_turn_observed_mutation_into_success"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_admission_headroom_is_rechecked_after_checkpoint_verification"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_later_attachment_cannot_mutate_earlier_completed_artifact"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_orchestrator_identity_is_rechecked_before_map_publication"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[map]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[source]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[orchestrator]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_manifest_write_cannot_publish_mutated_identity[manifest]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_last_registry_callback_cannot_mutate_orchestrator_then_publish_map"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_local_selection_records_fixed_verified_asset_files"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_last_registry_callback_cannot_mutate_earlier_selected_model_asset"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_shared_worker_fatal_type_is_not_swallowed_by_adapter"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_adapter_refuses_launch_without_shared_worker_failure_schema"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_final_map_identity_reads_cannot_consume_reserved_render_time"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_linked_supervised_original_mutation_invalidates_unchanged_derived_artifact[worker]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_linked_supervised_original_mutation_invalidates_unchanged_derived_artifact[journal]"
+    },
+    {
+      "classname": "tests.test_automatic_analysis",
+      "name": "test_secondary_failed_journal_write_does_not_mask_primary_source_fatal"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q1_deferred_first_stems_is_revisited_without_worker_replay"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q2_pool_reserves_other_startups_and_charges_only_actual_time"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q3_discovery_and_final_resource_callbacks_consume_original_grant"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q4_dependency_terminal_failures_and_deferred_prerequisites_are_distinct"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q5_insufficient_pool_is_finite_explicit_and_launches_no_partial_obligation"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q6_fatal_worker_failure_is_never_retried_or_converted_to_partial_success"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q7_late_second_map_observer_cannot_change_first_original_source"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q8_both_obligation_sets_settle_before_any_final_map_is_published"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q9_genuine_create_mix_retains_both_closures_before_planning"
+    },
+    {
+      "classname": "tests.test_analysis_obligation_queue",
+      "name": "test_q10_duplicate_uploads_remain_distinct_and_last_write_cannot_reset_deadline"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_learned_rhythm_adds_one_obligation_without_reordering_original_seven"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_adapter_uses_full_source_worker_and_original_grant"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[missing]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[memory]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_unadmitted_rhythm_never_launches_and_preserves_baseline[time]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_beat_registry_integrity_failure_is_fatal_before_any_worker"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_attached_model_observation_leaves_baseline_and_its_cycles_unchanged"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[source]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[checkpoint]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[timeline]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_rhythm_attachment_refuses_wrong_identity_or_promoted_score[probability]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_source_mutation_still_aborts_the_eight_branch_job"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_full_source_worker_uses_engine_two_threads_and_refuses_late_same_byte_replacement[False]"
+    },
+    {
+      "classname": "tests.test_learned_rhythm_bridge",
+      "name": "test_full_source_worker_uses_engine_two_threads_and_refuses_late_same_byte_replacement[True]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_exact_learned_artifact_runtime_retained_without_quality_promotion"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_missing_learned_observation_does_not_adopt_primary_baseline"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_changed_report_or_source_cannot_reuse_original_learned_artifact[report_prediction]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_changed_report_or_source_cannot_reuse_original_learned_artifact[source_identity]"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_original_runtime_row_cannot_be_omitted"
+    },
+    {
+      "classname": "tests.test_natural_learned_observation",
+      "name": "test_same_byte_foreign_artifact_owner_is_refused_and_preserved"
+    },
+    {
+      "classname": "tests.test_natural_learned_producer",
+      "name": "test_genuine_producer_uses_bound_learned_window_and_one_residual_call_per_source"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[5]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[6]"
+    },
+    {
+      "classname": "tests.test_natural_execution",
+      "name": "test_software_calibrated_natural_execution_full_set_pcm[7]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_persisted_original_proof_roundtrip_keeps_every_owner_value"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_normalized_saved_proof_rejects_same_byte_owner_replacement"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[device]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[inode]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[size]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[mtime]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[ctime]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[links]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[ancestor_path]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[ancestor_device]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_wire_normalization_does_not_replace_any_original_owner_field[ancestor_inode]"
+    },
+    {
+      "classname": "tests.test_natural_original_proofs",
+      "name": "test_mixed_wire_and_tuple_duplicates_keep_original_and_reject_contradiction"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[wav-44100-2]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[wav-48000-2]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[flac-48000-2]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[mp3-44100-2]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[wav-48000-1]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_full_source_decoder_preserves_duration_and_tone_for_declared_formats[wav-8000-1]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_same_byte_encoded_source_replacement_after_decode_refuses_publication"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_invalid_inherited_grant_or_source_refuses_before_decoder[expired]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_invalid_inherited_grant_or_source_refuses_before_decoder[unbounded]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_invalid_inherited_grant_or_source_refuses_before_decoder[threads]"
+    },
+    {
+      "classname": "tests.test_pcm_normalize",
+      "name": "test_invalid_inherited_grant_or_source_refuses_before_decoder[wrong_source]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[complete]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[cleanup_incomplete]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[source_replaced]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[cancelled]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[extended_grant]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[result_mutated_on_final_guard]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[supervisor_replaced]"
+    },
+    {
+      "classname": "tests.test_decoded_source",
+      "name": "test_normalization_caller_retains_original_grant_and_refuses_invalid_transport[source_reference_mutated_on_final_guard]"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_shuffled_input_uses_every_original_once_with_same_source_incoming_intros"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_distant_gap_keeps_all_track_refusal_instead_of_omitting_one_source"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_order_cannot_rebind_request_identity_to_other_selected_source"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_equal_rational_tempos_have_stable_track_identity_tie_break"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_nonexact_or_invalid_tempo_ratio_is_refused[ratio0]"
+    },
+    {
+      "classname": "tests.test_natural_order",
+      "name": "test_nonexact_or_invalid_tempo_ratio_is_refused[ratio1]"
+    },
+    {
+      "classname": "tests.test_natural_order_connected",
+      "name": "test_shuffled_upload_renders_automatic_order_with_original_source_owned_carriers"
+    }
+  ],
+  "expected_count": 110,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--wait-headroom-seconds",
+    "0",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_automatic_analysis.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_analysis_obligation_queue.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_learned_rhythm_bridge.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_learned_observation.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_learned_producer.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_execution.py::test_software_calibrated_natural_execution_full_set_pcm",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_original_proofs.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_pcm_normalize.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_decoded_source.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_order.py",
+    "/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests/test_natural_order_connected.py",
+    "--import-mode=prepend",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/pytest-temp",
+    "--junitxml=/tmp/djai-prepared-mix-connected-union-9c848a203985436588c8700e8f371ed7/tests.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 5,
+  "maximum_final_renders": 4,
+  "maximum_optional_model_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 4194304,
+    "media_or_models": false,
+    "members": 96,
+    "total_bytes": 33554432
+  },
+  "natural_calibration_or_acceptance": false,
+  "runtime_admission": "Fresh root116/126/53 bytes and original owners, selected interpreter/three system tools and installed metadata. No old TMP outputs required; no full third-party-code inventory claim.",
+  "schema": "prepared-mix-connected-110-command-v1",
+  "scope": "Controlled software union: unchanged69 learned queue/producer cases, corrected three5/6/7-bar75-second renders, twelve physical-proof persistence controls, nineteen decoder/wrapper controls, six order controls and one shuffled75-second render. No real models, natural calibration, customer-positive or production acceptance.",
+  "source_freeze_reference": {
+    "bytes": 101003,
+    "path": ".runtime/prepared-mix-connected-union-preparation/packet/SOURCE-FREEZE.json",
+    "sha256": "b96f3af8e0ae1a64ae830478719e22317ad281b9e0fd96d1b6122c7b526bc333"
+  },
+  "source_peer_reference": null,
+  "source_scope": {
+    "author_archive_members": 159,
+    "author_external_rows": 295,
+    "author_owned_rows": 158,
+    "candidate_python": 142,
+    "canonical_scripts": 53,
+    "canonical_source": 116,
+    "canonical_tests": 126
+  },
+  "sources_per_create_mix": null
+}

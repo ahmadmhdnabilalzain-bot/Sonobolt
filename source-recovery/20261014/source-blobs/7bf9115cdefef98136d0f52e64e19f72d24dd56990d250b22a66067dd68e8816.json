@@ -1,0 +1,53 @@
+{
+  "actual_library_seventeen": {
+    "bytes": 12293,
+    "path": ".runtime/adjacent-set-snapshot-composite/QUALIFIED-PREREQUISITE.json",
+    "sha256": "f2ff1993a122819c06185f4a1f92a295ac6c007b158f5ffc098e81d89791a820"
+  },
+  "actual_process_six": {
+    "bytes": 5910,
+    "path": ".runtime/adjacent-set-bridge328-six-actual/QUALIFIED.json",
+    "sha256": "cae723cf74882c58995c51fd00129b4f91095dee7c8977915b78901bf06945b6"
+  },
+  "bridge_source_freeze": {
+    "bytes": 68709,
+    "path": "development/adjacent-tempo-set-performance-subprocess-candidate/SOURCE-ADMITTED268-FREEZE.json",
+    "sha256": "554bc9636fca13e4a7622777711d10c2892f38e4200f344a72968ca644a46b3d"
+  },
+  "controller_source": {
+    "bytes": 28952,
+    "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
+    "sha256": "2ff60f93b2ca18af1b89585587c06dc55109430bb0b1b50fc920ac1c1a3eaa89"
+  },
+  "helper_sources": {
+    "bridge": {
+      "bytes": 15333,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
+      "sha256": "a5befd9e9a6945752b3ec96e6a23416b25d7428e13f3718ab380c32ff3802bde"
+    },
+    "oracle": {
+      "bytes": 25586,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "sha256": "ed7d1fe132fb21dd6d73221077603504ba71f99e9b286b4eac120fc25c5428eb"
+    },
+    "source": {
+      "bytes": 21071,
+      "path": "development/generated-intro-nonzero-entry-candidate/test_nonzero_entry.py",
+      "sha256": "42c85658b6e06a6dfcf0077e636623e7f18a0d575c8ba6a613621836d7e62814"
+    }
+  },
+  "library_source_freeze": {
+    "bytes": 58161,
+    "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+    "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18"
+  },
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "purpose": "One explicit independently composed TEST20 control; no automatic or natural qualification.",
+  "schema": "adjacent-set-twenty-process-prerequisite-v1",
+  "status": "qualified_library17_and_process6"
+}

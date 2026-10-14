@@ -1,0 +1,18 @@
+{
+  "status": "staged_not_audio_executed",
+  "files_sha256": {
+    "DESIGN.md": "4fb99892be8ad73f34f8071b8611c1f40bebab9d999dabb6ddc628965fa1ca13",
+    "src/djai/quality.py": "f7c78d6cce2293f7ebde7bfbaf7e20ea67309906e8a91511a689da74d65abd7d",
+    "tests/test_quality.py": "c7fc7cdace0081e9790d00e6b039b0deb3f3a68387941fa42cb86d5c4f787e6b"
+  },
+  "base_quality_sha256": "b778a36879943ca30e6d90046f40596b1268e96bef62941426ef6e0ed30b7d80",
+  "base_tests_sha256": "a48c41c0dba18ddad1434ed4a716e2b85beaa6e1434096e81aacb0441a4ee7eb",
+  "policy": {
+    "ceiling_dbfs": -3,
+    "meter_guard_db": 0.1,
+    "nonboosting_constant_gain_only": true,
+    "lufs_normalization": false,
+    "limiting_or_compression": false,
+    "maximum_encode_attempts": 3
+  }
+}

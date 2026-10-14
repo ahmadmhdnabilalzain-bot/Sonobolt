@@ -1,0 +1,52 @@
+{
+  "external_files": [
+    {
+      "bytes": 84140,
+      "path": ".runtime/cloud-reports/artbeat-reference-acquisition-link.json",
+      "sha256": "5b70b1c12659f80d1539c36d9b69964ba7f5de2b40be98c14f7949345df63c32"
+    },
+    {
+      "bytes": 475,
+      "path": ".runtime/cloud-reports/artbeat-reference-acquisition-link.stdout.txt",
+      "sha256": "2eb92e1298ab44df7a8c3e5f0a17cc5c5f95d29af9572df6d119fa086b65e649"
+    },
+    {
+      "bytes": 0,
+      "path": ".runtime/cloud-reports/artbeat-reference-acquisition-link.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 15350,
+      "path": ".runtime/artbeat-link-actual-qualification/QUALIFIED.json",
+      "sha256": "0c615f5dc49434b5921c5291834bc08f5407abc9274c505e61952e22641e44f1"
+    },
+    {
+      "bytes": 798,
+      "path": ".runtime/artbeat-link-actual-qualification/PARENT-CLOUD-POSTFLIGHT.json",
+      "sha256": "d8d71e5bfc9d3b0d91c98b67ff95ca00983d2179718f11c9b0c0815080bd421e"
+    },
+    {
+      "bytes": 5391,
+      "path": "development/artbeat-reference-acquisition-link-candidate/SOURCE-FREEZE.json",
+      "sha256": "d8f3c1ad550dbd021d9c9153495a0537c1835b150d4893758704cddebfddd5ba"
+    }
+  ],
+  "external_members": 6,
+  "files": [
+    {
+      "bytes": 2010,
+      "path": "development/artbeat-reference-assessment-candidate/README.md",
+      "sha256": "0cf6f41ddc4a57d9f04268df0c0f2d6e7c9c9e4255d555989b5ded029a94af14"
+    },
+    {
+      "bytes": 16511,
+      "path": "development/artbeat-reference-assessment-candidate/ASSESSMENT-PROTOCOL.json",
+      "sha256": "4fb7932e3977e6e41d61a1c2a9071ab3a49102fced1386f17a9f90fe4ccda5bf"
+    }
+  ],
+  "no_numeric_annotations_read": true,
+  "no_parser_or_model_executed": true,
+  "owned_members": 2,
+  "schema": "artbeat-fixed-eight-assessment-source-freeze-v1",
+  "status": "source_only_inactive"
+}

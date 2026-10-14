@@ -1,0 +1,60 @@
+{
+  "schema": "beat-this-final0-source-freeze-v1",
+  "status": "source_only_no_acquisition_or_inference",
+  "publisher_revision": "b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c",
+  "files": [
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/acquire_final0.py",
+      "bytes": 14685,
+      "sha256": "6ae147599885f8ce526c0369cef71e679950ed3acf433dc5874e5e32760fb4e3"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/FIXED-SOURCE.json",
+      "bytes": 2171,
+      "sha256": "db5b5cd1c072b0109f6ca683c6c87d7a1328aa910efbb22e0fb5a7c052c83474"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/LICENSE.publisher.txt",
+      "bytes": 1113,
+      "sha256": "909ab6549794a18e9bb243aacfadda4a5f308436fc2846f350755c53c4f06ae1"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/README.md",
+      "bytes": 3968,
+      "sha256": "1d13d2b7d8b673a5ffa22cdc572a3b9173e5fa6d4e7ea58fbcf8c3a1bec16bd9"
+    }
+  ],
+  "owned_members": 4,
+  "verification": "Local standard-library AST/compile/JSON/hash checks only; no helper invocation, HTTP checkpoint request, target import, model loading, or inference.",
+  "runtime_admission": "Pending root review, actual cloud acquisition, and separate checkpoint-aware runtime admission.",
+  "root_command": ".venv/bin/python -I -B /workspaces/djai-engine/development/beat-this-final0-acquisition-candidate/acquire_final0.py --acquire",
+  "original_proposal_files": [
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/original-source-proposal/acquire_final0.py.txt",
+      "bytes": 14170,
+      "sha256": "b22f951e92bb819e382f0d43c5f78202a809617c92bac59d31f95f8254380253"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/original-source-proposal/FIXED-SOURCE.json.txt",
+      "bytes": 1985,
+      "sha256": "a90073891ea7e0c21199f334e4b62f1d290f86c7fe2119b02e723c6f5afb1a9a"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/original-source-proposal/LICENSE.publisher.txt.txt",
+      "bytes": 1113,
+      "sha256": "909ab6549794a18e9bb243aacfadda4a5f308436fc2846f350755c53c4f06ae1"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/original-source-proposal/README.md.txt",
+      "bytes": 3258,
+      "sha256": "4cbfbd990c3344c214284a7889652cbb8ef4fc1171e03734072717854fb5cc33"
+    },
+    {
+      "path": "development/beat-this-final0-acquisition-candidate/original-source-proposal/SOURCE-FREEZE.json.txt",
+      "bytes": 1462,
+      "sha256": "d02c8e85efe0c601e7804fd43b3c12eb93664b47bd804c8260888d3d89750241"
+    }
+  ],
+  "reviewed_history_members": 5,
+  "successor_delta": "Original cache-directory identity must match checkpoint ancestry before transfer/open and through final proof. Publisher training-data rights caveat recorded; all URL/model/cap/timeout selections unchanged."
+}

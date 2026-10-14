@@ -1,0 +1,206 @@
+{
+  "activation": false,
+  "command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "--maxfail=1",
+    "-p",
+    "no:cacheprovider",
+    "--import-mode=importlib",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/technique-current247-adb80c845e0849da9ba5f9c04165ea13",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/technique-current247-adb80c845e0849da9ba5f9c04165ea13.xml",
+    "development/technique-integration-candidate/test_parent_publication.py",
+    "development/technique-integration-candidate/test_real_selection_render.py",
+    "development/ci-selector-stems25-current-candidate/test_public_selection.py",
+    "development/recurrence-parent-candidate"
+  ],
+  "current_origin_reference": {
+    "bytes": 46500,
+    "path": ".runtime/technique-parent-pitch-state-preserving-successor/proposed/CURRENT-SOURCE-ORIGIN.json",
+    "sha256": "87f7b89b5eb938de653b95142f8fc815a1a6f80e9271dd36d53ede88eb591c18"
+  },
+  "cwd": "/workspaces/djai-engine",
+  "declared_case_functions": [
+    {
+      "function": "test_parent_accepts_actual_selected_core_receipt_and_retains_all_publication_authorities",
+      "parameter_case_count": 2,
+      "path": "development/technique-integration-candidate/test_parent_publication.py"
+    },
+    {
+      "function": "test_parent_rejects_damaged_selected_execution_or_saved_planning",
+      "parameter_case_count": 2,
+      "path": "development/technique-integration-candidate/test_parent_publication.py"
+    },
+    {
+      "function": "test_parent_terminal_writer_cannot_expose_changed_selected_planning",
+      "parameter_case_count": 1,
+      "path": "development/technique-integration-candidate/test_parent_publication.py"
+    },
+    {
+      "function": "test_public_job_selects_and_executes_real_controls_with_exact_global_audio",
+      "parameter_case_count": 2,
+      "path": "development/technique-integration-candidate/test_real_selection_render.py"
+    },
+    {
+      "function": "test_supervised_public_job_selects_then_renders_and_persists_controls",
+      "parameter_case_count": 3,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_three_source_public_job_uses_each_local_evidence_without_changing_source_geometry",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_public_job_retains_unknown_evidence_and_baseline_controls",
+      "parameter_case_count": 4,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_public_job_protects_voice_after_outgoing_cut_or_before_incoming_cut",
+      "parameter_case_count": 2,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_context_free_public_library_call_preserves_baseline_behavior_even_with_rich_reports",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_unsupported_instruction_does_not_enter_selector_or_renderer",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_selector_time_cannot_reset_the_shared_deadline_or_reach_renderer",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_selector_cannot_replace_source_authority_or_publish_stale_controls",
+      "parameter_case_count": 3,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_changed_selected_execution_is_rejected_and_owned_wav_removed",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_selected_planning_callback_mutation_retracts_success_and_removes_audio",
+      "parameter_case_count": 1,
+      "path": "development/ci-selector-stems25-current-candidate/test_public_selection.py"
+    },
+    {
+      "function": "test_parent_accepts_exact_three_recurrence_policies_bound_to_its_source_inventory",
+      "parameter_case_count": 4,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py"
+    },
+    {
+      "function": "test_parent_rejects_external_path_or_role_spoof_even_with_real_finite_closure",
+      "parameter_case_count": 6,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py"
+    },
+    {
+      "function": "test_parent_requires_matching_original_controller_policy_inventory",
+      "parameter_case_count": 4,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py"
+    },
+    {
+      "function": "test_changed_recurrence_code_read_is_rejected_before_parent_publication",
+      "parameter_case_count": 1,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py"
+    },
+    {
+      "function": "test_changed_policy_after_parent_validation_cannot_expose_terminal_success",
+      "parameter_case_count": 2,
+      "path": "development/recurrence-parent-candidate/test_parent_recurrence.py"
+    }
+  ],
+  "early_stop": "--maxfail=1 intentionally preserves partial/incomplete evidence; all42 are not implied executed.",
+  "environment": {
+    "DJAI_LINKED_GENUINE_METADATA": "1",
+    "DJAI_TECHNIQUES_REAL": "1",
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src"
+  },
+  "expected_by_file": {
+    "development/ci-selector-stems25-current-candidate/test_public_selection.py": 18,
+    "development/recurrence-parent-candidate/test_parent_recurrence.py": 17,
+    "development/technique-integration-candidate/test_parent_publication.py": 5,
+    "development/technique-integration-candidate/test_real_selection_render.py": 2
+  },
+  "expected_declared_case_count": 42,
+  "guard_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "--maxfail=1",
+    "-p",
+    "no:cacheprovider",
+    "--import-mode=importlib",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/technique-current247-adb80c845e0849da9ba5f9c04165ea13",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/technique-current247-adb80c845e0849da9ba5f9c04165ea13.xml",
+    "development/technique-integration-candidate/test_parent_publication.py",
+    "development/technique-integration-candidate/test_real_selection_render.py",
+    "development/ci-selector-stems25-current-candidate/test_public_selection.py",
+    "development/recurrence-parent-candidate"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "merge_clearance": false,
+  "one_use": {
+    "attempt_id": "adb80c845e0849da9ba5f9c04165ea13",
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/technique-current247-adb80c845e0849da9ba5f9c04165ea13",
+    "created": false,
+    "junit": "/workspaces/djai-engine/.runtime/cloud-reports/technique-current247-adb80c845e0849da9ba5f9c04165ea13.xml"
+  },
+  "prerequisite_harness_reference": {
+    "bytes": 9203,
+    "path": ".runtime/technique-harness-pair-delegate-successor/harness.py",
+    "sha256": "1a03ce04e199fb3559efbf0c943bb237b87896488792a34a3f58c9e5a919d606"
+  },
+  "prior_failure_qualification": {
+    "bytes": 4616,
+    "path": ".runtime/technique-current247-first-actual/FAILED-QUALIFIED.json",
+    "sha256": "6867f062ef71d6729f86906c615d86d4b962ac380b0550419261300d937e60bf"
+  },
+  "prior_setup_failure": {
+    "guard_id": "bf9b2b3e65074a06956af0c1346a0446",
+    "tests_reached": false
+  },
+  "schema": "technique-current247-four-selection-diagnostic-command-v1",
+  "selections": [
+    "development/technique-integration-candidate/test_parent_publication.py",
+    "development/technique-integration-candidate/test_real_selection_render.py",
+    "development/ci-selector-stems25-current-candidate/test_public_selection.py",
+    "development/recurrence-parent-candidate"
+  ],
+  "source_findings": [
+    {
+      "disposition": "Prospective preserving setdefault mirror only; all42 original case functions/assertions remain unchanged.",
+      "finding": "Parent controlled fixture omitted immutable pitch-source state mirror."
+    }
+  ],
+  "status": "prospective_fresh_after_root_install_not_executed"
+}

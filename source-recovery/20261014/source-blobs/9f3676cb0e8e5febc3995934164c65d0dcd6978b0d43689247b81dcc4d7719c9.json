@@ -1,0 +1,97 @@
+{
+  "child_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/spectral-excess-location-candidate/test_spectral_location.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-excess-407467002e7e46c68ca370c79415065c",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/spectral-excess-407467002e7e46c68ca370c79415065c-tests.xml",
+    "-q"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "expected_case_count": 8,
+  "expected_junit_names": [
+    "test_S1_exact_even_centers_global_grid_and_window_energy",
+    "test_S2_independent_perbin_excess_matches_direct_spectrum",
+    "test_S3_all_plateaus_edges_ties_and44_boundary",
+    "test_S4_reused_hann_source_pair_freezes_before_envelope_center_metric",
+    "test_S5_reused_triangle_source_pair_freezes_before_envelope_center_metric",
+    "test_S6_polarity_channel_swap_and_common_gain_preserve_locations",
+    "test_S7_missing_nonfinite_order_and_strict_source_boundaries",
+    "test_S8_stationary_carrier_and_competing_attacks_do_not_earn_truth"
+  ],
+  "expected_node_ids": [
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S1_exact_even_centers_global_grid_and_window_energy",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S2_independent_perbin_excess_matches_direct_spectrum",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S3_all_plateaus_edges_ties_and44_boundary",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S4_reused_hann_source_pair_freezes_before_envelope_center_metric",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S5_reused_triangle_source_pair_freezes_before_envelope_center_metric",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S6_polarity_channel_swap_and_common_gain_preserve_locations",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S7_missing_nonfinite_order_and_strict_source_boundaries",
+    "development/spectral-excess-location-candidate/test_spectral_location.py::test_S8_stationary_carrier_and_competing_attacks_do_not_earn_truth"
+  ],
+  "files": [
+    {
+      "bytes": 7102,
+      "path": "SPECIFICATION.json",
+      "sha256": "94fc8914fedee499fc5799523045aef95088b222f7067756a232782e95b672e3"
+    },
+    {
+      "bytes": 353,
+      "path": "SPECIFICATION-SEAL.json",
+      "sha256": "934eb0b4d0e0318c74ee413dfbd37549bf07dc0b0874f78b4693b0461e6adb00"
+    },
+    {
+      "bytes": 9036,
+      "path": "spectral_location.py",
+      "sha256": "4910d4b5d21e0a1cfc06fdc9cf2b038ac9ca6e33a1ee3730a7f180cc41abcf4a"
+    },
+    {
+      "bytes": 11734,
+      "path": "test_spectral_location.py",
+      "sha256": "7eae5d7a4034199cc272676e0f3049669812fbb3d79570c2a970b66495c043e2"
+    },
+    {
+      "bytes": 2020,
+      "path": "SCOPE.md",
+      "sha256": "7932ed13334d051bd764d3553aa28f17a5c17b10feccc8ef69906873bbe15ae8"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "outer_command": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-m",
+    "pytest",
+    "/workspaces/djai-engine/development/spectral-excess-location-candidate/test_spectral_location.py",
+    "--basetemp",
+    "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-excess-407467002e7e46c68ca370c79415065c",
+    "--junitxml",
+    "/workspaces/djai-engine/.runtime/verification/spectral-excess-407467002e7e46c68ca370c79415065c-tests.xml",
+    "-q"
+  ],
+  "preflight": {
+    "basetemp": "/workspaces/djai-engine/.runtime/verification-workspaces/spectral-excess-407467002e7e46c68ca370c79415065c",
+    "both_paths_must_be_absent": true,
+    "default_retention_pruning": false,
+    "junitxml": "/workspaces/djai-engine/.runtime/verification/spectral-excess-407467002e7e46c68ca370c79415065c-tests.xml",
+    "root_must_prove_original_parent_chains": true
+  },
+  "requires": "Future guarded tests import NumPy; no local numerical/project imports. No installed runtime/native/source-file decoding qualification.",
+  "schema": "spectral-excess-location-controls-v1",
+  "scope": "Prospective spectral concentration. Outcome-informed development reuse. Actual necessary precision gates may fail; no unseen/natural/onset/beat/clock claim.",
+  "status": "source_prepared_unexecuted"
+}

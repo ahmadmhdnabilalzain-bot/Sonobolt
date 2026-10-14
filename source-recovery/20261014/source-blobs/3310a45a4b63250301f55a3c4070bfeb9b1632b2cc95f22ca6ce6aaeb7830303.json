@@ -1,0 +1,110 @@
+{
+  "schema": "pyin-exact-viterbi-controls-manifest-v1",
+  "status": "held_source_only_unexecuted",
+  "purpose": "Twelve independent-reference software parity controls; no timing/model/natural acceptance and no performance measurement.",
+  "expected_count": 12,
+  "expected_cases": [
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c1_ordinary_explicit_path_and_score"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c2_fixed_random_exact_parity"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c3_banded_with_finite_floor"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c4_dense_transitions_and_interior_minimum"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c5_equal_scores_choose_first_original_index"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c6_floor_transition_can_win"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c7_floor_argmax_occurs_after_rounded_addition"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c8_one_frame_and_one_state"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c9_extremes_subnormal_and_signed_zero"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c10_noncontiguous_array_views"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c11_outside_domain_uses_genuine_original_fallback"
+    },
+    {
+      "classname": "development.pyin-exact-viterbi-candidate.test_exact_viterbi",
+      "name": "test_c12_original_pyin_frontend_isolated_exact_parity"
+    }
+  ],
+  "fixed_sources": {
+    "exact_viterbi.py": {
+      "bytes": 5553,
+      "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+    },
+    "test_exact_viterbi.py": {
+      "bytes": 10179,
+      "sha256": "5da1abf7eb4c0efb88db454e9fca6bd0541b80cff9b2d57a05dccb8190dfcc39"
+    },
+    "DESIGN.json": {
+      "bytes": 4005,
+      "sha256": "cd883dd218f2b60f27e8471bcdc40f0f604c94d0048ec38e89e5a263f941b2c3"
+    },
+    "DESIGN-CLARIFICATION.md": {
+      "bytes": 1345,
+      "sha256": "38070187dc9467f47e2f3dd46989d115f0c0f3c8e396034d7fdb41fae41bde0d"
+    }
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536
+  },
+  "environment": {
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "basetemp": "/workspaces/djai-engine/.runtime/temp/pyin-exact12-36a057f9b22d4886bbffb375de3827bd",
+  "junit": "/workspaces/djai-engine/.runtime/cloud-reports/pyin-exact12-36a057f9b22d4886bbffb375de3827bd.xml",
+  "scratch_policy": "Root must prove direct ancestors and both exact leaves absent before the one authorized launch; no pytest default pruning, existing path reuse or deletion.",
+  "command": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "development/pyin-exact-viterbi-candidate/test_exact_viterbi.py",
+    "--basetemp=/workspaces/djai-engine/.runtime/temp/pyin-exact12-36a057f9b22d4886bbffb375de3827bd",
+    "--junitxml=/workspaces/djai-engine/.runtime/cloud-reports/pyin-exact12-36a057f9b22d4886bbffb375de3827bd.xml"
+  ],
+  "source_boundary": "All frozen candidate source and the original dense/pYIN source references must match before and after; root generic guard records canonical production source114. No new runtime composition.",
+  "claims_excluded": [
+    "Execution or pass before actual guard",
+    "Measured optimization or natural-job completion",
+    "Music/pitch accuracy",
+    "Installed module mutation or canonical integration"
+  ]
+}

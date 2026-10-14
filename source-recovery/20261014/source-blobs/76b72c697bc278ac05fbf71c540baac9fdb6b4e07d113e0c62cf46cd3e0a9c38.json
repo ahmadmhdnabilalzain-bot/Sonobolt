@@ -1,0 +1,62 @@
+{
+  "algorithm_globals": "Private FunctionType copies only; installed module functions and their globals remain original and are proved before/after.",
+  "kernel_byte_exact": {
+    "bytes": 5553,
+    "path": "development/pyin-exact-full-worker-candidate/pyin_full_runtime/exact_viterbi.py",
+    "sha256": "409cd976ada3b775796c8fcf6d5cc942942d039be23bd05e3f792623c80af276"
+  },
+  "runner_changes": [
+    "Same original regular-worker start before genuine jobs preflight; same inherited marker FD and interpreter/source physical epochs.",
+    "New private namespace, exact actual twelve-case Q/kernel/source/control/raw-record association and final complete artifact/cleanup transport proof.",
+    "Q/schema/status and all literal metadata retained before importing private runtime; kernel is byte-identical to qualified software reference."
+  ],
+  "schema": "pyin-exact-full-worker-source-delta-v1",
+  "scope": "New cold full-source performance experiment, no full-input byte parity asserted, no timing accuracy/natural/public/merge credit.",
+  "status": "held_source_only_unexecuted",
+  "transport_checks": [
+    {
+      "literal_predecessor": {
+        "bytes": 30125,
+        "path": "development/pyin-exact-full-worker-candidate/originals/stage146-jobs.py.txt",
+        "sha256": "4c4e42b895903df2ffddeb246d3de4e9f5995c2a34d71232f69491c5dfc7593e"
+      },
+      "reverse_text_exact": true,
+      "target": {
+        "bytes": 30120,
+        "path": "development/pyin-exact-full-worker-candidate/pyin_full_runtime/jobs.py",
+        "sha256": "62b68d05d6defa7d844ebebb5b14a7717e6ece6711c14098954291adfb49f3fd"
+      }
+    },
+    {
+      "literal_predecessor": {
+        "bytes": 5237,
+        "path": "development/pyin-exact-full-worker-candidate/originals/stage146-markers.py.txt",
+        "sha256": "1ee348dadcca9375d1899f78d889f0f25bbb1f4b176cdef98e437c07ed327f49"
+      },
+      "reverse_text_exact": true,
+      "target": {
+        "bytes": 5262,
+        "path": "development/pyin-exact-full-worker-candidate/pyin_full_runtime/markers.py",
+        "sha256": "c4f54a099df79236ec244bb043ef58307d4cd647071d5cf2a53a5de007aa443c"
+      }
+    },
+    {
+      "literal_predecessor": {
+        "bytes": 3711,
+        "path": "development/pyin-exact-full-worker-candidate/originals/pitch_tracking.py.txt",
+        "sha256": "2b8be3aa3d73ec9f314d699f7eeea5f817585329eaf2150beb58b2b748ad91aa"
+      },
+      "original_estimation_emission_and_configuration_AST_exact_after_declared_adapter_and_markers_removed": true,
+      "target": {
+        "bytes": 4284,
+        "path": "development/pyin-exact-full-worker-candidate/pyin_full_runtime/pitch_tracking.py",
+        "sha256": "487d2ec77b43fc2d8ee4f629a39045e7352ced11e1be6ab5bb55796ca09f0793"
+      }
+    }
+  ],
+  "worker_changes": [
+    "Original canonical worker body retains decode/read/full tracker/modulation/distribution/fingerprint and publication. PrivateFrontend provides original FunctionType pyin/viterbi code with exact recurrence dispatch.",
+    "Complete canonical frame/core/context/row-clock checks are additional refusal guards. Private execution counters are additional metadata; original estimator configuration and semantic labels remain unchanged.",
+    "Silence threshold and original bypass stay unchanged; one observational counter is added within that existing branch. No new pYIN call."
+  ]
+}

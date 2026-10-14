@@ -1,0 +1,268 @@
+{
+  "actual_control_admission": "Root supplied independent q path/bytes/SHA only after actual complete6. Original raw XML is retained verbatim; independent q owns semantic XML parsing. Wrapper directly verifies exact guard/cmd/caps/current114/stdio and original physical evidence.",
+  "external_files": [
+    {
+      "bytes": 6399,
+      "path": ".runtime/coherent-pulse-controls-actual/QUALIFIED.json",
+      "sha256": "b94a7d04d2199cb46e2071dc8079c4fafa77b253c8ef9f51cf2b7797f5dc4f3f"
+    },
+    {
+      "bytes": 4718,
+      "path": ".runtime/connected-path-next-gate-audit/INDEPENDENT-REVIEW.json",
+      "sha256": "395ded2816ef0a9f518375e76acf6457bcc7c34532b753fbc807d556cf2984b3"
+    },
+    {
+      "bytes": 14996,
+      "path": ".runtime/connected-path-next-gate-audit/REVIEW.json",
+      "sha256": "8d2fc1d2497812c497b8592a46e787cb6af0bb0035aaf0907a1b052521663fc2"
+    },
+    {
+      "bytes": 1027,
+      "path": ".runtime/connected-path-next-gate-audit/SCOPE-CLARIFICATION.json",
+      "sha256": "7fb0d772da04fef8ca6b280b594b2ddf086eafd1b60a805b3f9c196ab3ac22aa"
+    },
+    {
+      "bytes": 2293,
+      "path": ".runtime/original-fine-phase277-controls-actual/PARENT-TRANSPORT-ASSOCIATION.json",
+      "sha256": "3e33139a2eee450bbd9339d3f5a0df76106362d31d9038cb56e93625fdd6f7a6"
+    },
+    {
+      "bytes": 7196,
+      "path": ".runtime/original-fine-phase277-controls-actual/QUALIFIED-FAILED.json",
+      "sha256": "7e9107f9ea922d9045db03d36d6ab26b0116d07f44a20d1f49de79ee5ad474ad"
+    },
+    {
+      "bytes": 347455,
+      "path": ".runtime/original-local-tempo335-positive-actual/QUALIFIED-FAILURE.json",
+      "sha256": "d885359a638654ab71ebc005256c0c0cba58afaed932a81f7ec510d58a24be9c"
+    },
+    {
+      "bytes": 6697,
+      "path": ".runtime/spectral-excess8-controls-actual/QUALIFIED.json",
+      "sha256": "cc0f9ee17abe32358cb2ad1e485907e5a73f197710f9d18f9a8a56e19872f703"
+    },
+    {
+      "bytes": 18801,
+      "path": ".runtime/timing-extent-runtime429-independent-actual/QUALIFIED.json",
+      "sha256": "06221781b169b63a5da8de5ad5b21aa4c04d4b23270b0880a7e368243c00daf2"
+    },
+    {
+      "bytes": 4607,
+      "path": "development/coherent-pulse-feasibility-candidate/MANIFEST.json",
+      "sha256": "cb6633ce433e50560ca9afe81e14a15bf9f9aae09a9487cb300f3a623c4bdd04"
+    },
+    {
+      "bytes": 2637,
+      "path": "development/coherent-pulse-feasibility-candidate/SCOPE.md",
+      "sha256": "d09778c444bc62ebf2d9a925ae4cb2642b31b1b3fb63d4e9856fc43506dc1f63"
+    },
+    {
+      "bytes": 1678,
+      "path": "development/coherent-pulse-feasibility-candidate/SOURCE-FREEZE.json",
+      "sha256": "434c7af1eb2859e289d9c9e72c2f53656775b527054b6a460f3c0bed3e70dc32"
+    },
+    {
+      "bytes": 6311,
+      "path": "development/coherent-pulse-feasibility-candidate/affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    },
+    {
+      "bytes": 9228,
+      "path": "development/coherent-pulse-feasibility-candidate/test_affine_pulse.py",
+      "sha256": "3b1bc698b23229c0ddb0568681f5823ee802ce553951f16b59d2094980f94cbc"
+    },
+    {
+      "bytes": 12689,
+      "path": "development/generated-intro-tempo-candidate/intro_contract.py",
+      "sha256": "ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470"
+    },
+    {
+      "bytes": 5890,
+      "path": "development/original-source-fine-phase-measurement-candidate/README.md",
+      "sha256": "54d77006f19d446e37d2b5efe220431da7d2b34e5a35442189ece08ba24a33c5"
+    },
+    {
+      "bytes": 67019,
+      "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-ORIGIN.json",
+      "sha256": "c4e28dca8e6fcab09581673f88914abda2dc7c385d41da131fa7ab0821e8ed69"
+    },
+    {
+      "bytes": 51036,
+      "path": "development/original-source-fine-phase-measurement-candidate/SOURCE-PAIR-ORDER-SUCCESSOR-FREEZE.json",
+      "sha256": "106a7846cb605f100208b3460bc5427c19826d4108cbc5f9f93ea913b0c086d6"
+    },
+    {
+      "bytes": 4606,
+      "path": "development/original-source-fine-phase-measurement-candidate/authority.py",
+      "sha256": "340876da074e0484b5796b55141d805ee93ed8664e4ec7e7b8c03b62b1446bea"
+    },
+    {
+      "bytes": 13717,
+      "path": "development/original-source-fine-phase-measurement-candidate/fine_phase.py",
+      "sha256": "a8df1f87ac8143652aa5f205ae869f51ce98330b3894cff07033e5d1e1629f3b"
+    },
+    {
+      "bytes": 7690,
+      "path": "development/original-source-fine-phase-measurement-candidate/observe_originals.py",
+      "sha256": "55458dda514801d4c9473735b99262e31fda192ec012538b4d217d998ef5dccb"
+    },
+    {
+      "bytes": 9446,
+      "path": "development/original-source-fine-phase-observation-design-candidate/INPUTS.json",
+      "sha256": "2c7c1c4329d0ee73c2ee68349d4b97b0d377781be80bbe6c7521c6cc62a50551"
+    },
+    {
+      "bytes": 6783,
+      "path": "development/original-source-fine-phase-observation-design-candidate/NEXT-METHOD.md",
+      "sha256": "08dd9d7ec2adc30973cc7587c13de2dec0a4efe9ff7704d6d1bc10689375ecc0"
+    },
+    {
+      "bytes": 6373,
+      "path": "development/original-source-fine-phase-observation-design-candidate/SOURCE-MEMBERSHIP-SUCCESSOR-FREEZE.json",
+      "sha256": "f3108f03a0bac9acb3dcd200dfc216069b64ef8211aa72e98b165b904e69c09e"
+    },
+    {
+      "bytes": 22828,
+      "path": "development/original-source-fine-phase-observation-design-candidate/run_observation.py",
+      "sha256": "c2236c540db8bfa21a345fb41c5caa15d914d784fbb863d72fa310118f72274b"
+    },
+    {
+      "bytes": 4700,
+      "path": "development/spectral-excess-location-candidate/MANIFEST.json",
+      "sha256": "9f3676cb0e8e5febc3995934164c65d0dcd6978b0d43689247b81dcc4d7719c9"
+    },
+    {
+      "bytes": 2020,
+      "path": "development/spectral-excess-location-candidate/SCOPE.md",
+      "sha256": "7932ed13334d051bd764d3553aa28f17a5c17b10feccc8ef69906873bbe15ae8"
+    },
+    {
+      "bytes": 2109,
+      "path": "development/spectral-excess-location-candidate/SOURCE-FREEZE.json",
+      "sha256": "224f69c2dd0b6d8f364c03933bbfe9d20a9b1446c42411d007a77205c4746437"
+    },
+    {
+      "bytes": 353,
+      "path": "development/spectral-excess-location-candidate/SPECIFICATION-SEAL.json",
+      "sha256": "934eb0b4d0e0318c74ee413dfbd37549bf07dc0b0874f78b4693b0461e6adb00"
+    },
+    {
+      "bytes": 7102,
+      "path": "development/spectral-excess-location-candidate/SPECIFICATION.json",
+      "sha256": "94fc8914fedee499fc5799523045aef95088b222f7067756a232782e95b672e3"
+    },
+    {
+      "bytes": 9036,
+      "path": "development/spectral-excess-location-candidate/spectral_location.py",
+      "sha256": "4910d4b5d21e0a1cfc06fdc9cf2b038ac9ca6e33a1ee3730a7f180cc41abcf4a"
+    },
+    {
+      "bytes": 11734,
+      "path": "development/spectral-excess-location-candidate/test_spectral_location.py",
+      "sha256": "7eae5d7a4034199cc272676e0f3049669812fbb3d79570c2a970b66495c043e2"
+    },
+    {
+      "bytes": 5768,
+      "path": "scripts/run_guarded_check.py",
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 4218,
+      "path": "development/spectral-original-pair-observation-candidate/ADMISSION.json",
+      "sha256": "471e55624d054d891d75298c6c3bf0f8c48025607ffc9c084d85bc8cc5e12075"
+    },
+    {
+      "bytes": 2517,
+      "path": "development/spectral-original-pair-observation-candidate/CONSUMER-SOURCE-PINS.json",
+      "sha256": "5cec1f7a33d5f947edfaba965ead9bd02d53ec630fcf5872c99a84b688c05f8d"
+    },
+    {
+      "bytes": 13213,
+      "path": "development/spectral-original-pair-observation-candidate/consumer.py",
+      "sha256": "5f62f147a2e2d01c0a17d36233753418d4ecc0957b83b143ba8e6bf3527c63ba"
+    },
+    {
+      "bytes": 5624,
+      "path": "development/spectral-original-pair-observation-candidate/CONTROL-MANIFEST.json",
+      "sha256": "22ff32af780b10839c5563b21efcd8c2184b862a2c039cc6f72b1d19cae9d27b"
+    },
+    {
+      "bytes": 11600,
+      "path": "development/spectral-original-pair-observation-candidate/DESIGN.md",
+      "sha256": "3145980328e80bc7bdd86c2155a23776dc05d7691b1183a8d1bc3ac45fdc390e"
+    },
+    {
+      "bytes": 6670,
+      "path": "development/spectral-original-pair-observation-candidate/EXECUTION.md",
+      "sha256": "d7fc1b5223c902c731132d70d3a8a0cfabbaf16bc432ba8e96d01f20da720437"
+    },
+    {
+      "bytes": 2314,
+      "path": "development/spectral-original-pair-observation-candidate/INTERFACE-CLARIFICATION.md",
+      "sha256": "fd732c2256d45867c7843ea02c3b4ac61a5159806f616ef8fd71026de7fd7e73"
+    },
+    {
+      "bytes": 34240,
+      "path": "development/spectral-original-pair-observation-candidate/run_observation.py",
+      "sha256": "70cf9e40835c4850c18098f8a316be095345d9f9f488e6f79cb77507231738bd"
+    },
+    {
+      "bytes": 2404,
+      "path": "development/spectral-original-pair-observation-candidate/SPAN-POLICY-CLARIFICATION.md",
+      "sha256": "4f6d7c2a93de1a5c89eed1b908a23d5b9975c77759c258ed73abcc51f4dc5d03"
+    },
+    {
+      "bytes": 11355,
+      "path": "development/spectral-original-pair-observation-candidate/test_consumer.py",
+      "sha256": "655e2a2f5493573cc3a3b378138bc37d827ccf57fb5191e7fc50902b96b42db8"
+    },
+    {
+      "bytes": 2042,
+      "path": "development/spectral-original-pair-observation-candidate/WRAPPER-MANIFEST.json",
+      "sha256": "d15de8c23b6765440a5f201cc860cdee0a8ad638bdb34da8efcb440719cd5963"
+    }
+  ],
+  "local_validation": {
+    "full_direct_byte_hashes": true,
+    "original_early_read_load_AST_exact": true,
+    "production114_permanent125_membership_and_bytes": true,
+    "project_or_target_imports": false,
+    "python_ast_compile_only": 3,
+    "static_declared_consumer_cases": 6,
+    "tests_or_DSP_execution": false
+  },
+  "provenance": "Direct pinned reuse only. Original277 full source and original runtime20709 authority are reopened by existing unchanged source22 admission semantics; no historical tree copied or runtime role relabelled.",
+  "roles": {
+    "affine_solver": {
+      "bytes": 6311,
+      "path": "development/coherent-pulse-feasibility-candidate/affine_pulse.py",
+      "sha256": "fb309ea79f1a88e7e11411d3642b4b68996b17d22292d91e33a9ad256281dc6e"
+    },
+    "consumer": {
+      "bytes": 13213,
+      "path": "development/spectral-original-pair-observation-candidate/consumer.py",
+      "sha256": "5f62f147a2e2d01c0a17d36233753418d4ecc0957b83b143ba8e6bf3527c63ba"
+    },
+    "control_manifest": {
+      "bytes": 5624,
+      "path": "development/spectral-original-pair-observation-candidate/CONTROL-MANIFEST.json",
+      "sha256": "22ff32af780b10839c5563b21efcd8c2184b862a2c039cc6f72b1d19cae9d27b"
+    },
+    "spectral_observer": {
+      "bytes": 9036,
+      "path": "development/spectral-excess-location-candidate/spectral_location.py",
+      "sha256": "4910d4b5d21e0a1cfc06fdc9cf2b038ac9ca6e33a1ee3730a7f180cc41abcf4a"
+    }
+  },
+  "runtime_dependency_only": {
+    "bytes": 7880943,
+    "path": "/workspaces/djai-engine/.runtime/cloud-reports/artbeat-timing-diagnostic-extent-runtime-admission.json",
+    "sha256": "842ab4edac16ede5a5f901a25c4e8a5d0861e2153f9785deb9ab3df3ab2ef62d"
+  },
+  "schema": "spectral-original-pair-wrapper-source-v1",
+  "scope": "G0a: all145 spectral observations saved before pure complete consumption and every conditional affine run. No selected witness, labels, scorer, clock, G0b/G1, P22/P23 or natural musical accuracy.",
+  "status": "source_only_unexecuted_requires_independent_actual_consumer_controls",
+  "total_members": 44
+}

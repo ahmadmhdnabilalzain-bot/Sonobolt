@@ -1,0 +1,80 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py",
+    "-q",
+    "--junitxml=.runtime/cloud-reports/artbeat-timing-diagnostic-extent-controls-tests.xml"
+  ],
+  "case_ids": [
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D1_identity_and_ties",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D2_fixed_offset",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D3_density_transition",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D4_native_clock_and_source",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D5_feature_channel_and_boundaries",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D6_silence_and_constant_logits",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D7_all_eight_reference_barrier",
+    "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py::test_D8_terminal_authority"
+  ],
+  "count": 8,
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "src"
+  },
+  "junit_identities": [
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D1_identity_and_ties"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D2_fixed_offset"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D3_density_transition"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D4_native_clock_and_source"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D5_feature_channel_and_boundaries"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D6_silence_and_constant_logits"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D7_all_eight_reference_barrier"
+    },
+    {
+      "classname": "development.artbeat-timing-diagnostic-extent-candidate.implementation.test_timing_controls",
+      "name": "test_D8_terminal_authority"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "schema": "artbeat-timing-diagnostic-eight-controls-v1",
+  "scope": "Synthetic descriptive arithmetic and real retained-file/authority/publication controls only; no corpus, trained inference, actual bootstrap admission, musical diagnosis or provider qualification. D4 additionally uses pinned installed LogMelSpect on synthetic analysis buffers; no learned model or resampling claim.",
+  "status": "source_only_pending_actual_successor_eight_controls",
+  "test_reference": {
+    "bytes": 27513,
+    "path": "development/artbeat-timing-diagnostic-extent-candidate/implementation/test_timing_controls.py",
+    "sha256": "faf3428ea427644e6bdee1c6e1103120a8c80f9eaa35db5e13da734633b7f055"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "files": [
+    {
+      "bytes": 1368,
+      "path": "development/turbo-current-ci-publication-stage-candidate/originals/qualify-integration.yml",
+      "sha256": "018802f7fa260edea960005440a6ccf4ba7dbf892f5b5b83f0ee249e9d87caa4"
+    },
+    {
+      "bytes": 37612,
+      "path": "development/turbo-current-ci-publication-stage-candidate/originals/verify.yml",
+      "sha256": "96fffd95ca970d508a8b8a0b474b41405e8c429107b9278d01bfa2a24f9e0927"
+    },
+    {
+      "bytes": 1217,
+      "path": "development/turbo-current-ci-publication-stage-candidate/README.md",
+      "sha256": "5d4db85848859ac22eae9ee5a20c173200e7ed3d657af4178faa4f34bd16c4e6"
+    },
+    {
+      "bytes": 39426,
+      "path": "development/turbo-current-ci-publication-stage-candidate/STAGE-PATHS.txt",
+      "sha256": "1cf43ef1ed99ade5731e0c708e2ba5e5caf10c652288ac1d30a66f309c2ce3cd"
+    },
+    {
+      "bytes": 534460,
+      "path": "development/turbo-current-ci-publication-stage-candidate/STAGE-PLAN.json",
+      "sha256": "e3ed89adc3172b78099408fe672d3f71d7045cce789cd8f29e01352caeb61cea"
+    },
+    {
+      "bytes": 2514,
+      "path": "development/turbo-current-ci-publication-stage-candidate/WORKFLOW-REPLACEMENTS.json",
+      "sha256": "5a79d45551813c7d7254bf2d6fef108e4b1a1c45db5288ba71992c945e3f653f"
+    }
+  ],
+  "schema": "turbo-current-ci-stage-source-snapshot-v1",
+  "status": "source_only_no_staging_or_execution"
+}

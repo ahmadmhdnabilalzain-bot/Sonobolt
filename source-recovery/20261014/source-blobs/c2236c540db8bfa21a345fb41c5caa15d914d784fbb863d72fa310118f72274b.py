@@ -1,0 +1,359 @@
+"""One descriptive retained-pair observation; no clock or precision admission."""
+from collections import Counter
+from copy import deepcopy
+from fractions import Fraction
+import argparse
+import hashlib
+import importlib.machinery
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+from types import ModuleType
+
+ROOT = Path('/workspaces/djai-engine')
+HERE = ROOT/'development/original-source-fine-phase-observation-design-candidate'
+COMPANION = ROOT/'development/original-source-fine-phase-measurement-candidate'
+RUNTIME = {'path': str(ROOT/'.runtime/cloud-reports/artbeat-timing-diagnostic-extent-runtime-admission.json'),
+           'bytes': 7880943, 'sha256': '842ab4edac16ede5a5f901a25c4e8a5d0861e2153f9785deb9ab3df3ab2ef62d'}
+RUNTIME_QUALIFICATION = {'path': str(ROOT/'.runtime/timing-extent-runtime429-independent-actual/QUALIFIED.json'),
+    'bytes': 18801, 'sha256': '06221781b169b63a5da8de5ad5b21aa4c04d4b23270b0880a7e368243c00daf2'}
+A_PIN = {'path': str(COMPANION/'authority.py'), 'bytes': 4606,
+         'sha256': '340876da074e0484b5796b55141d805ee93ed8664e4ec7e7b8c03b62b1446bea'}
+C_PIN = {'path': str(ROOT/'development/generated-intro-tempo-candidate/intro_contract.py'),
+         'bytes': 12689, 'sha256': 'ccfc10fbab938475a392355c0473d5803303effc456a8e12a65b2802fe7ee470'}
+COMPANION_FREEZE = {'path': str(COMPANION/'SOURCE-PAIR-ORDER-SUCCESSOR-FREEZE.json'),
+                    'bytes': 51036, 'sha256': '106a7846cb605f100208b3460bc5427c19826d4108cbc5f9f93ea913b0c086d6'}
+INPUTS = {'path': str(HERE/'INPUTS.json'), 'bytes': 9446,
+          'sha256': '2c7c1c4329d0ee73c2ee68349d4b97b0d377781be80bbe6c7521c6cc62a50551'}
+LIMITS = {'process_tree_mib': 3072, 'available_floor_mib': 256,
+          'deadline_seconds': 600, 'minimum_launch_mib': 1536}
+
+
+def early_read(row):
+    """Read only pinned stdlib bootstrap code before its original authority exists."""
+    p = Path(row['path']); before = p.lstat()
+    if p.resolve() != p or p.is_symlink() or not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        raise ValueError('Indirect bootstrap source.')
+    parents = [(str(x), x.lstat().st_dev, x.lstat().st_ino, x.lstat().st_mode) for x in p.parents]
+    if any(x.is_symlink() or x.resolve() != x or not x.is_dir() for x in p.parents):
+        raise ValueError('Indirect bootstrap parent.')
+    with p.open('rb') as f:
+        fd = os.fstat(f.fileno())
+        if (fd.st_dev, fd.st_ino, fd.st_mode, fd.st_nlink, fd.st_size, fd.st_mtime_ns) != (
+                before.st_dev, before.st_ino, before.st_mode, before.st_nlink, before.st_size, before.st_mtime_ns):
+            raise ValueError('Bootstrap descriptor changed.')
+        data = f.read(row['bytes']+1)
+    after = p.lstat()
+    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    if (tuple(getattr(before, k) for k in fields) != tuple(getattr(after, k) for k in fields)
+            or parents != [(str(x), x.lstat().st_dev, x.lstat().st_ino, x.lstat().st_mode) for x in p.parents]
+            or len(data) != row['bytes'] or hashlib.sha256(data).hexdigest() != row['sha256']):
+        raise ValueError('Original bootstrap identity changed.')
+    return data, tuple(getattr(before, k) for k in fields) + (tuple(parents),)
+
+
+def load(name, row, body):
+    if name in sys.modules:
+        raise ValueError('Private observation namespace is occupied.')
+    module = ModuleType(name); module.__file__ = row['path']; module.__package__ = name.rpartition('.')[0]
+    sys.modules[name] = module
+    try:
+        exec(compile(body, row['path'], 'exec'), module.__dict__)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--observe', action='store_true', required=True)
+    parser.add_argument('--freeze-bytes', type=int, required=True)
+    parser.add_argument('--freeze-sha256', required=True)
+    parser.add_argument('--output', required=True)
+    args = parser.parse_args()
+    if sys.platform != 'linux' or Path.cwd() != ROOT or Path(__file__) != HERE/'run_observation.py':
+        raise ValueError('This observation is root-guarded cloud-only.')
+    if not 1 <= args.freeze_bytes <= 65536:
+        raise ValueError('The direct source freeze must be bounded.')
+    with Path(__file__).open('rb') as f: self_raw = f.read(65537)
+    if len(self_raw) > 65536:
+        raise ValueError('Wrapper source exceeds its fixed bootstrap bound.')
+    _, self_physical = early_read({'path': __file__, 'bytes': len(self_raw),
+                                   'sha256': hashlib.sha256(self_raw).hexdigest()})
+    prefix = '_retained_pair_observation'
+    if prefix in sys.modules:
+        raise ValueError('Private observation package namespace is occupied.')
+    package = ModuleType(prefix); package.__path__ = [str(COMPANION)]; sys.modules[prefix] = package
+    a_body, a_physical = early_read(A_PIN); a = load(prefix+'.authority', A_PIN, a_body)
+    held = {}
+
+    def absolute(row):
+        return {**row, 'path': str(ROOT/row['path']) if not Path(row['path']).is_absolute() else row['path']}
+
+    def hold(row):
+        expected = absolute(row)
+        if expected['path'] in held:
+            original = held[expected['path']]
+            if any(original[k] != expected[k] for k in ('path', 'bytes', 'sha256')):
+                raise ValueError('Contradictory original authority.')
+            a.prove(original)
+            if 'physical' in expected and a.encoded(original['physical']) != a.encoded(expected['physical']):
+                raise ValueError('Original A physical association changed.')
+            return original
+        original = a.prove(expected); held[original['path']] = original
+        return original
+
+    def read(row):
+        return a.read(hold(row))[0]
+
+    hold(A_PIN)
+    if Path(A_PIN['path']).read_bytes() != a_body or a.encoded(held[A_PIN['path']]['physical']) != a.encoded(a_physical):
+        raise ValueError('Loaded original authority source changed.')
+    source_freeze = read({'path': str(HERE/'SOURCE-MEMBERSHIP-SUCCESSOR-FREEZE.json'),
+                          'bytes': args.freeze_bytes, 'sha256': args.freeze_sha256})
+    if source_freeze['schema'] != 'fine-phase-retained-pair-wrapper-source-v1':
+        raise ValueError('Wrong direct wrapper source epoch.')
+    for row in source_freeze['files'] + source_freeze['external_files']:
+        hold(row)
+    if (str(HERE/'run_observation.py') not in held or Path(__file__).read_bytes() != self_raw
+            or a.encoded(held[__file__]['physical']) != a.encoded(self_physical)):
+        raise ValueError('Running wrapper source is not independently admitted.')
+    own_freeze_buffer = a.encoded(source_freeze)
+    cf = read(COMPANION_FREEZE)
+    if len(cf['files']) + len(cf['external_files']) != 277:
+        raise ValueError('Unexpected companion epoch.')
+    for row in cf['files'] + cf['external_files']:
+        hold(row)
+    origin = read(hold(a.reference(COMPANION/'SOURCE-ORIGIN.json')))
+    inputs = read(INPUTS)
+    failed = read(inputs['failed_precision_qualification'])
+    if failed['counts'] != {'errors': 0, 'failed': 2, 'passed': 6, 'skipped': 0}:
+        raise ValueError('The original failed precision gate must remain explicit.')
+    runtime = read(RUNTIME)
+    runtime_qualification = read(RUNTIME_QUALIFICATION)
+    if (runtime_qualification['runtime'] != RUNTIME
+            or runtime_qualification['status'] != 'qualified_metadata_composition_original_captured_stream_scope'):
+        raise ValueError('The independent dependency-runtime qualification differs.')
+    if runtime['schema'] != 'artbeat-timing-diagnostic-runtime-admission-v1' or len(runtime['files']) != 20709:
+        raise ValueError('The qualified dependency runtime differs.')
+    runtime_paths = [row['path'] for row in runtime['files']]
+    runtime_path_set = set(runtime_paths)
+    if len(runtime_path_set) != len(runtime_paths):
+        raise ValueError('Duplicate runtime authority.')
+    for row in runtime['files']:
+        hold(row)
+
+    def membership():
+        for key, folder, count, other in [('source_members', 'src/djai', 114, 'production_source_members'),
+                                          ('test_members', 'tests', 125, 'permanent_test_members')]:
+            actual = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/folder).rglob('*.py'))
+            if actual != runtime[key] or actual != origin[other] or len(actual) != count:
+                raise ValueError('Original source membership changed.')
+        for name, expected in runtime['import_roots'].items():
+            spec = importlib.machinery.PathFinder.find_spec(name)
+            if spec is None or spec.origin != expected:
+                raise ValueError('Original import root differs: '+name)
+        for name, row in runtime['distribution_closure'].items():
+            distribution = importlib.metadata.distribution(name)
+            actual = sorted((str(x), str(Path(distribution.locate_file(x)).resolve())) for x in distribution.files or []
+                            if not str(x).endswith(('.pyc','.pyo')) and '__pycache__' not in str(x))
+            expected = sorted((x['record_member'], x['resolved_path']) for x in row['members'])
+            if actual != expected or distribution.version != row['version']:
+                raise ValueError('Original installed distribution differs: '+name)
+        if len(runtime['distribution_closure']) != 45 or len(runtime['fingerprint_metadata']) != 18:
+            raise ValueError('Original runtime membership counts differ.')
+        for name, row in runtime['fingerprint_metadata'].items():
+            distribution = importlib.metadata.distribution(name)
+            metadata = [str(Path(distribution.locate_file(x)).resolve()) for x in distribution.files or []
+                        if str(x).endswith('.dist-info/METADATA')]
+            if row['status'] != 'present' or metadata != [row['metadata_path']] or distribution.version != row['version']:
+                raise ValueError('Original metadata fingerprint differs: '+name)
+    membership()
+
+    # The unchanged parent owns the sole600-second allowance. No inner reset.
+    parent = os.getppid(); proc = Path('/proc')
+    birth = (proc/str(parent)/'stat').read_text().rsplit(')', 1)[1].split()[19]
+    stdout_path = Path(os.readlink(proc/'self/fd/1')); stderr_path = Path(os.readlink(proc/'self/fd/2'))
+    guard_path = stdout_path.parent/'result.json'
+    if (stdout_path.name != 'stdout.txt' or stderr_path != stdout_path.with_name('stderr.txt')
+            or stdout_path.parent.parent != ROOT/'.runtime/verification'
+            or not stdout_path.parent.name.startswith('guarded-')):
+        raise ValueError('Original guard streams are not bound.')
+    def stream_identity(fd, path):
+        leaf = path.lstat(); descriptor = os.fstat(fd)
+        fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink')
+        identity = tuple(getattr(leaf, k) for k in fields)
+        if (not stat.S_ISREG(leaf.st_mode) or leaf.st_nlink != 1 or path.resolve() != path
+                or identity != tuple(getattr(descriptor, k) for k in fields)):
+            raise ValueError('Original guard stream descriptor differs.')
+        parents = tuple((str(x), x.lstat().st_dev, x.lstat().st_ino, x.lstat().st_mode) for x in path.parents)
+        if any(x.resolve() != x or x.is_symlink() or not x.is_dir() for x in path.parents):
+            raise ValueError('Original guard stream ancestor differs.')
+        return identity, parents
+    stream_owners = (stream_identity(1, stdout_path), stream_identity(2, stderr_path))
+    command = (proc/'self/cmdline').read_bytes().rstrip(b'\0').decode().split('\0')
+    parent_command = (proc/str(parent)/'cmdline').read_bytes()
+    if str(ROOT/'scripts/run_guarded_check.py').encode()+b'\0' not in parent_command:
+        raise ValueError('A genuine original parent guard is required.')
+
+    def guard():
+        value = json.loads(guard_path.read_bytes())
+        if (os.getppid() != parent or (proc/str(parent)/'stat').read_text().rsplit(')', 1)[1].split()[19] != birth
+                or (proc/str(parent)/'cmdline').read_bytes() != parent_command
+                or Path(os.readlink(proc/'self/fd/1')) != stdout_path
+                or Path(os.readlink(proc/'self/fd/2')) != stderr_path
+                or (stream_identity(1, stdout_path), stream_identity(2, stderr_path)) != stream_owners
+                or value.get('status') != 'running' or value.get('limits') != LIMITS
+                or value.get('command') != command):
+            raise ValueError('Original guard association changed.')
+        expected = {str(ROOT/name): held[str(ROOT/name)]['sha256'] for name in runtime['source_members']}
+        if value.get('source_hashes_at_launch') != expected:
+            raise ValueError('Guard did not launch the original114 source epoch.')
+        return value
+    guard()
+
+    # All original runtime bytes are admitted before these genuine target imports.
+    from djai.contracts import validate_report
+    from djai.automatic_analysis import verify_dependency_closure
+    bindings = (validate_report, verify_dependency_closure)
+    c_body, c_physical = early_read(C_PIN); hold(C_PIN)
+    if a.encoded(held[C_PIN['path']]['physical']) != a.encoded(c_physical):
+        raise ValueError('Original helper changed before load.')
+    C = load(prefix+'.original_contract', C_PIN, c_body)
+    selected = {row['archive_name']: row for row in inputs['selected_original_metadata']}
+    historical = read(inputs['failure_qualification'])
+    collected_rows = {row['archive_name']: row for row in historical['payload']['files']}
+    for member, row in selected.items():
+        declared = collected_rows[member]
+        if any(row[k] != declared[k] for k in ('path', 'bytes', 'sha256')):
+            raise ValueError('Selected original metadata association differs.')
+        current = hold(row)
+        # Collector schema is root-first ancestors and a seven-field leaf stamp.
+        # Compare its original fields explicitly; never rewrite the old record.
+        if (a.encoded(current['physical'][:7]) != a.encoded(declared['physical'])
+                or a.encoded(current['physical'][7]) != a.encoded(list(reversed(declared['ancestors'])))):
+            raise ValueError('Original collected metadata physical identity changed.')
+    clock_inputs = read(selected[inputs['clock_input_member']])
+    if clock_inputs.get('schema') != 'original-source-local-clock-inputs-v1':
+        raise ValueError('Original input document differs.')
+    request = read(clock_inputs['request_reference'])
+    c_proofs = []
+    for row in clock_inputs['original_contract_proofs']:
+        checked = C._proof(row)
+        if C._buffer(checked['physical']) != C._buffer(row['physical']):
+            raise ValueError('Original C physical proof differs; no rebaseline.')
+        c_proofs.append(checked)
+        hold({k: row[k] for k in ('path', 'bytes', 'sha256')})
+    records = []; closures = []; reports = []
+    for i, case in enumerate(inputs['cases']):
+        source = clock_inputs['source_references'][i]
+        report = read(clock_inputs['report_references'][i]); validate_report(report)
+        closure = clock_inputs['original_closures'][i]; verify_dependency_closure(closure)
+        if (source != case['source_reference'] or source['path'] != request['tracks'][i]['source_path']
+                or source['sha256'] != request['tracks'][i]['source_sha256']
+                or report['source']['sha256'] != source['sha256'] or closure['source_sha256'] != source['sha256']
+                or report['analysis']['rhythm']['status'] != 'estimated'
+                or len(report['analysis']['rhythm']['beats_seconds']) != case['historical_declared_pulse_count']):
+            raise ValueError('Original pair/source/report association differs.')
+        for dependency in closure['dependencies']:
+            hold({k: dependency[k] for k in ('path', 'bytes', 'sha256')})
+        automatic_row = next(row for row in closure['dependencies'] if row['path'] == closure['map_path'])
+        if a.encoded(read(automatic_row)) != a.encoded(report):
+            raise ValueError('Original automatic and copied map values differ.')
+        records.append({'source_reference': hold({k: source[k] for k in ('path', 'bytes', 'sha256')}),
+                        'report_reference': hold(clock_inputs['report_references'][i])})
+        closures.append(closure); reports.append(report)
+    if len(records) != 2 or len(request['tracks']) != 2:
+        raise ValueError('Exactly the original pair is required.')
+    input_seal = a.encoded([runtime, runtime_qualification, inputs, clock_inputs, request, records, closures, reports])
+    for name in ('fine_phase', 'observe_originals'):
+        row = held[str(COMPANION/(name+'.py'))]
+        body, physical = early_read(row)
+        if a.encoded(physical) != a.encoded(row['physical']):
+            raise ValueError('Original companion source changed before load.')
+        load(prefix+'.'+name, row, body)
+    measure = sys.modules[prefix+'.observe_originals']
+    output = Path(args.output)
+    if (output.parent != ROOT/'.runtime/fine-phase-original-observations' or output.exists()
+            or not output.name.startswith('observe-') or len(output.name) != 40):
+        raise ValueError('Require a new one-use observation output leaf.')
+    int(output.name[8:], 16)
+    parents = measure._directories(output.parent); output.mkdir(); directories = measure._directories(output)
+    if directories[1:] != parents:
+        raise ValueError('Original output parent changed.')
+    owners = []; published = []
+
+    def terminal_proof():
+        import djai.contracts as contracts
+        import djai.automatic_analysis as automatic
+        if bindings != (contracts.validate_report, automatic.verify_dependency_closure):
+            raise ValueError('Canonical verifier bindings changed.')
+        guard(); membership()
+        if a.encoded([runtime, runtime_qualification, inputs, clock_inputs, request, records, closures, reports]) != input_seal:
+            raise ValueError('Original observation buffers changed.')
+        if a.encoded(source_freeze) != own_freeze_buffer or measure._directories(output) != directories:
+            raise ValueError('Original output/source authority changed.')
+        # Fresh mapping membership must stay within the originally admitted runtime.
+        for line in (proc/'self/maps').read_text().splitlines():
+            parts = line.split(maxsplit=5)
+            if len(parts) == 6 and parts[5].startswith('/'):
+                path = str(Path(parts[5]).resolve())
+                if path not in held or path not in runtime_path_set:
+                    raise ValueError('An unadmitted native mapping was loaded: '+path)
+        for closure in closures: verify_dependency_closure(closure)
+        C._verify(c_proofs)
+        a.verify(list(held.values()) + published)
+        guard()  # Native metadata comparison only, no observer or source rebaseline.
+
+    try:
+        guard()
+        companion_result = measure.collect_pair(records, output/'pair')
+        owners.append(deepcopy(companion_result)); published.append(companion_result)
+        result = read(companion_result); pair_ref = result['observation_reference']; pair = read(pair_ref)
+        source_summaries = []
+        if len(pair['source_observations']) != 2:
+            raise ValueError('The complete original pair was not retained.')
+        for case, reference in zip(inputs['cases'], pair['source_observations']):
+            observation = read(reference); events = [read(row) for row in observation['event_references']]
+            midpoints = [read(row) for row in observation['midpoint_references']]
+            if (len(events) != case['historical_declared_pulse_count'] or len(midpoints) != len(events)-1
+                    or observation['native_frames'] != case['source_reference']['frames']
+                    or observation['sample_rate_hz'] != case['source_reference']['sample_rate_hz']
+                    or observation['channels'] != case['source_reference']['channels']
+                    or observation['reported_bpm_unchanged'] != case['historical_reported_bpm']):
+                raise ValueError('Full native observation extent or original report count differs.')
+            residuals = []
+            for row in events:
+                bounds = row['location_interval']; point = Fraction(*row['reported_native_frame'])
+                interval = None if bounds is None else [[(Fraction(x)-point).numerator, (Fraction(x)-point).denominator] for x in bounds]
+                residuals.append({'event_index': row['index'], 'status': row['status'], 'reported_coordinate_residual_interval': interval})
+            source_summaries.append({'source_observation': reference, 'event_count': len(events), 'midpoint_count': len(midpoints),
+                'event_status_counts': dict(Counter(row['status'] for row in events)),
+                'midpoint_warning_counts': dict(Counter(str(row['comparison']['possible_subdivision_warning']) for row in midpoints)),
+                'residual_intervals': residuals})
+        summary = a.publish(output/'summary.json', {'schema': 'fine-phase-retained-pair-descriptive-summary-v1',
+            'sources': source_summaries, 'failed_precision_qualification': inputs['failed_precision_qualification'],
+            'phase_precision_validated': False, 'clock_activation': False, 'beat_truth': 'unknown'})
+        owners.append(deepcopy(summary)); published.append(summary)
+        terminal = a.publish(output/'result.json', {'schema': 'fine-phase-retained-pair-observation-result-v1',
+            'status': 'descriptive_observation_complete_precision_failed', 'companion_result': companion_result,
+            'summary_reference': summary, 'runtime_dependency_reference': RUNTIME,
+            'runtime_role_relabelled': False, 'source_freeze_reference': held[str(HERE/'SOURCE-MEMBERSHIP-SUCCESSOR-FREEZE.json')],
+            'guard_result_path': str(guard_path), 'guard_parent_pid': parent, 'guard_parent_birth_ticks': birth,
+            'scope': 'Unchanged277 on original constructed inputs and genuine reports; no labels/clock/scorer/inference.',
+            'phase_precision_validated': False, 'clock_activation': False})
+        owners.append(deepcopy(terminal)); published.append(terminal)
+        terminal_proof()
+        print(a.encoded({'status': 'descriptive_observation_complete_precision_failed', 'result_reference': terminal}).decode(), flush=True)
+    except BaseException:
+        for owner in reversed(owners): a.remove_owned(owner)
+        raise
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

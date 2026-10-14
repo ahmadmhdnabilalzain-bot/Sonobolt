@@ -1,0 +1,95 @@
+{
+  "activation": false,
+  "additional_outer_guard": false,
+  "argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "/tmp/djai-jamalt-discovery-family-98ec3b4dc40c4130a11c8b4f03b8e3bd/supervisor_candidate.py",
+    "--jam-alt-launcher"
+  ],
+  "attempt_id": "bd28f87b36584fa0ba1bf1b31dfc9965",
+  "duration_seconds": 60,
+  "environment_assignments": {
+    "DJAI_QUEUE_PAIR_QUALIFICATIONS_BYTES": "1499",
+    "DJAI_QUEUE_PAIR_QUALIFICATIONS_PATH": "/tmp/djai-jamalt-discovery-family-98ec3b4dc40c4130a11c8b4f03b8e3bd/RUNTIME-QUALIFICATIONS.json",
+    "DJAI_QUEUE_PAIR_QUALIFICATIONS_SHA256": "f7aefa714f0b94417cd84a8bc0d53786584e53fe6b94902dba3b7a5c9e3491a9",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "TMPDIR": "/tmp/djai-jamalt-discovery-temp"
+  },
+  "environment_remove_exact": [
+    "DJAI_PYIN_CANONICAL",
+    "DJAI_QUEUE_TEST_MODE",
+    "TMPDIR",
+    "TMP",
+    "TEMP"
+  ],
+  "environment_remove_prefixes": [
+    "PYTHON",
+    "PYTEST",
+    "DJAI_QUEUE_PAIR_QUALIFICATIONS"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_attempts": 1,
+  "maximum_renders": 2,
+  "merge_clearance": false,
+  "natural_acceptance": false,
+  "original_assets": [
+    {
+      "artist": "Rxbyn",
+      "bytes": 5672448,
+      "id": "Rxbyn_-_Bad_Side",
+      "license": {
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "family": "CC BY",
+        "source_sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "version": "3.0"
+      },
+      "path_relative_to_project": "benchmarks/jam-alt-pilot/original/Rxbyn_-_Bad_Side.mp3",
+      "publisher_git_pointer_oid": "99b6cba93f42eaa6cf67860f72b51579ffc2d957",
+      "publisher_repository_path": "subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/en/audio/Rxbyn_-_Bad_Side.mp3",
+      "retained_duration_seconds": 216.55525,
+      "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+      "title": "Bad Side"
+    },
+    {
+      "artist": "I'M FRESH! YOU'RE PRETTY!",
+      "bytes": 6289920,
+      "id": "CHRISTMAS_AVEC_TOI_-_imfreshyourepretty",
+      "license": {
+        "evidence": "CSV/JSONL family plus matching WCOP and TCOP of the exact publisher-hash-matched MP3",
+        "family": "CC BY",
+        "source_sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+        "url": "http://creativecommons.org/licenses/by/3.0/",
+        "version": "3.0"
+      },
+      "path_relative_to_project": "benchmarks/jam-alt-pilot/original/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "publisher_git_pointer_oid": "8ad4200c31c8292dd7420181563c60f4b615d37c",
+      "publisher_repository_path": "subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "publisher_url": "https://huggingface.co/datasets/jamendolyrics/jam-alt/resolve/28302224954ef050fe752d1628dd9bac4fc8c02b/subsets/fr/audio/CHRISTMAS_AVEC_TOI_-_imfreshyourepretty.mp3",
+      "retained_duration_seconds": 233.63325,
+      "sha256": "618f9ce69e7703e5f0574c754f20b9899f602afd5792d832876d12b995d96fa7",
+      "title": "CHRISTMAS AVEC TOI"
+    }
+  ],
+  "output_root": "/tmp/djai-jamalt-discovery-verification",
+  "render_reserve_seconds": 90,
+  "reservation_path": "/tmp/djai-jamalt-discovery-family-98ec3b4dc40c4130a11c8b4f03b8e3bd/ATTEMPT.json",
+  "retry": false,
+  "schema": "jamalt-discovery-fixed-tmp-one-use-command-v1",
+  "status": "source_proposal_not_invoked",
+  "supervisor_sets_cpu_threads": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2"
+  },
+  "temporary_root": "/tmp/djai-jamalt-discovery-temp",
+  "wait_seconds": 0,
+  "working_directory": "/workspaces/djai-engine"
+}

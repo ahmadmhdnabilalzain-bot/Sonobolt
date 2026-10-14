@@ -1,0 +1,101 @@
+{
+  "activation": false,
+  "all_three_helper_ASTs_exact": true,
+  "attempt": "74aa90ef949d4424a8dacc4f86c4c6b5",
+  "basis_reference": {
+    "bytes": 7403,
+    "path": ".runtime/dispatch_two_track_prepared_entry_reuse_bass_once.py",
+    "sha256": "a940124a7e133b50e4ef21dcecdad251ae1ee9c54ad0311c479303b4125a3928"
+  },
+  "caps_unchanged": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "control_manifest_reference": {
+    "bytes": 5822,
+    "path": "development/two-track-prepared-entry-adapter-candidate/CONTROL-MANIFEST.json",
+    "sha256": "9ac6e0e874aca7f0486687bb13b4b24a92bc43a7d6453026530c251804900db7"
+  },
+  "expected_cases": [
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P1_every_upload_prepared_generated_or_reused_once[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P2_complete_bar_mix_and_reuse_without_doubled_prefix[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P3_one_dry_vocal_owner_and_live_source_reports[8]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P4_unknown_wet_tail_refuses_without_playable_output"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[4]"
+    },
+    {
+      "classname": "development.two-track-prepared-entry-adapter-candidate.test_prepared_entries",
+      "name": "test_P5_natural_profiles_cannot_be_minted_by_caller_flags[8]"
+    }
+  ],
+  "literal_replacements": [
+    [
+      "SOURCE-REUSE-BASS-SUCCESSOR-FREEZE.json",
+      "SOURCE-PROPORTIONAL-PRESENCE-SUCCESSOR-FREEZE.json"
+    ],
+    [
+      "FREEZE_BYTES = 122560",
+      "FREEZE_BYTES = 126772"
+    ],
+    [
+      "93378f28bccf4ca0520dbc6de76f22808d43935ab816c91c68a2df1d9c2c857e",
+      "b1c862f504b2050ea4acedcf6dded59141c8de4698565656208aea41d3108065"
+    ],
+    [
+      "(MANIFEST,4963,'fa96f003fc2538003799e777fd532ca549c3e5cc3f6445fdfd58fa53fbb925d9')",
+      "(MANIFEST,5822,'9ac6e0e874aca7f0486687bb13b4b24a92bc43a7d6453026530c251804900db7')"
+    ],
+    [
+      "FREEZE_SHA,'568'",
+      "FREEZE_SHA,'578'"
+    ],
+    [
+      "aa87f1935d564908a3e54f306808b657",
+      "74aa90ef949d4424a8dacc4f86c4c6b5"
+    ]
+  ],
+  "merge_clearance": false,
+  "operator_reference": {
+    "bytes": 7414,
+    "path": ".runtime/dispatch_two_track_prepared_entry_proportional_presence_once.py",
+    "sha256": "cab6d879a0f436bca6cecca2b447e74f14e15d20e2ddd497fcf647dcaf51f9af"
+  },
+  "production_or_fixture_changes": false,
+  "reverse_reconstructs_original_full_bytes": true,
+  "schema": "prepared-entry-proportional-presence-operator-source-association-v1",
+  "source_freeze_reference": {
+    "bytes": 126772,
+    "path": "development/two-track-prepared-entry-adapter-candidate/SOURCE-PROPORTIONAL-PRESENCE-SUCCESSOR-FREEZE.json",
+    "sha256": "b1c862f504b2050ea4acedcf6dded59141c8de4698565656208aea41d3108065"
+  },
+  "source_rows": 578,
+  "status": "source_only_not_invoked"
+}

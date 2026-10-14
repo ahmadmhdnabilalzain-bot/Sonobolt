@@ -1,0 +1,37 @@
+{
+  "delta": "Only HERE assignment relocates source driver; all functions unchanged. Protocol/metric byte exact.",
+  "external_files": {
+    "development/natural-voice-constructed-reference-candidate/PROTOCOL.json": {
+      "bytes": 4374,
+      "sha256": "1f3f4d12af32ec9e918da2d4eed9d575a63192ff41f0703b780c98cf09a38cf7"
+    },
+    "development/natural-voice-constructed-reference-candidate/SOURCE-PROPOSAL.json": {
+      "bytes": 20174,
+      "sha256": "d89ad2e84d3b708323601a5b34e65562acb0ba9060e331706f9ce520b8270c37"
+    },
+    "development/natural-voice-constructed-reference-candidate/measure_constructed_reference.py": {
+      "bytes": 38717,
+      "sha256": "ef9cf10405bfb715ca3e97e4538b41ef18f80ece87f148b36afdfa5e432a9bdc"
+    },
+    "development/natural-voice-constructed-reference-candidate/reference_metrics.py": {
+      "bytes": 7341,
+      "sha256": "7d4d9710692a9e548f5c9fcf373dc53d9142b7cc8fc793b565b7b5e61fe19f08"
+    }
+  },
+  "files": {
+    "PROTOCOL.json": {
+      "bytes": 4374,
+      "sha256": "1f3f4d12af32ec9e918da2d4eed9d575a63192ff41f0703b780c98cf09a38cf7"
+    },
+    "measure_constructed_reference.py": {
+      "bytes": 38723,
+      "sha256": "83e7d94871a03e60e7aa1810e54ca0eee93db921af033e00d8d03975bf63cbe6"
+    },
+    "reference_metrics.py": {
+      "bytes": 7341,
+      "sha256": "7d4d9710692a9e548f5c9fcf373dc53d9142b7cc8fc793b565b7b5e61fe19f08"
+    }
+  },
+  "schema": "constructed-natural-reference-ready-source-v1",
+  "status": "inactive_CONFIG_and_runtime_receipt_not_created"
+}

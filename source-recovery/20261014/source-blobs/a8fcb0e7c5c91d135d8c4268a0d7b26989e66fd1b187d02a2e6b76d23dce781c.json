@@ -1,0 +1,63 @@
+{
+  "schema": "instrumental-entry-current116-red-operator-source-delta-v1",
+  "status": "held_source_only_unexecuted",
+  "original": {
+    "path": ".runtime/dispatch_instrumental_entry_red_once.py",
+    "bytes": 6867,
+    "sha256": "ca0e411be0aade40dccae43b18c49310343003e712fc82b5dfe9b9f5c941b132"
+  },
+  "successor": {
+    "path": ".runtime/dispatch_instrumental_entry_current116_red_once.py",
+    "bytes": 6852,
+    "sha256": "e4faa613046b53b8283dcd8341602154427bae67cbafcb04fcc73572d3ec1505"
+  },
+  "freeze": {
+    "path": "development/instrumental-entry-current116-route-successor/SOURCE-FREEZE.json",
+    "bytes": 104646,
+    "sha256": "081aa00537778e2debe19ab809091be2b872f1b4db9f80bdb2a76f2bf1d4effd"
+  },
+  "manifest": {
+    "path": "development/instrumental-entry-current116-route-successor/CONTROL-MANIFEST.json",
+    "bytes": 3746,
+    "sha256": "a9bfde9c1b0a666757a8f74e2a0699a21b3599ec32dc2740237e01ed716ab930"
+  },
+  "literal_substitutions": [
+    {
+      "from": "instrumental-entry-required-integration-candidate",
+      "to": "instrumental-entry-current116-route-successor"
+    },
+    {
+      "from": "FREEZE_BYTES = 97612",
+      "to": "FREEZE_BYTES = 104646"
+    },
+    {
+      "from": "b123c05a2477fca121ad5aebab52fb10ad7bf79a9505364d189a9f462f4aa392",
+      "to": "081aa00537778e2debe19ab809091be2b872f1b4db9f80bdb2a76f2bf1d4effd"
+    },
+    {
+      "from": "(MANIFEST,3782,'c18487437ea87a067604f04cce7f099acc4812dbd0670fd7db97ca41c238c612')",
+      "to": "(MANIFEST,3746,'a9bfde9c1b0a666757a8f74e2a0699a21b3599ec32dc2740237e01ed716ab930')"
+    },
+    {
+      "from": "FREEZE_SHA,'461'",
+      "to": "FREEZE_SHA,'494'"
+    },
+    {
+      "from": "514b36c10e07465ab337bac3d21e536f",
+      "to": "00d30084fb90429586359305be4c9499"
+    }
+  ],
+  "reverse_all_original_bytes_exact": true,
+  "all_three_helper_function_asts_unchanged": true,
+  "scope": "Only new sibling test folder/classname,494-source freeze/manifest pins and fresh one-use UUID. No policy repair; old3ERROR actual remains failed setup. Original600/3072/256/1536 guard, environment scrubbing, exact3 IDs/max2controller calls, exclusive FD reservation and original authority final proof unchanged.",
+  "future_operator_invocation": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-I",
+    "-B",
+    "/workspaces/djai-engine/.runtime/dispatch_instrumental_entry_current116_red_once.py"
+  ],
+  "required_next": "Independent source/operator peer then root-owned fresh cloud source and absence preflight; no output paths created here.",
+  "numerical_calls": false,
+  "target_imports": false,
+  "old_sources_unchanged": true
+}

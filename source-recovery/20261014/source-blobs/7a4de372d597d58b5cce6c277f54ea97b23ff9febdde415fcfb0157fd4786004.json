@@ -1,0 +1,36 @@
+{
+  "schema": "fresh-cleanup9-read-only-proposal-freeze-v1",
+  "status": "proposal_only_no_deletion_or_executor",
+  "commit": "83eadaaed192b04f9d73393cad27852f6eb91d5f",
+  "files": {
+    "DELETE-ALLOWLIST.json": {
+      "bytes": 49397,
+      "sha256": "c263c46ecee7ffa104503489a3a29b595e6d4b442aa96a755b723c4c8d4d5115"
+    },
+    "prepare_read_only_audit.py": {
+      "bytes": 13016,
+      "sha256": "398e1a2039bb694709e527b0ce254f54e8282b86407b62f31b12ca02e4016ef9"
+    },
+    "READ-ONLY-AUDIT.json": {
+      "bytes": 4986899,
+      "sha256": "9e92912c3915f82f63633a474accf46fada707ae0072c2eb75e1f0e4eeaa1b19"
+    },
+    "README.md": {
+      "bytes": 3937,
+      "sha256": "c0d7bf7379aa1d4fcac9ea47ec3918c6e5da8c8322c04953f91784532ff1efb7"
+    },
+    "UNADMITTED-INITIAL-PREPARATION.json": {
+      "bytes": 938,
+      "sha256": "2e899918b0462abee6fa81e39050e8d1e510134238d9a89dff0503f034dc19fa"
+    },
+    "unadmitted-initial-prepare_read_only_audit.py.txt": {
+      "bytes": 12761,
+      "sha256": "86bff9cf6efaddc66d87a827236f1fa6861a09b2704f5e2460353d06e41cd9da"
+    }
+  },
+  "candidate_count": 8,
+  "candidate_bytes": 308842,
+  "directory_count": 0,
+  "retained_count": 280,
+  "scope": "Eight exact registered published literal receipt duplicates only. Fresh wordGREEN149 replaces unadmitted historical RED verification attempt by a separate captured epoch."
+}

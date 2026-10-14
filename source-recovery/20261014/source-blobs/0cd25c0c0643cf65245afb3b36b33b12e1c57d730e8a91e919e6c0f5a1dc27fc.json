@@ -1,0 +1,25 @@
+{
+  "status": "unexecuted_preparation_history",
+  "files": {
+    "finalize_current.py": {
+      "bytes": 5799,
+      "sha256": "42f3779ac4b488811f942f33e766ea87b7a37302217c090e20f582baa45c3ba2"
+    },
+    "conftest.py": {
+      "bytes": 1353,
+      "sha256": "0bfc98a9a1dc26f1e2277a1fe7de0996f5808148f29fed3384c03fdfc038e51c"
+    },
+    "test_public_selection.py": {
+      "bytes": 12272,
+      "sha256": "ee5658c7851a81aaf09de98e4a78a62246e9e7c02ee021dc77d78d67c0c202f7"
+    },
+    "README.md": {
+      "bytes": 956,
+      "sha256": "85ad2a4455eac3c851705f014f430c925ac6f2c0bae8e8e88386c5a4c63e351a"
+    },
+    "PREPARATION-FREEZE.json": {
+      "bytes": 1279,
+      "sha256": "9ef8b103e1d08e65c096dd77c3a125702ce615e8345e7297cf3345391eb823ad"
+    }
+  }
+}

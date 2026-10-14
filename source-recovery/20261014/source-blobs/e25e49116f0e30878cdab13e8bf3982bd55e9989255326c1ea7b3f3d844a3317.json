@@ -1,0 +1,102 @@
+{
+  "attempt": "4f264bf91436416c9da4afed088eee0b",
+  "candidate_metadata_root": "/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b",
+  "canonical_activation": false,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b",
+    "/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b/tests/test_prepared_public_route.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/prepared-public-4f264bf91436416c9da4afed088eee0b",
+    "--junitxml=/tmp/djai-guarded-temp/prepared-public-4f264bf91436416c9da4afed088eee0b.xml"
+  ],
+  "complete_reports_once_per_call": 3,
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_E1_every_source_including_unused_first_has_full_instrumental_entry"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_E2_complete_eight_bar_incoming_components_and_later_originals"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_E3_distinct_dry_voice_owners_and_unknown_wet_tails_refuse"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_E4_reordered_first_preparation_and_four_complete_bar_transition"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_G1_recursive_controller_original_archive_and_late_launch_refusal"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_G2_supervised_worker_refuses_nested_original_changes_after_observer"
+    },
+    {
+      "classname": "tests.test_prepared_public_route",
+      "name": "test_G3_launch_context_final_clock_preserves_nested_original_authority"
+    }
+  ],
+  "expected_count": 7,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b/pytest.ini",
+    "--rootdir=/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b",
+    "/tmp/djai-prepared-public-route-4f264bf91436416c9da4afed088eee0b/tests/test_prepared_public_route.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-guarded-temp/prepared-public-4f264bf91436416c9da4afed088eee0b",
+    "--junitxml=/tmp/djai-guarded-temp/prepared-public-4f264bf91436416c9da4afed088eee0b.xml"
+  ],
+  "guard_scope": "Same original guard bodies, private source overlay, controlled process observations; not controller product acceptance.",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_create_mix_calls": 3,
+  "natural_or_product_acceptance": false,
+  "one_shared_context_seconds": 600,
+  "positive_renders": 2,
+  "schema": "prepared-public-seven-controls-command-v2",
+  "software_guard_count": 3,
+  "source_count_per_call": 3,
+  "status": "not_executed_requires_independent_source_review"
+}

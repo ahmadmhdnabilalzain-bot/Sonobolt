@@ -1,0 +1,52 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-I",
+    "-B",
+    "development/natural-voice-source-admission-preparation/admit_sources.py"
+  ],
+  "external_files": {
+    "benchmarks/guitarset-pilot/manifest.json": {
+      "bytes": 12112,
+      "sha256": "7030b9813ae825cf81d406c024093f7da92d67093e77a289a1751d937f25d089"
+    },
+    "benchmarks/vocalset-pilot/LICENSE.txt": {
+      "bytes": 212,
+      "sha256": "30d734764796630b8b45b81122c1984a154337c9cdb792388f771f3452fb9117"
+    },
+    "benchmarks/vocalset-pilot/manifest.json": {
+      "bytes": 8514,
+      "sha256": "0d18df8221618713b7236c2de66469553fe6ff1bedd25aeb12c37d5119f662eb"
+    },
+    "benchmarks/vocalset-pilot/publisher-audio-record.json": {
+      "bytes": 5602,
+      "sha256": "45154c10e83f94a3b3ff30d7b0dc79a8881ba4d5b50634460f9221590c735ad5"
+    },
+    "development/natural-voice-constructed-reference-candidate/PROTOCOL.json": {
+      "bytes": 4374,
+      "sha256": "1f3f4d12af32ec9e918da2d4eed9d575a63192ff41f0703b780c98cf09a38cf7"
+    },
+    "development/natural-voice-constructed-reference-candidate/SOURCE-ADMISSION-TEMPLATE.json": {
+      "bytes": 1815,
+      "sha256": "1e5baa1871fbf4a9551bebb49ef7f72597b1e03ca8c78d212df7610bddd191cb"
+    },
+    "development/natural-voice-constructed-reference-candidate/SOURCE-PROPOSAL.json": {
+      "bytes": 20174,
+      "sha256": "d89ad2e84d3b708323601a5b34e65562acb0ba9060e331706f9ce520b8270c37"
+    }
+  },
+  "files": {
+    "README.md": {
+      "bytes": 2154,
+      "sha256": "1338c63ce3106b940d408a0a0d2ca81461bdefe8a9281eb3d86f3a351c727160"
+    },
+    "admit_sources.py": {
+      "bytes": 12471,
+      "sha256": "9246db280c12c372b20b7a86ccc1ef639e96e8850b6b9a61255d606fc6de708b"
+    }
+  },
+  "output": ".runtime/cloud-reports/natural-voice-constructed-source-admission.json",
+  "schema": "fixed-original-source-admission-preparation-v1",
+  "scope": "Two exact cloud original WAV byte hashes/RIFF headers plus four exact licensing metadata. No sample decoding or model work. Local audio bytes not reopened during preparation.",
+  "status": "source_only_unexecuted"
+}

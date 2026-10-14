@@ -1,0 +1,60 @@
+{
+  "attempt": "62ab46bd357a4a8cb3186df27921b199",
+  "candidate_metadata_root": "/tmp/djai-gtzan-final0-features-62ab46bd357a4a8cb3186df27921b199",
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-gtzan-final0-features-62ab46bd357a4a8cb3186df27921b199/run_assessment.py"
+  ],
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-gtzan-final0-features-62ab46bd357a4a8cb3186df27921b199:/workspaces/djai-engine/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_arithmetic_control_names": [
+    "F1_exact_mixed_position_cycles_without_fabricated_units",
+    "F2_eight_pulses_and_short_reference_are_not_eight_cycles",
+    "F3_missing_ninth_predicted_boundary_refuses",
+    "F4_missing_interior_reference_position_is_unavailable",
+    "F5_extra_prediction_and_outside70ms_refuse"
+  ],
+  "expected_software_controls": 5,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/tmp/djai-gtzan-final0-features-62ab46bd357a4a8cb3186df27921b199/run_assessment.py"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_beat_calls": 10,
+  "maximum_download_calls": 0,
+  "maximum_model_calls": 10,
+  "maximum_model_loads": 1,
+  "maximum_voice_calls": 0,
+  "metadata_bounds": {
+    "leaf_bytes": 16777216,
+    "members": 32,
+    "total_bytes": 33554432
+  },
+  "natural_acceptance": false,
+  "original_analysis_or_separation_calls": 0,
+  "production_activation": false,
+  "reference_timing_barrier": "Seal all ten full float32 logits and both fixed official prediction methods before parsing any original .beats timing body for scoring.",
+  "renders": 0,
+  "schema": "gtzan-final0-feature-command-v1",
+  "status": "source_only_requires_independent_peer"
+}

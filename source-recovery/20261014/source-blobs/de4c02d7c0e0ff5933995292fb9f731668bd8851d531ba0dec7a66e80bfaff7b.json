@@ -1,0 +1,44 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 2510,
+      "sha256": "c7a1672fb90442e7af94a5e0409cee932293c14d93a5aa74fc872c9a7a1ebdcb"
+    },
+    "capture_integrated_admission.py": {
+      "bytes": 6097,
+      "sha256": "d6ac08437ee9d917ad958abf4c80721edf2f875dc3dcf0a7555431e9d5c2d9de"
+    },
+    "frozen-initial-template/README.md": {
+      "bytes": 1877,
+      "sha256": "7f0797068f0867fb9d700c48ce5740acd0adc1850fa50f0df253a88b82eae06a"
+    },
+    "frozen-initial-template/SOURCE-FREEZE.json": {
+      "bytes": 728,
+      "sha256": "bce0f90ec48497b5749c62fecfb7cc756b561687c8e7822296be260e26a86c29"
+    },
+    "frozen-initial-template/capture_integrated_admission.py": {
+      "bytes": 5616,
+      "sha256": "679c7a4b96308dd6a30e8c4d04f157ec574e1caaf0ee1ff429ba58bec9d5284c"
+    },
+    "frozen-publication-review-template/README.md": {
+      "bytes": 2110,
+      "sha256": "9de828389ed1a6fc7539244967d22e2906882ebda6b121b4f4e3bc1a644c7619"
+    },
+    "frozen-publication-review-template/SOURCE-FREEZE.json": {
+      "bytes": 1370,
+      "sha256": "d4b609221c1f5f97376bedb758ee1761a5051f700c2380e5b2fa915ddee21f71"
+    },
+    "frozen-publication-review-template/capture_integrated_admission.py": {
+      "bytes": 5912,
+      "sha256": "05d6729065cb3ab58d78e75f24d2efa860524e26eb2c7e6844102f10083c1dc8"
+    }
+  },
+  "initial_template_history": "frozen-initial-template captures first template bytes before strengthening immediate output ancestor identity proof.",
+  "no_project_imports_or_numerical_execution": true,
+  "original_integration_packet": "development/paired-word-production-integration-candidate/ARCHIVE-FREEZE.json",
+  "original_integration_packet_sha256": "e30c90fc7fd239d402f5aff16b598fb50944d44c1a98f17dbd87d75fde41e375",
+  "owned_count": 8,
+  "publication_review_history": "frozen-publication-review-template retains the exact five-content template freeze before the original-payload publication equality repair.",
+  "schema": "paired-word-production-admission-template-freeze-v1",
+  "status": "source_only_unexecuted_after_integration_required"
+}

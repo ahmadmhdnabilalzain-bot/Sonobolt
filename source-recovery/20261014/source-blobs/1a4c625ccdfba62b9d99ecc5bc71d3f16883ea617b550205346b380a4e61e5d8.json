@@ -1,0 +1,31 @@
+{
+  "all_other_function_ASTs_exact": true,
+  "changed_function": "LocalTempoController._capture_provenance",
+  "changes": [
+    "Require exact two sources and two ordered model references before zip.",
+    "Require canonical source row path/sha256/size with native integer positive size; model bytes integer.",
+    "Compare source.size to model.source_identity.bytes and preserve exact sha256 equality.",
+    "Update refusal wording to original uploads, without asserting regeneration."
+  ],
+  "diff": "--- development/constrained-coherent-grid-local-tempo-candidate/controller.py\n+++ development/constrained-coherent-retained-upload-candidate/controller.py\n@@ -45,11 +45,17 @@\n         a.verify(SOURCE_PROOFS)\n         if a.encoded(SOURCE_PROOFS)!=SOURCE_PROOF_BYTES:raise ValueError('Loaded original source proof buffer changed.')\n         super()._capture_provenance()\n+        if (not isinstance(self._sources,list) or len(self._sources)!=2\n+                or not isinstance(self._grid_models,list) or len(self._grid_models)!=2):\n+            raise ValueError('Both original uploads and ordered prepublished models are required.')\n         for source,row in zip(self._sources,self._grid_models):\n             model,_=a.read(row)\n             identity=model['source_identity']\n-            if any(source[k]!=identity[k] for k in ('bytes','sha256')):\n-                raise ValueError('Regenerated originals differ from the prepublished model sources.')\n+            if (not isinstance(source,dict) or set(source)!={'path','sha256','size'}\n+                    or not isinstance(identity,dict) or type(source['size']) is not int\n+                    or type(identity.get('bytes')) is not int or source['size']<=0\n+                    or source['size']!=identity['bytes'] or source['sha256']!=identity.get('sha256')):\n+                raise ValueError('Original uploads differ from the prepublished model sources.')\n         self._private_proofs=deepcopy(SOURCE_PROOFS+self._grid_proofs)\n         if a.encoded([self._grid_models,self._grid_proofs])!=self._grid_buffer:\n             raise ValueError('Prepublished model admission buffer changed.')\n",
+  "new_controller": {
+    "bytes": 29379,
+    "path": "development/constrained-coherent-retained-upload-candidate/controller.py",
+    "sha256": "8ccf86ff42bd2825811c6d1f7d284e2394a26917805fc7248f74f830a062569d"
+  },
+  "old_controller": {
+    "bytes": 28836,
+    "path": "development/constrained-coherent-grid-local-tempo-candidate/controller.py",
+    "sha256": "9c9a4344306e80d30c69a9e46da5e0d076e3b5875e19c9e0b0e053de3a0de459"
+  },
+  "preserved": [
+    "Original source capture/archive",
+    "Private source proofs/grant/cancellation/deadline/owners",
+    "Model/qualification/environment admission",
+    "Exact full source SHA refusal"
+  ],
+  "schema": "constrained-retained-upload-controller-mapping-source-review-v1",
+  "scope": "Authored narrow implementation, not independent source or actual qualification.",
+  "status": "implemented_unexecuted",
+  "validation": "AST parse and in-memory compile only; no target imports or execution."
+}

@@ -1,0 +1,77 @@
+{
+  "status": "staged_unexecuted_candidate",
+  "baseline_head": "0153f549fd9794feb34e17ad878e98252a030c6b",
+  "baseline_authority": "exact Git HEAD blobs",
+  "files": [
+    {
+      "path": "src/djai/cli.py",
+      "baseline_sha256": "0d33edd3db23c4677c7911817473a11ecd861516109858106d69cfce07288dbb",
+      "candidate_sha256": "11c005a15ecdf6a7dba98e82d667b015918ac2b42b83c58cd52ea1f4fe5c7eb3",
+      "baseline_bytes": 39652,
+      "candidate_bytes": 40094
+    },
+    {
+      "path": "src/djai/intro_preparation.py",
+      "baseline_sha256": "f2d8bbb1081646a945cbc537414fe9125596efb1ded60c664c9208d36e5625f1",
+      "candidate_sha256": "2f6384f82d52962c6534b622138f95cb1ce1c46f7b64f2b14e761787734dd490",
+      "baseline_bytes": 55300,
+      "candidate_bytes": 65919
+    },
+    {
+      "path": "src/djai/intro_rhythm_worker.py",
+      "baseline_sha256": "7852ed84cd5805d7a2cf1329cfc185caa005fa70a435e47e4fbaafc9513d7d95",
+      "candidate_sha256": "e137f98c040485e5bcfd79fb3c89c64189b3460e07a1eef691b66399d347ca95",
+      "baseline_bytes": 3846,
+      "candidate_bytes": 14992
+    },
+    {
+      "path": "src/djai/intro_selection.py",
+      "baseline_sha256": "dac2c48706be4baf69de69aca2991c8aed58d38aaa28d8ddf2826a64582db5c1",
+      "candidate_sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70",
+      "baseline_bytes": 28963,
+      "candidate_bytes": 30494
+    },
+    {
+      "path": "src/djai/intro_worker.py",
+      "baseline_sha256": "0924026ee49c3113e8e56679e24a75ed35b45baaed28358986798719a862ad46",
+      "candidate_sha256": "817e12cf08751b292365c6acd5788d3daea2d13c782fd45598b912467c46c0b7",
+      "baseline_bytes": 14905,
+      "candidate_bytes": 15023
+    },
+    {
+      "path": "tests/test_intro_preparation.py",
+      "baseline_sha256": "664002bbf33e7a683cf6e559140e63dac6f9c51a109c793b5bfe9596caf3947b",
+      "candidate_sha256": "669375dd0ea0bda9cae4e2abdd7ee2ad5242ac10f5d6fe8ac04d025ff880f1d6",
+      "baseline_bytes": 45168,
+      "candidate_bytes": 54388
+    },
+    {
+      "path": "tests/test_intro_rhythm_worker.py",
+      "baseline_sha256": "dd8b6a66343ee4560bdb6016de736e58fa986f1dc43b48f1219c00c57aefacaa",
+      "candidate_sha256": "d646d09b5340a7ad3abf39ce7fee87b0999ebc9392758f72f41f1b3de484aaa7",
+      "baseline_bytes": 4652,
+      "candidate_bytes": 8023
+    },
+    {
+      "path": "tests/test_intro_selection.py",
+      "baseline_sha256": "812ff36c00ab99786ad148f291683ec5be17130febc56fa26fa462ca22ca42e4",
+      "candidate_sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602",
+      "baseline_bytes": 25479,
+      "candidate_bytes": 27957
+    }
+  ],
+  "patch_sha256": "113c9413dc867d9f0eb05df6183ef96b37206ce29d4dbcb6b7ee112c7ee1e53c",
+  "syntax_check": {
+    "exit_code": 0,
+    "files": 8
+  },
+  "canonical_modified_by_agent": false,
+  "tests_executed": false,
+  "model_inference_executed": false,
+  "professional_qualified": false,
+  "transport_patch_sha256": "dcfbaea52cbc36045519f65b5a862ae5d60ac455162603cbb61a32ea2545caaf",
+  "transport_patch_check": {
+    "exit_code": 0,
+    "against": "exact0153 byte-preserved Git blob copies"
+  }
+}

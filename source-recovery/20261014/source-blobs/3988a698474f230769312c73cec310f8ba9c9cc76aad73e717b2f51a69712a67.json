@@ -1,0 +1,95 @@
+{
+  "case_count": 8,
+  "case_ids": [
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F1_constructed_sharp_pulses_freeze_before_known_center_score",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F2_declared_triangular_holdout_uses_identical_observer_and_metric",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F3_channel_power_polarity_swap_and_common_gain_keep_candidates",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F4_all_plateaus_ties_and_global_width_limits_remain_visible",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F5_saturation_boundaries_missing_and_nonfinite_never_earn_truth",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F6_fixed_midpoint_comparison_preserves_alias_and_unknown_scope",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F7_full_interval_corners_reject_midpoint_feasibility_false_pass",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py::test_F8_original_authority_reference_barrier_and_owned_retraction"
+  ],
+  "child_argv": [
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py",
+    "-q",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/fine-phase-controls-450740cabbf0457c8f4109619d5d499e",
+    "--junitxml=.runtime/cloud-reports/original-source-fine-phase-controls-tests.xml"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "src"
+  },
+  "guard_argv": [
+    ".venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    ".venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "development/original-source-fine-phase-measurement-candidate/test_fine_phase.py",
+    "-q",
+    "--basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/fine-phase-controls-450740cabbf0457c8f4109619d5d499e",
+    "--junitxml=.runtime/cloud-reports/original-source-fine-phase-controls-tests.xml"
+  ],
+  "junit_identities": [
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F1_constructed_sharp_pulses_freeze_before_known_center_score"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F2_declared_triangular_holdout_uses_identical_observer_and_metric"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F3_channel_power_polarity_swap_and_common_gain_keep_candidates"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F4_all_plateaus_ties_and_global_width_limits_remain_visible"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F5_saturation_boundaries_missing_and_nonfinite_never_earn_truth"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F6_fixed_midpoint_comparison_preserves_alias_and_unknown_scope"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F7_full_interval_corners_reject_midpoint_feasibility_false_pass"
+    },
+    {
+      "classname": "development.original-source-fine-phase-measurement-candidate.test_fine_phase",
+      "name": "test_F8_original_authority_reference_barrier_and_owned_retraction"
+    }
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "memory_mib": 3072,
+    "minimum_launch_mib": 1536,
+    "timeout_seconds": 600
+  },
+  "schema": "native-acoustic-location-controls-manifest-v1",
+  "scope": "Eight explicitly constructed measurement/software controls; no actual automatic-report, controller-worker, musical accuracy or clock activation evidence. A failing precision control remains failed; no pruning or after-result threshold change.",
+  "scratch": {
+    "admission": "Root must freshly prove direct physical parent chain and absolute resolved path in this exact namespace, and leaf absence before dispatch. Source preparation does not claim remote absence.",
+    "creation_owner": "pytest creates this absent leaf for this one original guarded check only.",
+    "existing_leaf_action": "Refuse launch. Never reuse, delete, move or auto-prune an existing leaf. A later run requires a new separately sealed selection.",
+    "one_use": true,
+    "path": "/workspaces/djai-engine/.runtime/verification-workspaces/fine-phase-controls-450740cabbf0457c8f4109619d5d499e",
+    "scope": "One prospective exclusive pytest scratch leaf; previous failed public roots remain untouched."
+  },
+  "shell_command": "PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B /workspaces/djai-engine/scripts/run_guarded_check.py --minimum-launch-mib 1536 -- .venv/bin/python -B -m pytest development/original-source-fine-phase-measurement-candidate/test_fine_phase.py -q --basetemp=/workspaces/djai-engine/.runtime/verification-workspaces/fine-phase-controls-450740cabbf0457c8f4109619d5d499e --junitxml=.runtime/cloud-reports/original-source-fine-phase-controls-tests.xml",
+  "status": "source_only_pending_guarded_actual_controls"
+}

@@ -1,0 +1,44 @@
+{
+  "external_files": [
+    {
+      "bytes": 6630,
+      "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/SOURCE-PREPARATION-FREEZE.json",
+      "sha256": "37a6d0dc4aa2706c9c0286aa433323684279bb5583b0e334e155bb85520d08ed"
+    },
+    {
+      "bytes": 145602,
+      "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/STAGE-PLAN.json",
+      "sha256": "9b2c2d3c5e98f750fffefa6fda7b665a44b60e95a3d1d78ef38afc3430aa9616"
+    },
+    {
+      "bytes": 4868,
+      "path": "development/adjacent-set-ci-qualification-candidate/activation_preparation/CONTRACT.json",
+      "sha256": "2062e1b02790559646b7c28c27b6c9c58dc5accc3ba1cabe1b607608bfa5db32"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 18402,
+      "path": ".runtime/associate_adjacent_workflows_shape_once.py",
+      "sha256": "4b4666ad2f0d62e8954b1ab13c99d54cb28470b1b4bb948870c9c4ee3fc9626c"
+    },
+    {
+      "bytes": 16760,
+      "path": ".runtime/adjacent-set-ci-activation-shape-successor/attempted28/associate_once.py.txt",
+      "sha256": "f8d906091437eeec8a1fcc7fd3c4095acd726c348b5e59b0b3bd0693ad94efd6"
+    },
+    {
+      "bytes": 945,
+      "path": ".runtime/adjacent-set-ci-activation-shape-successor/attempted28/ATTEMPT.json",
+      "sha256": "be8a377992f7bc07cd7755ad128df5dc96fca2cd1a4c258cdaf48fe0048a8fbb"
+    },
+    {
+      "bytes": 6630,
+      "path": ".runtime/adjacent-set-ci-activation-shape-successor/attempted28/SOURCE-PREPARATION-FREEZE.json.txt",
+      "sha256": "37a6d0dc4aa2706c9c0286aa433323684279bb5583b0e334e155bb85520d08ed"
+    }
+  ],
+  "schema": "adjacent-ci-activation-metadata-shape-successor-v1",
+  "scope": "Ignored metadata helper only; original committed32cf and attempted28 remain unchanged. Exact canonical source_template association required before original byte proof.",
+  "status": "source_only_unexecuted_successor_to_actual_failed28"
+}

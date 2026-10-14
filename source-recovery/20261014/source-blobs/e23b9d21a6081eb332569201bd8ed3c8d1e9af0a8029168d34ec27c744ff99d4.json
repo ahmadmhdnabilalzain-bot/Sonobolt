@@ -1,0 +1,104 @@
+{
+  "RED_qualification_reference": {
+    "bytes": 30890,
+    "path": ".runtime/connected-prepared-red-actual-independent/RED-QUALIFIED.json",
+    "sha256": "9e841bb4cddac89cbed3bda4e333c2df60d9b09daf696189533408884c20dff5"
+  },
+  "candidate_production_count": 129,
+  "candidate_root": "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991",
+  "canonical_activation": false,
+  "canonical_production_count": 116,
+  "canonical_test_count": 126,
+  "child_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/pytest.ini",
+    "--rootdir=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests/test_connected_prepared_controller.py",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests/test_private_test_status_contract.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/pytest-temp",
+    "--junitxml=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests.xml"
+  ],
+  "duration_seconds": 75,
+  "environment": {
+    "MKL_NUM_THREADS": "2",
+    "OMP_NUM_THREADS": "2",
+    "OPENBLAS_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/src",
+    "PYTHONUTF8": "1",
+    "TMPDIR": "/tmp/djai-guarded-temp"
+  },
+  "expected_cases": [
+    {
+      "classname": "tests.test_connected_prepared_controller",
+      "name": "test_connected_controller_returns_original_prepared_test_result"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[missing-launch-authority]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[natural-label]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[production-promotion]"
+    },
+    {
+      "classname": "tests.test_private_test_status_contract",
+      "name": "test_private_test_status_rejects_unqualified_real_receipt[unqualified-launch]"
+    }
+  ],
+  "expected_count": 5,
+  "guard_argv": [
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "/workspaces/djai-engine/.runtime/run_guarded_check_tmp.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/workspaces/djai-engine/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "-vv",
+    "-c",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/pytest.ini",
+    "--rootdir=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests/test_connected_prepared_controller.py",
+    "/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests/test_private_test_status_contract.py",
+    "--import-mode=importlib",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/pytest-temp",
+    "--junitxml=/tmp/djai-connected-prepared-green-bec4d7d8c9f24839bf6cb51b622b0991/tests.xml"
+  ],
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "maximum_renders_RED_and_GREEN_combined": 2,
+  "maximum_renders_this_color": 1,
+  "natural_or_product_acceptance": false,
+  "schema": "connected-prepared-controller-green-command-v1",
+  "source_count": 3,
+  "status": "source_only_actual_GREEN_required",
+  "unchanged_old356_source_freeze": {
+    "bytes": 104190,
+    "path": ".runtime/prepared-entry-public-integration-successor/SOURCE-FREEZE.json",
+    "sha256": "38012486ac6eb8efbffc52ed2eeb334424691acd3d9958e7cd6025c597205419"
+  }
+}

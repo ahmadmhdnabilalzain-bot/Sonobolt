@@ -1,0 +1,37 @@
+{
+  "status": "development-only",
+  "source_id": "SALAMI-1078",
+  "source_family": "dmh2005-05-19.flac16",
+  "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078.mp3",
+  "sha256": "4d9cd0021ef0f97792b2d12d6202a24d626dc80e15b45ffcee37947fbc5325af",
+  "bytes": 4065792,
+  "publisher_md5": "a7db3cf79b407ea268b34bf8af206fcc",
+  "url": "https://archive.org/download/dmh2005-05-19.flac16/dmh2005-05-19d1t02.mp3",
+  "title": "Southbound Train",
+  "creator": "Dead Mens Hollow",
+  "source_collection": "Internet Archive Live Music Archive",
+  "audio_license": "No explicit CC license in item metadata; publicly provided Live Music Archive recording, not redistributed by DJAI.",
+  "edition_note": "SALAMI indexed dmh2005-05-19d1t02_vbr.mp3; current archive file is dmh2005-05-19d1t02.mp3. Encoder/timeline equivalence is not independently proven.",
+  "archive_original": "dmh2005-05-19d1t02.flac",
+  "annotations": [
+    {
+      "annotator": 1,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078-functions-1.txt",
+      "sha256": "38173615c3fe94d8c167a8dbea03311df0265f78365b8f6e2149aaf8a387b210",
+      "url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1078/parsed/textfile1_functions.txt",
+      "license": "CC0"
+    },
+    {
+      "annotator": 2,
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\benchmarks\\salami-pilot\\1078-functions-2.txt",
+      "sha256": "cff83581efde537af34310e19b8c273377ae23b5d86ecee1277034744f1c8ce0",
+      "url": "https://raw.githubusercontent.com/DDMAL/salami-data-public/8e4f95d18a3ab628c53011fa5a43e9d3be27965d/annotations/1078/parsed/textfile2_functions.txt",
+      "license": "CC0"
+    }
+  ],
+  "training_overlap": "unknown",
+  "limits": [
+    "Exact audio/annotation alignment must be checked before scoring.",
+    "Two annotations can disagree on function and boundaries; score them separately."
+  ]
+}

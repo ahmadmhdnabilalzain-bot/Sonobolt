@@ -1,0 +1,86 @@
+{
+  "actual_RED_reference": {
+    "bytes": 28499,
+    "path": ".runtime/prepared-refusal-propagation-red-independent/ACTUAL-RED-QUALIFIED.json",
+    "sha256": "dfb7ad67455576b7b238e00d01d86d281d4f75c55915d9777bcb71086d3d382c"
+  },
+  "after": {
+    "bytes": 20150,
+    "path": ".runtime/customer-readiness-next-step/prepared-refusal-propagation-green/packet/src/djai/prepared_set/__init__.py",
+    "sha256": "afd2544daf6b1cfd81fbed0472dec8cc0d9d14ff074ca771b9106e83a93f942a"
+  },
+  "all_other128_private_production_bodies_exact": true,
+  "before": {
+    "bytes": 19981,
+    "path": ".runtime/customer-readiness-next-step/prepared-refusal-propagation-red/packet/src/djai/prepared_set/__init__.py",
+    "sha256": "b6ce0a769d0e647e6e713b07a2e1ae18e47c86f6806c8152b91808f2f432ba1a"
+  },
+  "new_hunk": "            unsupported = {'status': 'unsupported', 'policy_observation': deepcopy(supplied),\n                           'observation_reference': reference, 'accepted_instrumental_entry_policy': False}\n            if supplied.get('refuse_playable_output') is True:\n                unsupported['refuse_playable_output'] = True\n            return unsupported, None\n",
+  "old_hunk": "            return {'status': 'unsupported', 'policy_observation': deepcopy(supplied),\n                    'observation_reference': reference, 'accepted_instrumental_entry_policy': False}, None\n",
+  "operator_exact_substitutions": [
+    {
+      "count": 1,
+      "new": "Same two real prepared refusal GREEN controls; no renderer/model calls.",
+      "old": "One real prepared refusal RED route; no renderer/model calls."
+    },
+    {
+      "count": 6,
+      "new": "/tmp/djai-prepared-refusal-green-1008f549289f4e13ba1ab5f0c5f5225a",
+      "old": "/tmp/djai-prepared-refusal-red-549845f802794ebd963af52d45f1109d"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/dispatch_prepared_refusal_green_once_1008f549289f4e13ba1ab5f0c5f5225a.py",
+      "old": "/tmp/dispatch_prepared_refusal_red_once_549845f802794ebd963af52d45f1109d.py"
+    },
+    {
+      "count": 1,
+      "new": "/tmp/prepared-refusal-green-source-1008f549289f4e13ba1ab5f0c5f5225a.zip",
+      "old": "/tmp/prepared-refusal-red-source-549845f802794ebd963af52d45f1109d.zip"
+    },
+    {
+      "count": 1,
+      "new": "prepared-refusal-propagation-green-source-freeze-v1",
+      "old": "prepared-refusal-propagation-red-source-freeze-v1"
+    },
+    {
+      "count": 1,
+      "new": "prepared-refusal-propagation-green-command-v1",
+      "old": "prepared-refusal-propagation-red-command-v1"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_BYTES=190517",
+      "old": "FREEZE_BYTES=190214"
+    },
+    {
+      "count": 1,
+      "new": "FREEZE_SHA='b93fe761f242e26397282ce9e63a5d02bfed34fa7c6a257609b35017dfa943e0'",
+      "old": "FREEZE_SHA='7b29bb88d405094bdb4dce002fae48230320e5f804664e52c557411821af5084'"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_BYTES=3561",
+      "old": "MANIFEST_BYTES=3519"
+    },
+    {
+      "count": 1,
+      "new": "MANIFEST_SHA='486983d3b056b29eec246fb3b7889bb3a0bbb7cf79a4cc9e0b81fd11d599603d'",
+      "old": "MANIFEST_SHA='ea3f01c1b2e74f3b370e4958f4a64c80f5ffa7fd93a4ffe46a72ad1ab7382dae'"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_BYTES=443005",
+      "old": "ARCHIVE_BYTES=442825"
+    },
+    {
+      "count": 1,
+      "new": "ARCHIVE_SHA='af9573cb3fc0a769f9e848f8efcb6f9a34e1b73bafb74fdbe44f09885ad57838'",
+      "old": "ARCHIVE_SHA='439824b75fdae4884b1909a8d5d2b81c1d5f4623efd786b2c9ea8b719e4743ed'"
+    }
+  ],
+  "schema": "prepared-refusal-propagation-green-source-delta-v1",
+  "ten_helper_AST_exact": true,
+  "two_test_complete_bytes_AST_exact": true,
+  "whole_byte_reverse": true
+}
