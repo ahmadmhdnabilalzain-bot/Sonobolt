@@ -1,0 +1,19 @@
+{
+  "ast_parse": "passed",
+  "control_tests_passed": 15,
+  "cue_admissible": false,
+  "elapsed_seconds": 0.8088920469999721,
+  "exit_code": 0,
+  "git_diff_check_exit": 0,
+  "guard_receipt_sha256": "7d1456daa1d25b6401a64c1ec10d54913b7d5ba3541b31c099e70f8c6377430d",
+  "guard_status": "complete",
+  "new_audio_inference": false,
+  "peak_rss_mib": 45.11328125,
+  "production_integration": false,
+  "professional_qualified": false,
+  "source_sha256": {
+    "first_vocal_acoustic.py": "9cdb22a2367e595dc5ceeaebbda230427fa7f82c37d904a1771a1c19527db337",
+    "run_cloud.py": "68e5eead946a57e68d3a761eee18717c91d9bac0ff67d1dc73dafe604e5c0223",
+    "test_first_vocal_acoustic.py": "33cad266cc12f7407eb2678e66911b6af9bbde915a1ace7e8b592927c2fdf3a9"
+  }
+}

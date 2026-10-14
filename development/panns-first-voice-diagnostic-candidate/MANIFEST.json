@@ -1,0 +1,48 @@
+{
+  "audio_included": false,
+  "files": {
+    "DESIGN.md": {
+      "bytes": 4520,
+      "sha256": "5bfe2d9a7b3f2e1111628bc05ceab895a7e2e77ece382e79e57101438aaedeb1"
+    },
+    "evidence/ASSOCIATIONS.json": {
+      "bytes": 4514,
+      "sha256": "c5e65b6917027ff405293b089507c28847d1b9c4097597ed4c9915a24d7840b1"
+    },
+    "evidence/CLOUD-CHECKS.json": {
+      "bytes": 1795,
+      "sha256": "eca9cca069587cc757752f2aa383d71850591319bd1a122903c3cf5ee8429388"
+    },
+    "evidence/DIAGNOSTIC-SUMMARY.json": {
+      "bytes": 25525,
+      "sha256": "5f6b1be4eca8898a7ed0786ddcd2dfbe43a00754aba5ddf0788221e6e26b300a"
+    },
+    "evidence/PROTOCOL-PUBLIC.json": {
+      "bytes": 13984,
+      "sha256": "ff5c730342d7436fd84788054e723f0c95987f587b469c8b37bcf0f437ee5645"
+    },
+    "evidence/RAW-SCORES.json": {
+      "bytes": 374769,
+      "sha256": "4b7764976a054faecb008a50a5bf617b07616b40523a16a4a7daeb2bc195eaa6"
+    },
+    "source/prepare_cloud.py": {
+      "bytes": 8210,
+      "sha256": "2b91bf51de258a0f8da33c2f55dbd9f39a205625d40f07aaaa3e6533ef65875f"
+    },
+    "source/run_cloud.py": {
+      "bytes": 2921,
+      "sha256": "be2fc23f1979e5007f17aee7dda5445c45306277fe5eddb2393625fc03aa75ea"
+    },
+    "source/score_cloud.py": {
+      "bytes": 5912,
+      "sha256": "fa0995601baa2f8b551f1a81a353f0fdc3526911a8b2a96837a6fa309528c693"
+    },
+    "source/summarize_cloud.py": {
+      "bytes": 4729,
+      "sha256": "ac50a0047f7b775ad2908398e5c7f9332ba3532c33e9cff9636b0ec051c55215"
+    }
+  },
+  "lyrics_or_gt_included": false,
+  "model_bytes_included": false,
+  "schema": "djai.panns_first_voice.source_public_return.v1"
+}

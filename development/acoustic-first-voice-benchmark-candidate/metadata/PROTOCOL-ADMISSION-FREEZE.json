@@ -1,0 +1,41 @@
+{
+  "admission_summary_sha256": "4bc260be9470dfc1dc6e9a1be42ccc3f41c4b5c9cc7c192268272ebae891feb3",
+  "artist_assignments_unchanged": true,
+  "bound_source_catalogue_sha256": "cae2f76f0f42b91aefb5cef2d48bdd61dce2fee7c9a2cb2a76977aa1e848b651",
+  "ground_truth_read": false,
+  "implementation_sha256": "01a838b7e696a73000ff4e473ceec5716fd040bc5ec8da0f792c0abeac811049",
+  "planned_development_artist_families": 3,
+  "planned_development_tracks": 4,
+  "planned_fresh_inference_cases": 8,
+  "planned_heldout_artist_families": 4,
+  "planned_heldout_tracks": 4,
+  "policy_source_sha256": "aea88d2913786cf0d355493fce7ec7c103c9f14ee9aa2f681708c06d9ecff660",
+  "predecessor_protocol_sha256": "5bff1080b6a6e5bf07036f37c6727d55c780a7e8c0d3a1429aeff47237abc28d",
+  "predictions_seen": false,
+  "production_integration": false,
+  "professional_qualified": false,
+  "remaining_new_sources": 7,
+  "reserve_state": "Jonny source previously acquired, never inferred; remains closed until explicit root authorization after policy publication.",
+  "rights_refusals": [
+    {
+      "reason": "Exact pinned full source lacks one consistent embedded versioned individual license declaration",
+      "recording_family_id": "jamendo:1551324",
+      "split": "heldout",
+      "status": "rights_refused_before_inference"
+    },
+    {
+      "reason": "Exact pinned full source lacks one consistent embedded versioned individual license declaration",
+      "recording_family_id": "jamendo:48843",
+      "split": "heldout",
+      "status": "rights_refused_before_inference"
+    },
+    {
+      "reason": "Exact pinned full source lacks one consistent embedded versioned individual license declaration",
+      "recording_family_id": "jamendo:1249933",
+      "split": "development",
+      "status": "rights_refused_before_inference"
+    }
+  ],
+  "schema": "djai.first_voice_experimental_benchmark.admission.v1",
+  "scope_limit": "Only7new sources have compatible actual rights, so4new+4new source target is impossible within13leads; reserved uninferred German supplies fourth blindheldout case only if approved."
+}

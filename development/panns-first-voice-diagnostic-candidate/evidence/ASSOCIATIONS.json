@@ -1,0 +1,146 @@
+{
+  "no_human_annotations_read": true,
+  "segments": [
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 8.214285714285714,
+      "id": "f43290d421b119a452ea4b03",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": true,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 0.0,
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 8.214285714285714,
+      "id": "9bae6a22f7efa0745401784c",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": true,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 0.0,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 13.214285714285714,
+      "id": "6350c8fbdc2749a7b30fa4c7",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 3.2142857142857144,
+      "svd_overlap_seconds": 5.0,
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 13.214285714285714,
+      "id": "718a6d3b333d8c3370f90286",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 3.2142857142857144,
+      "svd_overlap_seconds": 5.0,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 25.08,
+      "id": "1dbe325f354a48871368b2fe",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 15.08,
+      "svd_overlap_seconds": 0.06285714285714286,
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 25.08,
+      "id": "19b31e37042d8dd4e7160344",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 15.08,
+      "svd_overlap_seconds": 0.06285714285714286,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 10.0,
+      "id": "d885a7dd91742eeaa2e9dc4f",
+      "role": "fixed_opening_with_declared_svd_overlap",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 1.7857142857142858,
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 10.0,
+      "id": "fc520c584f66e074b49134b8",
+      "role": "fixed_opening_with_declared_svd_overlap",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 1.7857142857142858,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 23.2,
+      "id": "a5a427eb5a6bf6c2ae4a2c36",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 13.2,
+      "svd_overlap_seconds": 0.0,
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 23.2,
+      "id": "619c87bc2ef48c7d0fb66c9a",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 13.2,
+      "svd_overlap_seconds": 0.0,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 28.2,
+      "id": "e576ae4eb0d15153ad165a38",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 18.2,
+      "svd_overlap_seconds": 3.2142857142857144,
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 28.2,
+      "id": "9303d164b245bfa4ac2b3ddf",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 18.2,
+      "svd_overlap_seconds": 3.2142857142857144,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 39.26,
+      "id": "a16ac8dc9e6998c025844f52",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 29.26,
+      "svd_overlap_seconds": 0.0,
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 39.26,
+      "id": "c8daf0c077e33ac9d0aba4d1",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "start_seconds": 29.26,
+      "svd_overlap_seconds": 0.0,
+      "view": "separated_vocals"
+    }
+  ],
+  "window_selection_basis": "Existing source-SVD first interval and first retained ASR word after its end, frozen before PANNs predictions."
+}

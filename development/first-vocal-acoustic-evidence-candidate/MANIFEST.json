@@ -1,0 +1,25 @@
+{
+  "schema": "djai.first_vocal_acoustic.source_only.v1",
+  "files": {
+    "first_vocal_acoustic.py": {
+      "sha256": "9cdb22a2367e595dc5ceeaebbda230427fa7f82c37d904a1771a1c19527db337",
+      "bytes": 8726
+    },
+    "test_first_vocal_acoustic.py": {
+      "sha256": "33cad266cc12f7407eb2678e66911b6af9bbde915a1ace7e8b592927c2fdf3a9",
+      "bytes": 5286
+    },
+    "DESIGN.md": {
+      "sha256": "658fdc3a9d53c6c9ec56de0565b974a27f5c2f5a5fb02a093d761b00e18558e7",
+      "bytes": 3345
+    },
+    "CLOUD-CHECKS.json": {
+      "sha256": "2cdb1b6e4596160bc90cdcf3a03dbd7e65af175e9c6bfded57d68fceb9c111b1",
+      "bytes": 745
+    }
+  },
+  "audio_included": false,
+  "human_labels_included": false,
+  "production_integration": false,
+  "professional_qualified": false
+}

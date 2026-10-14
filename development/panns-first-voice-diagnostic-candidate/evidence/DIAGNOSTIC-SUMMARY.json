@@ -1,0 +1,857 @@
+{
+  "accuracy_estimated": false,
+  "automatic_cue_acceptance_change": false,
+  "contrasts": [
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "statistical_significance_claimed": false,
+      "straddle_minus_before_raw_score": {
+        "Choir": 0.0003512130642775446,
+        "Humming": 0.0001412058190908283,
+        "Music": -0.0007088780403137207,
+        "Rapping": 0.0062191286706365645,
+        "Singing": 0.054942261427640915,
+        "Speech": 0.037481190636754036
+      },
+      "unequal_duration_control": false,
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "statistical_significance_claimed": false,
+      "straddle_minus_before_raw_score": {
+        "Choir": 0.0002998371928697452,
+        "Humming": 0.0009974846616387367,
+        "Music": 0.005266692489385605,
+        "Rapping": 0.00018581587210064754,
+        "Singing": 0.0034161473158746958,
+        "Speech": 0.665221206843853
+      },
+      "unequal_duration_control": false,
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "statistical_significance_claimed": false,
+      "straddle_minus_before_raw_score": {
+        "Choir": 0.00020016328198835254,
+        "Humming": 0.0002679843018995598,
+        "Music": 0.049707114696502686,
+        "Rapping": 0.014721604296937585,
+        "Singing": 0.01480288547463715,
+        "Speech": 0.11194565519690514
+      },
+      "unequal_duration_control": true,
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "statistical_significance_claimed": false,
+      "straddle_minus_before_raw_score": {
+        "Choir": 0.0004092783201485872,
+        "Humming": 0.0017526770243421197,
+        "Music": 0.014171995222568512,
+        "Rapping": 0.00023645791225135326,
+        "Singing": 0.0046842945739626884,
+        "Speech": 0.5717996545135975
+      },
+      "unequal_duration_control": true,
+      "view": "separated_vocals"
+    }
+  ],
+  "guard_receipt_sha256": "44a4ad09fa5b44523a28b41a30a0d11caf786187e037fc62f8fd6162544ebcc4",
+  "hold_preserved": true,
+  "human_annotations_read": false,
+  "limitations": [
+    "Raw AudioSet clip-level sigmoid outputs are not calibrated probabilities or timing truth.",
+    "No word, phrase, lead-vocal or lyric recognition is performed.",
+    "Two development songs cannot establish sensitivity or false-positive rates.",
+    "Separated vocals share separator artifacts; they are a second view, not ground truth.",
+    "Public checkpoint training overlap with these sources is unverified.",
+    "A straddling10s window can include nearby later activity; it cannot locate an onset inside that window.",
+    "The Rxbyn pre-interval control is8.214s, so its clip-level score comparison is duration-confounded.",
+    "Source-SVD window roles are acoustic-analysis proposals, not human ground truth."
+  ],
+  "model_inventory_sha256": {
+    "checkpoint.pth": "8a17541944f2623a2a0164e072ac2f915dcedca99968083cc44bfbc7eb682275",
+    "labels.csv": "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429",
+    "manifest.json": "d0ece72e340637beb817d2aa52d24fec4ed536e9ae50043f635b9c2303ab9b67",
+    "ontology.json": "9c685f4403eecc3ca9be37fd7285cf212feaaea6ff7229d3e7ca89e0d1f2d15d"
+  },
+  "professional_qualified": false,
+  "protocol_sha256": "5c0e977483d4f23b35a589b92128e2ef519279fd076795416f03f86b4d5e1f40",
+  "raw_scores_sha256": "4b7764976a054faecb008a50a5bf617b07616b40523a16a4a7daeb2bc195eaa6",
+  "status": "source_analysis_roles_joined_after_blind_acoustic_scores",
+  "windows": [
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 8.214285714285714,
+      "id": "f43290d421b119a452ea4b03",
+      "native_pcm_sha256": "c00fdaf04c0e72d8c5de707ceeafa1272c496b5c8cf31101fa9814cfe1f3cb15",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": true,
+      "source_end_frame": 362250,
+      "source_start_frame": 0,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0005620379815809429,
+        "Humming": 0.00019628163136076182,
+        "Music": 0.758838415145874,
+        "Rapping": 0.001007715007290244,
+        "Singing": 0.002879985375329852,
+        "Speech": 0.020689014345407486
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.758838415145874
+        },
+        {
+          "label": "Drum machine",
+          "raw_score": 0.3431321978569031
+        },
+        {
+          "label": "Synthesizer",
+          "raw_score": 0.2513373792171478
+        },
+        {
+          "label": "Sampler",
+          "raw_score": 0.1567806750535965
+        },
+        {
+          "label": "Musical instrument",
+          "raw_score": 0.1260625123977661
+        },
+        {
+          "label": "Piano",
+          "raw_score": 0.10614947229623795
+        },
+        {
+          "label": "Keyboard (musical)",
+          "raw_score": 0.08871195465326309
+        },
+        {
+          "label": "Electric piano",
+          "raw_score": 0.08680126816034317
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 8.214285714285714,
+      "id": "9bae6a22f7efa0745401784c",
+      "native_pcm_sha256": "0eb2428f04d0515fb82339bce9d7be6f1df029e68b427e78ce8d04b4efb9ab38",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": true,
+      "source_end_frame": 362250,
+      "source_start_frame": 0,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0002685445360839367,
+        "Humming": 0.0005656111752614379,
+        "Music": 0.05074019730091095,
+        "Rapping": 0.00014946938608773053,
+        "Singing": 0.0012712161988019943,
+        "Speech": 0.043030302971601486
+      },
+      "top_classes": [
+        {
+          "label": "Silence",
+          "raw_score": 0.12281441688537598
+        },
+        {
+          "label": "Music",
+          "raw_score": 0.05074019730091095
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.043960414826869965
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.043030302971601486
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.027088798582553864
+        },
+        {
+          "label": "Writing",
+          "raw_score": 0.02353866584599018
+        },
+        {
+          "label": "Tick",
+          "raw_score": 0.022863203659653664
+        },
+        {
+          "label": "Sigh",
+          "raw_score": 0.020031578838825226
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 13.214285714285714,
+      "id": "6350c8fbdc2749a7b30fa4c7",
+      "native_pcm_sha256": "861f7591d26aa6a9e50333b08057793318c86ff1468a397ad802960b6d9f9f25",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 582750,
+      "source_start_frame": 141750,
+      "start_seconds": 3.2142857142857144,
+      "svd_overlap_seconds": 5.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0007622012635692954,
+        "Humming": 0.0004642659332603216,
+        "Music": 0.8085455298423767,
+        "Rapping": 0.01572931930422783,
+        "Singing": 0.017682870849967003,
+        "Speech": 0.13263466954231262
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.8085455298423767
+        },
+        {
+          "label": "Drum machine",
+          "raw_score": 0.15487374365329742
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.13263466954231262
+        },
+        {
+          "label": "Sampler",
+          "raw_score": 0.07883263379335403
+        },
+        {
+          "label": "Electronic music",
+          "raw_score": 0.0773710384964943
+        },
+        {
+          "label": "Synthesizer",
+          "raw_score": 0.06468003988265991
+        },
+        {
+          "label": "Musical instrument",
+          "raw_score": 0.0635543093085289
+        },
+        {
+          "label": "Rhythm and blues",
+          "raw_score": 0.04537351056933403
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 13.214285714285714,
+      "id": "718a6d3b333d8c3370f90286",
+      "native_pcm_sha256": "4769d61ad3641470f4318803a0d2068f302af6fecafe09b09175feda110302f7",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 582750,
+      "source_start_frame": 141750,
+      "start_seconds": 3.2142857142857144,
+      "svd_overlap_seconds": 5.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0006778228562325239,
+        "Humming": 0.0023182881996035576,
+        "Music": 0.06491219252347946,
+        "Rapping": 0.0003859272983390838,
+        "Singing": 0.005955510772764683,
+        "Speech": 0.614829957485199
+      },
+      "top_classes": [
+        {
+          "label": "Speech",
+          "raw_score": 0.614829957485199
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.12514585256576538
+        },
+        {
+          "label": "Speech synthesizer",
+          "raw_score": 0.08643096685409546
+        },
+        {
+          "label": "Music",
+          "raw_score": 0.06491219252347946
+        },
+        {
+          "label": "Narration, monologue",
+          "raw_score": 0.05145464092493057
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.04501597583293915
+        },
+        {
+          "label": "Male speech, man speaking",
+          "raw_score": 0.0440521314740181
+        },
+        {
+          "label": "Mantra",
+          "raw_score": 0.03267050161957741
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 25.08,
+      "id": "1dbe325f354a48871368b2fe",
+      "native_pcm_sha256": "d7ccfcb25fc0e5ce7b548eb3dd4dbc3d1b84e858ad1fecbbd781f55834c98cb9",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1106028,
+      "source_start_frame": 665028,
+      "start_seconds": 15.08,
+      "svd_overlap_seconds": 0.06285714285714286,
+      "target_class_raw_scores": {
+        "Choir": 0.0005069248145446181,
+        "Humming": 0.00026638363488018513,
+        "Music": 0.7693356275558472,
+        "Rapping": 0.04055982828140259,
+        "Singing": 0.024931466206908226,
+        "Speech": 0.1607474386692047
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.7693356275558472
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.1607474386692047
+        },
+        {
+          "label": "Electronic music",
+          "raw_score": 0.07857741415500641
+        },
+        {
+          "label": "Funk",
+          "raw_score": 0.07589275389909744
+        },
+        {
+          "label": "Musical instrument",
+          "raw_score": 0.06513720005750656
+        },
+        {
+          "label": "Hip hop music",
+          "raw_score": 0.06262707710266113
+        },
+        {
+          "label": "Drum",
+          "raw_score": 0.058347661048173904
+        },
+        {
+          "label": "Drum kit",
+          "raw_score": 0.05750720947980881
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 25.08,
+      "id": "19b31e37042d8dd4e7160344",
+      "native_pcm_sha256": "db8f9cd4a0850bd82bc12a810099ee423a0d9a9d9d7074b666ca9a2449014c89",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1106028,
+      "source_start_frame": 665028,
+      "start_seconds": 15.08,
+      "svd_overlap_seconds": 0.06285714285714286,
+      "target_class_raw_scores": {
+        "Choir": 0.0005177173879928887,
+        "Humming": 0.0007231661002151668,
+        "Music": 0.24916815757751465,
+        "Rapping": 0.003425188362598419,
+        "Singing": 0.005227675661444664,
+        "Speech": 0.6471617817878723
+      },
+      "top_classes": [
+        {
+          "label": "Speech",
+          "raw_score": 0.6471617817878723
+        },
+        {
+          "label": "Music",
+          "raw_score": 0.24916815757751465
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.06381785124540329
+        },
+        {
+          "label": "Speech synthesizer",
+          "raw_score": 0.05872698128223419
+        },
+        {
+          "label": "Sigh",
+          "raw_score": 0.04203590378165245
+        },
+        {
+          "label": "Gasp",
+          "raw_score": 0.03142198920249939
+        },
+        {
+          "label": "Rub",
+          "raw_score": 0.030640263110399246
+        },
+        {
+          "label": "Beatboxing",
+          "raw_score": 0.030200323089957237
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 10.0,
+      "id": "d885a7dd91742eeaa2e9dc4f",
+      "native_pcm_sha256": "9072694e8e29d1390ed9f0de979ac3ea6db0a327d094b340dd7d48a205645274",
+      "role": "fixed_opening_with_declared_svd_overlap",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 441000,
+      "source_start_frame": 0,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 1.7857142857142858,
+      "target_class_raw_scores": {
+        "Choir": 0.0004767396312672645,
+        "Humming": 0.00034662714460864663,
+        "Music": 0.7832121849060059,
+        "Rapping": 0.010092301294207573,
+        "Singing": 0.008049539290368557,
+        "Speech": 0.16487295925617218
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.7832121849060059
+        },
+        {
+          "label": "Drum machine",
+          "raw_score": 0.28517013788223267
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.16487295925617218
+        },
+        {
+          "label": "Synthesizer",
+          "raw_score": 0.1590655893087387
+        },
+        {
+          "label": "Sampler",
+          "raw_score": 0.13825169205665588
+        },
+        {
+          "label": "Electronic music",
+          "raw_score": 0.08836514502763748
+        },
+        {
+          "label": "Musical instrument",
+          "raw_score": 0.08539415150880814
+        },
+        {
+          "label": "Piano",
+          "raw_score": 0.05144171416759491
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "ecae6ef040820b923db8",
+      "end_seconds": 10.0,
+      "id": "fc520c584f66e074b49134b8",
+      "native_pcm_sha256": "f269d431508cea9c7a64c2d183e1595042d1170520e3bf9271ec8022546bc80a",
+      "role": "fixed_opening_with_declared_svd_overlap",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 441000,
+      "source_start_frame": 0,
+      "start_seconds": 0.0,
+      "svd_overlap_seconds": 1.7857142857142858,
+      "target_class_raw_scores": {
+        "Choir": 0.000245745963184163,
+        "Humming": 0.0008467855514027178,
+        "Music": 0.06047001853585243,
+        "Rapping": 0.00023981351114343852,
+        "Singing": 0.0021804620046168566,
+        "Speech": 0.6761926412582397
+      },
+      "top_classes": [
+        {
+          "label": "Speech",
+          "raw_score": 0.6761926412582397
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.11572304368019104
+        },
+        {
+          "label": "Speech synthesizer",
+          "raw_score": 0.11219557374715805
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.1051635593175888
+        },
+        {
+          "label": "Narration, monologue",
+          "raw_score": 0.0769256129860878
+        },
+        {
+          "label": "Music",
+          "raw_score": 0.06047001853585243
+        },
+        {
+          "label": "Male speech, man speaking",
+          "raw_score": 0.05471280962228775
+        },
+        {
+          "label": "Conversation",
+          "raw_score": 0.02870653197169304
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 23.2,
+      "id": "a5a427eb5a6bf6c2ae4a2c36",
+      "native_pcm_sha256": "159460a5d0b7d17d5069e0f787b8f9e80895197610a51493494ec28040a4472e",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1023120,
+      "source_start_frame": 582120,
+      "start_seconds": 13.2,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0004567554278764874,
+        "Humming": 0.0003037832793779671,
+        "Music": 0.8465080857276917,
+        "Rapping": 0.0005514816730283201,
+        "Singing": 0.018474098294973373,
+        "Speech": 0.01678168959915638
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.8465080857276917
+        },
+        {
+          "label": "Musical instrument",
+          "raw_score": 0.14106485247612
+        },
+        {
+          "label": "Guitar",
+          "raw_score": 0.09652621299028397
+        },
+        {
+          "label": "Drum kit",
+          "raw_score": 0.09475941210985184
+        },
+        {
+          "label": "Drum",
+          "raw_score": 0.08114738762378693
+        },
+        {
+          "label": "Jazz",
+          "raw_score": 0.07430750876665115
+        },
+        {
+          "label": "Plucked string instrument",
+          "raw_score": 0.07181638479232788
+        },
+        {
+          "label": "Funk",
+          "raw_score": 0.07164637744426727
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 23.2,
+      "id": "619c87bc2ef48c7d0fb66c9a",
+      "native_pcm_sha256": "d3fc4905ac4da250c0fa9792ff408f6e8d731be53b18c3521d935ef472110817",
+      "role": "before_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1023120,
+      "source_start_frame": 582120,
+      "start_seconds": 13.2,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.00013232747733127326,
+        "Humming": 0.0010325496550649405,
+        "Music": 0.04437343403697014,
+        "Rapping": 8.506511949235573e-05,
+        "Singing": 0.0008424858096987009,
+        "Speech": 0.07868898659944534
+      },
+      "top_classes": [
+        {
+          "label": "Silence",
+          "raw_score": 0.11353135108947754
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.08935906738042831
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.07868898659944534
+        },
+        {
+          "label": "Music",
+          "raw_score": 0.04437343403697014
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.043938614428043365
+        },
+        {
+          "label": "Writing",
+          "raw_score": 0.04336214065551758
+        },
+        {
+          "label": "Animal",
+          "raw_score": 0.03236411139369011
+        },
+        {
+          "label": "Tick",
+          "raw_score": 0.03117097169160843
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 28.2,
+      "id": "e576ae4eb0d15153ad165a38",
+      "native_pcm_sha256": "ebd695590dbe3821a7b3bd5f471b7e6bcfb31498c50da7e72973ccb653816d55",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1243620,
+      "source_start_frame": 802620,
+      "start_seconds": 18.2,
+      "svd_overlap_seconds": 3.2142857142857144,
+      "target_class_raw_scores": {
+        "Choir": 0.000807968492154032,
+        "Humming": 0.0004449890984687954,
+        "Music": 0.8457992076873779,
+        "Rapping": 0.006770610343664885,
+        "Singing": 0.07341635972261429,
+        "Speech": 0.054262880235910416
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.8457992076873779
+        },
+        {
+          "label": "Music of Africa",
+          "raw_score": 0.14470475912094116
+        },
+        {
+          "label": "Soul music",
+          "raw_score": 0.12009663879871368
+        },
+        {
+          "label": "Reggae",
+          "raw_score": 0.10418092459440231
+        },
+        {
+          "label": "Funk",
+          "raw_score": 0.09579702466726303
+        },
+        {
+          "label": "Afrobeat",
+          "raw_score": 0.08990234136581421
+        },
+        {
+          "label": "Happy music",
+          "raw_score": 0.07378609478473663
+        },
+        {
+          "label": "Singing",
+          "raw_score": 0.07341635972261429
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 28.2,
+      "id": "9303d164b245bfa4ac2b3ddf",
+      "native_pcm_sha256": "e0d1fa63c623aa416cb4308fceb1c817463dedbcdd527318cf7a009ab705df09",
+      "role": "straddling_first_svd",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1243620,
+      "source_start_frame": 802620,
+      "start_seconds": 18.2,
+      "svd_overlap_seconds": 3.2142857142857144,
+      "target_class_raw_scores": {
+        "Choir": 0.00043216467020101845,
+        "Humming": 0.002030034316703677,
+        "Music": 0.04964012652635574,
+        "Rapping": 0.0002708809915930033,
+        "Singing": 0.004258633125573397,
+        "Speech": 0.7439101934432983
+      },
+      "top_classes": [
+        {
+          "label": "Speech",
+          "raw_score": 0.7439101934432983
+        },
+        {
+          "label": "Narration, monologue",
+          "raw_score": 0.16232828795909882
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.15808264911174774
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.12492688000202179
+        },
+        {
+          "label": "Male speech, man speaking",
+          "raw_score": 0.08885142207145691
+        },
+        {
+          "label": "Speech synthesizer",
+          "raw_score": 0.08134612441062927
+        },
+        {
+          "label": "Female speech, woman speaking",
+          "raw_score": 0.06363826245069504
+        },
+        {
+          "label": "Writing",
+          "raw_score": 0.05067013204097748
+        }
+      ],
+      "view": "separated_vocals"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 39.26,
+      "id": "a16ac8dc9e6998c025844f52",
+      "native_pcm_sha256": "8060d516a6ce98ce52e2b410dc7f11f9a0a35aed5bc22a2272ebefdf9c0294d8",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1731366,
+      "source_start_frame": 1290366,
+      "start_seconds": 29.26,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.0007025388767942786,
+        "Humming": 0.00014781618665438145,
+        "Music": 0.8564411997795105,
+        "Rapping": 0.04154234752058983,
+        "Singing": 0.07345269620418549,
+        "Speech": 0.15102538466453552
+      },
+      "top_classes": [
+        {
+          "label": "Music",
+          "raw_score": 0.8564411997795105
+        },
+        {
+          "label": "Speech",
+          "raw_score": 0.15102538466453552
+        },
+        {
+          "label": "Music of Africa",
+          "raw_score": 0.1255471408367157
+        },
+        {
+          "label": "Reggae",
+          "raw_score": 0.11278901249170303
+        },
+        {
+          "label": "Singing",
+          "raw_score": 0.07345269620418549
+        },
+        {
+          "label": "Afrobeat",
+          "raw_score": 0.07345102727413177
+        },
+        {
+          "label": "Soul music",
+          "raw_score": 0.07187026739120483
+        },
+        {
+          "label": "Pop music",
+          "raw_score": 0.06584232300519943
+        }
+      ],
+      "view": "original"
+    },
+    {
+      "case_id": "219137d1ae978b31cf68",
+      "end_seconds": 39.26,
+      "id": "c8daf0c077e33ac9d0aba4d1",
+      "native_pcm_sha256": "fa079ac62a55ebd5141198e08b66b1f718b160568369dab14016346f38e56df5",
+      "role": "later_asr_phrase",
+      "short_unpadded_pre_interval": false,
+      "source_end_frame": 1731366,
+      "source_start_frame": 1290366,
+      "start_seconds": 29.26,
+      "svd_overlap_seconds": 0.0,
+      "target_class_raw_scores": {
+        "Choir": 0.000320577179081738,
+        "Humming": 0.0015356672229245305,
+        "Music": 0.037579357624053955,
+        "Rapping": 0.00017853546887636185,
+        "Singing": 0.0028378760907799006,
+        "Speech": 0.7996313571929932
+      },
+      "top_classes": [
+        {
+          "label": "Speech",
+          "raw_score": 0.7996313571929932
+        },
+        {
+          "label": "Narration, monologue",
+          "raw_score": 0.2183704674243927
+        },
+        {
+          "label": "Clicking",
+          "raw_score": 0.16725356876850128
+        },
+        {
+          "label": "Speech synthesizer",
+          "raw_score": 0.13933978974819183
+        },
+        {
+          "label": "Inside, small room",
+          "raw_score": 0.11428552865982056
+        },
+        {
+          "label": "Male speech, man speaking",
+          "raw_score": 0.10705172270536423
+        },
+        {
+          "label": "Conversation",
+          "raw_score": 0.10037277638912201
+        },
+        {
+          "label": "Female speech, woman speaking",
+          "raw_score": 0.059339046478271484
+        }
+      ],
+      "view": "separated_vocals"
+    }
+  ]
+}

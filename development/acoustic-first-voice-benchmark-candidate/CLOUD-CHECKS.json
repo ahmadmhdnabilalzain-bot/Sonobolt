@@ -1,0 +1,23 @@
+{
+  "German_opened_or_inferred": false,
+  "admission_sha256": "bc60330e52e4c3b7eb9e286c33c4e7e9218ebe8a986fbf14325cdca289133868",
+  "ast_parse": "passed",
+  "child_exit_code": 0,
+  "elapsed_seconds": 1.009627437000745,
+  "git_diff_check_exit": 0,
+  "guard_id": "guarded-4ffbeaf16a804cafb75b28ae7d9b3a70",
+  "guard_receipt_sha256": "94121ba9ac95c7ee102c6c4e1551881ebb8a726cfaff966bbebbe51bfa1a07d3",
+  "guard_status": "complete",
+  "human_labels_read": false,
+  "new_audio_inference": false,
+  "peak_rss_mib": 57.16796875,
+  "policy_v2_sha256": "72dbab405603620f9a6e2c8b878064d0f388eaacf51dfa2998a4e4f9aa922ef0",
+  "professional_qualified": false,
+  "protocol_sha256": "5bff1080b6a6e5bf07036f37c6727d55c780a7e8c0d3a1429aeff47237abc28d",
+  "publication_required_before_inference": true,
+  "runner_v3_sha256": "8eaba2aebe5076008f2ad55df92389a084f45b96c0fc673c405a7f6a69e69b37",
+  "source_catalogue_sha256": "cae2f76f0f42b91aefb5cef2d48bdd61dce2fee7c9a2cb2a76977aa1e848b651",
+  "source_freeze_sha256": "382ae6d59d9e7297a8fd7ddafe5ef636794c11f6d8d302606bc2804448c9b841",
+  "status": "passed_prepublication_controls_inference_not_started",
+  "tests_xml_sha256": "33bcac83092cf600f058614b37ea699ffdf973674d73418adff0921268e2f83d"
+}
