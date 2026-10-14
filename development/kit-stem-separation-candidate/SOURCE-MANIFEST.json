@@ -1,0 +1,36 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/kit-stem-separation.yml": {
+      "bytes": 8968,
+      "sha256": "f247b19d76a9328f0e1a08b5903fce8285d26761ad66daf12ce5689bf7f0494a"
+    },
+    "development/kit-stem-separation-candidate/README.md": {
+      "bytes": 4904,
+      "sha256": "bb4112edf8cc8e7ab991e840f2e972477de83e9e2840639efea811ef2e55687b"
+    },
+    "development/kit-stem-separation-candidate/SOURCE.json": {
+      "bytes": 3140,
+      "sha256": "0db9291d8e7cf0275e3073d7096a3cb11ae65111df00f05770716e4b748244e3"
+    },
+    "development/kit-stem-separation-candidate/adapter.py": {
+      "bytes": 5928,
+      "sha256": "a30d3554ecf8c101682285c31f2347f1ccf8b07ea736123bbb4ddff42197c1a4"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/test_adapter.py": {
+      "bytes": 5764,
+      "sha256": "0c8add4f86736f94c763708392f37cbcfec952579f863b0aebea90b0188b051e"
+    },
+    "third_party/kit-separation-NOTICE.md": {
+      "bytes": 1631,
+      "sha256": "bb8db8af73ba7fe4c9cf60a9e325f47a82b82e22684626363b3a5d69e1c303f1"
+    }
+  },
+  "parent": "e1f901a2a7f67c8b00ada674bb73faa6d46e9b0b",
+  "schema": "kit-stem-auxiliary-source-manifest-v1",
+  "scope": "One fixed public native30s clip, five groups, old broad model and new pinned trained drum model; no vocal cue, taste or isolation acceptance"
+}
