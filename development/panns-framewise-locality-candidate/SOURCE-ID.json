@@ -1,0 +1,26 @@
+{
+  "base_environment_changed": false,
+  "dependency_versions": {
+    "librosa": "0.11.0",
+    "matplotlib": "3.11.2",
+    "numpy": "2.2.6",
+    "soundfile": "0.13.1",
+    "torch": "2.8.0+cpu",
+    "torchaudio": "2.8.0+cpu"
+  },
+  "expected_checkpoint_bytes": 327428481,
+  "expected_checkpoint_publisher_md5": "70539c43c18b6a289b3199c503a82c5a",
+  "model_inference": false,
+  "parent_runtime_source_freeze_sha256": "09b89449df0a44b355c491fc99afb9f03f2bf987b4023485c050b709713a4337",
+  "protocol_sha256": "3f4ae395a6abae6d2903e3132d11628adefeddb89323ad304274aade37ed2ff3",
+  "schema": "djai.panns_framewise.source_identity.v4",
+  "small_asset_manifest_sha256": "1617c60b5dff29307e4ede80b5e9f8682ff8d2bd52c3c942e8149fc81db67153",
+  "source_files_sha256": {
+    "acquire_cloud.py": "8aa0614c19cf398632bcc9b7d8dd409ace46dfa3d08a22c16b6b21fdae26da4c",
+    "control.py": "a09f4b53858944401bc247fa53698d486333499229c714e94c9988a6abd9115a",
+    "functional.py": "7371506e991fb6f2ceada3c69cffed3744f77de3737f70cec5fffffeab177c84",
+    "worker.py": "bf1721d68e3c996b9cefbc915e5e27676a7536274b2f92bb8e059698eea2a4d2"
+  },
+  "status": "frozen_before_inference_requires_publication",
+  "torchlibrosa_wheel_sha256": "89b65fd28b833ceb6bc74a3d0d87e2924ddc5a845d0a246b194952a4e12a38cb"
+}

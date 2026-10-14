@@ -1,0 +1,62 @@
+{
+  "acquisition_etag_absent": true,
+  "backends": [
+    "functional",
+    "official"
+  ],
+  "batch_size": 1,
+  "checkpoint_bytes": 327428481,
+  "checkpoint_publisher_md5": "70539c43c18b6a289b3199c503a82c5a",
+  "classification_threshold": null,
+  "coarse_step_seconds": 0.32,
+  "cpu_only": true,
+  "equivalence_atol": 1e-06,
+  "equivalence_rtol": 1e-05,
+  "expected_coarse_rows": 31,
+  "expected_rows": 1001,
+  "expected_tail_padding_rows": 9,
+  "limits": {
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "manual_labels_used": false,
+  "native_full_frames": 9934527,
+  "native_rate_hz": 44100,
+  "nearest_repeat_ratio": 32,
+  "no_grad": true,
+  "onset_search": false,
+  "original_recording_sha256": "6ecdd11c9405e24a3340aaa97e3bfa6a05470a2a1c9ed34fe8e7e56f50d05a51",
+  "parent_prediction_freeze_sha256": "f00998c8d08aa98d5c723e1dcc71fc84bc6fcd1a8b98e4afb3d832358f2a9e51",
+  "pooling_convolution_context_and_window_boundary_ambiguity": true,
+  "production_ready": false,
+  "professional_qualified": false,
+  "publication_required_before_inference": true,
+  "purpose": "posthoc locality diagnostic, not independent heldout qualification",
+  "range_date_headers_support_only_final_md5_binds_bytes": true,
+  "recording_family_id": "jamendo:964542",
+  "runtime_actual_sha256_requires_root_authority": true,
+  "schema": "djai.panns_framewise.law_preceding_two_views.v4",
+  "ten_ms_rows_do_not_establish_ten_ms_onset_accuracy": true,
+  "threads": 2,
+  "views": {
+    "original": {
+      "decoded_input_sha256": "349e5826f0328214a1f41ca7c291b39509a237d647c74ca367628a530b20f9f0",
+      "end_frame": 778050,
+      "model_input_frames": 320000,
+      "model_input_pcm_sha256": "6ec0486009ad54a724a0fc56bd384783f793774318b54d8851f21b9ffead0a9a",
+      "native_pcm_sha256": "18d9ab10e2fb627ff26dfc87e8f6e064e372b42b2e3a21d4b56e67e7273688be",
+      "path": "/tmp/djai-acoustic-first-voice-benchmark-v4-20261014/cases/jamendo-964542/separation/job-ce45565303a847df99b6429208cabc6a/canonical.wav",
+      "start_frame": 337050
+    },
+    "separated_vocals": {
+      "decoded_input_sha256": "8ea70612fe6e4fda1187043832f7c7a8b343285da12a933350b154dcbd330c7a",
+      "end_frame": 778050,
+      "model_input_frames": 320000,
+      "model_input_pcm_sha256": "447531292046c00a02ff08ce1de63c74177c5265e440688a514c18ef107f9c79",
+      "native_pcm_sha256": "1192175ce236983dd8b96486fb89947b31ec176e5cccbc97f90fca400627f32c",
+      "path": "/tmp/djai-acoustic-first-voice-benchmark-v4-20261014/cases/jamendo-964542/separation/job-ce45565303a847df99b6429208cabc6a/vocals.wav",
+      "start_frame": 337050
+    }
+  }
+}

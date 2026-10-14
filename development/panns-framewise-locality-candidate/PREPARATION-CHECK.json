@@ -1,0 +1,19 @@
+{
+  "check": "AST and both actual source-bound PCM views; no model inference",
+  "elapsed_seconds": 4.626721411998005,
+  "guard_id": "guarded-942eb6c07b324f8f9b22e31b1d54bca5",
+  "guard_receipt_sha256": "31b1681d13762c08e439c8bc76f21ec4f9558044a4c06c1ac78cde7f0ea5823b",
+  "limits": {
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536,
+    "process_tree_mib": 3072
+  },
+  "peak_process_tree_rss_mib": 262.3046875,
+  "professional_qualified": false,
+  "returncode": 0,
+  "source_inventory_unchanged": true,
+  "status": "complete",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "4ab7acae26c917e3802b0e25fc86ae2a8defe55f535c2b633c420f951670f254"
+}
