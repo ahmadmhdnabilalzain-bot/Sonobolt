@@ -1,0 +1,146 @@
+name: Fixed licensed natural intro development corpus
+on:
+  push:
+    branches: [codex/natural-intro-corpus-current-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently reviewed auxiliary source commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: natural-intro-corpus-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit reviewed head, parent, fixed thirty and original application
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast, hashlib, json, os, pathlib, subprocess
+          head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          event = os.environ['GITHUB_EVENT_NAME']
+          assert event in {'push', 'workflow_dispatch'}
+          if event == 'workflow_dispatch': assert head == os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_REF'] == 'refs/heads/codex/natural-intro-corpus-current-20261014'
+          here = pathlib.Path('development/natural-intro-corpus-current')
+          p = json.loads((here/'provenance.json').read_bytes())
+          assert p['status'] == 'sealed_current_source'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip() == p['published_green_parent']
+          actual = {str(q):hashlib.sha256(q.read_bytes()).hexdigest() for q in sorted(pathlib.Path('src').rglob('*.py'))}
+          assert actual == p['canonical_source_sha256'] and len(actual) == 121
+          assert hashlib.sha256((here/'catalog.json').read_bytes()).hexdigest() == p['catalog_sha256']
+          tracks = json.loads((here/'catalog.json').read_bytes())['tracks']
+          assert len(tracks)==30 and sum(r['split']=='development' for r in tracks)==24 and sum(r['split']=='holdout' for r in tracks)==6
+          declared = []
+          for row in tracks:
+              size, identity = row.get('expected_bytes'), row.get('published_source_hash')
+              assert type(size) is int and 0 < size <= 40*1024**2
+              assert isinstance(identity,dict) and identity.get('algorithm') == 'SHA1'
+              value = identity.get('value')
+              assert isinstance(value,str) and len(value)==40 and all(c in '0123456789abcdef' for c in value)
+              declared.append(value)
+          assert len(set(declared))==30
+          for name in ('driver.py','setup_models.py'): ast.parse((here/name).read_bytes())
+          subprocess.run(['git','diff','--check',p['published_green_parent'],head],check=True)
+          changed = subprocess.check_output(['git','diff','--name-only',p['published_green_parent'],head],text=True).splitlines()
+          assert set(changed) == {'.github/workflows/natural-intro-corpus.yml',*(str(here/n) for n in ['driver.py','catalog.json','provenance.json','README.md','setup_models.py','veracity-historical-witnesses.zip'])}
+          pathlib.Path('verification').mkdir(exist_ok=True)
+          pathlib.Path('verification/natural-corpus-source.json').write_text(json.dumps({'head':head,'parent':p['published_green_parent'],'status':'source_only','fixed_denominator':30,'development':24,'holdout':6,'models_or_audio_executed':False},indent=2))
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: natural-corpus-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/natural-corpus-source.json
+          if-no-files-found: warn
+  development:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Install the same approved CPU software versions
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m venv "$RUNNER_TEMP/natural-corpus-venv"
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install --report "$RUNNER_TEMP/natural-corpus-pip-report.json" numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 beat-this==1.1.0 faster-whisper==1.2.1 ctranslate2==4.8.2 all-in-one-infer==3.1.0 madmom-infer==0.2.0 demucs-infer==4.2.2
+      - name: Acquire the same approved assets under the original resource guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/natural-intro-corpus-current/setup_models.py
+      - name: Execute exactly six original development recordings sequentially
+        env:
+          SHARD: ${{ matrix.shard }}
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_SHA" = "$APPROVED_SOURCE_SHA"
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/natural-intro-corpus-current/driver.py --source-status published_current --expected-head "$GITHUB_SHA" --repository "$GITHUB_WORKSPACE" --audit "$GITHUB_WORKSPACE/development/automatic-reviewer-candidate/independent_audit.py" --catalog "$GITHUB_WORKSPACE/development/natural-intro-corpus-current/catalog.json" --work-root "$RUNNER_TEMP/natural-intro-development" --python "$RUNNER_TEMP/natural-corpus-venv/bin/python" --headroom-policy final_peak_minus3_v1 --vocal-pickup-policy preserve_bounded_pickup --phase development --development-shard "$SHARD" --workers 1
+      - name: Preserve original results, refused cases, public sources and final render bytes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: natural-corpus-dev-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/natural-intro-development/compact/**
+            ${{ runner.temp }}/natural-intro-development/RETURN-MANIFEST.json
+            ${{ runner.temp }}/natural-intro-development/cases/**/source.mp3
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/analysis/job-*/canonical.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/analysis/job-*/independent-voice/canonical.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/analysis/job-*/word-timing-canonical.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/job-*/prepared/prepared-song.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/job-*/prepared/intro.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/job-*/prepared/preview.wav
+            ${{ runner.temp }}/natural-intro-development/cases/**/output/job-*/prepared/prepared-song.mp3
+            ${{ runner.temp }}/natural-intro-development/cases/**/*.json
+            ${{ runner.temp }}/natural-intro-development/cases/**/*.log
+            ${{ runner.temp }}/natural-intro-development/cases/**/track-license.txt
+            ${{ runner.temp }}/natural-corpus-pip-report.json
+            .runtime/natural-corpus-model-setup.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
