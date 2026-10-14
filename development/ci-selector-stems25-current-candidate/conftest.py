@@ -26,8 +26,8 @@ def verify():
     tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / 'tests').rglob('*.py'))
     if source != data['production_members'] or tests != data['permanent_test_members']:
         raise ValueError('Current source or permanent-test membership changed.')
-    if len(source) != 121 or len(tests) != 131:
-        raise ValueError('Current116/131 admission is not present.')
+    if len(source) != 121 or len(tests) != 134:
+        raise ValueError('Current121/134 admission is not present.')
     if data['required_fixture_leaves'] != REQUIRED or set(data['files']) != set([*source, *tests, *REQUIRED]):
         raise ValueError('Exact tracked runtime authority membership differs.')
     for name, expected in data['files'].items():

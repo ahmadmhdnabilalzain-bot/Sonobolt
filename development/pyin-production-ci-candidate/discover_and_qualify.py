@@ -23,8 +23,8 @@ QUALIFY_PATH = '.github/workflows/qualify-integration.yml'
 WRAPPER_PATH = 'development/pyin-production-ci-candidate/discover_and_qualify.py'
 ORIGINAL_PATH = 'development/pyin-production-ci-candidate/qualify.py'
 POLICY_PATH = 'development/pyin-production-ci-candidate/POLICY.json'
-ORIGINAL_SHA = '4fedb24e0260c3dad18928915b6812a80134d2a03d3bc7864165fbc00312ab56'  # Root binds only after final independent source review.
-POLICY_SHA = '6707c71efe1f50c7b09751c6d2f9398b92f7ec6c94e7f3b0a865fe374cd95e03'  # Pending final policy/association; never executes as drafted.
+ORIGINAL_SHA = '313a055610297043dcf7917dd02b9c31340bc4ad10c4469ce9b650c68eca9f2e'  # Root binds only after final independent source review.
+POLICY_SHA = '3b3036f4603b7ca62a59c93d45fa9abaa164c74851d2875f41ba2e4d18efa6b1'  # Pending final policy/association; never executes as drafted.
 MAX_JSON = 8 * 1024**2
 
 

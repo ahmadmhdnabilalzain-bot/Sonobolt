@@ -6762,3 +6762,11 @@ The current correction requires independent source-bound Veracity singing activi
 The intro processor now defaults to restrained_midband_v2: original drum/bass timing, the same four-bar phrase repeated twice, preserved low/high accompaniment texture and bounded adaptive midband reduction. The legacy broad-gain recipe remains an explicit replay option. Its accepted Mamma Mia construction can be reproduced; that does not qualify this new processing policy on other songs.
 
 Recent intro source and tests had not been published to GitHub: PR1 still pointed to799b027 on inspection. Publication includes an explicit25-file source/test/document allowlist and the required source-population fixture. Audio, models, ignored runtime receipts and unrelated unfinished candidate packets remain outside this commit. No merge clearance is granted. Fresh cloud inference, focused/full tests and exact-head CI are still required for this new change.
+
+## Current 121/134 cloud CI source admission
+
+Cloud source commit `25895a79fe0328fe981e8564ac95d897c324376d` now has a separately reviewed CI admission successor for exactly 121 production modules and 134 permanent test modules. The independent current byte/metadata audit verified 336 declared code files, 587 closure rows and 35 preserved predecessor files, with production/test/guard bytes unchanged by this successor.
+
+Fresh cloud checks under the original supervisor passed 48 admission and canonical pYIN software cases and the actual 10-case discovery launcher. The exact workflow Base command in an isolated base+dev environment completed with 1917 passed, 9 explicitly excluded skips and 2 deselected in 305.49 seconds. Its execution XML contains 1926 cases, including the module-level collection skip; the collection-only selection was 1925. Earlier fixture/runner failures remain retained and do not count as passes.
+
+GitHub qualification remains pending: publication creates a new head that requires every applicable required CI check, all selected software/native/public/effects scopes, the latest exact-head integration qualification and independent review before merge. These cloud software checks do not establish professional audio judgement or universal track support.

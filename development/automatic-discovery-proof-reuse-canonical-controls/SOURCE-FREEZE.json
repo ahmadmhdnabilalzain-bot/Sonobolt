@@ -41,12 +41,18 @@
     {
       "bytes": 17297,
       "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
-      "sha256": "fe0cd7bdac431e22af13eccff2abbb5f1017bcd4947747f5df5d378b31d7d755"
+      "sha256": "12f7ee672802e8061979f95188100512acfab4e9c8e64ed5f672c9c222191447"
     }
   ],
   "parent_associations_not_rebased": true,
+  "predecessor_reference": {
+    "bytes": 2030,
+    "path": "development/ci-current121134-admission-successor/predecessor/development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json.txt",
+    "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+  },
   "row_count": 7,
   "schema": "automatic-discovery-canonical-controls-source-freeze-v1",
   "status": "held_source_only_requires_root_current_epoch",
+  "successor_scope": "Current121/134 control population only; historical seven-row predecessor retained, no inherited execution.",
   "whole_current_epoch_is_required_separately": true
 }

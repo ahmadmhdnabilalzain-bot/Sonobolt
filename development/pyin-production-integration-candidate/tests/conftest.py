@@ -75,7 +75,7 @@ def subjects():
     if canonical:
         origin = association
         assert len(origin["production_epochs"]["integrated"]["members"]) == 121
-        assert len(origin["permanent_test_epochs"]["integrated"]["members"]) == 131
+        assert len(origin["permanent_test_epochs"]["integrated"]["members"]) == 134
     else:
         # Only setup authority changes; whole historical private epochs stay literal.
         origin = {**historical, "files": {**historical["files"], **association["setup_files"]}}

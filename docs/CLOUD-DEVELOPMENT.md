@@ -67,3 +67,7 @@ Keep model assets, customer recordings, caches and render outputs outside commit
 ## Delivery target
 
 The full objective remains automatic files-plus-total-duration mixing with broad music understanding, any-language lyrics, verified chorus instructions, overlapping decks, appropriate techniques and independent artistic evaluation. Cloud setup removes one local execution dependency; it does not finish those capabilities. The five-day milestone targets a limited usable version and must state its actual tested domain. Consult the [plan](../PLAN.md) and [acceptance requirements](PRODUCT-ACCEPTANCE.md) for full scope.
+
+## Current source and execution authority
+
+The user now requires GitHub as source of truth and cloud execution for builds and tests. The existing approved cloud resources have no user spending ceiling. This supersedes per-run spending-limit prompts for those resources only. Do not create new resources, upload to new destinations or perform new account actions under that approval. Preserve runtime recovery receipts and original supervision limits; exact-head green CI and independent integration verification remain mandatory before merge.

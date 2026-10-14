@@ -23,12 +23,12 @@
     "bridge": {
       "bytes": 15333,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
-      "sha256": "45302059c7ac5f04557c6ea24457cd3e2f232caa8e24b4f04a4ca467ca0840a4"
+      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
     },
     "oracle": {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "0f569e5a2a668687f24cbd29998f9e76265e7cba508dbf3e0ec374c9c914a85f"
+      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
     },
     "source": {
       "bytes": 21071,
