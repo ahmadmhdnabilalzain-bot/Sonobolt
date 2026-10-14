@@ -1,0 +1,15 @@
+# One bounded Qwen physical fault screen
+
+This experimental candidate does not generate audio or approve an intro. The source is published before any model inference. The first branch push runs source and synthetic fault controls only; the 64 GB Ubicloud job requires root approval bound to the exact published commit. Existing production modules and original 3 GiB checks remain unchanged.
+
+Eight cases come from two public, individually licensed ODAQ reference WAVs. Each receives the same opaque filename scheme, fixed blind prompt and fresh conversation. Native frames are retained: jazz has 480000 frames at 48 kHz; choral has 479994 frames (9.999875 seconds), without padding. Each family has a clean control, a 500 ms gap, a temporary 9 dB level change and an RMS-compensated clipping region. The exact intervals, arithmetic, prompt and strict evaluation are in PROTOCOL.json. Publisher license witnesses and raw/native audio identities are checked before admission. An independent verifier reconstructs every physical frame and the complete 16 kHz mono input before model download.
+
+The pinned Qwen2-Audio-7B-Instruct revision contains 13 selected configuration/tokenizer/safetensors files, approximately 16.806 GB. Actual complete file hashes must match MODEL-EXPECTED.json. Remote code, pickle weights, silent downloads, GPU execution, quantization and output repair are prohibited. Inference uses CPU float32, batch one, greedy generation and at most 64 new tokens. Missing EOS or exhausted/truncated output cannot pass. Input masks and full audio coverage are recorded.
+
+The separate large-model supervisor reuses canonical820e `_ObservedTree` PID/birth ownership and fatal cleanup. Its distinct limits are 48 GiB process-tree RSS, 4 GiB available floor, 52 GiB launch headroom and at most 900 seconds per case including binding work. The batch allowance is 3600 seconds; the workflow stops within 90 minutes, retains failures and unattempted cases, and never retries automatically. Observed ownership excludes unseen descendants; it is not full process containment.
+
+All eight cases must pass. Both clean controls must report no defects; every defective control must report exactly its constructed type and both boundaries within 0.25 seconds. Refusals, extra events, malformed or truncated JSON and infrastructure failures are retained nonpasses. Experiment completion and physical-screen admission are separate outcomes, with a nonzero workflow gate for a failed screen.
+
+Even an 8/8 result establishes only this finite physical screen. Mono 16 kHz excludes stereo and frequencies above 8 kHz; model training overlap is unknown. The experiment cannot qualify first vocals, beat grids, choruses, DJ taste, natural transitions, mastering, professional parity or arbitrary songs.
+
+Model attribution and ODAQ recording notices are retained in third_party/qwen-physical-pilot. Model weights, acquired recordings, environments and generated outputs stay outside Git. Installation provenance, source/dependency/model hashes and actual supervision receipts are preserved as workflow artifacts.

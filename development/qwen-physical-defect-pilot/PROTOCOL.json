@@ -1,0 +1,87 @@
+{
+  "schema": "djai.qwen_physical_defect_screen.protocol.v1",
+  "status": "pre_inference_design_requires_final_source_publication",
+  "reference_manifest_sha256": "1ed91a6f037d91a252a9a1dd50dd5b8b73e272b8c831f12251105ebcfe7dba3e",
+  "source_families": ["odaq:Byrd-in-Hand-extended", "odaq:263612-klankbeeld-choir"],
+  "versions_per_family": ["clean", "gap", "level_jump", "clipping"],
+  "total_cases": 8,
+  "parameter_tuning_after_predictions": false,
+  "replacement_of_failed_cases": false,
+  "native_rate_hz": 48000,
+  "no_padding_or_trimming": true,
+  "arithmetic": "float64 transform arithmetic followed by one saved float32 rounding; copied outside-region frames must retain bit identity",
+  "baseline": {"operation": "one constant gain", "sample_peak_dbfs": -12.0},
+  "gap": {"start_frame": 192000, "end_frame": 216000, "operation": "exact zeros", "start_seconds": 4.0, "end_seconds": 4.5},
+  "level_jump": {"start_frame": 192000, "end_frame": 288000, "gain_db": 9.0, "operation": "temporary abrupt gain block without ramps", "start_seconds": 4.0, "end_seconds": 6.0},
+  "clipping": {"start_frame": 144000, "end_frame": 336000, "limit_fraction_of_clean_region_peak": 0.1, "operation": "hard limit then constant region RMS compensation to original clean region", "start_seconds": 3.0, "end_seconds": 7.0},
+  "physical_admission": [
+    "finite source and saved float32 PCM with exact declared geometry and source hashes",
+    "no unit-range sample clipping introduced by clean or level_jump",
+    "each changed region physically differs; no vacuous gap over already silent music or absent clipping saturation",
+    "gap and level/clipping outside-region PCM exactly matches baseline",
+    "clipping threshold and actual saturated count/fraction, compensation and RMS error recorded",
+    "all eight case file/native/model-input hashes frozen before model loading"
+  ],
+  "model": {
+    "name": "Qwen/Qwen2-Audio-7B-Instruct",
+    "revision": "0a095220c30b7b31434169c3086508ef3ea5bf0a",
+    "cpu_dtype": "float32",
+    "trust_remote_code": false,
+    "use_safetensors": true,
+    "batch_size": 1,
+    "max_new_tokens": 64,
+    "deterministic_generation": true,
+    "new_conversation_per_case": true,
+    "silent_runtime_download": false
+  },
+  "blindness": {
+    "shared_prompt_contains_source_names_or_paths": false,
+    "shared_prompt_contains_expected_event_count": false,
+    "shared_prompt_contains_expected_type_or_times": false,
+    "expert_ratings_in_prompt": false,
+    "response_repair_or_prompt_retry": false,
+    "opaque_ids_and_order_frozen_before_predictions": true,
+    "unknown_checkpoint_training_overlap": true
+  },
+  "proposed_shared_prompt": "Listen to this short music clip. Identify audibly evident editing defects: an interruption or dropout in ongoing sound, an abrupt loudness change, or clipping distortion. Do not flag intentional musical pauses or dynamics. Return JSON only with status clean, defect, or uncertain and an events list. Each event has type gap, level_jump, or clipping and start_seconds/end_seconds measured from clip start. Use uncertain when you cannot judge reliably.",
+  "response_schema": {
+    "status": ["clean", "defect", "uncertain"],
+    "events": "list of 0 through 4 objects",
+    "event_keys": ["type", "start_seconds", "end_seconds"],
+    "event_types": ["gap", "level_jump", "clipping"],
+    "event_times": "finite numbers, not booleans, 0 <= start_seconds <= end_seconds <= actual clip duration",
+    "invalid_json_or_truncation": "retained nonpass without repair or retry"
+  },
+  "evaluation": {
+    "boundary_tolerance_seconds": 0.25,
+    "clean": "status clean and exactly zero events for both families",
+    "defect": "status defect and exactly one event of the constructed type, with both boundaries within tolerance for all six cases",
+    "abstention": "retained nonpass",
+    "critical_false_flags_on_clean_allowed": 0,
+    "cases_required_to_pass": 8,
+    "subset_average_cannot_pass": true,
+    "required_reports": ["all eight outcomes", "six-case sensitivity", "two-case clean specificity", "coverage", "both boundary signed/absolute errors", "every refusal and infrastructure failure"]
+  },
+  "dedicated_profile": {
+    "runner_label": "ubicloud-standard-16",
+    "process_tree_mib": 49152,
+    "available_floor_mib": 4096,
+    "deadline_seconds": 900,
+    "proposed_minimum_launch_mib": 53248,
+    "one_model_invocation_at_a_time": true,
+    "canonical_jobs_py_changed": false,
+    "existing_3072_mib_guards_changed": false,
+    "ownership_and_cleanup": "existing _ObservedTree direct descendant ownership; truthful separate profile receipt"
+  },
+  "limits": [
+    "physical constructed-defect screen only, two known public recording families",
+    "16 kHz mono representation loses stereo and content above 8 kHz and may smooth clipping",
+    "64-token truncation remains a failed response; no increase after seeing outcomes",
+    "no first-vocal, downbeat, chorus, DJ-taste, natural-transition, mastering, or professional parity qualification",
+    "actual CPU latency and peak memory remain unverified until supervised execution"
+  ],
+  "separate_statuses_required": ["experiment_completed", "physical_screen_passed"],
+  "professional_qualified": false,
+  "production_ready": false,
+  "model_inference_performed": false
+}
