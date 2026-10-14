@@ -389,9 +389,33 @@ def validate_source_freeze(repository, audit, path, actual_head, status, policie
         provenance_path = repository/'development/natural-intro-corpus-current/provenance.json'
         provenance = read_json(provenance_path, MAX_METADATA)
         parent = subprocess.check_output(['git','rev-parse','HEAD^'], cwd=repository, text=True).strip()
+        source_parent = provenance.get('direct_source_parent')
+        qualified_parent = provenance.get('published_green_parent')
+        if source_parent is not None:
+            if (source_parent != '63dd81ec894599e0dbd24ab1511cf1b1a1d06490'
+                    or qualified_parent != '8994e3b9d9f7501951bf69232c6539e4cd85d370'
+                    or parent != source_parent):
+                raise ValueError('Forward source admission requires exact original source/software parents')
+            subprocess.run(['git','merge-base','--is-ancestor',qualified_parent,source_parent],cwd=repository,check=True)
+            baseline_paths = {'.github/workflows/natural-intro-corpus.yml',
+                *(str(Path('development/natural-intro-corpus-current')/n) for n in
+                  ('driver.py','catalog.json','provenance.json','README.md','setup_models.py','veracity-historical-witnesses.zip'))}
+            baseline = set(subprocess.check_output(['git','diff','--name-only',qualified_parent,source_parent],cwd=repository,text=True).splitlines())
+            references = provenance.get('direct_source_parent_file_sha256')
+            if baseline != baseline_paths or not isinstance(references,dict) or set(references) != baseline_paths:
+                raise ValueError('Forward admission lost the original seven-file baseline')
+            for name, digest in references.items():
+                original = subprocess.check_output(['git','show',source_parent+':'+name],cwd=repository)
+                if hashlib.sha256(original).hexdigest() != digest:
+                    raise ValueError('Original baseline source binding differs: '+name)
+            child_paths = {'.github/workflows/natural-intro-corpus.yml',
+                *(str(Path('development/natural-intro-corpus-current')/n) for n in ('driver.py','provenance.json','README.md'))}
+            changed = set(subprocess.check_output(['git','diff','--name-only',source_parent,actual_head],cwd=repository,text=True).splitlines())
+            if changed != child_paths:
+                raise ValueError('Forward storage child changes an undeclared source path')
         actual = {name: sha(repository/name) for name in tracked_paths if name.endswith('.py')}
         if (path is not None or provenance.get('status') != 'sealed_current_source'
-                or provenance.get('published_green_parent') != parent
+                or (source_parent is None and qualified_parent != parent)
                 or actual != provenance.get('canonical_source_sha256') or len(actual) != 121
                 or policies != provenance.get('policies')
                 or sha(audit) != provenance.get('independent_audit_sha256')):

@@ -123,3 +123,28 @@ SUMMARY files at the same frozen source/configuration, retain missing jobs and
 all thirty/fixed24/withheld6 identities, and check actual raw source SHA256
 uniqueness across all24 development IDs. Process-local deduplication and unique
 declared SHA1 values do not substitute for this aggregate actual-byte check.
+
+## Forward storage correction after the original admission failure
+
+Original run38575400148 passed all four software/model setups but failed the
+unchanged13GiB work-filesystem admission before any of24 development cases.
+No original receipt measured actual remaining bytes, mounts or pip-cache size;
+these failures are not engine/musical results. Original artifacts/logs are retained.
+
+Only development now selects ubicloud-standard-4. The official runner-types
+page lists standard2 disk75GB and standard4 disk150GB:
+https://www.ubicloud.com/docs/github-actions-integration/runner-types
+Advertised capacity does not establish actual free capacity. The workflow saves
+total/used/free native bytes for the exact RUNNER_TEMP work-root parent immediately
+before dependencies and after model acquisition. The latter runs even if setup
+fails; both receipts are included in the always-uploaded original artifacts.
+The driver still requires13GiB, with no cleanup or lowered storage/resource gate.
+Workers1/maxparallel2, CPU-thread2, all models/versions/checkpoints, six-case
+shards, original per-case deadlines and3072MiB memory caps stay unchanged.
+
+The direct source parent is63dd81ec894599e0dbd24ab1511cf1b1a1d06490;
+the independently qualified software parent remains8994e3b9d9f7501951bf69232c6539e4cd85d370.
+Driver and workflow validate the exact ancestor/seven-file baseline hashes plus
+the four allowed forward paths. No software clearance is relabelled as natural
+acceptance. All121 canonical source and134 test Python files remain unchanged.
+No new forward run is claimed; publication/manual exact-SHA dispatch stays root-owned.

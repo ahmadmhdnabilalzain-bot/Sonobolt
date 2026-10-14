@@ -178,6 +178,22 @@
     "sha256": "bbea58643e36ea58f0b0496d4914c1b3a2427a131e8a772a8d2571e9548f69d4"
   },
   "development": 24,
+  "direct_source_parent": "63dd81ec894599e0dbd24ab1511cf1b1a1d06490",
+  "direct_source_parent_file_sha256": {
+    ".github/workflows/natural-intro-corpus.yml": "a4b4da51b306793ddf737334c3eaf4fed925c1724fe4ac8664f5725e796e7b47",
+    "development/natural-intro-corpus-current/README.md": "e4515f75df84fd514cd6f81fc36af2e7a6dddd2586ad7d84a2b31fdb8059342c",
+    "development/natural-intro-corpus-current/catalog.json": "4677f24629158a7fe0d147eefc44ec08cd2461f172e7ce3e5fdf4f35be4b4ba8",
+    "development/natural-intro-corpus-current/driver.py": "62e5ccb5f27d68a40c45eb6d491faae4f6bc9ed61a703e8593b7eb0a51a262c3",
+    "development/natural-intro-corpus-current/provenance.json": "5af87d7ff1f86413c4a4ff5c1b97a7a5ddf1d224627d27e8c6b998488920de52",
+    "development/natural-intro-corpus-current/setup_models.py": "4c0786d28f69431712e41de9243d2a7c494d1b5f5b9525cf38e469f5002d6cb5",
+    "development/natural-intro-corpus-current/veracity-historical-witnesses.zip": "5624a553963cf781230bc2f614f1500528ed020ecc05ca96386587c1d6eb3859"
+  },
+  "forward_change_scope": [
+    ".github/workflows/natural-intro-corpus.yml",
+    "development/natural-intro-corpus-current/driver.py",
+    "development/natural-intro-corpus-current/provenance.json",
+    "development/natural-intro-corpus-current/README.md"
+  ],
   "frozen_denominator": 30,
   "holdout": 6,
   "independent_audit_path": "development/automatic-reviewer-candidate/independent_audit.py",
@@ -258,6 +274,23 @@
     "verification_run_id": 38569565300
   },
   "status": "sealed_current_source",
+  "storage_forward_correction": {
+    "actual_failure_receipt": {
+      "bytes": 11584,
+      "path": ".runtime/natural-intro-corpus-current-preparation/actual-38575400148/STORAGE-FAILURE-EVIDENCE.json",
+      "sha256": "7161ca5d02fe4bd528fa8cc2116fdd98dc0f44c1be5e1dfe90c185eda5249575"
+    },
+    "actual_forward_run_performed": false,
+    "advertised_disk_gb": 150,
+    "advertised_disk_is_not_free_bytes": true,
+    "development_runner": "ubicloud-standard-4",
+    "measurement_before_dependencies_and_after_models": true,
+    "official_runner_types_url": "https://www.ubicloud.com/docs/github-actions-integration/runner-types",
+    "previous_run_id": 38575400148,
+    "required_post_provisioning_free_bytes": 13958643712,
+    "source_runner": "ubicloud-standard-2",
+    "threshold_or_cleanup_changed": false
+  },
   "veracity_historical_witnesses": {
     "bytes": 7697,
     "members": [

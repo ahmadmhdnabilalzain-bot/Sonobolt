@@ -49,7 +49,16 @@ jobs:
           here = pathlib.Path('development/natural-intro-corpus-current')
           p = json.loads((here/'provenance.json').read_bytes())
           assert p['status'] == 'sealed_current_source'
-          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip() == p['published_green_parent']
+          direct, qualified = p['direct_source_parent'], p['published_green_parent']
+          assert direct == '63dd81ec894599e0dbd24ab1511cf1b1a1d06490'
+          assert qualified == '8994e3b9d9f7501951bf69232c6539e4cd85d370'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip() == direct
+          subprocess.run(['git','merge-base','--is-ancestor',qualified,direct],check=True)
+          baseline_paths = {'.github/workflows/natural-intro-corpus.yml',*(str(here/n) for n in ['driver.py','catalog.json','provenance.json','README.md','setup_models.py','veracity-historical-witnesses.zip'])}
+          assert set(subprocess.check_output(['git','diff','--name-only',qualified,direct],text=True).splitlines()) == baseline_paths
+          assert set(p['direct_source_parent_file_sha256']) == baseline_paths
+          for name,digest in p['direct_source_parent_file_sha256'].items():
+              assert hashlib.sha256(subprocess.check_output(['git','show',direct+':'+name])).hexdigest() == digest
           actual = {str(q):hashlib.sha256(q.read_bytes()).hexdigest() for q in sorted(pathlib.Path('src').rglob('*.py'))}
           assert actual == p['canonical_source_sha256'] and len(actual) == 121
           assert hashlib.sha256((here/'catalog.json').read_bytes()).hexdigest() == p['catalog_sha256']
@@ -66,10 +75,10 @@ jobs:
           assert len(set(declared))==30
           for name in ('driver.py','setup_models.py'): ast.parse((here/name).read_bytes())
           subprocess.run(['git','diff','--check',p['published_green_parent'],head],check=True)
-          changed = subprocess.check_output(['git','diff','--name-only',p['published_green_parent'],head],text=True).splitlines()
-          assert set(changed) == {'.github/workflows/natural-intro-corpus.yml',*(str(here/n) for n in ['driver.py','catalog.json','provenance.json','README.md','setup_models.py','veracity-historical-witnesses.zip'])}
+          changed = subprocess.check_output(['git','diff','--name-only',direct,head],text=True).splitlines()
+          assert set(changed) == {'.github/workflows/natural-intro-corpus.yml',*(str(here/n) for n in ['driver.py','provenance.json','README.md'])}
           pathlib.Path('verification').mkdir(exist_ok=True)
-          pathlib.Path('verification/natural-corpus-source.json').write_text(json.dumps({'head':head,'parent':p['published_green_parent'],'status':'source_only','fixed_denominator':30,'development':24,'holdout':6,'models_or_audio_executed':False},indent=2))
+          pathlib.Path('verification/natural-corpus-source.json').write_text(json.dumps({'head':head,'direct_source_parent':direct,'qualified_software_parent':qualified,'status':'source_only','fixed_denominator':30,'development':24,'holdout':6,'models_or_audio_executed':False},indent=2))
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -79,7 +88,7 @@ jobs:
   development:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
     needs: source
-    runs-on: ubicloud-standard-2
+    runs-on: ubicloud-standard-4
     timeout-minutes: 300
     strategy:
       fail-fast: false
@@ -95,6 +104,19 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
+      - name: Record actual work filesystem before_dependencies
+        shell: python
+        run: |
+          import json, os, pathlib, shutil, time
+          parent = pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          root = parent/'natural-intro-development'
+          usage = shutil.disk_usage(parent)
+          native = os.statvfs(parent)
+          receipt = {'schema':'natural-corpus-work-filesystem-v1','stage':'before_dependencies','run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'head_sha':os.environ['GITHUB_SHA'],'shard':'${{ matrix.shard }}','runner_label':'ubicloud-standard-4','work_root':str(root),'measured_work_root_parent':str(parent),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'used_bytes':usage.used,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_blocks':native.f_blocks,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'meets_preserved_driver_threshold':usage.free>=13*1024**3,'observed_unix_seconds':time.time(),'cleanup_performed':False}
+          target = pathlib.Path('.runtime/natural-corpus-filesystem-before.json')
+          target.parent.mkdir(parents=True,exist_ok=True)
+          with target.open('x',encoding='utf8') as stream: json.dump(receipt,stream,indent=2,sort_keys=True); stream.write('\n')
+          print(json.dumps(receipt,sort_keys=True))
       - name: Install the same approved CPU software versions
         shell: bash
         run: |
@@ -108,6 +130,20 @@ jobs:
         shell: bash
         run: |
           "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/natural-intro-corpus-current/setup_models.py
+      - name: Record actual work filesystem after_model_acquisition
+        if: always()
+        shell: python
+        run: |
+          import json, os, pathlib, shutil, time
+          parent = pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          root = parent/'natural-intro-development'
+          usage = shutil.disk_usage(parent)
+          native = os.statvfs(parent)
+          receipt = {'schema':'natural-corpus-work-filesystem-v1','stage':'after_model_acquisition','run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'head_sha':os.environ['GITHUB_SHA'],'shard':'${{ matrix.shard }}','runner_label':'ubicloud-standard-4','work_root':str(root),'measured_work_root_parent':str(parent),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'used_bytes':usage.used,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_blocks':native.f_blocks,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'meets_preserved_driver_threshold':usage.free>=13*1024**3,'observed_unix_seconds':time.time(),'cleanup_performed':False}
+          target = pathlib.Path('.runtime/natural-corpus-filesystem-after.json')
+          target.parent.mkdir(parents=True,exist_ok=True)
+          with target.open('x',encoding='utf8') as stream: json.dump(receipt,stream,indent=2,sort_keys=True); stream.write('\n')
+          print(json.dumps(receipt,sort_keys=True))
       - name: Execute exactly six original development recordings sequentially
         env:
           SHARD: ${{ matrix.shard }}
@@ -138,6 +174,8 @@ jobs:
             ${{ runner.temp }}/natural-intro-development/cases/**/track-license.txt
             ${{ runner.temp }}/natural-corpus-pip-report.json
             .runtime/natural-corpus-model-setup.json
+            .runtime/natural-corpus-filesystem-before.json
+            .runtime/natural-corpus-filesystem-after.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt
             .runtime/verification/guarded-*/stderr.txt
