@@ -898,9 +898,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 90967,
+      "bytes": 94032,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "a45ca831583f9936f989f4f6f91e49cdd583402a823467c109382fd59fa43df9"
+      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
     },
     {
       "bytes": 15802,
@@ -1310,7 +1310,7 @@
   "setup_current_source_association_reference": {
     "bytes": 136092,
     "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-    "sha256": "dc4ba2cb1c9addf0b9aa878b3e29ae3508d0ea41a516330eb45132d782dca89e"
+    "sha256": "d7f3a68fed595a2117ba11fcf6e725d1721ed7b32717ea38872534c505cdcbd1"
   },
   "source_epoch": "current121_source134_tests",
   "source_origin_reference": {

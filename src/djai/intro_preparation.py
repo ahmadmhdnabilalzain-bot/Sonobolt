@@ -1,5 +1,6 @@
 """Explicit, supervised source-derived intro preparation; no APIs or uploads."""
-from pathlib import Path
+from copy import deepcopy
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from collections import Counter
 import hashlib
 import json
@@ -697,12 +698,88 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
     raise ValueError('No bounded groove fade passes the local loudness and peak policies.')
 
 
+def _vocal_path_identity(value):
+    """Recognize old/new path spellings without resolving a foreign host path."""
+    if not isinstance(value, str) or not value or '\0' in value:
+        raise ValueError('Vocal-entry rebound needs absolute path strings.')
+    windows = PureWindowsPath(value)
+    if windows.is_absolute():
+        parts = value.replace('\\', '/').split('/')
+        identity = ('windows', windows)
+    elif PurePosixPath(value).is_absolute():
+        parts = value.split('/')
+        identity = ('posix', PurePosixPath(value))
+    else:
+        raise ValueError('Vocal-entry rebound needs absolute POSIX or Windows paths.')
+    if any(part in {'.', '..'} for part in parts):
+        raise ValueError('Vocal-entry rebound paths must not contain dot components.')
+    return identity
+
+
+def _validate_vocal_rebindings(mapping):
+    if not isinstance(mapping, dict):
+        raise ValueError('Vocal-entry rebound path mapping is invalid.')
+    originals, destinations = set(), set()
+    for original, destination in mapping.items():
+        before, after = _vocal_path_identity(original), _vocal_path_identity(destination)
+        if before in originals or after in destinations:
+            raise ValueError('Vocal-entry rebound paths have duplicate authorities.')
+        originals.add(before)
+        destinations.add(after)
+
+
+def _rebind_vocal_path(value, mapping):
+    """Only explicitly path-valued request/result comparisons use this helper."""
+    _validate_vocal_rebindings(mapping)
+    _vocal_path_identity(value)
+    return mapping.get(value, value)
+
+
 def _rebind_vocal_evidence(value, mapping):
-    if isinstance(value, dict):
-        return {mapping.get(key, key): _rebind_vocal_evidence(item, mapping) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_rebind_vocal_evidence(item, mapping) for item in value]
-    return mapping.get(value, value) if isinstance(value, str) else value
+    """Copy a typed location view; never rewrite decoder/model/content strings."""
+    _validate_vocal_rebindings(mapping)
+    rebound = deepcopy(value)
+    if not mapping or not isinstance(rebound, dict):
+        return rebound
+
+    def path_slot(record, name):
+        if name in record:
+            record[name] = _rebind_vocal_path(record[name], mapping)
+
+    def identity_map(record, name):
+        if name not in record:
+            return
+        original = record[name]
+        if not isinstance(original, dict):
+            raise ValueError('Vocal-entry path identity map is malformed.')
+        relocated, seen = {}, set()
+        for path, digest in original.items():
+            target = _rebind_vocal_path(path, mapping)
+            identity = _vocal_path_identity(target)
+            if identity in seen:
+                raise ValueError('Vocal-entry rebound identity keys collide.')
+            seen.add(identity)
+            relocated[target] = digest
+        record[name] = relocated
+
+    kind = rebound.get('evidence_kind')
+    if kind == 'corroborated_vocal_phrase':
+        path_slot(rebound, 'result_path')
+        reports = rebound.get('reports')
+        if isinstance(reports, dict):
+            for name in ('voice', 'words'):
+                if isinstance(reports.get(name), dict):
+                    path_slot(reports[name], 'path')
+        identity_map(rebound, 'dependencies_sha256')
+        identity_map(rebound, 'evidence_exports_sha256')
+        supervision = rebound.get('supervision')
+        if isinstance(supervision, dict):
+            identity_map(supervision, 'implementation_hashes')
+    elif kind in {'dedicated_voice_activity', 'word_timing'}:
+        canonical = rebound.get('canonical')
+        if isinstance(canonical, dict):
+            path_slot(canonical, 'path')
+    return rebound
 
 
 def _verify_mono_source_decode(source, canonical, rate):
@@ -889,9 +966,9 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies, *,
             raise ValueError('Vocal-entry rebound must preserve its original supervised receipt.')
         origin_path = Path(supplied['origin_result_path']).resolve(strict=True)
         mapping = supplied['path_rebindings']
-        if (not isinstance(mapping, dict) or not mapping
-                or any(not isinstance(a, str) or not isinstance(b, str) for a, b in mapping.items())):
+        if not isinstance(mapping, dict) or not mapping:
             raise ValueError('Vocal-entry rebound path mapping is invalid.')
+        _validate_vocal_rebindings(mapping)
     original = _read(origin_path)
     supervision = original.get('supervision')
     status_path, request_path = origin_path.parent/'job-status.json', origin_path.parent/'job.json'
@@ -932,8 +1009,8 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies, *,
             or supervision.get('containment_mode') != 'observed_pid_birth'
             or status.get('unobserved_descendants_excluded') is not True
             or supervision.get('unobserved_descendants_excluded') is not True
-            or _rebind_vocal_evidence(request.get('source'), mapping) != str(source)
-            or _rebind_vocal_evidence(result_path, mapping) != str(origin_path)):
+            or _rebind_vocal_path(request.get('source'), mapping) != str(source)
+            or _rebind_vocal_path(result_path, mapping) != str(origin_path)):
         raise ValueError('Vocal-entry evidence supervision/request/result chain is inconsistent.')
     evidence = _rebind_vocal_evidence(original, mapping)
     # Raw voice reports intentionally remain unchanged when moving a job.

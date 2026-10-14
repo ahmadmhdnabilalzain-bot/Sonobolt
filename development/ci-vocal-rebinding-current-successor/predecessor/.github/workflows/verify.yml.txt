@@ -1,0 +1,712 @@
+name: Verify DJAI source
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      check_staged:
+        description: Run unfinished staged tests; failures are expected until integrated
+        required: false
+        default: false
+        type: boolean
+      check_container:
+        description: Build development container and smoke-test base setup
+        required: false
+        default: false
+        type: boolean
+      check_candidates:
+        description: Verify lifecycle and integrity repair candidates before production integration
+        required: false
+        default: false
+        type: boolean
+      check_native:
+        description: Exercise hidden native customer flow on Linux and Windows
+        required: false
+        default: false
+        type: boolean
+      check_public_path:
+        description: Exercise actual synthetic two-, three- and twenty-track jobs on Linux
+        required: false
+        default: false
+        type: boolean
+      check_torch:
+        description: Run CPU PyTorch software tests without model assets
+        required: false
+        default: false
+        type: boolean
+      check_effects:
+        description: Enable real FFmpeg and EBU cut, echo and scratch checks
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: djai-verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+  DO_NOT_TRACK: '1'
+
+jobs:
+  candidates:
+    name: Repair candidates (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
+      - run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Reproduce original receipt fixture failure
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys, xml.etree.ElementTree as ET
+          out = pathlib.Path('verification'); out.mkdir(exist_ok=True)
+          environment = dict(os.environ, DJAI_STEM_PORTABILITY_ORIGINAL='1')
+          result = subprocess.run([
+              sys.executable, 'scripts/run_guarded_check.py', '--',
+              sys.executable, '-B', '-m', 'pytest', '-q', '--import-mode=importlib',
+              'development/structure-v3-forward-candidate/test_receipt_portability.py',
+              '--junitxml=verification/receipt-portability-original.xml'
+          ], env=environment, check=False)
+          cases = list(ET.parse(out/'receipt-portability-original.xml').iter('testcase'))
+          outcomes = {name: sum(case.find(name) is not None for case in cases)
+                      for name in ('failure', 'error', 'skipped')}
+          assert result.returncode == 1 and len(cases) == 4
+          assert outcomes == {'failure': 3, 'error': 0, 'skipped': 0}, outcomes
+          print('Original receipt fixture: three reached failures and one control.')
+      - name: Prepare preserved linked metadata replay
+        shell: python
+        run: |
+          import pathlib, shutil
+          source = pathlib.Path('evidence/cloud/2026-10-07/post4fede')
+          target = pathlib.Path('.runtime/cloud-reports'); target.mkdir(parents=True, exist_ok=True)
+          for role in ('request', 'separation'):
+              name = 'spleeter-stem-v3-first-' + role + '.json'
+              shutil.copyfile(source/name, target/name)
+          # The test retains its exact original byte/hash assertions. These are
+          # JSON receipts; no original model, runtime leaf or recording is copied.
+      - name: Verify repair candidates
+        env:
+          DJAI_TECHNIQUES_REAL: ${{ inputs.check_effects && '1' || '0' }}
+          DJAI_LINKED_GENUINE_METADATA: '1'
+        run: >-
+          python -m pytest -q --import-mode=importlib --junitxml=verification/candidate-tests.xml
+          development/job-integrity-candidate
+          development/worker-lifecycle-candidate/test_worker_lifecycle.py
+          development/gui-lifecycle-candidate
+          development/automatic-analysis-candidate
+          development/structure-recurrence-candidate
+          development/public-driver-candidate
+          development/recurrence-integration-candidate
+          development/technique-integration-candidate/test_parent_publication.py
+          development/technique-integration-candidate/test_real_selection_render.py
+          development/ci-selector-stems25-current-candidate/test_public_selection.py
+          development/recurrence-parent-candidate
+          development/optional-startup-candidate
+          development/spleeter-evaluation-candidate
+          development/spleeter-runtime-candidate/test_runtime_contract.py
+          development/spleeter-runtime-candidate/test_external_assets.py
+          development/spleeter-runtime-candidate/test_isolated_worker.py
+          development/spleeter-runtime-candidate/test_isolated_worker_authority.py
+          development/spleeter-runtime-candidate/test_isolated_backend.py
+          development/spleeter-runtime-candidate/test_isolated_entry.py
+          development/spleeter-runtime-candidate/test_isolated_main.py
+          development/spleeter-runtime-candidate/test_evaluate_pjs_publication.py
+          development/spleeter-runtime-candidate/test_evaluate_pjs_v2_publication.py
+          development/jobs-supervisor-isolated-candidate
+          development/spleeter-environment-candidate/test_environment_contract.py
+          development/spleeter-environment-candidate/test_vendored_metadata.py
+          development/spleeter-environment-candidate/test_loader_context.py
+          development/spleeter-environment-candidate/test_bundled_loader_context.py
+          development/spleeter-environment-candidate/test_clone_manifest_buffer.py
+          development/arabic-diagnostic-candidate/test_arabic_contract.py
+          development/arabic-driver-integration-candidate
+          development/windows-atomic-replace-candidate
+          development/arabic-backend-comparison-candidate/test_backend_selection.py
+          development/spleeter-runtime-candidate/test_empty_stdlib.py
+          development/ci-arabic-stems25-current-candidate/test_comparison_driver.py
+          development/arabic-comparison-driver-candidate/test_reference_batch.py
+          development/ci-arabic-stems25-current-candidate/test_pair.py
+          development/ci-arabic-stems25-current-candidate/test_bridge.py
+          development/spleeter-automatic-bridge-candidate/test_bridge_closure_hardening.py
+          development/spleeter-performance-candidate/test_selection_verifier.py
+          development/spleeter-structure-evaluation-candidate/test_evaluate_connected.py
+          development/spleeter-structure-evaluation-candidate/test_tree_membership.py
+          development/spleeter-structure-evaluation-candidate/test_fixed_entry.py
+          development/spleeter-performance-integration-candidate/test_connected_verifier.py
+          development/spleeter-performance-optimization-candidate/test_descriptor_verifier.py
+          development/spleeter-runtime-v3-candidate/test_clone_candidate.py
+          development/spleeter-runtime-v3-candidate/test_publication_and_parse_scaling.py
+          development/spleeter-metadata-optimization-candidate/test_metadata_verifier.py
+          development/spleeter-optimized-connected-candidate/test_connected_verifier.py
+          development/spleeter-optimized-connected-candidate/test_observer_controls.py
+          development/spleeter-runtime-v3-metadata-candidate/test_clone_candidate.py
+          development/spleeter-runtime-v3-metadata-candidate/test_publication_and_parse_scaling.py
+          development/spleeter-runtime-v3-metadata-candidate/test_metadata_release.py
+          development/spleeter-runtime-v3-inventory-candidate/test_inventory_preflight.py
+          development/spleeter-stem-only-evaluation-candidate/test_driver_candidate.py
+          development/spleeter-stem-only-bootstrap-candidate/test_bootstrap_candidate.py
+          development/spleeter-stem-loader-candidate/test_actual_loader.py
+          development/chorus-occurrence-evaluation-candidate/test_chorus_occurrences.py
+          development/chorus-occurrence-evaluation-candidate/test_evaluation_script.py
+          development/structure-v3-forward-candidate/test_stem_admission.py
+          development/structure-v3-forward-candidate/test_final_input_order.py
+          development/structure-v3-forward-candidate/test_receipt_portability.py
+          development/salami-historical-comparison-candidate/test_historical_comparison.py
+          development/salami-historical-comparison-candidate/test_invocation_association.py
+          development/spleeter-product-integration-candidate/test_product_handoff.py
+          development/spleeter-product-integration-candidate/test_final_authority_order.py
+          development/spleeter-product-integration-candidate/test_trace_equivalence.py
+          development/linked-product-evidence-candidate/test_graph_contract.py
+          development/linked-product-evidence-candidate/test_connected_consumers.py
+          development/linked-product-evidence-candidate/test_runtime_association.py
+      - name: Verify direct publication and original stdout authority
+        # These 16 software cases require authentic guard stdout, without pytest
+        # FD capture. This does not invoke the actual model diagnostic --run.
+        run: >-
+          python scripts/run_guarded_check.py -- python -B -m pytest -q -s
+          --import-mode=importlib --junitxml=verification/direct-publication-tests.xml
+          development/spleeter-direct-diagnostic-candidate/test_publication_contract.py
+          development/spleeter-direct-diagnostic-candidate/test_stdout_authority.py
+      - name: Verify adjacent admission and qualification software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python
+          -B
+          -m
+          pytest
+          -q
+          --import-mode=importlib
+          --junitxml=verification/adjacent-ci-software-tests.xml
+          development/adjacent-set-ci-admission-candidate/test_replay_controls.py
+          development/adjacent-set-ci-qualification-candidate/test_adjacent_qualification_controls.py
+          development/adjacent-set-ci-qualification-candidate/test_discovery_controls.py
+          development/merge-qualification-controls-successor/test_qualifier_controls.py
+      - name: Verify current pYIN CI admission software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B
+          -m pytest -q --import-mode=importlib
+          --junitxml=verification/pyin-current-ci-software-tests.xml
+          development/pyin-production-ci-candidate/test_current_gate_controls.py
+      - name: Verify discovery gate software controls
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -m pytest -q
+          --import-mode=importlib --junitxml=verification/discovery-ci-software-tests.xml
+          development/pyin-production-ci-candidate/test_discovery_gate_controls.py
+      - name: Preserve candidate outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: repair-candidate-verification
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+  connected_candidates:
+    name: Connected transport and timing candidates (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
+      - run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Prepare exact preserved metadata
+        shell: python
+        run: |
+          import pathlib, shutil
+          source = pathlib.Path('evidence/cloud/2026-10-07/post4fede')
+          target = pathlib.Path('.runtime/cloud-reports'); target.mkdir(parents=True, exist_ok=True)
+          for role in ('request', 'separation'):
+              name = 'spleeter-stem-v3-first-' + role + '.json'
+              shutil.copyfile(source/name, target/name)
+          # Test fixtures retain exact original size/hash assertions. No model,
+          # native runtime leaf, acquired annotation or recording is copied.
+      - name: Verify connected producer, line timing and launcher
+        env:
+          DJAI_LINKED_GENUINE_METADATA: '1'
+          PYTHONPATH: development/ci-connected-stems25-current-candidate:src
+        # This separate software scope retains the existing sampled 600-second/
+        # 3072-MiB guard. It does not qualify customer cold-runtime fit or music.
+        run: >-
+          python scripts/run_guarded_check.py -- python -B -m pytest -q
+          -p current_admission_plugin --import-mode=importlib --junitxml=verification/connected-candidate-tests.xml
+          development/jam-alt-transition-diagnostic-candidate/test_interval_observations.py
+          development/jam-alt-transition-diagnostic-candidate/test_connected_pair.py
+          development/jam-alt-transition-diagnostic-candidate/test_clock_admission.py
+          development/linked-product-producer-candidate/test_connected_producer.py
+          development/linked-product-producer-candidate/test_cold_admission.py
+          development/linked-product-producer-candidate/test_metadata_transport.py
+          development/linked-product-producer-candidate/test_transport_scope.py
+          development/jam-alt-publisher-reference-candidate/test_publisher_reference.py
+          development/jam-alt-publisher-reference-candidate/test_clock_quantization.py
+          development/jam-alt-publisher-reference-candidate/test_clock_difference_encoding.py
+          development/jam-alt-authentic-launcher-candidate/test_authentic_admission.py
+          development/jam-alt-authentic-launcher-candidate/test_terminal_publication.py
+          development/jam-alt-authentic-launcher-candidate/test_external_context_leaf.py
+          development/jam-alt-default-loader-candidate/test_default_loader.py
+          development/jam-alt-supervisor-grant-candidate/test_supervisor_child_grant.py
+          development/jam-alt-supervisor-grant-candidate/test_grant_inventory_size.py
+          development/jam-alt-supervisor-grant-candidate/test_child_terminal_authority.py
+      - name: Preserve connected candidate outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: connected-candidate-verification
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+  base:
+    name: Base software (${{ matrix.os }})
+    runs-on: ${{ matrix.os == 'ubuntu-24.04' && 'ubicloud-standard-2' || matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Linux audio and Tk runtime
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
+      - name: Windows verified FFmpeg essentials build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $downloadPath = Join-Path $env:RUNNER_TEMP 'djai-ffmpeg-download'
+          New-Item -ItemType Directory -Path $downloadPath -Force | Out-Null
+          $archivePath = Join-Path $downloadPath 'ffmpeg.zip'
+          $publisherUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+          Invoke-WebRequest -Uri $publisherUrl -OutFile $archivePath
+          $checksumText = (Invoke-WebRequest -Uri ($publisherUrl + '.sha256')).Content
+          $checksumMatch = [regex]::Match([string]$checksumText, '\b[0-9a-fA-F]{64}\b')
+          if (-not $checksumMatch.Success) { throw 'Publisher SHA-256 missing' }
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+          if ($actualHash -ne $checksumMatch.Value) { throw 'FFmpeg publisher checksum mismatch' }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath (Join-Path $downloadPath 'expanded')
+          $binary = @(Get-ChildItem -LiteralPath (Join-Path $downloadPath 'expanded') -Recurse -Filter ffmpeg.exe)
+          if ($binary.Count -ne 1) { throw 'Expected exactly one FFmpeg executable' }
+          $binary[0].DirectoryName | Out-File -LiteralPath $env:GITHUB_PATH -Append -Encoding utf8
+          New-Item -ItemType Directory -Path verification -Force | Out-Null
+          @{ url = $publisherUrl; archive_sha256 = $actualHash } | ConvertTo-Json | Set-Content verification/ffmpeg-acquisition.json
+          # Existing Node report tests require this exact Windows location.
+          if (-not (Test-Path -LiteralPath 'C:/Program Files/nodejs/node.exe')) {
+            New-Item -ItemType Directory -Path 'C:/Program Files/nodejs' -Force | Out-Null
+            Copy-Item -LiteralPath (Get-Command node.exe).Source -Destination 'C:/Program Files/nodejs/node.exe'
+          }
+      - name: Install base and development packages
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Capture runtime and require Rubber Band
+        shell: python
+        run: |
+          import importlib.metadata, json, pathlib, shutil, subprocess, sys, tkinter
+          out = pathlib.Path('verification'); out.mkdir(exist_ok=True)
+          records = {'python': sys.version, 'packages': {d.metadata['Name']: d.version for d in importlib.metadata.distributions()}}
+          for name in ('ffmpeg', 'ffprobe', 'node'):
+              path = shutil.which(name)
+              if not path: raise RuntimeError(f'{name} missing')
+              result = subprocess.run([path, '-version' if name != 'node' else '--version'], capture_output=True, text=True, timeout=30, check=True)
+              records[name] = {'path': path, 'version': result.stdout.splitlines()[0]}
+          filters = subprocess.run([shutil.which('ffmpeg'), '-hide_banner', '-filters'], capture_output=True, text=True, timeout=30, check=True)
+          if 'rubberband' not in filters.stdout: raise RuntimeError('FFmpeg Rubber Band filter missing')
+          records['rubberband_filter'] = True
+          (out/'runtime.json').write_text(json.dumps(records, indent=2), encoding='utf-8')
+      - name: Check committed whitespace
+        run: python -B scripts/check_literal_whitespace.py --expected-sha ${{ github.sha }}
+      - name: Compile source
+        run: python -m compileall -q src
+      - name: Base dependency test gate
+        # Explicit dependency boundaries, not a complete optional-model gate.
+        env:
+          DJAI_TECHNIQUES_REAL: ${{ github.event_name == 'workflow_dispatch' && inputs.check_effects && '1' || '0' }}
+        run: >-
+          python -m pytest -q --junitxml=verification/base-tests.xml
+          --ignore=tests/test_tag_model_cnn14.py
+          --ignore=tests/test_veracity_network.py
+          --ignore=tests/test_veracity_streaming.py
+          --ignore=tests/test_veracity_activity_worker.py
+          --deselect=tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback
+          --deselect=tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor
+      - name: Verify exact pYIN production connection
+        env:
+          DJAI_PYIN_CANONICAL: '1'
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -m pytest -q
+          --import-mode=importlib --junitxml=verification/pyin-production-tests.xml
+          development/pyin-production-integration-candidate/tests/test_exact_viterbi.py
+          development/pyin-production-integration-candidate/tests/test_pitch_connection.py
+          development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py
+      - name: Verify exact automatic discovery retention
+        run: python -B development/discovery-current-ci-candidate/prepare_epoch.py --run
+      - name: Linux native display runtime
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.check_native && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
+      - name: Hidden native customer flow (Linux)
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.check_native && runner.os == 'Linux'
+        run: xvfb-run -a python scripts/run_guarded_check.py -- python scripts/verify_native_mix.py --run
+      - name: Hidden native customer flow (Windows)
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.check_native && runner.os == 'Windows'
+        run: python scripts/run_guarded_check.py -- python scripts/verify_native_mix.py --run
+      - name: Actual synthetic public request path (Linux)
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.check_public_path && runner.os == 'Linux'
+        run: python scripts/verify_autonomous_mix.py
+      - name: Preserve checks and skip records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: base-verification-${{ matrix.os }}
+          path: |
+            verification/
+            .runtime/discovery-current-ci/CURRENT-EPOCH.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+            benchmarks/native-mix/**/*.json
+            benchmarks/native-mix/**/*.log
+            benchmarks/autonomous-mix/**/*.json
+            benchmarks/autonomous-mix/**/worker.log
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+  torch:
+    name: CPU PyTorch software (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_torch
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+      - name: Install base and explicitly selected CPU packages
+        run: |
+          python -m pip install --disable-pip-version-check -e ".[dev]"
+          python -m pip install --disable-pip-version-check torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check demucs-infer==4.2.2
+      - name: Capture installed packages
+        run: |
+          mkdir -p verification
+          python -m pip freeze > verification/torch-packages.txt
+      - name: Prepare pinned source-only architecture comparison
+        run: python -B scripts/prepare_veracity_test_source.py
+      - name: Verify the explicitly excluded CPU software cases
+        run: >-
+          python -m pytest -q --junitxml=verification/torch-tests.xml
+          tests/test_tag_model_cnn14.py
+          tests/test_veracity_network.py
+          tests/test_veracity_streaming.py
+          tests/test_veracity_activity_worker.py
+          tests/test_veracity_probe.py::test_restricted_loading_has_no_unsafe_fallback
+          tests/test_veracity_probe.py::test_restricted_loading_rejects_nonfinite_tensor
+          tests/test_htdemucs_model.py::test_restricted_loader_rejects_unexpected_global
+          tests/test_htdemucs_model.py::test_installed_original_checkpoint_loads_restricted_cpu
+          tests/test_native_clock_workers.py::test_voice_probe_accepts_same_native_clock_and_retains_canonical_geometry
+          tests/test_native_clock_workers.py::test_voice_probe_keeps_original20ms_canonical_bound
+          tests/test_native_decoded_timeline.py::test_voice_worker_consumes_shared_clock_once_and_retains_original_evidence
+      - name: Preserve CPU software outcomes and skips
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cpu-torch-verification
+          path: verification/
+          retention-days: 7
+          if-no-files-found: warn
+
+  adjacent_sets:
+    name: Adjacent set (${{ matrix.scope }})
+    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [library_sixteen, library_twenty, process_six, process_twenty]
+    env:
+      ADJACENT_SCOPE: ${{ matrix.scope }}
+      ADJACENT_MANIFEST_SHA: 03206a99bfecfadc8318293bd77f4819f56f74027555455d25b0c54e5a78ce9a
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - name: Build proposed Debian12 native environment
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 \
+          --file development/adjacent-set-ci-admission-candidate/Dockerfile \
+          --tag djai-adjacent-native:ci development/adjacent-set-ci-admission-candidate
+          docker image inspect djai-adjacent-native:ci > verification/adjacent-image.json
+      - name: Start one continuous native proof namespace
+        shell: bash
+        run: |
+          docker create --platform linux/amd64 --name "djai-adjacent-$ADJACENT_SCOPE" \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp/djai-ci-home \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspaces/djai-engine" \
+            -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_REPOSITORY \
+            -e GITHUB_EVENT_NAME djai-adjacent-native:ci sleep infinity
+          docker start "djai-adjacent-$ADJACENT_SCOPE"
+          docker inspect "djai-adjacent-$ADJACENT_SCOPE" > verification/adjacent-container.json
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" mkdir /tmp/djai-ci-home
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" git config --global --add safe.directory /workspaces/djai-engine
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" python3 -m venv .venv
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip install --disable-pip-version-check -e '.[dev]'
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip freeze > verification/adjacent-installed.txt
+      - name: Admit exact adjacent scope and native backend
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/prepare_current_ci.py \
+            --manifest-sha256 "$ADJACENT_MANIFEST_SHA" prepare \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" \
+            --output "verification/adjacent-$ADJACENT_SCOPE-admission.json"
+      - name: Execute admitted adjacent scope under original guard
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE"
+      - name: Associate actual adjacent guard and exact cases
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" --associate
+      - name: Stop original native proof namespace
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force "djai-adjacent-$ADJACENT_SCOPE"
+      - name: Preserve adjacent exact-scope metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adjacent-set-${{ matrix.scope }}
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+  staged:
+    name: Unfinished staged software (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_staged
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1 libtk8.6
+      - run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - name: Exercise preserved WIP without accepting it
+        run: >-
+          python -m pytest -q --import-mode=importlib --junitxml=verification/staged-tests.xml
+          development/staged-scratch
+          development/staged-r6
+          development/staged-job-integrity
+          development/staged-auto-analysis
+          development/staged-structure
+          development/staged-techniques
+          development/staged-worker-lifecycle/test_worker_lifecycle.py
+      - name: Preserve staged result including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unfinished-staged-verification
+          path: verification/
+          retention-days: 7
+          if-no-files-found: warn
+
+  container:
+    name: Development container smoke check (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.check_container
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build the configured Dockerfile
+        shell: bash
+        run: |
+          mkdir -p verification
+          docker build --tag djai-base-development .devcontainer 2>&1 | tee verification/container-build.log
+      - name: Exercise base environment setup and runtime
+        shell: bash
+        run: |
+          cat > verification/container-smoke.py <<'PY'
+          import importlib.metadata, json, pathlib, shutil, subprocess, sys, tkinter
+          import djai.audio
+          records = {'python': sys.version, 'tk_version': tkinter.TkVersion,
+                     'packages': {d.metadata['Name']: d.version for d in importlib.metadata.distributions()}}
+          for name in ('ffmpeg', 'ffprobe', 'node'):
+              path = shutil.which(name)
+              if not path: raise RuntimeError(f'{name} missing')
+              version = subprocess.run([path, '-version' if name != 'node' else '--version'],
+                                       capture_output=True, text=True, timeout=30, check=True)
+              records[name] = {'path': path, 'version': version.stdout.splitlines()[0]}
+          filters = subprocess.run([djai.audio.executable('ffmpeg'), '-hide_banner', '-filters'],
+                                   capture_output=True, text=True, timeout=30, check=True)
+          if 'rubberband' not in filters.stdout: raise RuntimeError('FFmpeg Rubber Band filter missing')
+          records['rubberband_filter'] = True
+          pathlib.Path('/workspace/verification/container-runtime.json').write_text(json.dumps(records, indent=2), encoding='utf-8')
+          print('PASS: base package imports, Tk library, FFmpeg, FFprobe, Rubber Band and Node')
+          PY
+          docker run --rm --env PYTHONUTF8=1 --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 \
+            --env HF_HUB_DISABLE_TELEMETRY=1 --env DO_NOT_TRACK=1 \
+            --volume "${PWD}:/workspace" --workdir /workspace djai-base-development \
+            bash -c "python -m venv /tmp/djai-venv && /tmp/djai-venv/bin/python -m pip install --disable-pip-version-check -e '.[dev]' && /tmp/djai-venv/bin/python verification/container-smoke.py" \
+            2>&1 | tee verification/container-smoke.log
+      - name: Preserve container build and smoke receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: development-container-verification
+          path: verification/
+          retention-days: 7
+          if-no-files-found: warn
