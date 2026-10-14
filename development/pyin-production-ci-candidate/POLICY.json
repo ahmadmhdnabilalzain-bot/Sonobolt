@@ -8,9 +8,9 @@
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 337593,
+    "bytes": 337595,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "818c5797e61bbac6a670afbe5003086622046538d84b5db32b001aed43fb7978"
+    "sha256": "806d423160452666437b5029527e533fc329c5a00a2ee14b6945dfa21fc8102e"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/134 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -251,7 +251,7 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "1f3e44a2205b0ca889218eb039370e533a36fb5f6ae996f7cf1a724682d23a19"
+        "sha256": "71337bc0a8b10e925d5c9cd3d7edbfc676ede9fffd0634f02176ec93a70bcdd1"
       },
       {
         "bytes": 2457,
@@ -269,9 +269,9 @@
         "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
       },
       {
-        "bytes": 50983,
+        "bytes": 50984,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
+        "sha256": "03babdd31939d6958731b979161d5c3d0a6ce82659b5bdcf6d9e4c0724013c9a"
       },
       {
         "bytes": 9498,
@@ -293,9 +293,9 @@
     "skip_exclusions": {},
     "status": "reviewed_exact_current_source",
     "template_reference": {
-      "bytes": 50983,
+      "bytes": 50984,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
+      "sha256": "03babdd31939d6958731b979161d5c3d0a6ce82659b5bdcf6d9e4c0724013c9a"
     }
   },
   "base_excluded_skips": {
@@ -345,7 +345,7 @@
     ]
   },
   "case_counts": {
-    "base": 1950,
+    "base": 1958,
     "candidates": 1464,
     "connected": 128,
     "cpu": 41,
@@ -865,7 +865,7 @@
       "name": "test_child_no_mutation_control_retains_genuine_two_render_completion"
     }
   ],
-  "count_provenance": "Fresh exact Base-command execution XML cardinality 1950 for published source 4be4c2f3f1dde6381b10dd7e5b79ee1b38e35787; XML SHA256 c95a244ba2e0f021c3b8cad737326624f9987912dac529c9781bb1af97bab3d8. Exact workflow collection selected 1949 cases with 2 declared deselections; execution XML includes module-level collection skips. Original 1926 policy bytes are preserved under development/ci-first-voice-completeness-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt. Skip exclusions are unchanged and never PASS. Cloud software execution is not GitHub CI or merge qualification.",
+  "count_provenance": "Actual published 1b88d491f793d724d274d87ee3283e19712d85fa Base direct-pytest XML contains1958 cases:1946passed/12skips/0errors/0failures; run38563001639 attempt1, XML SHA256 323c9d8dbd7fc26a075db1b10e636d0f80190cab6fb1e99b914530c66dd2c21d. Exact logged Base command preserves four ignored modules and two deselections; all existing1950 case identities plus the eight feature cases are retained. Execution XML includes module-level collection skips. No separate collect-only command was executed. The whole job failed stale canonical pYIN admission and is not claimed qualified. Original1950 policy bytes are preserved under development/ci-intro-final-peak-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt. All exclusions/scopes/guards are unchanged; fresh resulting-head CI and qualification remain required; no musical approval.",
   "cpu_excluded_skips": {
     "test_installed_original_checkpoint_loads_restricted_cpu": [
       "Explicitly installed original checkpoint unavailable"
@@ -897,9 +897,9 @@
     "scope": "synthetic_current_CI_metadata_software_only_not_live_run_qualification",
     "skip_exclusions": {},
     "source_origin_reference": {
-      "bytes": 52502,
+      "bytes": 52503,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "cb3751974fc8f7280229ccb587b85868fc08a001dfc93ed56aee6e450101d34d"
+      "sha256": "1111199d2133b58c34ac74028ac994491b9062979ab37a341630f76bbcae5923"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -916,9 +916,9 @@
   "current_fixture_source_admissions": {
     "references": [
       {
-        "bytes": 58000,
+        "bytes": 58001,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "d62003728af489e35e985069fa5e34cac23cdca03b4efe160de637a5d51f66bb"
+        "sha256": "246295184caa2d18e3a80764620156b2d2156491034d13370f4d03b373c9dda8"
       },
       {
         "bytes": 1366,
@@ -926,9 +926,9 @@
         "sha256": "27aabf13bb5aae331ba4a58f977af2b6804c0abc2e6d45db5081881b890822d8"
       },
       {
-        "bytes": 78280,
+        "bytes": 78281,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "561e20fa62b8426b17af3f0ab2e9417b41d98bc20bea69648b47edfe8799b506"
+        "sha256": "d5bc6a35215a223f126e3b203c82defc066ea57a3dcfe606a084147c794df2fa"
       },
       {
         "bytes": 2690,
@@ -951,9 +951,9 @@
         "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
       },
       {
-        "bytes": 49263,
+        "bytes": 49264,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "123217605a1ecd32a7268c9a36a1d84f02b1e913b6be9ccf3d2b067886af16c5"
+        "sha256": "33f006f6e844a540a15983868a0ffef336da21f2fc07b19f11e9161720a174ff"
       },
       {
         "bytes": 2680,
@@ -1012,17 +1012,17 @@
       "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
     ],
     "current_source_association_reference": {
-      "bytes": 43426,
+      "bytes": 43427,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "7288559c0c306455c8f81267355a5198e6a9cbdc803487bbc15ff982c9dc92b0"
+      "sha256": "ecfb58c7d155e6e3f20a36c30939e9e807775b370f0518395f495fb0c0db9fe5"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
     "scope": "exact_recurrence_connection_and_installed_implementation_closure_software_only",
     "setup_current_source_association_reference": {
-      "bytes": 136091,
+      "bytes": 136092,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "3d44d64dd400eb7d54e8e6c42eec20a093ef051e9b8f462dc1b85775434e2456"
+      "sha256": "ae1fc08132645fc4874b0f75159585c8ce1b95684a1cb9c6c18e1c0ab67b1fce"
     },
     "skip_exclusions": {},
     "source_origin_reference": {

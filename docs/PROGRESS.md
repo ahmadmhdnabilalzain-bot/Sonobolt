@@ -6822,3 +6822,11 @@ against 7ec source and runs focused GREEN software checks. No functional test,
 FFmpeg processing or audio run has occurred locally; no engineering PASS or
 musical acceptance is claimed pending exact-head cloud artifacts. PR5/PR6 and
 their qualified snapshots are unchanged.
+
+## 2026-10-14 — Final peak feature evidence and bounded Cyanite pilot
+
+Published commit `1b88d491` adds the explicit `final_peak_minus3_v1` delivery policy. Dedicated Ubicloud run 38563071158 retained two expected RED failures against `7ec79cae`, then GREEN passed 202 intro preparation, worker, audio and quality cases with no skips, errors or failures, including all eight new cases. GREEN used the unchanged original supervisor and matched all 121 published production source hashes. These are engineering controls and do not establish professional musical approval.
+
+The exact published Base direct pytest run 38563001639 produced 1,958 cases: 1,946 passed and 12 declared skips, with no failures or errors. Its later pYIN source admission refused stale identities, so the whole run remains a failure. This successor refreshes current source identities, the Base count derived from that XML, and their reference hashes. Historical receipts, baseline epochs, exclusions, resource limits and production and original qualification predicates remain unchanged. Fresh exact-head complete CI and qualification are pending at this source snapshot.
+
+The user uploaded two approved public ten-second MP3 controls to Cyanite. Its web results reported vocal presence High for the choral control and None for jazz; the visible segments were 00:00–00:10. Two analyses were used and three remained. These coarse observations do not qualify exact vocal onset, chorus boundaries or professional taste. No private recording, new purchase or API integration was involved.

@@ -286,8 +286,8 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     "src/djai/cli.py": {
-      "bytes": 40449,
-      "sha256": "dac1e6adab30a131031f72e6e5eecaf5d793e5b8617888a20a4100d0c5239027"
+      "bytes": 40711,
+      "sha256": "ba49958b8dcb462e82af9bc7989bb462f19db1b293b3fafd6f0cefd980584ccb"
     },
     "src/djai/contracts.py": {
       "bytes": 13080,
@@ -390,8 +390,8 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     "src/djai/intro_preparation.py": {
-      "bytes": 74992,
-      "sha256": "ca939a35ed646342d518619a8561ad68992b4ec212c5190b1847761bd92e0640"
+      "bytes": 83069,
+      "sha256": "e1f1774228e00c0b7c21e19efa15bce34eb87a84b577ca89215b5ef4ccc4b8ea"
     },
     "src/djai/intro_rhythm_worker.py": {
       "bytes": 15802,
@@ -402,8 +402,8 @@
       "sha256": "a2deb75bf77f14288d15f34f74733495982ebef96b02b793f909612da7f32cf9"
     },
     "src/djai/intro_worker.py": {
-      "bytes": 15222,
-      "sha256": "d744cb4c9c6f5d22ec01ef832832dabea5a76710954e07c0d878803323e0ee1b"
+      "bytes": 15317,
+      "sha256": "ea3ead0ee119f2da0cf0a3a8f1d97741bbbc3198c3c88711b792d9e421f2aeb6"
     },
     "src/djai/jobs.py": {
       "bytes": 29571,
@@ -882,8 +882,8 @@
       "sha256": "fe3e0292545f4ec9cef69002baa6917c31ab7545a642b5f706344152021daa3b"
     },
     "tests/test_intro_preparation.py": {
-      "bytes": 55560,
-      "sha256": "c7c75e786d19fe0d76127e1b3cfc810907f64f1b1e1f8fd55a6ae66e7b4cf934"
+      "bytes": 62691,
+      "sha256": "df69b1eb8b92f1b577e7199dac665c800192210bba1e6227f2d5c299b78eae24"
     },
     "tests/test_intro_rhythm_worker.py": {
       "bytes": 8192,
@@ -894,8 +894,8 @@
       "sha256": "d1c8db06d28a73fa5b964939f48ef3bc096eb284b18ffe460a57052dad005175"
     },
     "tests/test_intro_worker.py": {
-      "bytes": 9450,
-      "sha256": "5a59e85d04f9c4057946dbb43f651c8fa6bbb9033e8460957217b413a08cf1ab"
+      "bytes": 11575,
+      "sha256": "92a6beb9e0664b392858c663989cb0d58102a7a26060f0fc40406c1a18c82104"
     },
     "tests/test_isolated_worker_supervisor.py": {
       "bytes": 11518,
