@@ -1090,8 +1090,8 @@
       "sha256": "1786ce452391f0ebd048c978c6448998ea80dc94e0944acca6fe991f66b1284b"
     },
     "tests/test_separation.py": {
-      "bytes": 1563,
-      "sha256": "f27ed9f76d0428b120653c6ff6bd2c70cff9f77d471fa8bd90fd1aecf9f9b09f"
+      "bytes": 3795,
+      "sha256": "41926a15b5ea5e4d9bfead3e3e47b4137d9f943834de765630d2767defff3dd5"
     },
     "tests/test_set_planner.py": {
       "bytes": 7872,

@@ -1,0 +1,163 @@
+name: Deterministic worker timeout regression
+on:
+  push:
+    branches: [codex/worker-timeout-current-epoch-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently source-reviewed test and current epoch head
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: worker-timeout-deterministic-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact direct child and complete current epoch
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast, hashlib, json, os, pathlib, subprocess
+          root=pathlib.Path.cwd()
+          head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          parent='dbe4040ddc3e340ae3a8d1a883390e27f0deab41'
+          assert head==os.environ['GITHUB_SHA']
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head==os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/worker-timeout-current-epoch-20261014'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==parent
+          expected=['.github/workflows/verify.yml', '.github/workflows/worker-timeout-deterministic.yml', 'development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json', 'development/ci-worker-timeout-current-successor/PREDECESSOR-MANIFEST.json', 'development/ci-worker-timeout-current-successor/README.md', 'development/ci-worker-timeout-current-successor/predecessor/.github/workflows/verify.yml.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/discovery-current-ci-candidate/prepare_epoch.py.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt', 'development/ci-worker-timeout-current-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt', 'development/ci-worker-timeout-current-successor/predecessor/tests/test_separation.py.txt', 'development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json', 'development/discovery-current-ci-candidate/prepare_epoch.py', 'development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json', 'development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json', 'development/pyin-production-ci-candidate/POLICY.json', 'development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json', 'development/pyin-production-ci-candidate/discover_and_qualify.py', 'development/pyin-production-ci-candidate/prepare_current_ci.py', 'development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json', 'tests/test_separation.py']
+          assert sorted(subprocess.check_output(['git','diff','--name-only',parent,head],text=True).splitlines())==expected
+          assert subprocess.check_output(['git','rev-parse','HEAD:src/djai'])==subprocess.check_output(['git','rev-parse',parent+':src/djai'])
+          target='tests/test_separation.py'
+          assert hashlib.sha256(pathlib.Path(target).read_bytes()).hexdigest()=='41926a15b5ea5e4d9bfead3e3e47b4137d9f943834de765630d2767defff3dd5'
+          for scope,count in [('src/djai',121),('tests',134)]:
+              paths=sorted(p.relative_to(root).as_posix() for p in (root/scope).rglob('*.py'))
+              assert len(paths)==count
+              previous=[n for n in subprocess.check_output(['git','ls-tree','-r','--name-only',parent,'--',scope],text=True).splitlines() if n.endswith('.py')]
+              assert paths==sorted(previous)
+              for name in paths:
+                  assert pathlib.Path(name).read_bytes()==subprocess.check_output(['git','show',(head if name==target else parent)+':'+name])
+          template=json.loads(pathlib.Path('development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json').read_bytes())
+          assert template['row_count']==len(template['rows'])==255
+          for row in template['rows']:
+              raw=pathlib.Path(row['path']).read_bytes()
+              assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          guard=pathlib.Path('scripts/run_guarded_check.py')
+          assert hashlib.sha256(guard.read_bytes()).hexdigest()=='065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e'
+          for name in expected:
+              if name.endswith('.py'): ast.parse(pathlib.Path(name).read_bytes())
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+  focused:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os == 'ubuntu-24.04' && 'ubicloud-standard-2' || matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing Linux audio tools; no models
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+      - name: Windows verified FFmpeg essentials build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $downloadPath = Join-Path $env:RUNNER_TEMP 'djai-ffmpeg-download'
+          New-Item -ItemType Directory -Path $downloadPath -Force | Out-Null
+          $archivePath = Join-Path $downloadPath 'ffmpeg.zip'
+          $publisherUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+          Invoke-WebRequest -Uri $publisherUrl -OutFile $archivePath
+          $checksumText = (Invoke-WebRequest -Uri ($publisherUrl + '.sha256')).Content
+          $checksumMatch = [regex]::Match([string]$checksumText, '\b[0-9a-fA-F]{64}\b')
+          if (-not $checksumMatch.Success) { throw 'Publisher SHA-256 missing' }
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+          if ($actualHash -ne $checksumMatch.Value) { throw 'FFmpeg publisher checksum mismatch' }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath (Join-Path $downloadPath 'expanded')
+          $binary = @(Get-ChildItem -LiteralPath (Join-Path $downloadPath 'expanded') -Recurse -Filter ffmpeg.exe)
+          if ($binary.Count -ne 1) { throw 'Expected exactly one FFmpeg executable' }
+          $binary[0].DirectoryName | Out-File -LiteralPath $env:GITHUB_PATH -Append -Encoding utf8
+          New-Item -ItemType Directory -Path verification -Force | Out-Null
+          @{ url = $publisherUrl; archive_sha256 = $actualHash } | ConvertTo-Json | Set-Content verification/ffmpeg-acquisition.json
+      - name: Install existing test stack; no models
+        run: python -m pip install --disable-pip-version-check -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+      - name: Exercise both original one-second timeout scenes in original guard
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys, xml.etree.ElementTree as ET
+          root=pathlib.Path.cwd()
+          head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head==os.environ['GITHUB_SHA']==os.environ['APPROVED_SOURCE_SHA']
+          out=root/'verification/worker-timeout';out.mkdir(parents=True,exist_ok=False)
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          paths=sorted((root/'src/djai').rglob('*.py'))+sorted((root/'tests').rglob('*.py'))+[root/'scripts/run_guarded_check.py',root/'.github/workflows/worker-timeout-deterministic.yml']
+          before={p.relative_to(root).as_posix():sha(p) for p in paths};assert len(before)==257
+          (out/'SOURCE-BEFORE.json').write_text(json.dumps(before,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          guards=root/'.runtime/verification';prior=set(guards.glob('guarded-*')) if guards.exists() else set()
+          xml=out/'tests.xml'
+          command=[sys.executable,'-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',sys.executable,'-B','-m','pytest','-q','--import-mode=importlib','--junitxml='+str(xml),'tests/test_separation.py']
+          proc=subprocess.run(command,cwd=root,timeout=630,check=False)
+          after_paths=sorted((root/'src/djai').rglob('*.py'))+sorted((root/'tests').rglob('*.py'))+[root/'scripts/run_guarded_check.py',root/'.github/workflows/worker-timeout-deterministic.yml']
+          assert paths==after_paths
+          after={p.relative_to(root).as_posix():sha(p) for p in after_paths}
+          (out/'SOURCE-AFTER.json').write_text(json.dumps(after,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          assert before==after
+          found=set(guards.glob('guarded-*'))-prior;assert len(found)==1
+          receipt=next(iter(found))/'result.json';guard=json.loads(receipt.read_bytes())
+          phase={'head':head,'run_id':int(os.environ['GITHUB_RUN_ID']),'attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'runner_os':os.environ['RUNNER_OS'],'command':command,'guard_result_path':str(receipt),'guard_result_sha256':sha(receipt),'returncode':proc.returncode,'source_rows':257,'source_before_equals_after':True}
+          (out/'PHASE.json').write_text(json.dumps(phase,sort_keys=True,indent=2)+'\n',encoding='utf-8')
+          assert proc.returncode==0 and guard['status']=='complete' and guard['returncode']==0 and guard['source_inventory_unchanged'] is True
+          assert guard['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+          launch={'src/djai/'+name.replace('\\','/').split('/src/djai/',1)[1]:digest for name,digest in guard['source_hashes_at_launch'].items()}
+          assert launch=={name:digest for name,digest in before.items() if name.startswith('src/djai/')}
+          for stream in ['stdout','stderr']:assert sha(receipt.parent/(stream+'.txt'))==guard[stream+'_sha256']
+          cases=list(ET.fromstring(xml.read_bytes()).iter('testcase'))
+          assert [c.get('name') for c in cases]==['test_worker_timeout_is_failed_not_empty_success','test_resource_settings_rejected_before_work']
+          assert not any(c.find('failure') is not None or c.find('error') is not None or c.find('skipped') is not None for c in cases)
+      - name: Preserve original evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: worker-timeout-${{ matrix.os }}
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
