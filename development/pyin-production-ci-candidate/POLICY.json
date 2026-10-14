@@ -10,7 +10,7 @@
   "adjacent_publication_manifest": {
     "bytes": 337593,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "90200b2f1c85b06dce3d8a3d26beef455f4d99ebe924d3efa5930ed0f70415f7"
+    "sha256": "818c5797e61bbac6a670afbe5003086622046538d84b5db32b001aed43fb7978"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/134 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -251,7 +251,7 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
+        "sha256": "1f3e44a2205b0ca889218eb039370e533a36fb5f6ae996f7cf1a724682d23a19"
       },
       {
         "bytes": 2457,
@@ -271,7 +271,7 @@
       {
         "bytes": 50983,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+        "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
       },
       {
         "bytes": 9498,
@@ -295,7 +295,7 @@
     "template_reference": {
       "bytes": 50983,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+      "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
     }
   },
   "base_excluded_skips": {
@@ -899,7 +899,7 @@
     "source_origin_reference": {
       "bytes": 52502,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "b7488a514a4de79d55eb6d6dc8898bd133715d0e310ba279b91f6443991aa54d"
+      "sha256": "cb3751974fc8f7280229ccb587b85868fc08a001dfc93ed56aee6e450101d34d"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -918,7 +918,7 @@
       {
         "bytes": 58000,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "27dd37853a40fe4ba0a63ad05848e677cd073868c37b5865c643d61fd424a5a2"
+        "sha256": "d62003728af489e35e985069fa5e34cac23cdca03b4efe160de637a5d51f66bb"
       },
       {
         "bytes": 1366,
@@ -928,7 +928,7 @@
       {
         "bytes": 78280,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "79ce796e2b2bbb899272e0d880303b6aaca7b796604050837319043b259c79a3"
+        "sha256": "561e20fa62b8426b17af3f0ab2e9417b41d98bc20bea69648b47edfe8799b506"
       },
       {
         "bytes": 2690,
@@ -953,7 +953,7 @@
       {
         "bytes": 49263,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "c6c657e3435010d1d20f252980cd9c21e6f41a5b0e2043ae804a857ebb713034"
+        "sha256": "123217605a1ecd32a7268c9a36a1d84f02b1e913b6be9ccf3d2b067886af16c5"
       },
       {
         "bytes": 2680,
@@ -1014,7 +1014,7 @@
     "current_source_association_reference": {
       "bytes": 43426,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+      "sha256": "7288559c0c306455c8f81267355a5198e6a9cbdc803487bbc15ff982c9dc92b0"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
@@ -1022,7 +1022,7 @@
     "setup_current_source_association_reference": {
       "bytes": 136091,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+      "sha256": "3d44d64dd400eb7d54e8e6c42eec20a093ef051e9b8f462dc1b85775434e2456"
     },
     "skip_exclusions": {},
     "source_origin_reference": {

@@ -1010,7 +1010,7 @@
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
+      "sha256": "1f3e44a2205b0ca889218eb039370e533a36fb5f6ae996f7cf1a724682d23a19"
     },
     {
       "bytes": 552,
@@ -2212,7 +2212,7 @@
     {
       "bytes": 71882,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "72cf5f3c3ea110d3402a87496a90cb8777cf031b9e6ab5f3515ad578b14f4c28"
+      "sha256": "dc3c88d481fab0f1207491f7204cbb37c9091528d2d5751cf27cdea81367d959"
     },
     {
       "bytes": 3124,
@@ -2722,7 +2722,7 @@
     {
       "bytes": 99646,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "02a33ec07d663d15ec73d96238f365aee2ae46dbe24f0af6b9ce511e0dfdb754"
+      "sha256": "89be836b8562a6b540edf21c865aadcac78f270f555441ab19ba0531e1975d87"
     },
     {
       "bytes": 23535,
@@ -2967,7 +2967,7 @@
     {
       "bytes": 102872,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "cc941def20aa2b2e475bf035052d41ba5a8eeae3be04c973943e77b1e0050253"
+      "sha256": "0f1edd27392324e71a267ea338daa7b3aaff16256c5c2bbb17cdb1fab4be9a5c"
     },
     {
       "bytes": 2188,
@@ -3222,7 +3222,7 @@
     {
       "bytes": 50983,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+      "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
     },
     {
       "bytes": 9498,
@@ -3232,7 +3232,7 @@
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
+      "sha256": "1f3e44a2205b0ca889218eb039370e533a36fb5f6ae996f7cf1a724682d23a19"
     },
     {
       "bytes": 552,
@@ -3292,12 +3292,12 @@
     {
       "bytes": 52502,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "b7488a514a4de79d55eb6d6dc8898bd133715d0e310ba279b91f6443991aa54d"
+      "sha256": "cb3751974fc8f7280229ccb587b85868fc08a001dfc93ed56aee6e450101d34d"
     },
     {
       "bytes": 43426,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+      "sha256": "7288559c0c306455c8f81267355a5198e6a9cbdc803487bbc15ff982c9dc92b0"
     },
     {
       "bytes": 27026,
@@ -3312,7 +3312,7 @@
     {
       "bytes": 136091,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+      "sha256": "3d44d64dd400eb7d54e8e6c42eec20a093ef051e9b8f462dc1b85775434e2456"
     },
     {
       "bytes": 128323,
@@ -4285,9 +4285,9 @@
       "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
     },
     {
-      "bytes": 41859,
+      "bytes": 44292,
       "path": "tests/test_mix_controller.py",
-      "sha256": "c6326b149c26bbd4af7f7533793eda473c76c9a78cb1c17f5c95f14f6aa3a20e"
+      "sha256": "731d0d85ab3b338a259a924142d19a091b0136661fdd082503ed6898d7eb8e4b"
     },
     {
       "bytes": 9546,
@@ -6751,7 +6751,7 @@
     {
       "bytes": 50983,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+      "sha256": "18cbc4f6575fa365416d88a6d02d1def357fdbb409b88b6487e8fc35579f3b41"
     },
     {
       "bytes": 9498,
@@ -6761,12 +6761,12 @@
     {
       "bytes": 52502,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "b7488a514a4de79d55eb6d6dc8898bd133715d0e310ba279b91f6443991aa54d"
+      "sha256": "cb3751974fc8f7280229ccb587b85868fc08a001dfc93ed56aee6e450101d34d"
     },
     {
       "bytes": 43426,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+      "sha256": "7288559c0c306455c8f81267355a5198e6a9cbdc803487bbc15ff982c9dc92b0"
     },
     {
       "bytes": 27026,
@@ -6776,7 +6776,7 @@
     {
       "bytes": 136091,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+      "sha256": "3d44d64dd400eb7d54e8e6c42eec20a093ef051e9b8f462dc1b85775434e2456"
     },
     {
       "bytes": 128323,
@@ -7202,7 +7202,7 @@
     {
       "bytes": 71882,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "72cf5f3c3ea110d3402a87496a90cb8777cf031b9e6ab5f3515ad578b14f4c28"
+      "sha256": "dc3c88d481fab0f1207491f7204cbb37c9091528d2d5751cf27cdea81367d959"
     },
     {
       "bytes": 24473,
@@ -7212,7 +7212,7 @@
     {
       "bytes": 99646,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "02a33ec07d663d15ec73d96238f365aee2ae46dbe24f0af6b9ce511e0dfdb754"
+      "sha256": "89be836b8562a6b540edf21c865aadcac78f270f555441ab19ba0531e1975d87"
     },
     {
       "bytes": 2188,
@@ -7222,7 +7222,7 @@
     {
       "bytes": 102872,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "cc941def20aa2b2e475bf035052d41ba5a8eeae3be04c973943e77b1e0050253"
+      "sha256": "0f1edd27392324e71a267ea338daa7b3aaff16256c5c2bbb17cdb1fab4be9a5c"
     }
   ],
   "replay_targets": [
@@ -7826,9 +7826,9 @@
       "sha256": "15149bc4907df816499e8e55c44647155dd66a100ed0d6554d6fd7a19ed42270"
     },
     {
-      "bytes": 41859,
+      "bytes": 44292,
       "path": "tests/test_mix_controller.py",
-      "sha256": "c6326b149c26bbd4af7f7533793eda473c76c9a78cb1c17f5c95f14f6aa3a20e"
+      "sha256": "731d0d85ab3b338a259a924142d19a091b0136661fdd082503ed6898d7eb8e4b"
     },
     {
       "bytes": 9546,
