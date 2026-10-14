@@ -6862,3 +6862,49 @@ The existing 150 ms interval projection and legacy policy remain unchanged; an
 earlier short positive event causes an unknown/refusal, rather than disappearing
 before the acoustic anchor check. Three additional source-bound report controls
 remain prospective Ubicloud software checks.
+
+
+## 15 October 2026 - Current software qualification and protected CI event repair
+
+The exact source head `c04058cb11b64c94c37cb4c120c3d45b71c132d2` corrects
+vocal-report relocation. Declared typed path slots and three path-keyed identity
+maps replace unrestricted string substitution. Lyrics, model metadata, methods
+and source digests remain unchanged; malformed maps and identity collisions are
+rejected. The initial missing-import source proposal is preserved separately.
+
+[Focused Ubicloud verification 38645125543](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38645125543)
+passed eight repair cases and 297 existing intro cases, without failures, errors
+or skips. Independent review bound the original artifacts, two original guards,
+streams and all 259 before/after identities to the committed head.
+
+[Full selected verification 38645624177](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38645624177)
+passed all nine selected jobs. Original-artifact review verified 17 JUnit scopes:
+5,714 passes, 24 declared skips, zero failures/errors, 15 fresh guards, the full
+255-row source/test declaration, and the 655-member publication closure. Seven
+integration records and 41 original returned-file hash joins also matched. A
+metadata auditor initially counted the archived intro_preparation.py.txt as an
+active module; the failed reader was preserved, and a narrow successor verified
+that archived row separately on the same original data. No app or CI changed.
+
+[Formal qualification 38647368602](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38647368602)
+passed and was independently bound to that same exact full run, including all
+nine origins, 17 XML scopes, 15 guards and four committed qualification-code
+references. These results qualify their software scope at c040 only.
+
+The normal protected merge of PR19 was rejected: three required statuses had not
+succeeded, including two expected statuses. GitHub excludes workflow_dispatch
+jobs from required PR checks. See [GitHub's event eligibility guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#checks-from-some-workflow-jobs-are-not-evaluated).
+The CI-only successor proposes genuine eligible push checks and qualification.
+At this source snapshot it remains unexecuted. Its fresh exact-head full run,
+eligible qualification and independent review are required before merging.
+No protection, test count, qualifier predicate, guard, source/test body or model
+is relaxed by this repair. Main has not been updated by this rejected request.
+
+The intro stage remains incomplete. Clean isolated kick/snare identity, reliable
+earlier-vocal discrimination, independent bar/phonation truth, unseen musical
+quality and professional judgement are unqualified. Existing broad drum stems
+preserve a source groove but do not establish isolated kit elements. The
+Music.ai access handoff is pending; no new vendor processing has been performed.
+The accepted private examples and known engineering renders do not establish
+support for every track or genre. No recording, weight or credential is stored
+in committed source.

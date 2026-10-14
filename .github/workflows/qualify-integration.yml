@@ -2,6 +2,8 @@
 name: Qualify verified software integration
 
 on:
+  push:
+    branches: ['codex/qualified-software/**']
   workflow_dispatch:
 
 permissions:

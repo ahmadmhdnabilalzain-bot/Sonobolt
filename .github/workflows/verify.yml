@@ -46,7 +46,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: djai-verify-${{ github.workflow }}-${{ github.ref }}
+  group: djai-verify-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -62,7 +62,7 @@ env:
 jobs:
   candidates:
     name: Repair candidates (manual)
-    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    if: (github.event_name == 'workflow_dispatch' && inputs.check_candidates) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/codex/qualified-software/'))
     runs-on: ubicloud-standard-2
     timeout-minutes: 15
     steps:
@@ -124,7 +124,7 @@ jobs:
           # JSON receipts; no original model, runtime leaf or recording is copied.
       - name: Verify repair candidates
         env:
-          DJAI_TECHNIQUES_REAL: ${{ inputs.check_effects && '1' || '0' }}
+          DJAI_TECHNIQUES_REAL: ${{ (inputs.check_effects || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/codex/qualified-software/'))) && '1' || '0' }}
           DJAI_LINKED_GENUINE_METADATA: '1'
         run: >-
           python -m pytest -q --import-mode=importlib --junitxml=verification/candidate-tests.xml
@@ -244,7 +244,7 @@ jobs:
           if-no-files-found: warn
   connected_candidates:
     name: Connected transport and timing candidates (manual)
-    if: github.event_name == 'workflow_dispatch' && inputs.check_candidates
+    if: (github.event_name == 'workflow_dispatch' && inputs.check_candidates) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/codex/qualified-software/'))
     runs-on: ubicloud-standard-2
     timeout-minutes: 15
     steps:
@@ -332,7 +332,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
+        os: [ubuntu-24.04, windows-2022]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -416,7 +416,7 @@ jobs:
       - name: Base dependency test gate
         # Explicit dependency boundaries, not a complete optional-model gate.
         env:
-          DJAI_TECHNIQUES_REAL: ${{ github.event_name == 'workflow_dispatch' && inputs.check_effects && '1' || '0' }}
+          DJAI_TECHNIQUES_REAL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.check_effects) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/codex/qualified-software/'))) && '1' || '0' }}
         run: >-
           python -m pytest -q --junitxml=verification/base-tests.xml
           --ignore=tests/test_tag_model_cnn14.py
@@ -469,7 +469,7 @@ jobs:
 
   torch:
     name: CPU PyTorch software (manual)
-    if: github.event_name == 'workflow_dispatch' && inputs.check_torch
+    if: (github.event_name == 'workflow_dispatch' && inputs.check_torch) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/codex/qualified-software/'))
     runs-on: ubicloud-standard-2
     timeout-minutes: 30
     steps:
