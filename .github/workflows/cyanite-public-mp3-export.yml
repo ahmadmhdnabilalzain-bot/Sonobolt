@@ -1,0 +1,116 @@
+name: Cyanite public MP3 export
+on:
+  push:
+    branches: [codex/cyanite-public-mp3-export-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed source commit for these two public exports
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: cyanite-public-mp3-export-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source-preflight:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Source-only AST and exact four-file scope
+        shell: python
+        run: |
+          import ast, hashlib, json, os, pathlib, subprocess
+          parent = '7ec79cae879f1577eba4a07eec2208bc42d29a20'
+          head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip() == parent
+          expected = ['.github/workflows/cyanite-public-mp3-export.yml',
+                      'development/cyanite-public-mp3-export/README.md',
+                      'development/cyanite-public-mp3-export/export_mp3.py',
+                      'docs/PROGRESS.md']
+          assert subprocess.check_output(['git', 'diff', '--name-only', parent, head], text=True).splitlines() == expected
+          ast.parse(pathlib.Path(expected[2]).read_bytes())
+          subprocess.run(['git', 'diff', '--check', parent, head], check=True)
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          (folder/'cyanite-export-source.json').write_text(json.dumps({
+              'head_sha': head, 'parent_sha': parent, 'status': 'source_ast_only',
+              'files': {n: hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest() for n in expected},
+              'audio_processing': False, 'model_or_api_calls': 0}, indent=2))
+      - name: Preserve source preflight
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cyanite-export-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/cyanite-export-source.json
+          if-no-files-found: warn
+          retention-days: 7
+  export-two-public-references:
+    needs: source-preflight
+    if: github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    env:
+      APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Reuse the exact published two-source acquisition route
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 290331ab16efb21fe308ffde0ac8bb0906f0fa76
+          path: upstream-qwen
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg and three small pinned measurement dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m venv "$RUNNER_TEMP/cyanite-export-venv"
+          "$RUNNER_TEMP/cyanite-export-venv/bin/python" -m pip install --report "$RUNNER_TEMP/cyanite-export-pip-report.json" numpy==2.2.6 soundfile==0.13.1 psutil==7.2.2
+      - name: Acquire and export exactly two unmodified natural references
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/cyanite-export-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/cyanite-export-venv/bin/python" -B development/cyanite-public-mp3-export/export_mp3.py --upstream "$GITHUB_WORKSPACE/upstream-qwen" --output "$RUNNER_TEMP/cyanite-public-mp3-export"
+      - name: Preserve two MP3s, original sources, rights and execution receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cyanite-public-mp3-export-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/cyanite-public-mp3-export/*.mp3
+            ${{ runner.temp }}/cyanite-public-mp3-export/*.json
+            ${{ runner.temp }}/cyanite-public-mp3-export/*.stdout
+            ${{ runner.temp }}/cyanite-public-mp3-export/*.stderr
+            ${{ runner.temp }}/cyanite-public-mp3-export/ATTRIBUTION.md
+            ${{ runner.temp }}/cyanite-public-mp3-export/sources/*.wav
+            ${{ runner.temp }}/cyanite-public-mp3-export/sources/*.json
+            ${{ runner.temp }}/cyanite-public-mp3-export/sources/ODAQ_detailed_license.csv
+            ${{ runner.temp }}/cyanite-public-mp3-export/sources/ODAQ_license_disclaimer.txt
+            ${{ runner.temp }}/cyanite-export-pip-report.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

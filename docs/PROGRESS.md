@@ -6797,3 +6797,19 @@ thread termination is not guaranteed. At this publication snapshot, clearance
 requires fresh complete CI and source-bound qualification on the resulting exact
 head. No application behavior, music acceptance, merge approval, or universal
 track support is established by this correction.
+
+## 2026-10-14 — Source-only public MP3 export for Cyanite feature visibility
+
+A separate auxiliary workflow prepares exactly the two approved public natural
+ODAQ choral/jazz references for an MP3-only upload interface. It reuses the pinned
+`290331a` source-member acquisition and embedded rights checks, then specifies
+320 kbps MP3 at the native 48 kHz stereo geometry. It applies no gain, EQ,
+normalization, dynamics, trimming, padding, or change of sample rate. Inputs are
+the original natural references, unlike Qwen's gained clean benchmark controls.
+Source hashes, native PCM identities, frame counts, decoded MP3 geometry,
+FFmpeg/ffprobe provenance and individual attributions are retained by the driver.
+
+At this source-only publication snapshot, no audio export, AI model, API call or
+upload has run. Actual execution requires an exact reviewed-source manual
+dispatch on an existing Ubicloud runner. This utility is not reviewer
+qualification, a benchmark retry, an accepted intro, or production activation.
