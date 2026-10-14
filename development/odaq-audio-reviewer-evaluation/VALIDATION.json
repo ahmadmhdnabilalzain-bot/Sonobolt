@@ -1,0 +1,117 @@
+{
+  "attribution": [
+    "Fraunhofer IIS ODAQ, https://zenodo.org/records/10405774; metadata CC BY 4.0; per-item notices retained.",
+    "Meta Audiobox Aesthetics, https://github.com/facebookresearch/audiobox-aesthetics; MIT code, CC BY 4.0 weights."
+  ],
+  "documentation_git_diff_check_exit": 0,
+  "excluded_noncommercial_conditions": 104,
+  "included_conditions": 136,
+  "original_audit_sha256": "19934f7c8d1c456f450bd27023a1c85a43fc01c83fd3aeac6509ec2860f50faa",
+  "original_report_sha256": "16683bed8e2f4830c3771736d2cac720aecb8f8ec530a304244e67f780a71ac4",
+  "professional_qualified": false,
+  "scope": "Diagnostic technical-fidelity benchmark; no production files, cloud guard changes, push or merge.",
+  "source_validation": [
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "acquire_metadata_ranges.py",
+      "sha256": "bfd1e02755d9ecde7963cc1bbcbccbcf70e458b83d56121a42e298c61b1adb26"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "prepare_benchmark.py",
+      "sha256": "fab66a1facfc1132949775965f5d45a3cb5bf4122cbdcfdb7be510d329738225"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "prepare_audio.py",
+      "sha256": "7fb5f69778843581b637ed7729bf89816eca97a582bd8f6e38584c509cf7b6de"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "score_blind.py",
+      "sha256": "69f0ee106bca9b0c267d8cd7d4c8dec7253b59b9fae0c8e3d74120a237ad7dea"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "request_clock_successor.py",
+      "sha256": "0dc20bda10233937449adc44f98ac88f482a532e3424cb004e4bda41b18ce734"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "rescore_clock_successor.py",
+      "sha256": "994830e635a039da6e23510f0df5ab6cd243fed7ed75cd3f62b815cc183c1f58"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "evaluate_quality.py",
+      "sha256": "605c786fa4b4e455ca4e7f0edf2abe3b9fc9f59f948d5df51410e60d6eb93b01"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "test_statistics.py",
+      "sha256": "ace07420dacb863e4d2af1bfde6cdaf5ef21b80d37d2d0fb10998da4528fc0f9"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "audit_evaluation.py",
+      "sha256": "e44ffaaa07e9d997416475048ae7b59d90e43c04ad0ebab2fbdc42b3818ef1c7"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "run_checks.py",
+      "sha256": "2222a1942ed968caf7c2e34d0a17fc96244f8ea71ee867c7661de13a99708330"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "run_audit.py",
+      "sha256": "7b60886c76a9627c62c87e1def270c65b4ad30052d2b7cc368db3e4278897a89"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "score_audio.py",
+      "sha256": "ea82ec4141c39d4a935ea907b8e47e2d169cbd7defdbb0e30075e4b7b0df0150"
+    },
+    {
+      "ast_parse": "passed",
+      "git_diff_check_exit": 0,
+      "name": "package_evidence.py",
+      "sha256": "29bdddeea9452f8f2fe246b4952edd7b484a23dc2e5b7cd8f409516911363579"
+    }
+  ],
+  "status": "source_and_public_metadata_exported_no_audio_no_model_weights",
+  "supervised_checks": [
+    {
+      "elapsed_seconds": 17.115018702999805,
+      "exit_code": 0,
+      "guard_receipt_sha256": "effcf7e1e9c8da5eabe5d2b2c7017f7ed225a837413d853f7623e41d699b3e49",
+      "guard_status": "complete",
+      "peak_rss_mib": 119.6015625
+    },
+    {
+      "elapsed_seconds": 1.644378429000426,
+      "exit_code": 0,
+      "guard_receipt_sha256": "79240282da0b984691b6a8fdf2adec22e8ea792b220e449042dda44ce2a2ea40",
+      "guard_status": "complete",
+      "peak_rss_mib": 97.57421875
+    },
+    {
+      "elapsed_seconds": 5.513581098000941,
+      "exit_code": 0,
+      "guard_receipt_sha256": "9942d7c0cc9f29104df9b4e52ac18077be12b407679234db4176dfb9e11ca8c7",
+      "guard_status": "complete",
+      "peak_rss_mib": 127.40625
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "djai.mastered_review_chain.source_only.v1",
+  "files": {
+    "review_mastered_chain.py": {
+      "sha256": "6fce7ec32217bfed0e3d55a2803077c527bfbeb5775077b7c22336c45e2acca6",
+      "bytes": 13876
+    },
+    "test_mastered_chain.py": {
+      "sha256": "41a4c1a06845327ca3ec914d7b7ffc4c94482a742d1c59cef4b872c4b9193125",
+      "bytes": 4645
+    },
+    "DESIGN.md": {
+      "sha256": "eb9a23c130c907e849f55ee1dce3fd76ab9567aa6f76d63ad61d32129882702e",
+      "bytes": 3414
+    },
+    "CLOUD-CHECKS.json": {
+      "sha256": "045e8af3383fb10f9811effbbd5d3f6ac3113d77b15ad4f299b7422573448947",
+      "bytes": 1404
+    }
+  },
+  "source_only": true,
+  "audio_included": false,
+  "caller_request_included": false,
+  "private_review_included": false
+}

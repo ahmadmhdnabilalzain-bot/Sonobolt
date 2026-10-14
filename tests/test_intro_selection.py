@@ -461,20 +461,22 @@ def test_invalid_word_score_policy_cannot_disable_first_word_evidence(tmp_path, 
 
 
 @pytest.mark.parametrize('caption', ['موسيقى', '[Music]', 'Musique', 'Música', '音楽'])
-def test_known_whole_caption_is_retained_but_does_not_replace_lyrical_phrase(tmp_path, caption):
+def test_known_whole_caption_cannot_waive_earlier_sustained_voice(tmp_path, caption):
     stems, grid, arrays = fixture(tmp_path, bars=12)
     evidence = independent_voice(stems, arrays)
     caption_row = {'start_frame': 1000, 'end_frame': 1500, 'text': caption,
                    'segment_text': caption, 'score': .9}
     evidence['transcription']['words'].insert(0, caption_row)
     evidence['intervals'].insert(0, {'start_frame': 100, 'end_frame': 2000})
+    before = deepcopy(evidence)
     result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
-    assert result['status'] == 'selected'
-    activity = result['cue_selection']['vocal_activity']
-    assert activity['onset_frame'] == 3500
-    assert activity['excluded_non_lyrical_annotations'][0]['word'] == caption_row
-    assert activity['earlier_unmatched_voice_intervals'] == [{'start_frame': 100, 'end_frame': 2000}]
-    assert len(activity['phrase_anchor_words']) == 3
+    assert result['status'] == 'unsupported'
+    assert 'Earlier sustained independent voice remains unexplained' in result['reason']
+    assert evidence == before
+    from djai.intro_selection import lexical_word_projection
+    projection = lexical_word_projection(evidence['transcription']['words'])
+    assert projection['excluded'][0]['word'] == caption_row
+    assert len(projection['words']) == 3
     assert result['voice_absence_established'] is False
 
 
@@ -500,14 +502,15 @@ def test_unknown_earlier_word_cannot_be_discarded_to_reach_later_lyrics(tmp_path
     assert result['status'] == 'unsupported'
 
 
-def test_earlier_uncertain_singing_detector_interval_does_not_define_lexical_cue(tmp_path):
+def test_earlier_unexplained_singing_interval_prevents_later_lexical_cue(tmp_path):
     stems, grid, arrays = fixture(tmp_path)
     evidence = independent_voice(stems, arrays)
     evidence['intervals'].insert(0, {'start_frame': 100, 'end_frame': 2000})
+    before = deepcopy(evidence)
     result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
-    assert result['status'] == 'selected'
-    assert result['cue_selection']['vocal_onset_frame'] == 3500
-    assert result['cue_selection']['vocal_activity']['earlier_unmatched_voice_intervals']
+    assert result['status'] == 'unsupported'
+    assert 'Earlier sustained independent voice remains unexplained' in result['reason']
+    assert evidence == before
 
 
 @pytest.mark.parametrize('case', ['one_word', 'two_words', 'low_later_score', 'long_gap', 'outside_voice'])
@@ -525,7 +528,7 @@ def test_first_lyrical_phrase_needs_three_contiguous_corroborated_words(tmp_path
 
 
 
-def test_music_caption_and_earlier_acoustic_false_positive_do_not_supply_el_haraka_development_cue(tmp_path):
+def test_music_caption_does_not_explain_earlier_voice_in_el_haraka_shaped_control(tmp_path):
     # Source-clock synthetic control shaped like the observed model disagreement;
     # these times are evidence input, never a song-specific arrangement offset.
     stems, grid, arrays = fixture(tmp_path, bars=500)
@@ -538,11 +541,183 @@ def test_music_caption_and_earlier_acoustic_false_positive_do_not_supply_el_hara
     words.insert(0, {'start_frame': round(16.68 * 8000),
         'end_frame': round(17.64 * 8000), 'text': ' موسيقى',
         'segment_text': 'موسيقى', 'score': .7589})
+    before = deepcopy(evidence)
     result = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
-    assert result['status'] == 'selected'
-    assert result['cue_selection']['vocal_onset_frame'] == round(19.66 * 8000)
-    activity = result['cue_selection']['vocal_activity']
-    assert activity['corroborating_voice_interval'] == evidence['intervals'][1]
-    assert activity['excluded_non_lyrical_annotations'][0]['word'] == words[0]
-    assert activity['onset_disagreement_frames'] == round(19.66 * 8000) - round(19.457 * 8000)
+    assert result['status'] == 'unsupported'
+    assert 'Earlier sustained independent voice remains unexplained' in result['reason']
+    assert evidence == before
+    from djai.intro_selection import lexical_word_projection
+    projection = lexical_word_projection(words)
+    assert projection['excluded'][0]['word'] == words[0]
     assert result['professional_qualified'] is False
+
+
+# Frozen controls with isolated scope_ fixture names.
+"""Model-free scope controls; no waveforms, inference, scores changed or words dropped."""
+from copy import deepcopy
+import importlib.util
+from pathlib import Path
+import pytest
+
+@pytest.fixture
+def scope_subject(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / 'src/djai/intro_selection.py'
+    spec = importlib.util.spec_from_file_location('djai._vocal_phrase_scope_candidate', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, 'file_hash', lambda _: 'f' * 64)
+    return module
+
+def scope_evidence():
+    rate = 8000
+
+    def word(start, end, text, score=0.85):
+        return {'start_frame': round(start * rate), 'end_frame': round(end * rate), 'text': text, 'score': score, 'language': 'en', 'segment_text': 'one two three'}
+    return {'status': 'estimated', 'evidence_kind': 'corroborated_vocal_phrase', 'time_origin_seconds': 0, 'sample_rate_hz': rate, 'frames': rate * 130, 'vocals_sha256': 'f' * 64, 'method': 'frozen source clock control', 'intervals': [{'start_frame': round(4.95 * rate), 'end_frame': 8 * rate}], 'transcription': {'method': 'unchanged original-source ASR', 'coverage_start_frame': 0, 'coverage_end_frame': rate * 120, 'words': [word(5.0, 5.3, 'one'), word(5.3, 5.5, 'two'), word(5.5, 5.7, 'three'), word(54.0, 54.68, 'later'), word(54.68, 55.38, 'phrase'), word(55.36, 56.06, 'tail')]}}
+
+def scope_call(scope_subject, data):
+    return scope_subject._bound_vocal_phrase(data, Path('/owned/unchanged-vocals.wav'), data['frames'], data['sample_rate_hz'], 0.6)
+
+def test_later_overlap_is_retained_without_invalidating_supported_earliest_phrase(scope_subject):
+    data = scope_evidence()
+    before = deepcopy(data)
+    result = scope_call(scope_subject, data)
+    assert data == before
+    assert result['onset_frame'] == 5 * 8000
+    assert result['first_word'] == data['transcription']['words'][0]
+    assert result['phrase_anchor_words'] == data['transcription']['words'][:3]
+    assert result['overlapping_word_spans'] == [{'previous_word_index': 4, 'word_index': 5, 'overlap_frames': 160}]
+    assert result['word_span_validation_scope']['all_original_word_rows_preserved']
+    assert result['minimum_first_word_score'] == 0.6
+    assert result['onset_disagreement_bound_frames'] == 0.75 * 8000
+    assert result['lead_phrase_established'] is False
+
+def test_same_overlap_in_earliest_anchors_remains_refused(scope_subject):
+    data = scope_evidence()
+    data['transcription']['words'][1]['start_frame'] -= 160
+    with pytest.raises(ValueError, match='first lexical phrase contains overlapping'):
+        scope_call(scope_subject, data)
+
+def test_later_word_cannot_reorder_before_earliest_phrase(scope_subject):
+    data = scope_evidence()
+    data['transcription']['words'][-1]['start_frame'] = 4 * 8000
+    with pytest.raises(ValueError, match='ordered contained'):
+        scope_call(scope_subject, data)
+
+@pytest.mark.parametrize('mutation', ['zero_duration', 'negative_time', 'outside_coverage', 'bool_score', 'nan_score', 'negative_score', 'empty_text'])
+def test_malformed_later_row_still_refuses_entire_input(scope_subject, mutation):
+    data = scope_evidence()
+    row = data['transcription']['words'][-1]
+    if mutation == 'zero_duration':
+        row['end_frame'] = row['start_frame']
+    elif mutation == 'negative_time':
+        row['start_frame'] = -1
+    elif mutation == 'outside_coverage':
+        row['end_frame'] = data['frames']
+    elif mutation == 'bool_score':
+        row['score'] = True
+    elif mutation == 'nan_score':
+        row['score'] = float('nan')
+    elif mutation == 'negative_score':
+        row['score'] = -0.01
+    else:
+        row['text'] = ' '
+    with pytest.raises(ValueError, match='ordered contained'):
+        scope_call(scope_subject, data)
+
+@pytest.mark.parametrize('index', [0, 1, 2])
+def test_uncertain_earliest_word_is_never_replaced_with_a_later_strong_word(scope_subject, index):
+    data = scope_evidence()
+    data['transcription']['words'][index]['score'] = 0.59
+    with pytest.raises(ValueError, match='score minimum'):
+        scope_call(scope_subject, data)
+
+def test_earliest_word_without_voice_corroboration_is_not_skipped(scope_subject):
+    data = scope_evidence()
+    data['intervals'][0] = {'start_frame': 60 * 8000, 'end_frame': 63 * 8000}
+    with pytest.raises(ValueError, match='earliest lexical word does not overlap'):
+        scope_call(scope_subject, data)
+
+def test_source_voice_and_word_onset_tolerance_is_unchanged(scope_subject):
+    data = scope_evidence()
+    data['transcription']['words'][0]['start_frame'] = 4 * 8000
+    with pytest.raises(ValueError, match='onset estimates disagree'):
+        scope_call(scope_subject, data)
+
+def test_three_words_split_across_voice_intervals_are_not_newly_admitted(scope_subject):
+    data = scope_evidence()
+    data['intervals'] = [{'start_frame': round(4.95 * 8000), 'end_frame': round(5.35 * 8000)}, {'start_frame': round(5.4 * 8000), 'end_frame': 8 * 8000}]
+    with pytest.raises(ValueError, match='first three lexical words do not share'):
+        scope_call(scope_subject, data)
+
+
+# Frozen controls with isolated completeness_ fixture names.
+"""Independent first-voice coverage controls, with every raw row preserved."""
+from copy import deepcopy
+from pathlib import Path
+import importlib.util
+import pytest
+
+@pytest.fixture
+def completeness_subject(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / 'src/djai/intro_selection.py'
+    spec = importlib.util.spec_from_file_location('djai._first_voice_completeness', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, 'file_hash', lambda _: 'f' * 64)
+    return module
+
+def completeness_evidence():
+    rate = 8000
+    words = [{'start_frame': int(a * rate), 'end_frame': int(b * rate), 'text': text, 'score': 0.95, 'segment_text': 'one two three'} for a, b, text in [(5, 5.3, 'one'), (5.3, 5.5, 'two'), (5.5, 5.7, 'three')]]
+    return {'status': 'estimated', 'evidence_kind': 'corroborated_vocal_phrase', 'time_origin_seconds': 0, 'sample_rate_hz': rate, 'frames': rate * 130, 'vocals_sha256': 'f' * 64, 'method': 'unchanged source clock', 'intervals': [{'start_frame': 39600, 'end_frame': 64000}], 'transcription': {'method': 'unprompted source ASR', 'coverage_start_frame': 0, 'coverage_end_frame': rate * 120, 'words': words}}
+
+def completeness_call(completeness_subject, data):
+    return completeness_subject._bound_vocal_phrase(data, Path('/owned/vocals.wav'), data['frames'], data['sample_rate_hz'], 0.6)
+
+def test_later_high_confidence_phrase_cannot_explain_earlier_sustained_voice(completeness_subject):
+    data = completeness_evidence()
+    data['intervals'].insert(0, {'start_frame': 8000, 'end_frame': 24000})
+    before = deepcopy(data)
+    with pytest.raises(ValueError, match='Earlier sustained independent voice remains unexplained'):
+        completeness_call(completeness_subject, data)
+    assert data == before
+
+@pytest.mark.parametrize('frames,refused', [(1199, False), (1200, True)])
+def test_same_sustained_voice_duration_boundary_is_retained(completeness_subject, frames, refused):
+    data = completeness_evidence()
+    data['intervals'].insert(0, {'start_frame': 8000, 'end_frame': 8000 + frames})
+    before = deepcopy(data)
+    if refused:
+        with pytest.raises(ValueError, match='Earlier sustained independent voice remains unexplained'):
+            completeness_call(completeness_subject, data)
+    else:
+        result = completeness_call(completeness_subject, data)
+        assert result['onset_frame'] == 40000
+    assert data == before
+
+def test_original_earliest_supported_phrase_still_passes_without_claiming_voice_absence(completeness_subject):
+    data = completeness_evidence()
+    before = deepcopy(data)
+    result = completeness_call(completeness_subject, data)
+    assert result['first_word'] == data['transcription']['words'][0]
+    assert result['earlier_unmatched_voice_intervals'] == []
+    assert result['lead_phrase_established'] is False
+    assert result['earlier_voice_completeness']['quiet_or_undetected_voice_absence_established'] is False
+    assert data == before
+
+@pytest.mark.parametrize('caption', ['[Music]', 'موسيقى', 'Musique'])
+def test_excluding_text_caption_cannot_waive_earlier_acoustic_voice(completeness_subject, caption):
+    data = completeness_evidence()
+    data['intervals'].insert(0, {'start_frame': 8000, 'end_frame': 24000})
+    data['transcription']['words'].insert(0, {'start_frame': 0, 'end_frame': 800, 'text': caption, 'segment_text': caption, 'score': 0.9})
+    before = deepcopy(data)
+    with pytest.raises(ValueError, match='Earlier sustained independent voice remains unexplained'):
+        completeness_call(completeness_subject, data)
+    assert data == before
+
+def test_earlier_interval_ending_at_first_word_is_not_silently_merged(completeness_subject):
+    data = completeness_evidence()
+    data['intervals'] = [{'start_frame': 8000, 'end_frame': 40000}, {'start_frame': 40000, 'end_frame': 64000}]
+    with pytest.raises(ValueError, match='Earlier sustained independent voice remains unexplained'):
+        completeness_call(completeness_subject, data)

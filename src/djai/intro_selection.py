@@ -220,19 +220,24 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
     words = transcription.get('words')
     if not isinstance(words, list) or not 1 <= len(words) <= 10000:
         raise ValueError('Positive bounded original-script word evidence is required; activity alone is insufficient.')
-    previous = -1
-    for word in words:
+    previous_start, previous_end = -1, -1
+    overlapping_spans = []
+    for index, word in enumerate(words):
         if not isinstance(word, dict):
             raise ValueError('Word evidence must contain mappings.')
         first, end, score = word.get('start_frame'), word.get('end_frame'), word.get('score')
         if (not _integer(first) or not _integer(end)
                 or not 0 <= first < end <= transcription['coverage_end_frame']
-                or first < previous or not isinstance(word.get('text'), str)
+                or first < previous_start or not isinstance(word.get('text'), str)
                 or not word['text'].strip() or len(word['text']) > 8192
                 or isinstance(score, bool) or not isinstance(score, (int, float))
                 or not np.isfinite(score) or not 0 <= score <= 1):
             raise ValueError('Word text, score and ordered contained source-frame timing are invalid.')
-        previous = end
+        if first < previous_end:
+            overlapping_spans.append({'previous_word_index': index-1,
+                                      'word_index': index,
+                                      'overlap_frames': previous_end-first})
+        previous_start, previous_end = first, end
     sustained = [interval for interval in activity['intervals']
                  if interval['end_frame'] - interval['start_frame'] >= round(.15 * rate)]
     if not sustained:
@@ -247,9 +252,19 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
                   and word['start_frame'] < interval['end_frame']), None)
     if voice is None:
         raise ValueError('The earliest lexical word does not overlap a sustained independent voice interval.')
+    earlier_voice = [interval for interval in sustained
+                     if interval['end_frame'] <= word['start_frame']]
+    if earlier_voice:
+        raise ValueError('Earlier sustained independent voice remains unexplained before the first lexical word; a later phrase cannot establish the opening.')
     if word['score'] < minimum_word_score:
         raise ValueError('The first word fails the declared engineering score minimum; later words cannot replace an uncertain opening.')
     anchor_words = lexical[:3]
+    # The cue's actual earliest anchors retain the strict original nonoverlap
+    # contract. An unrelated later ASR span overlap is retained as evidence,
+    # rather than making a supported opening depend on the entire120s transcript.
+    if any(right['start_frame'] < left['end_frame']
+           for left, right in zip(anchor_words, anchor_words[1:])):
+        raise ValueError('The first lexical phrase contains overlapping word-span estimates.')
     for anchor in anchor_words:
         if anchor['score'] < minimum_word_score:
             raise ValueError('The first lexical phrase includes a word below the declared engineering score minimum.')
@@ -271,12 +286,22 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score):
             'first_word': word, 'corroborating_voice_interval': voice,
             'phrase_anchor_words': anchor_words,
             'minimum_phrase_anchor_words': 3,
+            'overlapping_word_spans': overlapping_spans,
+            'word_span_validation_scope': {
+                'all_words_positive_contained_finite_and_start_ordered': True,
+                'earliest_phrase_anchor_spans_nonoverlapping': True,
+                'all_original_word_rows_preserved': True,
+                'later_span_overlaps_are_not_first_cue_evidence': True},
             'maximum_phrase_word_gap_frames': maximum_gap,
             'phrase_coherence_kind': 'engineering_temporal_filter_not_verified_semantic_coherence',
             'excluded_non_lyrical_annotations': projection['excluded'],
             'caption_projection_policy': projection['policy'],
-            'earlier_unmatched_voice_intervals': [interval for interval in sustained
-                if interval['end_frame'] <= word['start_frame']],
+            'earlier_unmatched_voice_intervals': earlier_voice,
+            'earlier_voice_completeness': {
+                'unexplained_sustained_intervals_before_first_lexical_word': 0,
+                'later_phrase_cannot_replace_earlier_voice': True,
+                'earlier_voice_classified_as_adlib_or_instrumental': False,
+                'quiet_or_undetected_voice_absence_established': False},
             'minimum_first_word_score': minimum_word_score,
             'word_score_threshold_kind': 'engineering_filter_not_calibrated_accuracy',
             'transcription_method': transcription['method'],
