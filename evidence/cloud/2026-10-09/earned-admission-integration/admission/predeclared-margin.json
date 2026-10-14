@@ -1,0 +1,15 @@
+{
+  "schema": "declared-hdemucs-admission-margin-v1",
+  "status": "declared_before_observing_calibration_terminal_measurements",
+  "scope": "A conservative optional-admission policy estimate, not a runtime upper bound or separation-quality claim.",
+  "calibration_required": "Complete genuine separate() parent call, complete original worker and cleanup, original source/model/runtime proof, and successful enclosing guard with independently qualified literal records.",
+  "rule": "ceil(max(10.0, measured_parent_separate_call_seconds) * 1.5 / 5.0) * 5.0",
+  "original_floor_seconds": 10.0,
+  "margin_multiplier": 1.5,
+  "round_up_quantum_seconds": 5.0,
+  "failed_or_censored_elapsed_is_a_completed_runtime": false,
+  "on_calibration_failure": "Preserve failure; do not select a floor, replay unchanged, or increase the measurement ceiling.",
+  "on_derived_floor_above_60_seconds": "Hold integration for a new bounded admission design; do not silently clamp or escalate resources.",
+  "unchanged": ["whole_job_deadline", "render_reserve", "later_baseline_reserves", "allocation_weights", "memory_caps", "available_memory_floor", "launched_worker_fatal_semantics"],
+  "limits": ["One 14-second constructed source on one current runtime; fresh worker with potentially warm OS caches.", "Source length, content and host load can change execution cost; an admitted worker can still fail and must remain fatal.", "The measured source does not establish a full-length-song runtime guarantee or musical acceptance."]
+}

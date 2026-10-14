@@ -1,0 +1,284 @@
+{
+  "actual_bootstrap_bind_and_recheck_passed": true,
+  "all_policy_reference_rows_verified": 35,
+  "base": "fbf5196b8a94f608cdf43379aabd6dd386dba2b8",
+  "base_repeated": false,
+  "changed_live_files_exact_two": true,
+  "full_ci_green_for_successor": false,
+  "git_diff_check_exit": 0,
+  "guard": {
+    "elapsed_seconds": 12.714634808999108,
+    "id": "guarded-27791b791ee04da79eec942ba3763a8d",
+    "limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "peak_rss_mib": 77.5390625,
+    "returncode": 0,
+    "sha256": "6a6ec28e034371303035529cd28ce8c24c6e30103878b4898b11003bcef64e4a",
+    "source_inventory_unchanged": true,
+    "status": "complete"
+  },
+  "historical_literal_rows": [
+    {
+      "field": "$.automatic_discovery_production.historical_replay",
+      "path": ".runtime/discovery-retention262-actual/QUALIFIED.json",
+      "private_body_newly_qualified": false,
+      "published_witness": "development/discovery-current-ci-candidate/literal_metadata/discovery-retention262-QUALIFIED.json"
+    }
+  ],
+  "junit": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 99,
+    "sha256": "f195c601b0faad85031132cdbbc552e188f855e1eff63e75f851d804d32e8d51",
+    "skips": 0,
+    "tests": 99
+  },
+  "live_artifact_join_still_requires_fresh_published_head_ci_and_qualification": true,
+  "new_reader_and_negative_controls_passed": 26,
+  "original_committed_adjacent_packet_complete_passed": true,
+  "original_qualifier_and_all_production_tests_scripts_workflows_unchanged": true,
+  "original_sources_from_git_complete_passed": true,
+  "policy_only_five_identity_rows": [
+    {
+      "field": "$.current_fixture_source_admissions.references[0]",
+      "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "field": "$.current_fixture_source_admissions.references[2]",
+      "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "field": "$.current_fixture_source_admissions.references[7]",
+      "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json"
+    },
+    {
+      "field": "$.pyin_production.current_source_association_reference",
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    },
+    {
+      "field": "$.pyin_production.setup_current_source_association_reference",
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json"
+    }
+  ],
+  "policy_reference_inventory": [
+    {
+      "bytes": 337593,
+      "field": "$.adjacent_publication_manifest",
+      "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "90200b2f1c85b06dce3d8a3d26beef455f4d99ebe924d3efa5930ed0f70415f7"
+    },
+    {
+      "bytes": 26781,
+      "field": "$.adjacent_software_controls.original_fifteen_subject",
+      "path": "development/merge-qualification-controls-successor/qualify.py",
+      "sha256": "55aa1d84ec2ba78026c29248afe82d0a87acb669f0a04a7d203a705c37cbaf4c"
+    },
+    {
+      "bytes": 11087,
+      "field": "$.automatic_discovery_ci_controls.test_files[0]",
+      "path": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
+      "sha256": "d0dae2f50aad06328020ae0a857adea709233243aaf28a68524c8f9bc983c961"
+    },
+    {
+      "bytes": 2457,
+      "field": "$.automatic_discovery_production.freeze_reference",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+      "sha256": "545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532"
+    },
+    {
+      "bytes": 9498,
+      "field": "$.automatic_discovery_production.historical_replay",
+      "path": ".runtime/discovery-retention262-actual/QUALIFIED.json",
+      "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+    },
+    {
+      "bytes": 17297,
+      "field": "$.automatic_discovery_production.references[0]",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
+      "sha256": "12f7ee672802e8061979f95188100512acfab4e9c8e64ed5f672c9c222191447"
+    },
+    {
+      "bytes": 77008,
+      "field": "$.automatic_discovery_production.references[1]",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/automatic_analysis.original.py.txt",
+      "sha256": "ae089753c598a33e0a7f1dc73910d0d82004663976ef39f720d05f7593a0ebeb"
+    },
+    {
+      "bytes": 12935,
+      "field": "$.automatic_discovery_production.references[2]",
+      "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
+      "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
+    },
+    {
+      "bytes": 2457,
+      "field": "$.automatic_discovery_production.references[3]",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
+      "sha256": "545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532"
+    },
+    {
+      "bytes": 4999,
+      "field": "$.automatic_discovery_production.references[4]",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/CONTROL-MANIFEST.json",
+      "sha256": "0abfef53d4645f72bda7375feaec3ed44ccbb70fff55e9d5f559f49f40fe6f71"
+    },
+    {
+      "bytes": 1629,
+      "field": "$.automatic_discovery_production.references[5]",
+      "path": "development/automatic-discovery-proof-reuse-canonical-controls/README.md",
+      "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
+    },
+    {
+      "bytes": 50983,
+      "field": "$.automatic_discovery_production.references[6]",
+      "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+    },
+    {
+      "bytes": 9498,
+      "field": "$.automatic_discovery_production.references[7]",
+      "path": "development/discovery-current-ci-candidate/literal_metadata/discovery-retention262-QUALIFIED.json",
+      "sha256": "cb1c241995e91f63e29c97aa158f7299e1d35012164a5d4c908e4873c515ea96"
+    },
+    {
+      "bytes": 14929,
+      "field": "$.automatic_discovery_production.references[8]",
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/test_discovery_proof_reuse.py",
+      "sha256": "74b093031f0b096897e5dfed47ca8ef769e74da173828990b237037bd6bd53b4"
+    },
+    {
+      "bytes": 52421,
+      "field": "$.automatic_discovery_production.references[9]",
+      "path": "development/automatic-discovery-proof-reuse-retention-successor/SOURCE-FREEZE.json",
+      "sha256": "10312bd4ae8818616d6b448d8b5a0716f13c16a63991671bdd1526112a517587"
+    },
+    {
+      "bytes": 50983,
+      "field": "$.automatic_discovery_production.template_reference",
+      "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+    },
+    {
+      "bytes": 52502,
+      "field": "$.current_ci_software_controls.source_origin_reference",
+      "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "sha256": "b7488a514a4de79d55eb6d6dc8898bd133715d0e310ba279b91f6443991aa54d"
+    },
+    {
+      "bytes": 12726,
+      "field": "$.current_ci_software_controls.test_files[0]",
+      "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+      "sha256": "53e0555b6066b0f7ce570a29d939c0854a6aa3aacdd878a8a3fed75149f6480e"
+    },
+    {
+      "bytes": 58000,
+      "field": "$.current_fixture_source_admissions.references[0]",
+      "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "27dd37853a40fe4ba0a63ad05848e677cd073868c37b5865c643d61fd424a5a2"
+    },
+    {
+      "bytes": 1366,
+      "field": "$.current_fixture_source_admissions.references[1]",
+      "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
+      "sha256": "27aabf13bb5aae331ba4a58f977af2b6804c0abc2e6d45db5081881b890822d8"
+    },
+    {
+      "bytes": 78280,
+      "field": "$.current_fixture_source_admissions.references[2]",
+      "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "79ce796e2b2bbb899272e0d880303b6aaca7b796604050837319043b259c79a3"
+    },
+    {
+      "bytes": 2690,
+      "field": "$.current_fixture_source_admissions.references[3]",
+      "path": "development/ci-connected-stems25-current-candidate/current_admission_plugin.py",
+      "sha256": "548224bd9be3c456795ea458daec0621a5751496d3b4473e6c3e10c0440afbca"
+    },
+    {
+      "bytes": 5366,
+      "field": "$.current_fixture_source_admissions.references[4]",
+      "path": "development/ci-connected-stems25-current-candidate/current_fixture_admission.py",
+      "sha256": "b493291b44a1432bf2febbf40a7cd7bed77d31fead5b25f99ce3b8b179c42f27"
+    },
+    {
+      "bytes": 3212,
+      "field": "$.current_fixture_source_admissions.references[5]",
+      "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 3212,
+      "field": "$.current_fixture_source_admissions.references[6]",
+      "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 49263,
+      "field": "$.current_fixture_source_admissions.references[7]",
+      "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "sha256": "c6c657e3435010d1d20f252980cd9c21e6f41a5b0e2043ae804a857ebb713034"
+    },
+    {
+      "bytes": 2680,
+      "field": "$.current_fixture_source_admissions.references[8]",
+      "path": "development/ci-selector-stems25-current-candidate/conftest.py",
+      "sha256": "6c242d866900d9c9a848a2437749059aa2b4a8ff277d12105f57628bff54394a"
+    },
+    {
+      "bytes": 199999,
+      "field": "$.historical_adjacent_publication_manifest",
+      "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
+      "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"
+    },
+    {
+      "bytes": 43426,
+      "field": "$.pyin_production.current_source_association_reference",
+      "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+    },
+    {
+      "bytes": 136091,
+      "field": "$.pyin_production.setup_current_source_association_reference",
+      "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+    },
+    {
+      "bytes": 128323,
+      "field": "$.pyin_production.source_origin_reference",
+      "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
+      "sha256": "0672613c2c0b74305b1b812c4896018080b959a09546cf78625fa938e9c633ba"
+    },
+    {
+      "bytes": 7244,
+      "field": "$.pyin_production.test_files[0]",
+      "path": "development/pyin-production-integration-candidate/tests/conftest.py",
+      "sha256": "5e39f2959eac99c78342d88b2203bc53b44b81b6bf990e37126a82232229b6cf"
+    },
+    {
+      "bytes": 8917,
+      "field": "$.pyin_production.test_files[1]",
+      "path": "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py",
+      "sha256": "4d40e0bdc17adeb6a2c4ef7fcf415652c13936216b5481b8e1f93cc09bf42cf6"
+    },
+    {
+      "bytes": 11621,
+      "field": "$.pyin_production.test_files[2]",
+      "path": "development/pyin-production-integration-candidate/tests/test_pitch_connection.py",
+      "sha256": "5bf8f95a7a180ea43444bbca4e34fb2d65ed6514c3742ac4ba190639a44416d1"
+    },
+    {
+      "bytes": 23354,
+      "field": "$.pyin_production.test_files[3]",
+      "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
+      "sha256": "c077217fceffcd4386d0f2a1f7ca9721225398f4e810a5c3ed5c3eed3ef8970b"
+    }
+  ],
+  "push_or_dispatch_performed": false,
+  "schema": "current-policy-whole-reference-admission-check-v1",
+  "source_only_not_qualified": true,
+  "unchanged_original_context_controls_passed": 73,
+  "unpublished_scratch_commit": "7e3cc59468efa3f0b3080bff1216068d25732fa1"
+}

@@ -1,0 +1,41 @@
+{
+  "files": [
+    {
+      "archived": {
+        "bytes": 46934,
+        "path": "development/adjacent-set-ci-qualification-candidate/frozen-unexecuted516/POLICY.json.txt",
+        "sha256": "ca1928858eeffbe7564aa64913b681b38a05724af69b4496007ddee3fc497a7b"
+      },
+      "original": {
+        "bytes": 46934,
+        "path": "development/adjacent-set-ci-qualification-candidate/POLICY.json",
+        "sha256": "ca1928858eeffbe7564aa64913b681b38a05724af69b4496007ddee3fc497a7b"
+      }
+    },
+    {
+      "archived": {
+        "bytes": 10691,
+        "path": "development/adjacent-set-ci-qualification-candidate/frozen-unexecuted516/discover_and_qualify.py.txt",
+        "sha256": "d93980402c830c602a4aeed268f042f36423ed4ceea96f9355985377fb19b0b4"
+      },
+      "original": {
+        "bytes": 10691,
+        "path": "development/adjacent-set-ci-qualification-candidate/discover_and_qualify.py",
+        "sha256": "d93980402c830c602a4aeed268f042f36423ed4ceea96f9355985377fb19b0b4"
+      }
+    },
+    {
+      "archived": {
+        "bytes": 110724,
+        "path": "development/adjacent-set-ci-qualification-candidate/frozen-unexecuted516/SOURCE-FREEZE.json.txt",
+        "sha256": "db7e365f1be6f8bc3151e04bfe28849b67897d3e15390485f7bbc5e73d3d0398"
+      },
+      "original": {
+        "bytes": 110724,
+        "path": "development/adjacent-set-ci-qualification-candidate/SOURCE-FREEZE.json",
+        "sha256": "db7e365f1be6f8bc3151e04bfe28849b67897d3e15390485f7bbc5e73d3d0398"
+      }
+    }
+  ],
+  "scope": "Unexecuted516 exact buffers before pytest unicode_escape expected-ID correction; no test changes."
+}

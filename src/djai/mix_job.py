@@ -13,7 +13,7 @@ from .mix_instructions import parse_mix_instructions
 from .mix_request import prepare_mix_request
 from .scheduled_render import render_scheduled_plan
 from .set_planner import plan_mix
-from .automatic_analysis import analyze_automatic, write_json as write_analysis_json
+from .automatic_analysis import analyze_automatic, analyze_automatic_pair, write_json as write_analysis_json
 from .performance_contract import SUPPORTED_SCHEMAS, verify_performance_execution
 from .technique_selection import select_techniques
 
@@ -114,12 +114,20 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             return result
         stage('analyzing')
         reports = []
+        pair_reports = None
+        if execution_context is not None and len(request['tracks']) == 2:
+            execution_guard()
+            verify_sources(request)
+            pair_reports = analyze_automatic_pair([Path(t['source_path']) for t in request['tracks']],
+                output_root=folder/'analysis', budget=budget)
         for index, track in enumerate(request['tracks']):
             execution_guard()
             verify_sources(request)
             if execution_context is None:
                 report = analyze(Path(track['source_path']), rhythm_method='baseline', sound_tags=False,
                                  pitch=False, voice_activity=False, cache_root=folder/'cache')
+            elif pair_reports is not None:
+                report = pair_reports[index]
             else:
                 report = analyze_automatic(Path(track['source_path']), output_root=folder/'analysis',
                     budget=budget, remaining_tracks=len(request['tracks'])-index-1)
@@ -153,6 +161,22 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         planning = plan_mix(deepcopy(request), deepcopy(reports))
         if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
             raise ValueError('Planner returned an unsupported result contract.')
+        # Keep the selected baseline decision outside every mutable selector,
+        # render and audit argument. Each audit receives a fresh decoded copy.
+        original_paired_bytes = None
+        original_observed_bytes = None
+        if planning['status'] == 'planned':
+            from .word_execution import observe_word_plan
+            original_observed = observe_word_plan(word_request, word_reports, planning['plan'])
+            paired = original_observed['paired_overlaps']
+            if _digest(planning['plan']['planning_evidence']['observed_word_boundaries']) != _digest(original_observed):
+                raise ValueError('Original complete word observation differs from its full reports.')
+            original_observed_bytes = json.dumps(original_observed, sort_keys=True, separators=(',', ':'),
+                ensure_ascii=False, allow_nan=False).encode('utf-8')
+            if planning['plan']['planning_evidence']['observed_word_boundaries'].get('paired_overlaps') != paired:
+                raise ValueError('Original paired-word decision differs from its complete report evidence.')
+            original_paired_bytes = json.dumps(paired, sort_keys=True, separators=(',', ':'),
+                ensure_ascii=False, allow_nan=False).encode('utf-8')
         if (execution_context is not None or any(report['analysis'].get('lyrics') is not None for report in reports)) and planning['status'] == 'planned':
             execution_guard()
             planning = select_techniques(deepcopy(planning), {
@@ -164,6 +188,23 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             verify_execution()
             if not isinstance(planning, dict) or planning.get('status') not in {'planned', 'unsupported', 'infeasible'}:
                 raise ValueError('Technique selector returned an unsupported planning contract.')
+            if planning['status'] == 'planned':
+                # A legitimate selected cut is explicitly unassessed by the
+                # bass-pair observation. Reissue the selected record from the
+                # unchanged original reports; the pre-selector paired decision
+                # remains independently retained above and audited below.
+                selected_plan = planning.get('plan')
+                if not isinstance(selected_plan, dict):
+                    raise ValueError('Technique selector lost the complete selected plan.')
+                if planning.get('plan_sha256') != _digest(selected_plan):
+                    raise ValueError('Selected complete plan identity changed before word observation refresh.')
+                selected_observed = observe_word_plan(word_request, word_reports, selected_plan)
+                returned_observed = selected_plan['planning_evidence'].get('observed_word_boundaries')
+                if _digest(returned_observed) not in {
+                        _digest(json.loads(original_observed_bytes)), _digest(selected_observed)}:
+                    raise ValueError('Selector returned a forged observed-word record.')
+                selected_plan['planning_evidence']['observed_word_boundaries'] = selected_observed
+                planning['plan_sha256'] = _digest(selected_plan)
         save_planning(planning)
         if planning.get('request_sha256') != request['request_sha256'] or planning.get('instructions') != parsed:
             raise ValueError('Planning request identity or interpreted instructions changed.')
@@ -204,8 +245,10 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
             raise ValueError('Render result exceeds the 2 MiB contract budget.')
         result['render'] = rendered
         verify_performance_execution(plan, rendered)
-        from .word_execution import verify_observed_word_execution
+        from .word_execution import verify_observed_word_execution, verify_paired_word_execution
         verify_observed_word_execution(plan, rendered, request=word_request, reports=word_reports)
+        verify_paired_word_execution(plan, rendered, request=word_request, reports=word_reports,
+            original_paired_decision=json.loads(original_paired_bytes))
         if (not isinstance(rendered, dict) or _digest(plan) != chosen_digest
                 or rendered.get('plan_sha256') != chosen_digest):
             raise ValueError('Rendered output is not bound to the unchanged complete chosen plan.')
@@ -238,6 +281,8 @@ def create_mix(paths, *, duration_seconds, instructions=None, output_root, progr
         if execution_context is not None:
             execution_context.check_deadline()
         verify_observed_word_execution(plan, rendered, request=word_request, reports=word_reports)
+        verify_paired_word_execution(plan, rendered, request=word_request, reports=word_reports,
+            original_paired_decision=json.loads(original_paired_bytes))
         if _digest({'request':word_request, 'reports':word_reports}) != word_original_digest:
             raise ValueError('Original observed-word request/report snapshots changed.')
         verify_sources(request)

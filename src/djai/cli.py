@@ -43,6 +43,28 @@ def main(argv: list[str] | None = None) -> int:
     create_mix_parser.add_argument('--instructions',
                                    help='Optional musical instructions; unsupported requests return a recorded result')
     create_mix_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
+    intro_parser = commands.add_parser('prepare-intro', help='Prepare eight estimated instrumental bars with an aligned original-song handoff')
+    intro_parser.add_argument('audio', type=Path)
+    intro_parser.add_argument('--separation', type=Path, help='Reuse a source-bound aligned separation.json')
+    intro_parser.add_argument('--grid', type=Path, help='Reuse a source-bound estimated beat/downbeat grid')
+    intro_parser.add_argument('--vocal-evidence', type=Path, help='Reuse source-bound corroborated singing and word timing')
+    intro_parser.add_argument('--language', help='Optional installed transcription-model language code')
+    intro_parser.add_argument('--headroom-policy', choices=['final_peak_minus3_v1', 'preserve_source_pcm', 'uniform_output_gain'],
+                              default='final_peak_minus3_v1',
+                              help='Default final -3 dB peak ceiling uses one nonboosting gain; explicit old policies support historical replay')
+    intro_parser.add_argument('--export-mp3', action='store_true',
+                              help='Also publish a separately peak-verified MP3 under the final peak policy')
+    intro_parser.add_argument('--vocal-anchor-policy',
+                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1'],
+                              default='corroborated_word_timestamp',
+                              help='Optional acoustic anchor inside the original first-word span; retains uncertain pre-roll and does not establish first phonation')
+    intro_parser.add_argument('--vocal-pickup-policy',
+                              choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
+                              default='preserve_bounded_pickup',
+                              help='Explicit optional half-local-beat pickup remains an experimental arrangement policy')
+    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening'], default='first_vocal',
+                              help='First vocal entry by default; opening is a diagnostic rendering policy')
+    intro_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
     voice_parser = commands.add_parser('voice-activity', help='Experimental dedicated voice scores; not verified instrument/voice labels')
     voice_parser.add_argument('audio', type=Path)
     voice_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
@@ -204,6 +226,17 @@ def main(argv: list[str] | None = None) -> int:
                                         output_root=args.output)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result['status'] == 'complete' else 2
+        if args.command == 'prepare-intro':
+            from .intro_preparation import prepare_intro
+            anchor_options = ({'vocal_anchor_policy': args.vocal_anchor_policy}
+                              if args.vocal_anchor_policy != 'corroborated_word_timestamp' else {})
+            result = prepare_intro(args.audio, args.output, separation_path=args.separation,
+                                   grid_path=args.grid, vocal_evidence_path=args.vocal_evidence,
+                                   language=args.language, cue_policy=args.cue_policy,
+                                   vocal_pickup_policy=args.vocal_pickup_policy,
+                                   headroom_policy=args.headroom_policy, export_mp3=args.export_mp3, **anchor_options)
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0 if result.get('preparation_status') == 'prepared_experimental' else 2
         if args.command == 'voice-activity':
             from .jobs import run_worker
             result = run_worker(args.audio, args.output, module='djai.veracity_activity_worker',

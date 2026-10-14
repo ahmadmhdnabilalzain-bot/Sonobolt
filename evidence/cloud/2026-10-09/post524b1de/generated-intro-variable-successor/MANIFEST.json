@@ -1,0 +1,45 @@
+{
+  "schema": "closed-intro-successor-gate-v1",
+  "guard_id": "9e8713b7513a43bbbf62f1781e13dfd1",
+  "scope": "Five pass. Two real variable-deck pitch assertions fail unchanged limits. Beat assertions on those cases remain unreached. Higher-quality backend successor pending.",
+  "counts": {
+    "tests": 7,
+    "passed": 5,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  "guard_seconds": 27.738377731000583,
+  "sampled_peak_tree_mib": 554.85546875,
+  "successful_terminal_source_assertion": false,
+  "packet_preflight_postflight": {
+    "members": 237,
+    "errors": 0
+  },
+  "files": {
+    "generated-intro-variable-successor-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-successor/generated-intro-variable-successor-result.json",
+      "bytes": 15085,
+      "sha256": "b2903a0cec62c19b5b427aa6439969829185a7bafc1c1a66355f88e2990ec0fc",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-successor-result.json"
+    },
+    "generated-intro-variable-successor-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-successor/generated-intro-variable-successor-stdout.txt",
+      "bytes": 6591,
+      "sha256": "439c702005151ed237730369ecbdf86606c7b72ba0cee975831da1347a06224a",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-successor-stdout.txt"
+    },
+    "generated-intro-variable-successor-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-successor/generated-intro-variable-successor-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-successor-stderr.txt"
+    },
+    "generated-intro-variable-successor-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/generated-intro-variable-successor/generated-intro-variable-successor-tests.xml",
+      "bytes": 7742,
+      "sha256": "4fe2eb291b1bc83e772647e47f69ea06688feed4a500af74fcf06e3523e26d0c",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-successor-tests.xml"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspaces/djai-engine/development/public-twenty-paired-production-candidate/verify_public_twenty.py", line 514, in <module>
+    main()
+  File "/workspaces/djai-engine/development/public-twenty-paired-production-candidate/verify_public_twenty.py", line 356, in main
+    worker(args.worker.resolve());return
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/djai-engine/development/public-twenty-paired-production-candidate/verify_public_twenty.py", line 342, in worker
+    raise ValueError('At least one synthetic public-path case did not complete; retain diagnostics.')
+ValueError: At least one synthetic public-path case did not complete; retain diagnostics.

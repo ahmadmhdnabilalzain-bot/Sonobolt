@@ -1,0 +1,158 @@
+{
+  "schema": "closed-integrated-hdemucs-admission-gates-v1",
+  "scope": "Exact declaration minimum_startup_seconds=10 and permanent ten regressions integrated on both hosts. Actual focused48, full1616 software and separately selected27 real-effect checks. Full five skips retain two unavailable model fixtures plus three initially unselected effects, which passed only in the separate effects execution. No public20 pass, guaranteed model startup duration, natural vocal-removal quality or expert DJ acceptance.",
+  "gates": [
+    {
+      "label": "focused",
+      "guard_id": "be718426fae54e8c9721e2f95d482db6",
+      "collected": 48,
+      "passed": 48,
+      "skipped": [],
+      "failures": 0,
+      "errors": 0,
+      "guard_seconds": 2.4155882180020853,
+      "sampled_peak_tree_mib": 64.51953125,
+      "source_preflight_postflight_members": 243,
+      "source_preflight_postflight_errors": 0
+    },
+    {
+      "label": "full",
+      "guard_id": "4d68fee943e64f1ebff69f2b318142af",
+      "collected": 1616,
+      "passed": 1611,
+      "skipped": [
+        {
+          "name": "test_indexed_decoder_matches_real_saved_activations",
+          "reason": "No prior actual inference activations"
+        },
+        {
+          "name": "test_installed_original_checkpoint_loads_restricted_cpu",
+          "reason": "Explicitly installed original checkpoint unavailable"
+        },
+        {
+          "name": "test_real_ffmpeg_echo_retains_measured_tail_and_source_identity",
+          "reason": "Actual FFmpeg/EBU execution requires the parent-granted guarded slot."
+        },
+        {
+          "name": "test_real_ffmpeg_cut_ramp_executes_declared_stereo_exchange",
+          "reason": "Actual FFmpeg/EBU execution requires the parent-granted guarded slot."
+        },
+        {
+          "name": "test_real_ffmpeg_scratch_is_ducked_and_bound_to_prepared_source_controls",
+          "reason": "Actual FFmpeg/EBU execution requires the parent-granted guarded slot."
+        }
+      ],
+      "failures": 0,
+      "errors": 0,
+      "guard_seconds": 239.56970724799976,
+      "sampled_peak_tree_mib": 750.11328125,
+      "source_preflight_postflight_members": 243,
+      "source_preflight_postflight_errors": 0
+    },
+    {
+      "label": "effects",
+      "guard_id": "b39ec5ec16d04eba8c63fdb5c8b3eb7a",
+      "collected": 27,
+      "passed": 27,
+      "skipped": [],
+      "failures": 0,
+      "errors": 0,
+      "guard_seconds": 5.4313724450003065,
+      "sampled_peak_tree_mib": 163.02734375,
+      "source_preflight_postflight_members": 243,
+      "source_preflight_postflight_errors": 0
+    }
+  ],
+  "files": {
+    "cloud-source-pins.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/cloud-source-pins.json",
+      "bytes": 204482,
+      "sha256": "66c0f52bdc9ce3977e4f3e77c886a5af973b8c7a7047974e46a4a0e87dcce35a",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime"
+    },
+    "local-source-pins.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/local-source-pins.json",
+      "bytes": 291010,
+      "sha256": "5794857d85c19f57ef0c602822120b7237b5cdda4e38d1451d947c9b2d3cde7a",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime"
+    },
+    "local-integration-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/local-integration-result.json",
+      "bytes": 2833,
+      "sha256": "4718ea6bbf75ec97c665afdf3ce7fa0ef8b16993d52e5d2576ae832cb68cee26",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "focused-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/focused-result.json",
+      "bytes": 15212,
+      "sha256": "7101402554a310ed0fe10627628fe5e19a847f8bfb5d135983ed4ef812c6cc67",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "focused-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/focused-stdout.txt",
+      "bytes": 217,
+      "sha256": "3743588c32fdb5e0d30d88578046c392de0b495e5d23756da1afda79b9c18a49",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "focused-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/focused-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "focused-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/focused-tests.xml",
+      "bytes": 6979,
+      "sha256": "04e63efc86038036fe78d1255dceced472cd8f7207ef6c38ca4254393b120162",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "full-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/full-result.json",
+      "bytes": 15127,
+      "sha256": "a5b7e5c1013672c1846b11171fd961ebd99b4bc269aaf98a9b525b09cf86ae4a",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "full-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/full-stdout.txt",
+      "bytes": 2625,
+      "sha256": "bc82d629c7e3b58d4e92464d4779d31614a5be76eeb76df2b636d2a37bfb4f33",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "full-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/full-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "full-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/full-tests.xml",
+      "bytes": 246680,
+      "sha256": "eca25814e86d7aceff5424324f3556b7c9c9940f8609d0cdaca21499489079fe",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "effects-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/effects-result.json",
+      "bytes": 15176,
+      "sha256": "89fe371afbbb70b96219b27f65235c88e4b25cebab43bb0ddbbe149b89e52c4c",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "effects-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/effects-stdout.txt",
+      "bytes": 217,
+      "sha256": "e99357c98e763dafa6e4fc63940fd4b98d82fd3b04fc0018bc01a1ea516bd3a7",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "effects-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/effects-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    },
+    "effects-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-integrated-gates/effects-tests.xml",
+      "bytes": 3865,
+      "sha256": "288f18d1f72e5cf8b6de2d2a505bf958709f00d6af788636a5651cbac7bde7f6",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports"
+    }
+  }
+}

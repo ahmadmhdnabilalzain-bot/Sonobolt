@@ -1,0 +1,7 @@
+{
+  "segment_seconds": 2.0,
+  "overlap": 0.25,
+  "source": "/workspaces/djai-engine/.runtime/installed-beat-inputs/owned-1.wav",
+  "source_sha256": "89a93439dc658960ebc2930ecfe5cf8b6e2ec4a422c1ac13e72fa9b2260c6936",
+  "destination": "/workspaces/djai-engine/.runtime/installed-hdemucs-observation/observation-89cda89681a94b7b8c0c893f27fbb10f/worker/job-a0ebe0a8f7eb4356b823870146820843"
+}

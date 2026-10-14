@@ -10,6 +10,10 @@ The first actual Windows run failed before tests because the requested full-buil
 
 The jobs have read-only repository permissions, disabled persisted checkout credentials, bounded timeouts and cancellation of superseded runs. Official Actions are pinned to full commit identities, verified against their publisher repositories on 7 October 2026. [GitHub explains immutable action pinning and minimum token permissions](https://docs.github.com/en/actions/reference/security/secure-use).
 
+### Integration qualification ordering
+
+The [integration qualification workflow](../.github/workflows/qualify-integration.yml) runs by manual dispatch after the same commit's full selected verification workflow has completed successfully and its source and original evidence have received independent review. It does not start on pushes. Dispatch a fresh qualification for that exact head; a missing, failed or stale qualification still blocks merge. A new commit requires fresh selected CI, independent review and qualification. The qualifier's original evidence and required-check criteria remain unchanged.
+
 ### Exact coverage boundary
 
 The base gate explicitly excludes four files that require PyTorch: `test_tag_model_cnn14.py`, `test_veracity_network.py`, `test_veracity_streaming.py`, and `test_veracity_activity_worker.py`. It also deselects the two PyTorch deserialization cases in `test_veracity_probe.py`: `test_restricted_loading_has_no_unsafe_fallback` and `test_restricted_loading_rejects_nonfinite_tensor`. Their absence is a dependency boundary, not a successful test result. The default-off `check_torch` input runs exactly those files and cases on Ubuntu using PyTorch 2.8.0 and torchaudio 2.8.0 CPU packages from the [official package index documented by PyTorch](https://pytorch.org/get-started/previous-versions/). It preserves installed versions and JUnit outcomes, including missing audited-source skips. No model checkpoint is acquired, and this selected software gate does not cover every optional analysis dependency or model accuracy.
@@ -67,3 +71,7 @@ Keep model assets, customer recordings, caches and render outputs outside commit
 ## Delivery target
 
 The full objective remains automatic files-plus-total-duration mixing with broad music understanding, any-language lyrics, verified chorus instructions, overlapping decks, appropriate techniques and independent artistic evaluation. Cloud setup removes one local execution dependency; it does not finish those capabilities. The five-day milestone targets a limited usable version and must state its actual tested domain. Consult the [plan](../PLAN.md) and [acceptance requirements](PRODUCT-ACCEPTANCE.md) for full scope.
+
+## Current source and execution authority
+
+The user now requires GitHub as source of truth and cloud execution for builds and tests. The existing approved cloud resources have no user spending ceiling. This supersedes per-run spending-limit prompts for those resources only. Do not create new resources, upload to new destinations or perform new account actions under that approval. Preserve runtime recovery receipts and original supervision limits; exact-head green CI and independent integration verification remain mandatory before merge.

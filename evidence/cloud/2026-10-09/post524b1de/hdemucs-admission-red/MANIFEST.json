@@ -1,0 +1,38 @@
+{
+  "schema": "unchanged-stem-admission-red-v1",
+  "scope": "Current-production subject10-case RED:five floor/shortgrant failures,five original-budget/fitting/fatal-owned-cleanup controls pass. Numerical/registry/OS boundaries controlled. No fix or real model acceptance.",
+  "guard_id": "46c13b8c455e431997bb184a7fb93aad",
+  "guard_seconds": 1.4063304339997558,
+  "sampled_peak_tree_mib": 63.45703125,
+  "successful_terminal_source_assertion": false,
+  "packet_preflight_postflight": {
+    "members": 132,
+    "errors": 0
+  },
+  "files": {
+    "hdemucs-admission-red-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-red/hdemucs-admission-red-result.json",
+      "bytes": 15076,
+      "sha256": "f506396c7fa5bc00944f19b5f209583f5a70850b8d30b72a251b09d27757b328",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\hdemucs-admission-red-result.json"
+    },
+    "hdemucs-admission-red-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-red/hdemucs-admission-red-stdout.txt",
+      "bytes": 6246,
+      "sha256": "911cbba53ebbe47642092fc09ec168a62b9cce68c1f069611711cdfe3e4a22a8",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\hdemucs-admission-red-stdout.txt"
+    },
+    "hdemucs-admission-red-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-red/hdemucs-admission-red-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\hdemucs-admission-red-stderr.txt"
+    },
+    "hdemucs-admission-red-tests.xml": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/hdemucs-admission-red/hdemucs-admission-red-tests.xml",
+      "bytes": 7694,
+      "sha256": "75c699c162e1dd37c2d5defeff239d81cfcfc836e77eee3a9fc36c18a44fd2d6",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\hdemucs-admission-red-tests.xml"
+    }
+  }
+}

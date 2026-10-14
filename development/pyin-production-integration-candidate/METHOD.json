@@ -1,0 +1,41 @@
+{
+  "activation": false,
+  "baseline_production_count": 114,
+  "boundaries": "Natural fixed-pair and retained97.612-frame waveform failures remain unresolved; passing this selection gives software-control evidence only",
+  "command_manifest": {
+    "bytes": 9818,
+    "path": "development/pyin-production-integration-candidate/CONTROL-MANIFEST.json",
+    "sha256": "99d9effc42c5b2c2fac32eb9e8590f284982f31cd64b6bc4975386bfb5a310d0"
+  },
+  "historical_controls": {
+    "bytes": 8576,
+    "path": ".runtime/pyin-view12-actual/QUALIFIED.json",
+    "sha256": "dbd0daf4f674ca6ea862332c91e5d18d18a4b9431d8391315cd11b98f142f1c0"
+  },
+  "historical_fullinput_performance": {
+    "bytes": 13254,
+    "path": ".runtime/pyin-full176-actual/QUALIFIED.json",
+    "sha256": "ed7d9a7a008d309d567faf0165a2c597bb98008861e3f433f08853931459353b"
+  },
+  "merge_clearance": false,
+  "mode": "DJAI_PYIN_CANONICAL unset; original canonical package remains unchanged",
+  "no_local_target_imports": true,
+  "permanent_python_tests": 125,
+  "prospective_integrated_count": 116,
+  "schema": "pyin-production-private28-method-v1",
+  "status": "held_source_only_unexecuted",
+  "supported_runtime": {
+    "librosa": "0.11.0",
+    "llvmlite": "0.50.0",
+    "numba": "0.68.0",
+    "numpy": "2.2.6",
+    "python": "CPython3.11 Linux x86_64",
+    "scipy": "1.15.3"
+  },
+  "test_counts": [
+    12,
+    8,
+    8
+  ],
+  "whole_epoch": "Exactly one whole production+test epoch before imports; original byte, FD, leaf and ancestor ownership reproof and private membership at finality"
+}

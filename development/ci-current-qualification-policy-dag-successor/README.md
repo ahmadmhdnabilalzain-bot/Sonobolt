@@ -1,0 +1,3 @@
+# Current qualification policy reference closure
+
+The fbf source CI passed, while its unchanged qualifier refused five stale current policy identities. This successor changes those five identity rows and only the resulting POLICY_SHA literal in the bootstrap. Underlying current source associations/origins, all production/test bytes, original qualifier, reader predicates, scope counts, exclusions, guard limits, historical fields and receipts remain exact fbf bytes. The fbf policy and wrapper are preserved. Complete original local source/reference/adjacent readers execute against real blobs in an unpublished scratch commit; this does not inherit the old verification run or qualify the new head. Fresh published-head CI and qualification remain required.

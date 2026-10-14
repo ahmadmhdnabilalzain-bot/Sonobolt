@@ -1,0 +1,12 @@
+{
+  "schema": "owned-pair-clock-policy-v1",
+  "purpose": "control_fixture_only",
+  "policy_id": "owned-generated-intro-clock-v1",
+  "common_tempo": "arithmetic_mean_same_qualified_beat_unit",
+  "minimum_tempo_multiplier": 0.8,
+  "maximum_tempo_multiplier": 1.25,
+  "approach_beats": 4,
+  "return_beats": 8,
+  "ramp_convention": "monotone source-to-output key-frame map at each independently observed beat; no instantaneous return",
+  "qualification": "These ramp lengths are bounded engineering control settings, not validated universal DJ choices."
+}

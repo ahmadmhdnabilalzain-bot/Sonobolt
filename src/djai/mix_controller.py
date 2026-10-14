@@ -97,6 +97,7 @@ class MixController:
         self._started = None
         self._sources = []
         self._inventory = []
+        self._pitch_implementation_authority = None
         self._state = {
             'controller_schema_version': '1.0', 'status': 'queued', 'stage': 'queued',
             'manifest_path': str(self.folder/'controller-result.json'),
@@ -241,11 +242,16 @@ class MixController:
             raise ValueError('Controller implementation archive changed.')
         ffmpeg = Path(executable('ffmpeg'))
         ffprobe = Path(executable('ffprobe'))
+        from .pyin_frontend import capture_implementation_sources
+        pitch_sources = capture_implementation_sources()
+        self._pitch_implementation_authority = json.dumps(pitch_sources, sort_keys=True,
+            separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
         supervisor_python = Path(sys.executable).resolve()
         python = supervisor_python.with_name('python.exe') if supervisor_python.name.lower() == 'pythonw.exe' else supervisor_python
         self._set(source_identities=self._sources, implementation={
             'djai_version': __version__, 'controller_path': str(own), 'controller_sha256': own_hash,
             'controller_archive': str(copy), 'source_inventory': self._inventory,
+            'pitch_implementation_sources': json.loads(self._pitch_implementation_authority),
             'python_path': str(python), 'python_sha256': file_hash(python),
             'python_version': sys.version, 'psutil_version': psutil.__version__,
             'supervisor_python_path': str(supervisor_python), 'supervisor_python_sha256': file_hash(supervisor_python),
@@ -283,6 +289,21 @@ class MixController:
         if ('worker_launch_path' in self._state and
                 file_hash(Path(self._state['worker_launch_path'])) != self._state['worker_launch_sha256']):
             raise ValueError('Private worker launch authority changed during the mix job.')
+        self._verify_pitch_implementation_authority()
+
+    def _verify_pitch_implementation_authority(self):
+        # Original installed-file proof; membership resolution precedes final leaf proofs.
+        from .pyin_frontend import verify_implementation_sources
+        original = self._pitch_implementation_authority
+        if not isinstance(original, bytes):
+            raise ValueError('Original installed pitch authority was not captured.')
+        rows = json.loads(original)
+        implementation = self._state.get('implementation')
+        if (not isinstance(implementation, dict)
+                or implementation.get('pitch_implementation_sources') != rows):
+            raise ValueError('Captured parent pitch implementation authority changed.')
+        verify_implementation_sources(rows)
+        return rows
 
     def _discover_owned(self, *, strict=False):
         """Remember identities only beneath the still-identical launched root."""
@@ -414,6 +435,11 @@ class MixController:
         """Admit recurrence code only against this parent's captured authority."""
         target = Path(dependency['path'])
         role = dependency['role']
+        if role == 'pitch_implementation':
+            original = self._verify_pitch_implementation_authority()
+            wanted = {key:value for key,value in dependency.items() if key != 'role'}
+            matches = [row for row in original if row['path'] == str(target)]
+            return len(matches) == 1 and matches[0] == wanted
         if role != 'recurrence_implementation':
             # Preserve the existing external model-assets/owned-output policy.
             return role.startswith('model_asset_') or target.is_relative_to(owned_root)
@@ -691,6 +717,7 @@ class MixController:
         if _read_json(manifest) != expected or file_hash(manifest) != controller_identity:
             raise ValueError('Controller terminal manifest changed after publication.')
         self._check_cancellation_deadline()
+        self._verify_pitch_implementation_authority()
         with self._lock:
             self._state = expected
 
@@ -725,6 +752,7 @@ class MixController:
                                OMP_NUM_THREADS='2', MKL_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2')
             self._guard()
             with Path(self._state['stdout_path']).open('wb') as out, Path(self._state['stderr_path']).open('wb') as err:
+                self._verify_pitch_implementation_authority()
                 self._process = subprocess.Popen(args, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
                                                  stdout=out, stderr=err, **_hidden())
                 with self._lock:
@@ -808,6 +836,7 @@ class MixController:
                     if file_hash(path) != expected:
                         raise ValueError('Verified worker dependency changed before public return.')
                 if value['status'] == 'complete': self._check_cancellation_deadline()
+                self._verify_pitch_implementation_authority()
                 return deepcopy(value)
             except (OSError, ValueError, RuntimeError) as error:
                 with self._lock:

@@ -1,0 +1,15 @@
+{
+  "declared_control_cases": 9,
+  "default_branch_workflow_dispatch_prerequisite_verified": true,
+  "live_rerun_performed": false,
+  "original_qualifier_reference": {
+    "bytes": 26781,
+    "path": "development/merge-qualification-candidate/qualify.py",
+    "sha256": "55aa1d84ec2ba78026c29248afe82d0a87acb669f0a04a7d203a705c37cbaf4c"
+  },
+  "rerun_existing_run_id_original_sha_ref_documented": true,
+  "schema": "qualification-push-bootstrap-source-proposal-v1",
+  "scope": "Push bootstrap discovery delegates unchanged exact selected7job verification. No self-running job waiver, no old-success fallback, no authorization to merge.",
+  "source_only": true,
+  "status": "inactive_unexecuted_controls_and_live_bootstrap"
+}

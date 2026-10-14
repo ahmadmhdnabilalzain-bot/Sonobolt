@@ -1,0 +1,67 @@
+{
+  "driver_policy": "actual-public-cli-supervised-automatic-analysis-v2",
+  "cases": [
+    {
+      "case": "20-source",
+      "requested_frames": 5312110,
+      "manifest_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/ui-job-f2c39fd5d05e4fcbacb511131dd2be28/worker/mix-job-81af63a60e454225bc3c82d35f6b4584/result.json",
+      "status": "failed",
+      "validation_status": "failed",
+      "manifest_sha256": "f8c2b5f2b8a959be51e7f074f7e5fafb5fec5dc40202e826b632b60d9ea8d3ee",
+      "elapsed_seconds": 13.006116014999861,
+      "command": [
+        "/workspaces/djai-engine/.venv/bin/python",
+        "-m",
+        "djai",
+        "create-mix",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-01.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-02.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-03.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-04.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-05.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-06.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-07.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-08.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-09.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-10.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-11.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-12.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-13.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-14.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-15.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-16.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-17.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-18.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-19.wav",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-f6019b9121944f5c9b3b780a6cd495d1/sources/synthetic-20.wav",
+        "--duration",
+        "120.456",
+        "--output",
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source"
+      ],
+      "returncode": 2,
+      "stdout_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/public-stdout.json",
+      "stdout_sha256": "03a9c5b52c0a8388fb49ab45636356dbde7d934f75ccdb6e8bbbc36c365e2ba4",
+      "stderr_path": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/public-stderr.log",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "artifact_identities": {
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/public-stdout.json": {
+          "sha256": "03a9c5b52c0a8388fb49ab45636356dbde7d934f75ccdb6e8bbbc36c365e2ba4",
+          "bytes": 1411
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/ui-job-f2c39fd5d05e4fcbacb511131dd2be28/worker/mix-job-81af63a60e454225bc3c82d35f6b4584/result.json": {
+          "sha256": "f8c2b5f2b8a959be51e7f074f7e5fafb5fec5dc40202e826b632b60d9ea8d3ee",
+          "bytes": 1410
+        },
+        "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25/cli-cases/20-source/public-stderr.log": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      },
+      "failure_or_abstention": {
+        "type": "FatalAnalysisError",
+        "message": "Local worker aborted (WorkerResourceError): Worker exceeded its time budget."
+      }
+    }
+  ]
+}

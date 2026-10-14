@@ -8,7 +8,9 @@ import numpy as np
 import librosa
 
 
-def track_pitch(read, frames, sample_rate=32000, *, core_seconds=8, profile='general'):
+def track_pitch(read, frames, sample_rate=32000, *, core_seconds=8, profile='general', pyin=None):
+    if pyin is not None and (not callable(pyin) or not callable(getattr(pyin,'record_silence',None))):
+        raise ValueError('Private pitch frontend requires call and silence accounting.')
     if sample_rate!=32000 or frames<=0 or isinstance(core_seconds,bool) or not math.isfinite(core_seconds) or not 1<=core_seconds<=8:
         raise ValueError('Pitch tracking requires positive 32kHz audio and 1-8 second cores.')
     if profile not in {'general','low-bass'}:
@@ -28,12 +30,14 @@ def track_pitch(read, frames, sample_rate=32000, *, core_seconds=8, profile='gen
         if y.ndim!=1 or len(y)!=right-left or not np.isfinite(y).all():
             raise ValueError('Invalid pitch audio window.')
         if np.max(np.abs(y))<1e-5:
+            if pyin is not None:
+                pyin.record_silence()
             length=len(y)//hop+1
             f0=np.full(length,np.nan)
             voiced=np.zeros(length,dtype=bool)
             probability=np.zeros(length)
         else:
-            f0,voiced,probability=librosa.pyin(y,fmin=fmin,fmax=fmax,sr=sample_rate,
+            f0,voiced,probability=(librosa.pyin if pyin is None else pyin)(y,fmin=fmin,fmax=fmax,sr=sample_rate,
                 frame_length=frame_length,hop_length=hop,center=True,fill_na=np.nan)
         if len(f0)!=len(voiced) or len(f0)!=len(probability) or not np.isfinite(probability).all() or np.any((probability<0)|(probability>1)):
             raise ValueError('Invalid pYIN outputs.')

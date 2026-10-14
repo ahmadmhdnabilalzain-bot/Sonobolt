@@ -1,0 +1,41 @@
+{
+  "schema": "closed-feature-gate-receipts-v1",
+  "guard_id": "1fac562dbf97452ebbafd9f0d8cd6a57",
+  "scope": "Four positives stopped at diagnostic rejection before actual pitch/anchor/high-amplitude assertions; three changed-authority controls pass. Benign frame-summary parsing is a repair target.",
+  "counts": {
+    "tests": 7,
+    "failures": 4,
+    "passed": 3,
+    "errors": 0,
+    "skipped": 0
+  },
+  "guard_seconds": 23.921787085000688,
+  "sampled_peak_tree_mib": 540.7109375,
+  "successful_terminal_source_assertion": false,
+  "separate_packet_preflight_postflight": {
+    "members": 175,
+    "errors": 0
+  },
+  "files": {
+    "generated-intro-variable-initial-result.json": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-initial-result.json",
+      "bytes": 15080,
+      "sha256": "9419ecea871116161f25839c848779b06b8bf758e6f6e8e08b444344f0379550"
+    },
+    "generated-intro-variable-initial-stdout.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-initial-stdout.txt",
+      "bytes": 41134,
+      "sha256": "3cbf7b77fe9a8f57c87652abe663e141f57226c386413584240ae82ecdd9fa00"
+    },
+    "generated-intro-variable-initial-stderr.txt": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-initial-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "generated-intro-variable-initial-tests.xml": {
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\generated-intro-variable-initial-tests.xml",
+      "bytes": 41868,
+      "sha256": "5017258cc66b442846984970716a21cc41cf7a9a4f2f467329cd9f89af820b45"
+    }
+  }
+}

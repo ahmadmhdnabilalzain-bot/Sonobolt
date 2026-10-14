@@ -1,0 +1,580 @@
+FF........F                                                              [100%]
+=================================== FAILURES ===================================
+__ test_real_engine_preserves_originals_and_conditional_three_four_hypotheses __
+
+case = namespace(producer=<module '_intro_rhythm_producer_test' from '/workspaces/djai-engine/development/intro-eligibility-i...ri0/launch/launch.json', 'bytes': 35280, 'sha256': 'ea3d08012f76f9a4c9b11f7d08a58d31da70825b64de617f73e6eff74d65d170'})
+
+    def test_real_engine_preserves_originals_and_conditional_three_four_hypotheses(case):
+        budget = case.context.analysis_budget(); deadline = case.context.deadline
+>       result = case.run(); row = assert_genuine_route(case, result)
+                 ^^^^^^^^^^
+
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:164: in run
+    return producer.produce_intro_observations(request, baseline, execution_context=context,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'none_requested', 'text': ''}, 'limits': {'maximum_i...imum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 6.0, ...}
+report = {'analysis': {'attacks': {'events': [{'prominence': 0.18502991793815227, 'spectral_flux': 0.18503053486347198, 'time_s... ...], 'created_at': '2026-10-08T20:35:23.912247+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}
+
+    def produce_intro_observations(request, report, *, execution_context,
+                                   owned_output_root, runtime_admission_reference):
+        """Run the genuine explicit BeatThis route inside an inherited launch.
+    
+        runtime_admission_reference is a root-owned {path,bytes,sha256} JSON record:
+        schema intro-rhythm-runtime-admission-v1, files (full original identities),
+        import_roots (mandatory package name -> actual __init__ origin), and exact
+        source_members (all current src/djai Python relative names). Root must admit
+        transitive runtime/native/model coverage before real model execution. This
+        function binds that inventory; it does not manufacture its qualification.
+        """
+        from djai.mix_execution import ExecutionContext
+        from djai.contracts import validate_report
+        from djai.jobs import WorkerResourceError
+        if type(execution_context) is not ExecutionContext or execution_context._launch is None:
+            raise ValueError('Genuine inherited supervised ExecutionContext required.')
+        context = execution_context
+        budget = context.analysis_budget()
+        context_original = (context.started, context.deadline, context.memory_mib,
+                            context.available_floor_mib, context.clock, context._supervisor_guard,
+                            budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                            budget.clock, budget.supervisor_guard, budget.memory_mib)
+        input_bytes = _json({'request': request, 'report': report})
+        runtime_reference_bytes = _json(runtime_admission_reference)
+        budget.guard_analysis()
+        context.verify_dependencies()
+        closures_bytes = _json(context._closures)
+        validate_report(report)
+        if _digest({k:v for k,v in request.items() if k != 'request_sha256'}) != request.get('request_sha256'):
+            raise ValueError('Prepared request digest changed.')
+        matches = [row for row in request['tracks'] if row['source_sha256'] == report['source']['sha256']
+                   and row['source_path'] == report['source']['path']]
+        if len(matches) != 1:
+            raise ValueError('Rhythm producer requires exactly one original request/report source.')
+        track = matches[0]
+        source, source_stamp = _file(track['source_path'], {
+            'path': track['source_path'], 'bytes': track['source_bytes'], 'sha256': track['source_sha256']})
+        launch_path, launch_sha, launch = context._launch
+        launch_bytes = _json(launch)
+        launch_object = context._launch
+        parent = Path(owned_output_root)
+        launch_root = Path(launch['output_root'])
+        if (not parent.is_absolute() or parent.is_symlink() or parent.resolve() != parent
+                or not parent.is_dir() or not parent.is_relative_to(launch_root)):
+            raise ValueError('Producer output is outside its original owned launch directory.')
+        parent_original = (_ancestry(parent/'unused'), _stamp(parent)[:4])
+        if (str(source['path']) not in launch['paths']
+                or not any(row.get('path') == source['path'] and row.get('sha256') == source['sha256']
+                           for row in launch['execution']['source_identities'])):
+            raise ValueError('Source is outside the original supervised launch.')
+        inventory, inventory_identity = _read(runtime_admission_reference)
+        if inventory.get('schema') != 'intro-rhythm-runtime-admission-v1':
+            raise ValueError('Root-reviewed runtime inventory schema required.')
+        if inventory.get('source_members') != sorted(p.relative_to(ROOT).as_posix()
+                                                    for p in (ROOT/'src/djai').rglob('*.py')):
+            raise ValueError('Runtime inventory differs from current production membership.')
+        rows = inventory.get('files')
+        if not isinstance(rows, list) or not rows or len({row['path'] for row in rows}) != len(rows):
+            raise ValueError('Runtime inventory requires unique original file identities.')
+        launch_identity = _file(launch_path)
+        if launch_identity[0]['sha256'] != launch_sha:
+            raise ValueError('Original launch bytes changed.')
+        retained = [(source, source_stamp), inventory_identity, _file(Path(__file__).resolve()), launch_identity]
+        for closure in context._closures:
+            for row in closure['dependencies']:
+                budget.guard_analysis()
+                retained.append(_file(row['path'], {key: row[key] for key in ('path', 'bytes', 'sha256')}))
+        implementation = launch['execution']['implementation']
+        launch_pairs = [(row['path'], row['sha256']) for row in launch['execution']['source_identities']]
+        launch_pairs += [(row[key], row['sha256']) for row in implementation['source_inventory']
+                        for key in ('path', 'archive_path')]
+        launch_pairs += [(implementation[key], implementation['controller_sha256'])
+                         for key in ('controller_path', 'controller_archive')]
+        launch_pairs += [(implementation[key+'_path'], implementation[key+'_sha256'])
+                         for key in ('python', 'supervisor_python', 'ffmpeg', 'ffprobe')]
+        for name, expected in dict(launch_pairs).items():
+            budget.guard_analysis()
+            identity = _file(name)
+            if identity[0]['sha256'] != expected:
+                raise ValueError('Original launch source/runtime/code identity changed.')
+            retained.append(identity)
+        for row in rows:
+            budget.guard_analysis()
+            retained.append(_file(row['path'], row))
+        admitted = {row['path'] for row in rows}
+        if str(Path(__file__).resolve()) not in admitted or any(str(ROOT/name) not in admitted for name in inventory['source_members']):
+            raise ValueError('Runtime inventory omits producer or production code.')
+        for name in REQUIRED_ROOTS:
+            spec = importlib.machinery.PathFinder.find_spec(name)
+            expected = inventory.get('import_roots', {}).get(name)
+            if spec is None or spec.origin is None or str(Path(spec.origin).resolve()) != expected or expected not in admitted:
+                raise ValueError('Selected runtime package origin differs from its reviewed inventory.')
+        from djai import audio, engine, models
+        for name in ('ffmpeg', 'ffprobe'):
+            if str(Path(audio.executable(name)).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual decoder executable.')
+        for name in ('manifest.json', 'small0.ckpt'):
+            if str((models.MODEL_ROOT/name).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual local beat-model authority.')
+        budget.guard_analysis()
+        selected = models.installed_model()
+        if selected is None:
+            raise ValueError('No admitted installed beat model; no model execution occurred.')
+        checkpoint, model = selected
+        if str(checkpoint.resolve()) not in admitted:
+            raise ValueError('Selected checkpoint is outside the reviewed original runtime.')
+        _verify(retained)
+        budget.guard_analysis()
+        clock = audio.native_decoded_timeline(Path(source['path']), expected_sha256=source['sha256'])
+        if (clock['source_duration_seconds'] != report['source']['duration_seconds']
+                or clock['source_timeline']['sample_rate_hz'] != report['source']['sample_rate_hz']
+                or clock['source_timeline']['channels'] != report['source']['channels']):
+            raise ValueError('Original report and native decoded source clock disagree.')
+        budget.guard_analysis()
+        model_report = engine.analyze(Path(source['path']), rhythm_method='beat-this', use_cache=False,
+            sound_tags=False, pitch=False, voice_activity=False, cache_root=Path(owned_output_root)/'unused-cache')
+        budget.guard_analysis()
+        validate_report(model_report)
+        if (model_report['source']['sha256'] != source['sha256']
+                or model_report['source']['path'] != source['path']
+                or model_report['source']['duration_seconds'] != clock['source_duration_seconds']
+                or model_report['analysis']['rhythm'].get('checkpoint_sha256') != model['sha256']):
+            raise ValueError('Genuine model report source/checkpoint changed.')
+        cycles = model_report['analysis']['pulse_cycles']
+        result = {'schema': 'automatic-intro-observations-v1', 'policy': POLICY,
+            'status': 'observed_estimates' if model_report['analysis']['rhythm']['status'] == 'estimated' else 'unavailable_rhythm',
+            'source_reference': source, 'native_source_clock': clock,
+            'request_sha256': request['request_sha256'], 'baseline_report_semantic_sha256': _digest(report),
+            'rhythm_report_semantic_sha256': _digest(model_report), 'selected_model': deepcopy(model),
+            'runtime_admission_reference': deepcopy(runtime_admission_reference),
+            'rhythm_observations': deepcopy(model_report['analysis']['rhythm']),
+            'pulse_cycles': deepcopy(cycles), 'meter_hypotheses': _hypotheses(cycles),
+            'eligibility': 'unsupported_missing_qualification', 'qualified_bar_profile_reference': None,
+            'phrase_status': 'unknown_no_qualified_phrase_mapping',
+            'no_intro_status': 'unknown_no_qualified_opening_function_policy',
+            'limitations': ['Model pulse-unit and phase remain unqualified.',
+                'Conditional 3/4 or 4/4 interpretations are not qualified bars or eight-bar phrases.',
+                'No empty lyric, low voice score or stem label establishes no-intro or voice absence.',
+                'Actual runtime admission and model execution do not establish musical accuracy.']}
+        if (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original:
+            raise ValueError('Original owned publication directory changed.')
+        folder = parent/('intro-observations-'+uuid.uuid4().hex)
+        folder.mkdir(exist_ok=False)
+        report_identity = _publish(folder/'rhythm-report.json', model_report)
+        result['rhythm_report_reference'] = report_identity[0]
+        result['retained_dependencies'] = [row for row, _ in retained]
+        artifact_identity = _publish(folder/'observations.json', result)
+        retained.extend((report_identity, artifact_identity))
+        # Every supplied resource/clock callback precedes the final pure proof.
+        budget.guard_analysis()
+        context.verify_dependencies()
+        proof_started = time.monotonic()
+        observed = context.clock()
+        _verify(retained)
+        if _json({'request': request, 'report': report}) != input_bytes:
+            raise ValueError('Original producer request/report changed.')
+        if (_json(runtime_admission_reference) != runtime_reference_bytes
+                or _json(context._closures) != closures_bytes
+                or inventory['source_members'] != sorted(p.relative_to(ROOT).as_posix()
+                                                         for p in (ROOT/'src/djai').rglob('*.py'))):
+            raise ValueError('Original producer runtime/source/dependency closure changed.')
+        if context_original != (context.started, context.deadline, context.memory_mib,
+                context.available_floor_mib, context.clock, context._supervisor_guard,
+                budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                budget.clock, budget.supervisor_guard, budget.memory_mib):
+            raise ValueError('Original inherited execution allowance changed.')
+        if (context._launch is not launch_object or _json(context._launch[2]) != launch_bytes
+                or context._budget is not budget or context._fatal is not None
+                or (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original):
+>           raise ValueError('Original launch/context/publication authority changed.')
+E           ValueError: Original launch/context/publication authority changed.
+
+development/intro-eligibility-integration-candidate/intro_rhythm_producer.py:269: ValueError
+___________ test_unavailable_model_rhythm_never_claims_intro_absence ___________
+
+case = namespace(producer=<module '_intro_rhythm_producer_test' from '/workspaces/djai-engine/development/intro-eligibility-i...m_0/launch/launch.json', 'bytes': 35280, 'sha256': '8132be2f90a5c0cbc9259e53105dae1fd24d1c903acbc5566497ca244e1795a6'})
+
+    def test_unavailable_model_rhythm_never_claims_intro_absence(case):
+        case.outputs.update(beats=[], downbeats=[])
+>       row = assert_genuine_route(case, case.run())
+                                         ^^^^^^^^^^
+
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:210: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:164: in run
+    return producer.produce_intro_observations(request, baseline, execution_context=context,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'none_requested', 'text': ''}, 'limits': {'maximum_i...imum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 6.0, ...}
+report = {'analysis': {'attacks': {'events': [{'prominence': 0.18502991793815227, 'spectral_flux': 0.18503053486347198, 'time_s... ...], 'created_at': '2026-10-08T20:35:26.049657+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}
+
+    def produce_intro_observations(request, report, *, execution_context,
+                                   owned_output_root, runtime_admission_reference):
+        """Run the genuine explicit BeatThis route inside an inherited launch.
+    
+        runtime_admission_reference is a root-owned {path,bytes,sha256} JSON record:
+        schema intro-rhythm-runtime-admission-v1, files (full original identities),
+        import_roots (mandatory package name -> actual __init__ origin), and exact
+        source_members (all current src/djai Python relative names). Root must admit
+        transitive runtime/native/model coverage before real model execution. This
+        function binds that inventory; it does not manufacture its qualification.
+        """
+        from djai.mix_execution import ExecutionContext
+        from djai.contracts import validate_report
+        from djai.jobs import WorkerResourceError
+        if type(execution_context) is not ExecutionContext or execution_context._launch is None:
+            raise ValueError('Genuine inherited supervised ExecutionContext required.')
+        context = execution_context
+        budget = context.analysis_budget()
+        context_original = (context.started, context.deadline, context.memory_mib,
+                            context.available_floor_mib, context.clock, context._supervisor_guard,
+                            budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                            budget.clock, budget.supervisor_guard, budget.memory_mib)
+        input_bytes = _json({'request': request, 'report': report})
+        runtime_reference_bytes = _json(runtime_admission_reference)
+        budget.guard_analysis()
+        context.verify_dependencies()
+        closures_bytes = _json(context._closures)
+        validate_report(report)
+        if _digest({k:v for k,v in request.items() if k != 'request_sha256'}) != request.get('request_sha256'):
+            raise ValueError('Prepared request digest changed.')
+        matches = [row for row in request['tracks'] if row['source_sha256'] == report['source']['sha256']
+                   and row['source_path'] == report['source']['path']]
+        if len(matches) != 1:
+            raise ValueError('Rhythm producer requires exactly one original request/report source.')
+        track = matches[0]
+        source, source_stamp = _file(track['source_path'], {
+            'path': track['source_path'], 'bytes': track['source_bytes'], 'sha256': track['source_sha256']})
+        launch_path, launch_sha, launch = context._launch
+        launch_bytes = _json(launch)
+        launch_object = context._launch
+        parent = Path(owned_output_root)
+        launch_root = Path(launch['output_root'])
+        if (not parent.is_absolute() or parent.is_symlink() or parent.resolve() != parent
+                or not parent.is_dir() or not parent.is_relative_to(launch_root)):
+            raise ValueError('Producer output is outside its original owned launch directory.')
+        parent_original = (_ancestry(parent/'unused'), _stamp(parent)[:4])
+        if (str(source['path']) not in launch['paths']
+                or not any(row.get('path') == source['path'] and row.get('sha256') == source['sha256']
+                           for row in launch['execution']['source_identities'])):
+            raise ValueError('Source is outside the original supervised launch.')
+        inventory, inventory_identity = _read(runtime_admission_reference)
+        if inventory.get('schema') != 'intro-rhythm-runtime-admission-v1':
+            raise ValueError('Root-reviewed runtime inventory schema required.')
+        if inventory.get('source_members') != sorted(p.relative_to(ROOT).as_posix()
+                                                    for p in (ROOT/'src/djai').rglob('*.py')):
+            raise ValueError('Runtime inventory differs from current production membership.')
+        rows = inventory.get('files')
+        if not isinstance(rows, list) or not rows or len({row['path'] for row in rows}) != len(rows):
+            raise ValueError('Runtime inventory requires unique original file identities.')
+        launch_identity = _file(launch_path)
+        if launch_identity[0]['sha256'] != launch_sha:
+            raise ValueError('Original launch bytes changed.')
+        retained = [(source, source_stamp), inventory_identity, _file(Path(__file__).resolve()), launch_identity]
+        for closure in context._closures:
+            for row in closure['dependencies']:
+                budget.guard_analysis()
+                retained.append(_file(row['path'], {key: row[key] for key in ('path', 'bytes', 'sha256')}))
+        implementation = launch['execution']['implementation']
+        launch_pairs = [(row['path'], row['sha256']) for row in launch['execution']['source_identities']]
+        launch_pairs += [(row[key], row['sha256']) for row in implementation['source_inventory']
+                        for key in ('path', 'archive_path')]
+        launch_pairs += [(implementation[key], implementation['controller_sha256'])
+                         for key in ('controller_path', 'controller_archive')]
+        launch_pairs += [(implementation[key+'_path'], implementation[key+'_sha256'])
+                         for key in ('python', 'supervisor_python', 'ffmpeg', 'ffprobe')]
+        for name, expected in dict(launch_pairs).items():
+            budget.guard_analysis()
+            identity = _file(name)
+            if identity[0]['sha256'] != expected:
+                raise ValueError('Original launch source/runtime/code identity changed.')
+            retained.append(identity)
+        for row in rows:
+            budget.guard_analysis()
+            retained.append(_file(row['path'], row))
+        admitted = {row['path'] for row in rows}
+        if str(Path(__file__).resolve()) not in admitted or any(str(ROOT/name) not in admitted for name in inventory['source_members']):
+            raise ValueError('Runtime inventory omits producer or production code.')
+        for name in REQUIRED_ROOTS:
+            spec = importlib.machinery.PathFinder.find_spec(name)
+            expected = inventory.get('import_roots', {}).get(name)
+            if spec is None or spec.origin is None or str(Path(spec.origin).resolve()) != expected or expected not in admitted:
+                raise ValueError('Selected runtime package origin differs from its reviewed inventory.')
+        from djai import audio, engine, models
+        for name in ('ffmpeg', 'ffprobe'):
+            if str(Path(audio.executable(name)).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual decoder executable.')
+        for name in ('manifest.json', 'small0.ckpt'):
+            if str((models.MODEL_ROOT/name).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual local beat-model authority.')
+        budget.guard_analysis()
+        selected = models.installed_model()
+        if selected is None:
+            raise ValueError('No admitted installed beat model; no model execution occurred.')
+        checkpoint, model = selected
+        if str(checkpoint.resolve()) not in admitted:
+            raise ValueError('Selected checkpoint is outside the reviewed original runtime.')
+        _verify(retained)
+        budget.guard_analysis()
+        clock = audio.native_decoded_timeline(Path(source['path']), expected_sha256=source['sha256'])
+        if (clock['source_duration_seconds'] != report['source']['duration_seconds']
+                or clock['source_timeline']['sample_rate_hz'] != report['source']['sample_rate_hz']
+                or clock['source_timeline']['channels'] != report['source']['channels']):
+            raise ValueError('Original report and native decoded source clock disagree.')
+        budget.guard_analysis()
+        model_report = engine.analyze(Path(source['path']), rhythm_method='beat-this', use_cache=False,
+            sound_tags=False, pitch=False, voice_activity=False, cache_root=Path(owned_output_root)/'unused-cache')
+        budget.guard_analysis()
+        validate_report(model_report)
+        if (model_report['source']['sha256'] != source['sha256']
+                or model_report['source']['path'] != source['path']
+                or model_report['source']['duration_seconds'] != clock['source_duration_seconds']
+                or model_report['analysis']['rhythm'].get('checkpoint_sha256') != model['sha256']):
+            raise ValueError('Genuine model report source/checkpoint changed.')
+        cycles = model_report['analysis']['pulse_cycles']
+        result = {'schema': 'automatic-intro-observations-v1', 'policy': POLICY,
+            'status': 'observed_estimates' if model_report['analysis']['rhythm']['status'] == 'estimated' else 'unavailable_rhythm',
+            'source_reference': source, 'native_source_clock': clock,
+            'request_sha256': request['request_sha256'], 'baseline_report_semantic_sha256': _digest(report),
+            'rhythm_report_semantic_sha256': _digest(model_report), 'selected_model': deepcopy(model),
+            'runtime_admission_reference': deepcopy(runtime_admission_reference),
+            'rhythm_observations': deepcopy(model_report['analysis']['rhythm']),
+            'pulse_cycles': deepcopy(cycles), 'meter_hypotheses': _hypotheses(cycles),
+            'eligibility': 'unsupported_missing_qualification', 'qualified_bar_profile_reference': None,
+            'phrase_status': 'unknown_no_qualified_phrase_mapping',
+            'no_intro_status': 'unknown_no_qualified_opening_function_policy',
+            'limitations': ['Model pulse-unit and phase remain unqualified.',
+                'Conditional 3/4 or 4/4 interpretations are not qualified bars or eight-bar phrases.',
+                'No empty lyric, low voice score or stem label establishes no-intro or voice absence.',
+                'Actual runtime admission and model execution do not establish musical accuracy.']}
+        if (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original:
+            raise ValueError('Original owned publication directory changed.')
+        folder = parent/('intro-observations-'+uuid.uuid4().hex)
+        folder.mkdir(exist_ok=False)
+        report_identity = _publish(folder/'rhythm-report.json', model_report)
+        result['rhythm_report_reference'] = report_identity[0]
+        result['retained_dependencies'] = [row for row, _ in retained]
+        artifact_identity = _publish(folder/'observations.json', result)
+        retained.extend((report_identity, artifact_identity))
+        # Every supplied resource/clock callback precedes the final pure proof.
+        budget.guard_analysis()
+        context.verify_dependencies()
+        proof_started = time.monotonic()
+        observed = context.clock()
+        _verify(retained)
+        if _json({'request': request, 'report': report}) != input_bytes:
+            raise ValueError('Original producer request/report changed.')
+        if (_json(runtime_admission_reference) != runtime_reference_bytes
+                or _json(context._closures) != closures_bytes
+                or inventory['source_members'] != sorted(p.relative_to(ROOT).as_posix()
+                                                         for p in (ROOT/'src/djai').rglob('*.py'))):
+            raise ValueError('Original producer runtime/source/dependency closure changed.')
+        if context_original != (context.started, context.deadline, context.memory_mib,
+                context.available_floor_mib, context.clock, context._supervisor_guard,
+                budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                budget.clock, budget.supervisor_guard, budget.memory_mib):
+            raise ValueError('Original inherited execution allowance changed.')
+        if (context._launch is not launch_object or _json(context._launch[2]) != launch_bytes
+                or context._budget is not budget or context._fatal is not None
+                or (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original):
+>           raise ValueError('Original launch/context/publication authority changed.')
+E           ValueError: Original launch/context/publication authority changed.
+
+development/intro-eligibility-integration-candidate/intro_rhythm_producer.py:269: ValueError
+_______ test_later_pipeline_verifier_rejects_changed_original_model_leaf _______
+
+case = namespace(producer=<module '_intro_rhythm_producer_test' from '/workspaces/djai-engine/development/intro-eligibility-i..._r0/launch/launch.json', 'bytes': 35280, 'sha256': 'f929fb6b9a89cd34fcc754ee7d831efc277158428da8a0248fbd6db73a1b65c7'})
+
+    def test_later_pipeline_verifier_rejects_changed_original_model_leaf(case):
+>       result = case.run(); assert_genuine_route(case, result)
+                 ^^^^^^^^^^
+
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:282: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py:164: in run
+    return producer.produce_intro_observations(request, baseline, execution_context=context,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+request = {'all_uploaded_tracks_required': True, 'instructions': {'status': 'none_requested', 'text': ''}, 'limits': {'maximum_i...imum_source_seconds': 1200, 'maximum_target_seconds': 1200, 'maximum_tracks': 20}, 'render_duration_seconds': 6.0, ...}
+report = {'analysis': {'attacks': {'events': [{'prominence': 0.18502991793815227, 'spectral_flux': 0.18503053486347198, 'time_s... ...], 'created_at': '2026-10-08T20:35:41.099017+00:00', 'engine': {'name': 'DJAI Music Map', 'version': '0.9.0'}, ...}
+
+    def produce_intro_observations(request, report, *, execution_context,
+                                   owned_output_root, runtime_admission_reference):
+        """Run the genuine explicit BeatThis route inside an inherited launch.
+    
+        runtime_admission_reference is a root-owned {path,bytes,sha256} JSON record:
+        schema intro-rhythm-runtime-admission-v1, files (full original identities),
+        import_roots (mandatory package name -> actual __init__ origin), and exact
+        source_members (all current src/djai Python relative names). Root must admit
+        transitive runtime/native/model coverage before real model execution. This
+        function binds that inventory; it does not manufacture its qualification.
+        """
+        from djai.mix_execution import ExecutionContext
+        from djai.contracts import validate_report
+        from djai.jobs import WorkerResourceError
+        if type(execution_context) is not ExecutionContext or execution_context._launch is None:
+            raise ValueError('Genuine inherited supervised ExecutionContext required.')
+        context = execution_context
+        budget = context.analysis_budget()
+        context_original = (context.started, context.deadline, context.memory_mib,
+                            context.available_floor_mib, context.clock, context._supervisor_guard,
+                            budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                            budget.clock, budget.supervisor_guard, budget.memory_mib)
+        input_bytes = _json({'request': request, 'report': report})
+        runtime_reference_bytes = _json(runtime_admission_reference)
+        budget.guard_analysis()
+        context.verify_dependencies()
+        closures_bytes = _json(context._closures)
+        validate_report(report)
+        if _digest({k:v for k,v in request.items() if k != 'request_sha256'}) != request.get('request_sha256'):
+            raise ValueError('Prepared request digest changed.')
+        matches = [row for row in request['tracks'] if row['source_sha256'] == report['source']['sha256']
+                   and row['source_path'] == report['source']['path']]
+        if len(matches) != 1:
+            raise ValueError('Rhythm producer requires exactly one original request/report source.')
+        track = matches[0]
+        source, source_stamp = _file(track['source_path'], {
+            'path': track['source_path'], 'bytes': track['source_bytes'], 'sha256': track['source_sha256']})
+        launch_path, launch_sha, launch = context._launch
+        launch_bytes = _json(launch)
+        launch_object = context._launch
+        parent = Path(owned_output_root)
+        launch_root = Path(launch['output_root'])
+        if (not parent.is_absolute() or parent.is_symlink() or parent.resolve() != parent
+                or not parent.is_dir() or not parent.is_relative_to(launch_root)):
+            raise ValueError('Producer output is outside its original owned launch directory.')
+        parent_original = (_ancestry(parent/'unused'), _stamp(parent)[:4])
+        if (str(source['path']) not in launch['paths']
+                or not any(row.get('path') == source['path'] and row.get('sha256') == source['sha256']
+                           for row in launch['execution']['source_identities'])):
+            raise ValueError('Source is outside the original supervised launch.')
+        inventory, inventory_identity = _read(runtime_admission_reference)
+        if inventory.get('schema') != 'intro-rhythm-runtime-admission-v1':
+            raise ValueError('Root-reviewed runtime inventory schema required.')
+        if inventory.get('source_members') != sorted(p.relative_to(ROOT).as_posix()
+                                                    for p in (ROOT/'src/djai').rglob('*.py')):
+            raise ValueError('Runtime inventory differs from current production membership.')
+        rows = inventory.get('files')
+        if not isinstance(rows, list) or not rows or len({row['path'] for row in rows}) != len(rows):
+            raise ValueError('Runtime inventory requires unique original file identities.')
+        launch_identity = _file(launch_path)
+        if launch_identity[0]['sha256'] != launch_sha:
+            raise ValueError('Original launch bytes changed.')
+        retained = [(source, source_stamp), inventory_identity, _file(Path(__file__).resolve()), launch_identity]
+        for closure in context._closures:
+            for row in closure['dependencies']:
+                budget.guard_analysis()
+                retained.append(_file(row['path'], {key: row[key] for key in ('path', 'bytes', 'sha256')}))
+        implementation = launch['execution']['implementation']
+        launch_pairs = [(row['path'], row['sha256']) for row in launch['execution']['source_identities']]
+        launch_pairs += [(row[key], row['sha256']) for row in implementation['source_inventory']
+                        for key in ('path', 'archive_path')]
+        launch_pairs += [(implementation[key], implementation['controller_sha256'])
+                         for key in ('controller_path', 'controller_archive')]
+        launch_pairs += [(implementation[key+'_path'], implementation[key+'_sha256'])
+                         for key in ('python', 'supervisor_python', 'ffmpeg', 'ffprobe')]
+        for name, expected in dict(launch_pairs).items():
+            budget.guard_analysis()
+            identity = _file(name)
+            if identity[0]['sha256'] != expected:
+                raise ValueError('Original launch source/runtime/code identity changed.')
+            retained.append(identity)
+        for row in rows:
+            budget.guard_analysis()
+            retained.append(_file(row['path'], row))
+        admitted = {row['path'] for row in rows}
+        if str(Path(__file__).resolve()) not in admitted or any(str(ROOT/name) not in admitted for name in inventory['source_members']):
+            raise ValueError('Runtime inventory omits producer or production code.')
+        for name in REQUIRED_ROOTS:
+            spec = importlib.machinery.PathFinder.find_spec(name)
+            expected = inventory.get('import_roots', {}).get(name)
+            if spec is None or spec.origin is None or str(Path(spec.origin).resolve()) != expected or expected not in admitted:
+                raise ValueError('Selected runtime package origin differs from its reviewed inventory.')
+        from djai import audio, engine, models
+        for name in ('ffmpeg', 'ffprobe'):
+            if str(Path(audio.executable(name)).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual decoder executable.')
+        for name in ('manifest.json', 'small0.ckpt'):
+            if str((models.MODEL_ROOT/name).resolve()) not in admitted:
+                raise ValueError('Reviewed runtime inventory omits the actual local beat-model authority.')
+        budget.guard_analysis()
+        selected = models.installed_model()
+        if selected is None:
+            raise ValueError('No admitted installed beat model; no model execution occurred.')
+        checkpoint, model = selected
+        if str(checkpoint.resolve()) not in admitted:
+            raise ValueError('Selected checkpoint is outside the reviewed original runtime.')
+        _verify(retained)
+        budget.guard_analysis()
+        clock = audio.native_decoded_timeline(Path(source['path']), expected_sha256=source['sha256'])
+        if (clock['source_duration_seconds'] != report['source']['duration_seconds']
+                or clock['source_timeline']['sample_rate_hz'] != report['source']['sample_rate_hz']
+                or clock['source_timeline']['channels'] != report['source']['channels']):
+            raise ValueError('Original report and native decoded source clock disagree.')
+        budget.guard_analysis()
+        model_report = engine.analyze(Path(source['path']), rhythm_method='beat-this', use_cache=False,
+            sound_tags=False, pitch=False, voice_activity=False, cache_root=Path(owned_output_root)/'unused-cache')
+        budget.guard_analysis()
+        validate_report(model_report)
+        if (model_report['source']['sha256'] != source['sha256']
+                or model_report['source']['path'] != source['path']
+                or model_report['source']['duration_seconds'] != clock['source_duration_seconds']
+                or model_report['analysis']['rhythm'].get('checkpoint_sha256') != model['sha256']):
+            raise ValueError('Genuine model report source/checkpoint changed.')
+        cycles = model_report['analysis']['pulse_cycles']
+        result = {'schema': 'automatic-intro-observations-v1', 'policy': POLICY,
+            'status': 'observed_estimates' if model_report['analysis']['rhythm']['status'] == 'estimated' else 'unavailable_rhythm',
+            'source_reference': source, 'native_source_clock': clock,
+            'request_sha256': request['request_sha256'], 'baseline_report_semantic_sha256': _digest(report),
+            'rhythm_report_semantic_sha256': _digest(model_report), 'selected_model': deepcopy(model),
+            'runtime_admission_reference': deepcopy(runtime_admission_reference),
+            'rhythm_observations': deepcopy(model_report['analysis']['rhythm']),
+            'pulse_cycles': deepcopy(cycles), 'meter_hypotheses': _hypotheses(cycles),
+            'eligibility': 'unsupported_missing_qualification', 'qualified_bar_profile_reference': None,
+            'phrase_status': 'unknown_no_qualified_phrase_mapping',
+            'no_intro_status': 'unknown_no_qualified_opening_function_policy',
+            'limitations': ['Model pulse-unit and phase remain unqualified.',
+                'Conditional 3/4 or 4/4 interpretations are not qualified bars or eight-bar phrases.',
+                'No empty lyric, low voice score or stem label establishes no-intro or voice absence.',
+                'Actual runtime admission and model execution do not establish musical accuracy.']}
+        if (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original:
+            raise ValueError('Original owned publication directory changed.')
+        folder = parent/('intro-observations-'+uuid.uuid4().hex)
+        folder.mkdir(exist_ok=False)
+        report_identity = _publish(folder/'rhythm-report.json', model_report)
+        result['rhythm_report_reference'] = report_identity[0]
+        result['retained_dependencies'] = [row for row, _ in retained]
+        artifact_identity = _publish(folder/'observations.json', result)
+        retained.extend((report_identity, artifact_identity))
+        # Every supplied resource/clock callback precedes the final pure proof.
+        budget.guard_analysis()
+        context.verify_dependencies()
+        proof_started = time.monotonic()
+        observed = context.clock()
+        _verify(retained)
+        if _json({'request': request, 'report': report}) != input_bytes:
+            raise ValueError('Original producer request/report changed.')
+        if (_json(runtime_admission_reference) != runtime_reference_bytes
+                or _json(context._closures) != closures_bytes
+                or inventory['source_members'] != sorted(p.relative_to(ROOT).as_posix()
+                                                         for p in (ROOT/'src/djai').rglob('*.py'))):
+            raise ValueError('Original producer runtime/source/dependency closure changed.')
+        if context_original != (context.started, context.deadline, context.memory_mib,
+                context.available_floor_mib, context.clock, context._supervisor_guard,
+                budget.deadline, budget.reserve_render, budget.reserve_baseline,
+                budget.clock, budget.supervisor_guard, budget.memory_mib):
+            raise ValueError('Original inherited execution allowance changed.')
+        if (context._launch is not launch_object or _json(context._launch[2]) != launch_bytes
+                or context._budget is not budget or context._fatal is not None
+                or (_ancestry(parent/'unused'), _stamp(parent)[:4]) != parent_original):
+>           raise ValueError('Original launch/context/publication authority changed.')
+E           ValueError: Original launch/context/publication authority changed.
+
+development/intro-eligibility-integration-candidate/intro_rhythm_producer.py:269: ValueError
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/intro-rhythm-producer-tests.xml -
+=========================== short test summary info ============================
+FAILED development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py::test_real_engine_preserves_originals_and_conditional_three_four_hypotheses
+FAILED development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py::test_unavailable_model_rhythm_never_claims_intro_absence
+FAILED development/intro-eligibility-integration-candidate/test_intro_rhythm_producer.py::test_later_pipeline_verifier_rejects_changed_original_model_leaf
+3 failed, 8 passed in 22.14s

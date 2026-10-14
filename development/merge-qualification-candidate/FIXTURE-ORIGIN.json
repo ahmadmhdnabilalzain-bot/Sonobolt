@@ -1,0 +1,19 @@
+{
+  "schema": "literal-failed-244-qualification-negative-witnesses-v1",
+  "status": "source_only_not_executed",
+  "external_files": {
+    ".runtime/cloud-reports/pr244e6a-ci/manual-terminal.json": {
+      "bytes": 16216,
+      "sha256": "eca728c0ee7dd99a818eb9dbd61842941d5d0f659f4c43edb8b1ded4b1e599fe"
+    },
+    ".runtime/cloud-reports/pr244e6a-ci/manual-torch/torch-tests.xml": {
+      "bytes": 4713,
+      "sha256": "b08ccef7d407f1ec91864558a10dd1dee95e9418383a79c59e479c274fec8168"
+    },
+    ".runtime/cloud-reports/pr244e6a-ci/manual-connected/verification/connected-candidate-tests.xml": {
+      "bytes": 77804,
+      "sha256": "030f1b7ad7b13bbfbb5f7b5b2e7c33c38d446933da6bd3bb0a6f79fc3ca01b33"
+    }
+  },
+  "scope": "Original failed selected run and failedconnected/skippedparity XML cannot qualify. No passedCI witness fabricated."
+}

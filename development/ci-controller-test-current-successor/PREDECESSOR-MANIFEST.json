@@ -1,0 +1,97 @@
+{
+  "base_commit": "089d44b55f5b52d3509cc6b662d90346fa3e2ed9",
+  "files": [
+    {
+      "bytes": 136091,
+      "original_path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+    },
+    {
+      "bytes": 43426,
+      "original_path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+    },
+    {
+      "bytes": 52502,
+      "original_path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "b7488a514a4de79d55eb6d6dc8898bd133715d0e310ba279b91f6443991aa54d"
+    },
+    {
+      "bytes": 58000,
+      "original_path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "27dd37853a40fe4ba0a63ad05848e677cd073868c37b5865c643d61fd424a5a2"
+    },
+    {
+      "bytes": 78280,
+      "original_path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "79ce796e2b2bbb899272e0d880303b6aaca7b796604050837319043b259c79a3"
+    },
+    {
+      "bytes": 49263,
+      "original_path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "c6c657e3435010d1d20f252980cd9c21e6f41a5b0e2043ae804a857ebb713034"
+    },
+    {
+      "bytes": 71882,
+      "original_path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "72cf5f3c3ea110d3402a87496a90cb8777cf031b9e6ab5f3515ad578b14f4c28"
+    },
+    {
+      "bytes": 99646,
+      "original_path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "02a33ec07d663d15ec73d96238f365aee2ae46dbe24f0af6b9ce511e0dfdb754"
+    },
+    {
+      "bytes": 102872,
+      "original_path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "cc941def20aa2b2e475bf035052d41ba5a8eeae3be04c973943e77b1e0050253"
+    },
+    {
+      "bytes": 50983,
+      "original_path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt",
+      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
+    },
+    {
+      "bytes": 12935,
+      "original_path": "development/discovery-current-ci-candidate/prepare_epoch.py",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/discovery-current-ci-candidate/prepare_epoch.py.txt",
+      "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
+    },
+    {
+      "bytes": 337593,
+      "original_path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "90200b2f1c85b06dce3d8a3d26beef455f4d99ebe924d3efa5930ed0f70415f7"
+    },
+    {
+      "bytes": 65193,
+      "original_path": "development/pyin-production-ci-candidate/POLICY.json",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "ee465a1c60ca6eb05d67cfb9f63804489245f39f2d01205276994d869cf3c78a"
+    },
+    {
+      "bytes": 10780,
+      "original_path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "472fd43c50a6a7ae4e2d87f8aa32d5b5fe389530a91fa96caff9d0c6da902d5e"
+    },
+    {
+      "bytes": 39278,
+      "original_path": ".github/workflows/verify.yml",
+      "preserved_path": "development/ci-controller-test-current-successor/predecessor/.github/workflows/verify.yml.txt",
+      "sha256": "31392a8a5e9032ea878ba675c7e14bc27971fbe872982813fb73db6a0aa20e16"
+    }
+  ],
+  "historical_qualification_extended": false,
+  "schema": "controller-test-current-predecessor-v1"
+}

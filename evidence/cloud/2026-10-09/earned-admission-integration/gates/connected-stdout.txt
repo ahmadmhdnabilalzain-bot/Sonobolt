@@ -1,0 +1,6 @@
+........................................ss.............................. [ 56%]
+........................................................                 [100%]
+- generated xml file: /workspaces/djai-engine/.runtime/cloud-reports/earned-integrated-connected-tests.xml -
+=========================== short test summary info ============================
+SKIPPED [2] development/linked-product-producer-candidate/test_metadata_transport.py:40: Exact ignored owned metadata opt-in; no recording/model/foreign leaves
+126 passed, 2 skipped in 331.82s (0:05:31)

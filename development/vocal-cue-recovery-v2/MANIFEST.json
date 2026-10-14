@@ -1,0 +1,17 @@
+{
+  "status": "staged_not_executed",
+  "base_source_commit": "25895a79fe0328fe981e8564ac95d897c324376d",
+  "base_intro_selection_sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70",
+  "changed_functions": [
+    "_bound_vocal_phrase"
+  ],
+  "files_sha256": {
+    "src/djai/intro_selection.py": "c9bc972bed9f06a42fbf340ed71c8e59cc69773e8e25ac7b106adcb31462eff8",
+    "tests/test_vocal_phrase_scope.py": "c0e54586586f019068d198a469f6e87ceff21a6bdbe7a28043cf4d4e9b201f3c"
+  },
+  "minimum_word_score_unchanged": 0.6,
+  "onset_tolerance_seconds_unchanged": 0.75,
+  "full_words_retained": true,
+  "professional_qualified": false,
+  "initial_test_harness_failure": "missing estimated status in source-bound evidence fixture; 16 fixture controls failed before phrase logic; existing99 selector tests passed; original guard retained"
+}

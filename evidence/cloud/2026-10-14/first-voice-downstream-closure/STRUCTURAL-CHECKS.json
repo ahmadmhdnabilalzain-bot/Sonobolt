@@ -1,0 +1,124 @@
+{
+  "current_closure_count": 587,
+  "full_ci_green": false,
+  "git_diff_check_exit": 0,
+  "historical_manifest_lists_unchanged": true,
+  "permanent_test_members": 134,
+  "policy_counts_skips_guards_unchanged": true,
+  "prior_preflight_refusal": "Initial reviewer required private runtime bodies; refused before tests. These 22 rows remain exact predecessor literal rows and their publication witnesses match. No body materialized or qualified.",
+  "production_members": 121,
+  "retained_literal_private_rows": [
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-admitted268-bridge-source-review/REVIEW.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-bridge328-six-actual/QUALIFIED.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/result.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/stderr.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-bridge328-six-actual/guarded-e2b4fcec3a644335a64599769c489ff4/stdout.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-bridge328-six-actual/tests.xml",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-composite/QUALIFIED-PREREQUISITE.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-repair-source-review/REVIEW.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-scratch-selection.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-sixteen-actual/QUALIFIED.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/result.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stderr.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-sixteen-actual/guarded-ba114bc9829746a58555eb2a7e2e5ad8/stdout.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-sixteen-actual/tests.xml",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-twenty-actual/QUALIFIED.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/result.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stderr.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-twenty-actual/guarded-346a4f0adfd9470f8048a418d58a3dd8/stdout.txt",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-set-snapshot-twenty-actual/tests.xml",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/adjacent-tempo-set-performance-diagnosis/REPORT.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/cloud-reports/adjacent-set-single-twenty-native-time-observation.json",
+      "private_body_newly_verified": false
+    },
+    {
+      "literal_witness_verified": true,
+      "path": ".runtime/cloud-reports/adjacent-set-single-twenty-timing-observation.json",
+      "private_body_newly_verified": false
+    }
+  ],
+  "status": "current_tracked_bytes_and_literal_witnesses_validated",
+  "verified_row_occurrences": 1130
+}

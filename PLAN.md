@@ -1,17 +1,64 @@
 # DJAI — consolidated scope and build plan
 
-**Revision 4 · 8 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
+**Revision 5 · 10 October 2026 · implementation authorized.** B00–B16 remain the full capability scope. The release sequence below makes the complete autonomous mix the integration target from the first engineering slice. Analysis research proceeds against that product contract instead of postponing all set planning until every music-understanding problem is solved. [PRODUCT-ACCEPTANCE.md](docs/PRODUCT-ACCEPTANCE.md) defines observable requirements, release gates and traceability.
 
 ### Priority addition: generated instrumental intros and local tempo movement
 
-The user requires an incoming track without a usable instrumental intro to
-receive a derived eight-bar intro from a suitable rhythmic passage of that
-same track. Automatically generated accompaniment retains drums, bass and
+Preparation must distinguish uncounted source startup/pickups from the counted
+musical entry. Place supported source preroll beneath the final generated intro
+bar and align the chosen musical cue with bar nine; never append startup after
+the completed eight bars. Preserve original PCM from the selected cue onward
+unless separately qualified per-song production changes are enabled. A detected
+sound onset alone does not certify bar one. Retain confidence and contradictory
+anchors. Inspect saved audio with waveform/beat/bar overlays, source-cue and
+overlap markers; label estimated grids explicitly.
+
+The latest13 October listening feedback makes instrumental intro preparation
+mandatory and post-intro remakes conditional. Preserve the original song body
+by default; add kick/bass support only when per-song/per-section judgment and
+quality evidence justify it. Until an audio reviewer is qualified, prepare the
+intro only. Protect the intro/song junction and restrain incoming melodic
+mids/highs during overlap. The user selected entry
+in the final four to eight bars of the outgoing second chorus, with the outgoing
+chorus finishing at the handoff. See
+[DJ-REMAKE-ENERGY-POLICY.md](docs/DJ-REMAKE-ENERGY-POLICY.md) for the requirements
+and the distinction between experimental audio delivery and production activation.
+
+The [audio reviewer qualification contract](docs/AUDIO-REVIEWER-QUALIFICATION.md)
+defines physical-event admission, independent expert references, unseen-song
+judgment and correction verification. Both Gemini diagnostic models failed
+admission on 13 October; no professional review or editing authority is active.
+
+The 10 October clarification requires a prepared instrumental entry for every
+uploaded track, transitions lasting four through eight complete musical bars,
+and at most one track contributing vocals at any moment during a transition.
+The comparison reference is the user's original Aaliyah recording and its
+separate Intro Clean edit. These are reference media, not proof of an engine
+capability. [INSTRUMENTAL-INTRO-POLICY.md](docs/INSTRUMENTAL-INTRO-POLICY.md)
+defines the revised requirements and their verification boundaries.
+
+A track without a qualified usable instrumental intro must receive a derived
+eight-bar intro from a suitable rhythmic passage of that same track. A suitable
+existing instrumental opening may be verified and reused without adding a
+duplicate prefix. Preparation includes the first track; preparing an asset
+does not require playing every prepared asset in every set. Automatically
+generated accompaniment retains drums, bass and
 other instrumental stems, removes the vocal contribution, and precedes the
 chosen original-track entry. Eight bars require supported meter and phrase
 evidence; 32 beats is the declared 4/4 case, not a universal bar definition.
 Stem reconstruction/alignment and residual-vocal quality need separate checks.
 Unknown vocal evidence cannot qualify an instrumental passage by itself.
+
+The prepared intro and the transition window are separate: an eight-bar asset
+may support a four-bar or eight-bar blend, or another supported whole-bar count
+within that range. Neither seconds nor four estimated pulses establish bars.
+The entire transition, including any overlapping vocal effect returns, must
+respect the eight-bar maximum. The incoming vocal enters only once outgoing
+vocals and their audible tails have ended; backing voices, speech, humming and
+vocal samples count. Every advertised technique must respect this policy.
+Omitting the named vocal stem alone does not prove no vocal leakage in the
+remaining accompaniment. Required missing evidence remains a visible failure
+or unsupported outcome, never a claimed clean blend.
 
 During this blend, incoming bass starts reduced, rises while outgoing bass
 falls, and the outgoing full deck reaches silence by the handoff. For the
@@ -29,13 +76,32 @@ omitted and no eight-bar intro is silently shortened to repair a duration
 conflict. The compatible-distance and ramp policies must be explicit and
 frozen before evaluation; the user has not supplied a numerical distance cap.
 
-This addition is required and currently unimplemented. Existing constant-tempo
-decks, broad-stem provenance and bass controls are reuse foundations. The
-parallel build first closes paired-word overlap protection, then adds derived
-instrumental segments and a versioned variable-clock performance contract,
-genuine rendering, planner/selector routing and terminal publication checks.
-Controlled stems/meter references test execution; automatic extraction,
-phrase detection and real-song quality retain separate acceptance gates.
+This addition is required and partially implemented. Paired-word overlap
+protection is integrated and verified by dedicated controls and the full
+installed regression suite. Standalone controlled variable-clock rendering
+passes seven actual audio cases. Private connected source implements an
+eight-bar same-track instrumental component intro, a shared six-channel event,
+outgoing low EQ separately from whole-deck fade, incoming bass-stem exchange
+and gradual native-tempo return. Its initial connected gate failed at outward
+JSON persistence before waveform/retraction oracles; the unchanged-oracle
+successor now passes all10 actual controlled cases. Qualified bars/opening discovery,
+residual-vocal quality, public selector routing and real-song artistic
+acceptance remain unfinished. Controlled reference execution alone does not
+close those gates. Fresh public20 also exposed an individual analysis worker
+timeout requiring diagnosis within the existing whole-job budget.
+
+Later controlled adjacent-tempo work now has four distinct independently
+qualified executions: sixteen library cases, one library twenty-track case,
+six controller/worker cases and one controller/worker twenty-track case.
+The twenty-track sequence retains all supplied TEST tracks from 70 to 130 BPM,
+nineteen local blend tempos, thirty-nine prepared assets and the original
+whole-PCM/20 ms timing checks. These controlled passes remain separate from
+automatic natural-music eligibility and default customer activation.
+The fixed eight-case ARTBeaT timestamp assessment also retains a zero-agreement
+deception case and losses during some tempo changes. Robust music timing is
+therefore still an open prerequisite. The next bounded integration work is
+fresh exact-commit CI for the adjacent-set source and its evidence; nothing
+merges without fully green selected checks and independent verification.
 
 **Current implementation:** B00 is implemented; all B01–B16 gates remain partial. The CLI connects files-plus-duration requests to source-bound analysis, bounded regular-pulse planning, a global two-deck schedule and durable jobs through `create-mix`. Optional local lyrics, broad stems, instrument candidates, note/pitch candidates and dedicated streaming voice scores have separate implementations and local installation histories; cloud checkpoint availability is verified independently. Functional chorus recognition, general natural-language constraints, comprehensive autonomous technique/sequence choice, robust turntablism and an independently validated artistic judge remain unfinished. Actual cloud 2-/3-/20-source synthetic generation completed exact frames and all source-inclusion checks. At source `dd17461`, Linux base passed 1,216 with eight skips and Windows passed 1,218 with six skips; hidden native generation/export/cancellation/recovery passed on both. CPU PyTorch software passed 33 with one skip. Later richer automatic-analysis and effect execution gates passed 107 combined cases in the Codespace; shared whole-job analysis routing remains under development. These are technical gates, not real-music quality or comprehensive understanding. [PROGRESS.md](docs/PROGRESS.md) and [the connected build](docs/AUTONOMOUS-MIX-BUILD.md) remain the changing execution/evidence records.
 
@@ -315,3 +381,47 @@ Historical mapping: M0/M1 -> B00 plus continuing B01 research; M2 -> B03/B08; M3
 5. Pursue R3 chorus/phrase/voice references and instruction handling in parallel with product plumbing, then R4 technique selection/revision and R6's local interface. Close R5 understanding gaps and R7 independent quality gates continuously against complete delivered sets.
 
 Runtime/map schema remain 0.9.0/0.2.0. The current recorded integrated checkpoint is 1,062 tests before subsequent true-peak publication and staged interface/scratch work. Dedicated voice streaming already completed the whole 216.55525-second source in 27.015 seconds at 234.160 MiB sampled peak RSS; repeating a resource-only full-song probe is not the next product-critical task. Full B00–B16 and R0–R7 remain unfinished. Historical checkpoint detail is retained in PROGRESS.md and BUILD-*.md rather than treated as current plan status.
+
+## Current intro-first implementation checkpoint — 13 October 2026
+
+The immediate build has a connected `prepare-intro` command; see
+[usage and qualification boundaries](docs/INTRO-PREPARATION.md). It preserves
+source drum timbre/groove, repeats the same low-melody four-bar donor into eight
+bars, restricts the fill/pickup to the final bar, and retains the post-cue original
+body. Cue selection is separate from donor stability and refuses late opening
+cues. These are verified construction behaviors, not professional acceptance.
+
+The next required gate is independent review admission on approved natural
+audio and scope-matched controls. RoEx application approval is pending; the
+bounded100-free-credit authorization does not authorize a purchase. Technical
+mix analysis cannot replace DJ phrase/harmony/vocal judgments. Retain the failed
+Gemini pilots and source/reference knowledge gaps in their denominators. Do not
+activate body remakes or claim an expert judge from transport tests or marketing.
+The following gate remains the three-song second-chorus demonstration using
+qualified intros,4–8-bar overlaps, no vocal collision, bass exchange and bounded
+tempo movement. None of these wider musical gates is completed by the intro CLI.
+
+
+### Added source-entry rule — 14 October 2026
+
+Default intro remakes enter the first supported vocal phrase, preserving
+source word timing and near-barline pickups. The vocal-stem activity hypothesis
+and bounded pickup rule are now executable; their musical/voice qualification
+remains open. Do not confuse a detector threshold with a verified first word.
+For future two-deck rendering, outgoing vocal activity and effect tails must
+end before the retained incoming pickup. This is part of the vocal-exclusive
+transition gate, not a guarantee supplied by the new intro command.
+
+### Detailed production decisions and local level gates — 14 October 2026
+
+Use [docs/PRODUCTION-KNOWLEDGE.md](docs/PRODUCTION-KNOWLEDGE.md) as the detailed
+decision specification: 29 rules covering musical time, stems/EQ, low-end
+ownership, phase/mono, levels/dynamics, effects, mastering/export and genre
+limits. Every rule identifies context, evidence, action, verification and
+exceptions. A written rule is not automatically active or musically qualified.
+The implemented intro scope now includes broad accompaniment admission,
+source-drum final-bar lift, passage loudness matching and continuous saved-WAV
+M/S/true-peak gates. Mamma Mia's local output and the 245-pass scoped integration
+are recorded in docs/PROGRESS.md. Professional reviewer calibration and the
+three-song integrated demonstration remain open; no CI/merge clearance is
+inferred from this milestone.

@@ -1,0 +1,11 @@
+{
+  "schema": "pair-dj-adjacency-policy-v1",
+  "status": "proposed_private_test_policy_not_production_qualified",
+  "policy_id": "bounded-common-adjustment-v1",
+  "common_tempo": "arithmetic_mean_same_qualified_physical_beat_unit",
+  "maximum_common_adjustment_fraction": {"numerator": 1, "denominator": 20},
+  "adjustment_measure": "abs(common_bpm/native_bpm-1) for EACH participating original source",
+  "all_uploaded_tracks_required": true,
+  "missing_intermediate_policy": "unsupported_whole_mix_no_omission_no_far_blend",
+  "qualification": "Configurable engineering default for the requested nearby-tempo behavior; not a universal DJ-quality threshold."
+}

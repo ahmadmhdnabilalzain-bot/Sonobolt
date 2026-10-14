@@ -1,0 +1,60 @@
+"""Collect the exact workflow Base selection under the original cloud guard."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+
+ROOT=Path('/tmp/djai-intro-final-source-integration-4be-20261014')
+PYTHON='/tmp/djai-ci-base134-venv/bin/python'
+workflow=(ROOT/'.github/workflows/verify.yml').read_text()
+step=workflow.split('      - name: Base dependency test gate\n',1)[1].split('      - name:',1)[0]
+folded=step.split('        run: >-\n',1)[1]
+selected=shlex.split(' '.join(line.strip() for line in folded.splitlines() if line.strip()))
+assert selected[:5]==['python','-m','pytest','-q','--junitxml=verification/base-tests.xml']
+assert len([word for word in selected if word.startswith('--ignore=')])==4
+assert len([word for word in selected if word.startswith('--deselect=')])==2
+child=[PYTHON,'-B',*selected[1:],'--collect-only']
+command=[PYTHON,'-B',str(ROOT/'scripts/run_guarded_check.py'),'--minimum-launch-mib','1536','--',*child]
+output=ROOT/'.runtime/ci-first-vocal-base-only-collection'
+output.mkdir(parents=True,exist_ok=False)
+env=dict(os.environ,PYTHONPATH=str(ROOT/'src'),PYTHONDONTWRITEBYTECODE='1',
+         DJAI_TECHNIQUES_REAL='1',OMP_NUM_THREADS='2',OPENBLAS_NUM_THREADS='2',MKL_NUM_THREADS='2',
+         HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1',DO_NOT_TRACK='1')
+result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=630,check=False)
+(output/'stdout.txt').write_bytes(result.stdout)
+(output/'stderr.txt').write_bytes(result.stderr)
+receipt_path=Path(result.stdout.decode().strip())
+assert receipt_path.is_relative_to(ROOT/'.runtime/verification') and receipt_path.name=='result.json'
+receipt_raw=receipt_path.read_bytes()
+receipt=json.loads(receipt_raw)
+assert receipt['status']=='complete' and receipt['returncode']==0 and receipt['source_inventory_unchanged'] is True
+assert receipt['command']==child
+child_stdout=(receipt_path.parent/'stdout.txt').read_bytes()
+child_stderr=(receipt_path.parent/'stderr.txt').read_bytes()
+assert hashlib.sha256(child_stdout).hexdigest()==receipt['stdout_sha256']
+assert hashlib.sha256(child_stderr).hexdigest()==receipt['stderr_sha256']
+text=child_stdout.decode(errors='replace')
+matches=re.findall(r'(\d+)\s*/\s*(\d+)\s+tests? collected\s*\((\d+)\s+deselected\)',text)
+simple=re.findall(r'(\d+)\s+tests? collected',text)
+assert result.returncode==0,(result.returncode,text[-3000:],result.stderr.decode(errors='replace')[-1000:])
+assert len(matches)==1 or len(simple)==1,text[-2500:]
+if matches:
+    selected_count,total,deselected=map(int,matches[0])
+    assert total-selected_count==deselected==2
+else:
+    total=selected_count=int(simple[-1]);deselected=0
+record={'status':'collected_exact_workflow_base_selection_not_test_execution',
+        'head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
+        'workflow_sha256':hashlib.sha256((ROOT/'.github/workflows/verify.yml').read_bytes()).hexdigest(),
+        'workflow_command':selected,'guarded_command':command,'selected_case_count':selected_count,
+        'total_collected':total,'deselected':deselected,
+        'guard_receipt':str(receipt_path),'guard_receipt_sha256':hashlib.sha256(receipt_raw).hexdigest(),
+        'child_stdout_sha256':receipt['stdout_sha256'],'child_stderr_sha256':receipt['stderr_sha256'],
+        'stdout_sha256':hashlib.sha256(result.stdout).hexdigest(),
+        'stderr_sha256':hashlib.sha256(result.stderr).hexdigest(),'exit_code':result.returncode,
+        'tests_passed':False,'CI_green':False}
+(output/'COLLECTION.json').write_text(json.dumps(record,indent=2)+'\n')
+print(json.dumps(record,indent=2))

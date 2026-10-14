@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/tmp/djai-ci-base134-venv/bin/python",
+    "-B",
+    "/tmp/djai-c932-downstream-source-inventory-repair-20261014/scripts/run_guarded_check.py",
+    "--minimum-launch-mib",
+    "1536",
+    "--",
+    "/tmp/djai-ci-base134-venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "--import-mode=importlib",
+    "--rootdir=.",
+    "--junitxml=/tmp/djai-c932-downstream-source-inventory-repair-20261014/evidence/cloud/2026-10-14/first-voice-downstream-closure/current-controls.xml",
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py",
+    "development/pyin-production-ci-candidate/test_discovery_gate_controls.py"
+  ],
+  "exit_code": 0,
+  "no_new_skip_exclusions": true
+}

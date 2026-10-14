@@ -1,0 +1,138 @@
+name: Acoustic phrase-anchor test-only RED
+on:
+  push:
+    branches: [codex/acoustic-phrase-anchor-red-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed test-only commit; no production change
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: acoustic-phrase-anchor-red-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact two test-only paths and unchanged engine
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast, hashlib, os, pathlib, subprocess
+          head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head == os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/acoustic-phrase-anchor-red-20261014'
+          parent = '086ff3dfda74fcbbb7a9867237808dcde916f24d'
+          qualified = '8994e3b9d9f7501951bf69232c6539e4cd85d370'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==parent
+          subprocess.run(['git','merge-base','--is-ancestor',qualified,parent],check=True)
+          paths = {'.github/workflows/acoustic-phrase-anchor-red.yml','development/acoustic-phrase-anchor-red/test_acoustic_phrase_anchor_red.py'}
+          assert set(subprocess.check_output(['git','diff','--name-only',parent,head],text=True).splitlines())==paths
+          assert not subprocess.check_output(['git','diff','--name-only',qualified,head,'--','src','tests'],text=True).strip()
+          guard = pathlib.Path('scripts/run_guarded_check.py').read_bytes()
+          assert hashlib.sha256(guard).hexdigest()=='065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e'
+          for scope,count in [('src',121),('tests',134)]:
+              actual = sorted(str(p) for p in pathlib.Path(scope).rglob('*.py'))
+              assert len(actual)==count
+              for name in actual:
+                  assert pathlib.Path(name).read_bytes()==subprocess.check_output(['git','show',parent+':'+name])
+          ast.parse(pathlib.Path('development/acoustic-phrase-anchor-red/test_acoustic_phrase_anchor_red.py').read_bytes())
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+  demonstrate_red:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Install existing software-test versions; no models or audio tools
+        run: python -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+      - name: Preserve actual expected RED and unchanged adverse/default controls
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys, xml.etree.ElementTree as ET
+          root = pathlib.Path.cwd()
+          head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head == os.environ['GITHUB_SHA'] == os.environ['APPROVED_SOURCE_SHA']
+          out = root/'.runtime/acoustic-phrase-anchor-red'
+          out.mkdir(parents=True,exist_ok=False)
+          guards = root/'.runtime/verification'
+          test = 'development/acoustic-phrase-anchor-red/test_acoustic_phrase_anchor_red.py'
+          sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          owned = sorted(root.joinpath('src').rglob('*.py')) + sorted(root.joinpath('tests').rglob('*.py')) + [root/test,root/'.github/workflows/acoustic-phrase-anchor-red.yml',root/'scripts/run_guarded_check.py']
+          before = {str(p.relative_to(root)):sha(p) for p in owned}
+          phases = []
+          expected_red = {'test_opt_in_acoustic_anchor_from_early_span[observed_case02]','test_opt_in_acoustic_anchor_from_early_span[observed_case05]'}
+          expected_controls = {'test_default_policy_retains_original_750ms_refusal[observed_case02]','test_default_policy_retains_original_750ms_refusal[observed_case05]','test_existing_supported_default_word_anchor_is_unchanged','test_case06_voice_outside_first_span_still_refuses'}
+          defects = ['earlier_sustained','earlier_short_unknown','isolated_3s_then_6s_gap','low_first_score','low_second_score','third_outside_voice','overlapping_anchor_words','changed_binding_hash','changed_native_origin','changed_native_rate','changed_native_frames','uncovered_opening']
+          expected_controls.update('test_opt_in_adverse_evidence_is_not_repaired_by_later_words['+d+']' for d in defects)
+          for name,selection,expected in [('RED','test_opt_in_acoustic_anchor_from_early_span',expected_red),('CONTROLS','not test_opt_in_acoustic_anchor_from_early_span',expected_controls)]:
+              prior = set(guards.glob('guarded-*')) if guards.exists() else set()
+              xml = out/(name+'.xml')
+              command = [sys.executable,'-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',sys.executable,'-B','-m','pytest','-q','--import-mode=importlib','--junitxml='+str(xml),test,'-k',selection]
+              process = subprocess.run(command,cwd=root,timeout=630,check=False)
+              new = set(guards.glob('guarded-*'))-prior
+              assert len(new)==1, 'One actual original guard receipt required'
+              guard_path = next(iter(new))/'result.json'
+              guard = json.loads(guard_path.read_bytes())
+              assert guard['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              cases = list(ET.parse(xml).getroot().iter('testcase'))
+              assert len(cases)==len(expected) and {c.attrib['name'] for c in cases}==expected
+              assert not any(c.find('error') is not None or c.find('skipped') is not None for c in cases)
+              if name=='RED':
+                  assert process.returncode==guard['returncode']==1 and guard['status']=='failed'
+                  assert all(c.find('failure') is not None for c in cases)
+                  assert all('Independent voice and word onset estimates disagree beyond the bounded timing tolerance.' in (c.find('failure').text or '') for c in cases)
+              else:
+                  assert process.returncode==guard['returncode']==0 and guard['status']=='complete'
+                  assert all(c.find('failure') is None for c in cases)
+                  assert guard['source_inventory_unchanged'] is True
+              streams = {s:sha(guard_path.parent/(s+'.txt')) for s in ('stdout','stderr')}
+              phases.append({'phase':name,'actual_guard_status':guard['status'],'actual_guard_returncode':guard['returncode'],'test_count':len(cases),'expected_case_ids':sorted(expected),'junit_sha256':sha(xml),'guard_receipt_path':str(guard_path.relative_to(root)),'guard_receipt_sha256':sha(guard_path),'saved_stream_sha256_observed_by_wrapper':streams,'producer_postfailure_source_inventory_unchanged':guard.get('source_inventory_unchanged'),'producer_stream_sha256':{s:guard.get(s+'_sha256') for s in ('stdout','stderr')},'elapsed_seconds':guard['elapsed_seconds'],'peak_process_tree_rss_mib':guard['peak_process_tree_rss_mib']})
+              (out/(name+'-PHASE.json')).write_text(json.dumps(phases[-1],indent=2,allow_nan=False)+'\n',encoding='utf8')
+          assert {str(p.relative_to(root)):sha(p) for p in owned}==before
+          receipt = {'schema':'acoustic-phrase-anchor-test-only-red-v1','status':'phase_zero_expected_RED_verified','head':head,'parent':'086ff3dfda74fcbbb7a9867237808dcde916f24d','qualified_software_ancestor':'8994e3b9d9f7501951bf69232c6539e4cd85d370','phases':phases,'source_and_test_bytes_unchanged':True,'source_before_after_sha256':before,'production_feature_implemented':False,'desired_behavior_passed':False,'music_audio_models_or_API_calls':False,'synthetic_binding_fixture_is_not_audio':True,'musical_or_merge_qualified':False}
+          (out/'PHASE-ZERO-RESULT.json').write_text(json.dumps(receipt,indent=2,allow_nan=False)+'\n',encoding='utf8')
+          print(json.dumps({'phase_zero_expected_RED_verified':True,'desired_feature_passed':False,'actual_RED_failures':2,'actual_default_adverse_controls':16}))
+      - name: Retain actual failures, controls, streams and source-bound receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: acoustic-phrase-anchor-red-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .runtime/acoustic-phrase-anchor-red/**
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

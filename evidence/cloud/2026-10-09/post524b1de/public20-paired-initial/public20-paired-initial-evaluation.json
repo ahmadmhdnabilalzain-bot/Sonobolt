@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "driver_policy": "actual-public-cli-supervised-automatic-analysis-v2",
+  "protocol_sha256": "fed6c95748b6fd6ac79cdd58338f0d37fef6dcaa2dcc77bbc2f75ce6358a7ca2",
+  "output_directory": "/workspaces/djai-engine/benchmarks/autonomous-mix/evaluation-b2bf46a03d6647f8a57810da4ee95d25",
+  "error": "ValueError: Public-path worker failed; see retained worker.log and partial cases.",
+  "cleanup": {
+    "observed_process_count": 16,
+    "alive_before_cleanup": [],
+    "remaining_observed_pids": [],
+    "errors": [],
+    "cleanup_complete": true,
+    "scope": "Observed matching PID/birth pairs only; unobserved descendants excluded."
+  },
+  "elapsed_seconds": 13.364555201000258,
+  "peak_process_tree_rss_mib": 677.38671875,
+  "minimum_available_memory_mib": 13178.67578125
+}

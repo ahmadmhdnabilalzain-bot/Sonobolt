@@ -1,0 +1,62 @@
+{
+  "schema": "failed-public20-paired-v1",
+  "guard_id": "91b4cf3a3ba64cb093d4836fb357db41",
+  "scope": "Actual unchanged public20 driver against current paired production failed at individual analysis worker time budget. No full20 render or acceptance. Wholeguard13.89985928s;258-member pre/postflight passed. Exact timed-out optional branch pending journal diagnosis.",
+  "successful_terminal_source_assertion": false,
+  "guard_seconds": 13.899859279999873,
+  "sampled_peak_tree_mib": 715.19140625,
+  "packet_preflight_postflight": {
+    "members": 258,
+    "errors": 0
+  },
+  "environment_provenance": {
+    "frozen_declared": {
+      "PYTHONPATH": "src",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "additional_actual_root_fields": {
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1",
+      "DJAI_TECHNIQUES_REAL": "1"
+    },
+    "impact": "Not assumed causal. No rewrite of original driver or protocol."
+  },
+  "files": {
+    "public20-paired-initial-result.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-result.json",
+      "bytes": 14974,
+      "sha256": "8ff1de3c2d84b0ee61f2c14956e3625cbba3667503e8d0137ff08dcc09491d1f",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-result.json"
+    },
+    "public20-paired-initial-stdout.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-stdout.txt",
+      "bytes": 107,
+      "sha256": "ce886764c7750f5145eeacb64187c2618b17a670109a933d19356ae2d79056d0",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-stdout.txt"
+    },
+    "public20-paired-initial-stderr.txt": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-stderr.txt",
+      "bytes": 486,
+      "sha256": "ef114e512fa794e06c2157d6fe605f104caa04633ed3c993f9a2b4767e413208",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-stderr.txt"
+    },
+    "public20-paired-initial-evaluation.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-evaluation.json",
+      "bytes": 794,
+      "sha256": "cbc0e7f592cf2ebc767629173ba2ffe9371f1c1ee80ce4a7a35119df4699f9eb",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-evaluation.json"
+    },
+    "public20-paired-initial-worker.log": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-worker.log",
+      "bytes": 709,
+      "sha256": "6626d1b824930a0281bfb26968b649040b4727006e1658801049b12474210785",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-worker.log"
+    },
+    "public20-paired-initial-worker-results.json": {
+      "tracked_path": "evidence/cloud/2026-10-09/post524b1de/public20-paired-initial/public20-paired-initial-worker-results.json",
+      "bytes": 5143,
+      "sha256": "f6426778f2c58927443db2907fe0c7187275281fc4a7781c53c56da80785e2b4",
+      "original_local_path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\cloud-reports\\public20-paired-initial-worker-results.json"
+    }
+  }
+}

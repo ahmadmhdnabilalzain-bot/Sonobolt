@@ -1,0 +1,22 @@
+# Candidate snippet: insert in EACH of the five verification jobs, immediately
+# after checkout/setup and before checks. Existing verification/ artifact uploads
+# already include this leaf. Do not insert into excluded staged/container jobs.
+- name: Capture selected verification input authority
+  env:
+    SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+  shell: python
+  run: |
+    import json, os, pathlib
+    payload = {
+        'schema': 'selected-verification-input-authority-v1',
+        'repository': os.environ['GITHUB_REPOSITORY'],
+        'event': os.environ['GITHUB_EVENT_NAME'],
+        'run_id': int(os.environ['GITHUB_RUN_ID']),
+        'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+        'head_sha': os.environ['GITHUB_SHA'],
+        'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+    }
+    folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+    with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+        json.dump(payload, stream, indent=2, allow_nan=False)
+        stream.write('\n')

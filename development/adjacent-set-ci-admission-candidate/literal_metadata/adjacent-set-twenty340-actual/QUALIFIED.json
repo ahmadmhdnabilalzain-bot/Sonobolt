@@ -1,0 +1,97 @@
+{
+  "actual_library_seventeen": {
+    "bytes": 12293,
+    "path": ".runtime/adjacent-set-snapshot-composite/QUALIFIED-PREREQUISITE.json",
+    "sha256": "f2ff1993a122819c06185f4a1f92a295ac6c007b158f5ffc098e81d89791a820"
+  },
+  "actual_process_six": {
+    "bytes": 5910,
+    "path": ".runtime/adjacent-set-bridge328-six-actual/QUALIFIED.json",
+    "sha256": "cae723cf74882c58995c51fd00129b4f91095dee7c8977915b78901bf06945b6"
+  },
+  "checks": {
+    "actual6_and_composite17_original_refs_unchanged": true,
+    "case_id": "development.adjacent-tempo-set-twenty-subprocess-candidate.test_twenty_subprocess::test_real_twenty_track_controller_worker_matches_original_whole_pcm",
+    "elapsed_seconds": 465.6786212340012,
+    "errors": 0,
+    "exact_frozen_command_stream_hashes_and_case": true,
+    "failures": 0,
+    "guard_complete_returncode": 0,
+    "junit_suite_seconds": 464.37,
+    "local_source340_pre_post_mismatches": 0,
+    "minimum_sampled_available_memory_mib": 12534.50390625,
+    "original_limits": {
+      "available_floor_mib": 256,
+      "deadline_seconds": 600,
+      "minimum_launch_mib": 1536,
+      "process_tree_mib": 3072
+    },
+    "original_test_file": {
+      "bytes": 11028,
+      "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
+      "sha256": "da794b9d60c6a55b9134cda91347ec17ff1ee30b2b7889cb0d1f8e4d10024a7e"
+    },
+    "passed": 1,
+    "peak_process_tree_rss_mib": 2225.51171875,
+    "root_cloud_source340_postflight": "Root reports fresh complete exit0, checked340, errors[] in9.48seconds; reviewer made no cloud call.",
+    "skips": 0,
+    "source114_launch_hashes_match_current": true
+  },
+  "controller_bridge_freeze": {
+    "bytes": 68709,
+    "path": "development/adjacent-tempo-set-performance-subprocess-candidate/SOURCE-ADMITTED268-FREEZE.json",
+    "sha256": "554bc9636fca13e4a7622777711d10c2892f38e4200f344a72968ca644a46b3d"
+  },
+  "executed_assertion_scope": {
+    "evidence_basis": "Exact passing frozen test body under unchanged source340; inner process/render journals and audio were not separately retrieved or reopened for this review.",
+    "oracle": "Original full-sample PCM error <1e-7 and absolute shared-beat residual <=882frames/20ms; unchanged prior helper/oracle and test assertions.",
+    "provider_scope": "Explicit independently_composed_TEST_only, optional inference unavailable_TEST_only; automatic_eligibility unsupported and production_activation false.",
+    "real_controller_worker": "Distinct actual controller/worker PID and birth, original600 worker grant source114 archive equality, both processes ceased and cleanup verified before PCM oracle.",
+    "twenty_source_flow": "All20 automatic maps and source closures, original upload order,19 adjacent local midpoints,39 prepared assets, continuous middle source entries, one stereoFLOAT44.1k600-second output."
+  },
+  "guard_id": "1fb4c23e25a74161963f63f2a74e6366",
+  "limitations": [
+    "One finite constructed twenty-track controller-worker control, not natural-song quality, automatic bar/phrase/vocal eligibility, public customer acceptance, or production activation.",
+    "Library17 and prior process6 remain separate genuine executions, not one combined suite. Historical whole/single-case timeouts remain preserved.",
+    "No project imports, local tests/numerics/audio/model reads, cloud jobs or Git/source changes by reviewer."
+  ],
+  "records": {
+    "guard": {
+      "bytes": 15374,
+      "path": ".runtime/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/result.json",
+      "sha256": "5571ec80ff698f1e62f2d7aee06ffa96a9ef23beb1f78aa4059790bd60fdc23d"
+    },
+    "junit": {
+      "bytes": 451,
+      "path": ".runtime/adjacent-set-twenty340-actual/tests.xml",
+      "sha256": "ea1281d114885e9311ba21b829716a88b6eda34ace0055c6e8079157fbfb9af7"
+    },
+    "stderr": {
+      "bytes": 0,
+      "path": ".runtime/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "bytes": 222,
+      "path": ".runtime/adjacent-set-twenty340-actual/guarded-1fb4c23e25a74161963f63f2a74e6366/stdout.txt",
+      "sha256": "1891f18714ee653e5f04da4501605f93e66504b7ce78d05c28145207edc6dd0d"
+    }
+  },
+  "schema": "adjacent-set-twenty340-actual-independent-qualification-v1",
+  "scratch": {
+    "filesystem_change_disclosed": true,
+    "note": "Existing /tmp filesystem on same VM, separate fresh UUID; no added resource or increased deadline. Runtime improvement is not attributed solely to source optimization.",
+    "path": "/tmp/djai-adjacent-twenty-process-0517cbf3756f4df8872b2d884d2c1288"
+  },
+  "selection": {
+    "bytes": 1792,
+    "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/SELECTION.json",
+    "sha256": "56e5475e1e7a271d88d66a13c908d0ff9d038f111ef9ee4f4ff536fbbcca152f"
+  },
+  "source_freeze": {
+    "bytes": 70556,
+    "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/SOURCE-PROPOSAL.json",
+    "sha256": "f99ad20535f045a024148210165fd27fab292702bf8df83dd099fa9afbdc4212"
+  },
+  "status": "qualified_actual_one_twenty_track_controlled_subprocess_case"
+}

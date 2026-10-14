@@ -1,0 +1,43 @@
+{
+  "schema": "pinned-veracity-source-fixture-v1",
+  "scope": "Original architecture source only for the unchanged synthetic source-operation parity test; no weights, dataset or runtime activation.",
+  "repository": "https://github.com/CPJKU/veracity",
+  "revision": "0983900f136173015f3c5d0b116be014edd33905",
+  "tree_sha1": "ff1e9d66f1fcfa34d1291ed2c7ad371c01765915",
+  "license": "MIT",
+  "copyright": "2021 Institute of Computational Perception",
+  "notice_file": "LICENSE",
+  "upstream_files": [
+    {
+      "path": "LICENSE",
+      "bytes": 1094,
+      "sha256": "f3bfdb7f13a860dadd274e58c048c49531393f050c515a3c8228c3ee4cfd2f56",
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/LICENSE",
+      "git_blob_sha1": "bd9cf8f807eb9a0a265793441bb60070f529adf5"
+    },
+    {
+      "path": "svd/core/model.py",
+      "bytes": 9823,
+      "sha256": "ad2710170f5c30e2916ac75297ea2f0de73f3b05fb076bfec6bda36437e09d1c",
+      "source_url": "https://raw.githubusercontent.com/CPJKU/veracity/0983900f136173015f3c5d0b116be014edd33905/svd/core/model.py",
+      "git_blob_sha1": "22c4fab492eddcebf9db4414a566752daa222e71"
+    }
+  ],
+  "retained_provenance": {
+    "acquisition-manifest.json": {
+      "bytes": 13325,
+      "sha256": "e3f1c95d85b8524a574240c2f86862f5587dbdf3f604cc8e144e78074952220f"
+    },
+    "metadata/git-commit.json": {
+      "bytes": 1821,
+      "sha256": "87575e8e570f3f0da33b13f06750de6b13cc90afc26d7e4fddfee49b7b6d5b54"
+    },
+    "metadata/git-tree.json": {
+      "bytes": 13581,
+      "sha256": "ef23f57c846460791e0b64befb4e92679ba28dce207a478ee4559374a527e223"
+    }
+  },
+  "verification": "Both complete buffers independently match the retained acquisition SHA256, Git tree size and Git blob SHA1; commit/tree association matches. No online re-acquisition in this preparation.",
+  "attribution": "The original create_mel_filterbank attribution comment referencing f0k/ismir2015 remains byte-exact. The original publisher MIT notice is retained alongside the full unmodified source.",
+  "excluded": "No checkpoint, audio, dataset, model deserialization, upstream module import or learned-model evaluation is included."
+}

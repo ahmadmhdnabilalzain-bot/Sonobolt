@@ -1,10 +1,38 @@
 # DJAI capability map and completion evidence
 
-This is the full capability scope for the local music-understanding engine and autonomous DJ product. [PLAN.md](../PLAN.md), revision 3, retains B00–B16 as domains and orders integrated releases R0–R7 around complete customer requests. [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md) maps every customer requirement to observable acceptance. This document defines the questions each capability must answer and the evidence required before claiming it works.
+This is the full capability scope for the local music-understanding engine and autonomous DJ product. [PLAN.md](../PLAN.md), revision 4, retains B00–B16 as domains and orders integrated releases R0–R7 around complete customer requests. [PRODUCT-ACCEPTANCE.md](PRODUCT-ACCEPTANCE.md) maps every customer requirement to observable acceptance. This document defines the questions each capability must answer and the evidence required before claiming it works.
 
-**Current status, reviewed 8 October 2026:** B00 is implemented; B01–B16 remain partial. Existing branches include contracts/evaluation, bounded processing, provisional rhythm/sound/text/pitch/harmony/section evidence, broad stems, instrument profiles/similarities, source-bound word/note/cut/loop observations, dedicated complete-recording voice scores, passage comparison, explicit rendering and exact duration allocation. Optional local turbo transcription is installed. `create-mix` connects files and duration to an automatic regular-pulse technical schedule and durable job; full expert-quality product acceptance remains unfinished. Independent chorus comparisons are poor/mixed and do not support reliable second-chorus instructions. No partial domain has passed its full musical capability gate. See [PROGRESS.md](PROGRESS.md) for the evolving execution record.
+**Current status, reviewed 9 October 2026:** B00 is implemented; B01–B16 remain partial. Existing branches include contracts/evaluation, bounded processing, provisional rhythm/sound/text/pitch/harmony/section evidence, broad stems, instrument profiles/similarities, source-bound word/note/cut/loop observations, dedicated complete-recording voice scores, passage comparison, explicit rendering and exact duration allocation. Optional local turbo transcription is installed. `create-mix` connects files and duration to an automatic regular-pulse technical schedule and durable job; full expert-quality product acceptance remains unfinished. Independent chorus comparisons are poor/mixed and do not support reliable second-chorus instructions. No partial domain has passed its full musical capability gate. See [PROGRESS.md](PROGRESS.md) for the evolving execution record.
 
-The current integrated word-protection release is published at
+The latest local/cloud paired-word integration has36 dedicated passes. The
+subsequent one-keyword HDEMUCS admission integration and permanent ten controls
+passed focused48; fresh installed1616-case suite has1611passes/five skips,
+zero failures/errors. Separate selected27 effect checks pass, including all
+three initially skipped real effects; two unavailable model fixtures remain.
+The fresh original20 public path now exports5312110 stereo44.1kHz frames for
+120.456s with20prepared/planned and20source-presence checks, one gain and zero
+remaining observed worker identities. All20 full-music-understanding flags
+remain false. Exact-commit selected GitHub CI/publication remain pending.
+Private canonical customer-core4 also passes with declared
+discovery seams. Actual BeatThis runs on two synthetic inputs abstained with
+unavailable_rhythm/zero usable pulses; they do not qualify automatic bars.
+Connected generated-intro10 initially had5passes/5failures at journal equality,
+before waveform and late mutation oracles; its minimal JSON repair now passes
+all10 unchanged actual controls, including6component/whole-output PCM,
+4/4 and3/4 clocks/pitch/pulses and late corruption/retraction. This remains
+controlled discovery/stem evidence. HDEMUCS actual inference now completes on
+two entire controlled sources with4aligned stems and canonical PCM equality.
+Vocal-removal/semantic quality remains unqualified. The fresh post-floor
+connected10 also passes unchanged. Separate private real-manifest adapter10
+passes with a declared linear learned/in-process supervision fixture; it
+qualifies structural authority/PCM behavior, not trained separation quality.
+Natural-music rhythm measurement on two original GuitarSet performances
+completed but0/8 full eight-bar template windows qualified; no confident
+automatic profile was produced. Same-composition training-overlap references
+do not provide held-out phrase/no-intro truth. These gates do not establish artistic
+quality, multilingual lyric accuracy, or real-song vocal-removal acceptance.
+
+The prior integrated word-protection release was published at
 `04e30b04ed6ac9dd76db0c2f64ed79921ba8f725`. Its complete installed cloud suite
 collected 1,599 cases: 1,597 passed, two skipped, zero failures/errors. The skips
 retain unavailable prior Basic Pitch activations and original HTDemucs
@@ -22,8 +50,20 @@ Accepted estimated-word cut/fade protection is integrated and has 29 dedicated
 production controls. A closed comparison using two original songs and retained
 maps removed an observed final-track word crossing and fade intersection, while
 other queried cuts remained unknown; artistic improvement was explicitly not
-established. Simultaneous paired-word decisions in bass overlaps remain the
-next unimplemented decision gap, with seven causal controls prepared.
+established. Simultaneous paired-word decisions in bass overlaps have a private
+v2 repair verified by36 actual cloud cases, including seven paired cases and
+29 unchanged legacy controls. The exact production integration is verified by
+36 dedicated cases and the subsequent1616-case full suite; its fresh public20
+customer replay now passes within the synthetic scope above. Generated-intro primitive assembly has26 controlled
+cases. Its separate R3 implicit-origin variable-audio successor now passes
+seven standalone cloud controls for pitch, independent beat placement, exact
+frames and high-amplitude scaling. Historical FFmpeg constant-deck pitch
+failures and the new six-channel/customer route remain outside that success.
+The rhythm-observation producer has 13 passing controlled cases. Actual
+installed-model inference now executes but abstains on synthetic carriers;
+customer-core4 passes with declared discovery seams. Automatic qualified
+bars/phrases/opening function remain outstanding. No expert DJ
+or arbitrary-music acceptance is claimed.
 
 ## Capability matrix
 

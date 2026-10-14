@@ -1,8 +1,426 @@
 # Active DJAI execution checkpoint
 
-8 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
+9 October 2026. The authorized objective remains the full music-understanding and expert DJ product. The user requests continuous work and no customer listening, ratings, annotation or coaching dependency. A checkpoint or passing technical gate is not completion.
 
-## Current cloud continuation
+## Current authoritative continuation: 9 October 2026
+
+### Latest continuation: adjacent-set publication and fixed ART assessment
+
+The current published branch head is
+`2b3efd9f0a09a75e29c41854027072441bc82820`. PR 1 is open, draft and
+unmerged, with no auto-merge request. The following older sections retain their
+original execution epochs. The full product objective remains active.
+
+The controlled adjacent-tempo library and controller/worker cases have four
+distinct independently qualified executions: 16, 1, 6 and 1 passed cases.
+Their metadata was published to `evidence/cloud/2026-10-09/adjacent-set`.
+The registry now has 1431 rows; the original 1395-row prefix and literal
+predecessor backup are verified. The new CI admission and qualification controls
+passed 53 cases with zero other outcomes and independent review. These results
+establish controlled software behavior, not natural musical eligibility or
+default customer activation.
+
+The fixed eight-case ARTBeaT assessment completed and received independent
+metadata qualification. All eight publisher timestamp references were
+supported under the predetermined 70 ms matching rule. Case 23 matched zero
+of 33 reference timestamps, with 34 predictions; its F1 is zero. Several tempo
+change cases also lost agreement. These negative results remain part of the
+record. Publisher timestamp agreement does not establish bars, phrases,
+held-out accuracy, Arabic performance or automatic intro eligibility.
+
+The next bounded work is installing the reviewed expanded CI workflows and
+publishing an explicitly reviewed source scope. That future commit needs all
+selected checks green and fresh independent verification for its exact SHA.
+Old green CI gives it no merge clearance. No merge is authorized or performed.
+No numerical job is currently running at this checkpoint.
+
+The full requested engine remains unfinished. The current bounded work is the
+selector observation repair, earned optional-work admission and exact-commit CI qualification. Do not promote
+software fixture passes to universal music understanding or expert DJ quality.
+
+Workspace: `C:/Users/Opera/Projects/DJAI`, outside OneDrive. Branch:
+`codex/generated-intro-paired-verification`. Previous published head was
+`244e6a230a08e81bb8258d24f2c6fea733f8d1cc`; its selected manual CI failed.
+Draft PR1 remains open and unmerged. Main was freshly verified unchanged at
+`524b1deeddbe176b20a175de13b7d55ca4b92c51`.
+
+### Live merge enforcement
+
+Main branch protection is enabled and read back from GitHub. It requires strict
+checks from GitHub Actions app15368, applies to administrators, requires a PR
+with zero human approvals, and disables force pushes and deletion. The required
+names are both base-platform checks, Repair candidates, Connected transport,
+CPU PyTorch, and **Verified integration**. There is no auto-merge setting.
+
+The new qualification implementation remains unpublished and unexecuted on
+GitHub. That missing required result currently blocks merging. Its acceptance
+must require the original selected run, exact proposed SHA, actual required job
+and step execution, artifact/source associations, and declared exclusions.
+Skipped required execution cannot qualify. Optional model/reference exclusions
+remain exclusions, never passed tests or model readiness.
+
+The initial protection request was rejected with HTTP422 because it supplied
+both contexts and checks. A separate compatibility payload removed only
+contexts, retained the six app-bound checks, and succeeded with API2022-11-28.
+The full readback is retained in `.runtime/github-main-protection-readback.json`.
+Do not replay the historical rejected payload.
+
+### Earlier selector integration and closed gates
+
+Both hosts have the exact reviewed `mix_job.py` replacement20646B/ccb7fa8c
+and permanent four-case test3902B/47571134. The other113 sources and124 tests
+were preserved. Fresh source membership is114 Python sources and125 tests;
+the244-row literal capture is79193B/863fbd21. Cloud byte checks use the copied
+Windows capture without claiming its physical observations occurred on Linux.
+
+| Gate | Actual outcome | Status |
+| --- | --- | --- |
+| Staged reviewed core plus explicit context-free A/B successor | 63 passes, zero other outcomes | Qualified pre-integration epoch |
+| Integrated full suite | 1615 passes, 5 declared skips, zero failures/errors | Independently qualified |
+| Actual effects | 27 passes, zero other outcomes | Independently qualified; covers the three full-suite effect skips |
+| Integrated focused regression | 63 passes, zero other outcomes | Canonical production core; independently qualified |
+| Current Arabic/stems fixtures | 78 passes, zero other outcomes | Independently qualified software boundary |
+| Initial current connected fixture | 122 passes, 6 failures | Preserved failure; incorrect sibling-directory constraint |
+| Corrected temporary-root controls | 5 passes, zero other outcomes | Independent qualification |
+| Corrected complete connected selection | 128 passes, zero other outcomes | Independently qualified; guard92513e7a and329-row postflight passed |
+| Initial merge controls | 14 passes, 1 failure | Preserved fixture-schema failure |
+| Corrected merge controls | 15 passes, zero other outcomes | Independent qualification; live verifier unchanged |
+| Qualification bootstrap controls | 9 passes, zero other outcomes | Independently qualified mocked discovery controls; no live run qualification |
+| Fresh original public20 export | Failed during analysis of track14 | Stem worker exceeded its11.0308s grant; planning and rendering were not reached |
+
+Full-suite skips are unavailable saved BasicPitch activations, unavailable
+original HTDEMUCS checkpoint, and three separately executed real effects.
+No language accuracy, vocal absence, musical eight-bar eligibility, or artistic
+quality follows from these software gates. Earlier fixture failures are not
+reclassified as passes. Original resource limits and serial numerical ownership
+remain in force.
+
+### Current failure and next steps
+
+The fresh public20 check in Codespace
+`djai-development-6v9g59vpxqjj25jg9` closed with failure under guard8d839052.
+The exact original driver/protocol used the259-row current source packet;
+postflight passed. Track14's optional HDEMUCS stem worker exceeded its11.0308s
+grant. Thirteen analyses completed, but planning and rendering were not reached.
+The outer guard closed after154.838s with762.043MiB sampled peak. Its failure
+record lacks successful-terminal source/stream proofs; the separate postflight
+does not replace those proofs. The driver recorded complete cleanup of86
+observed process identities. Literal diagnostic review independently qualified
+the failure; it does not establish a successful export.
+
+The bounded single-source HDEMUCS calibration subsequently completed under
+guard `dc48e6cbc0354624b89117d40cc3bcd0`. The genuine parent separation call
+took 15.485733715 seconds; the whole guarded run took 168.182701913 seconds,
+with 1131.578 MiB peak and unchanged sources. Its nine literal records and
+136 readiness identities were independently qualified. Applying the margin
+declared before observing the terminal measurements derives a 25-second
+candidate admission minimum. This one 14-second source does not establish a
+universal runtime bound or separation quality.
+
+The staged regression preserved a causal RED result: the original policy
+launched the controlled worker with the insufficient 11.030841906-second
+grant. The candidate then passed the same three cases under guard
+`fa768643480e4ee0b92b5b04d41cc9cf`, independently qualified with zero other
+outcomes and all 310 identities matching. It defers the insufficient grant
+and permits grants at or above its declared minimum.
+
+The two-file production integration subsequently completed on both hosts.
+All 239 original source/test files were archived; the other 113 source modules
+and 124 permanent test modules remained unchanged. The fresh 244-row capture
+is 79205 bytes / `80447af02d8f497032c1c9809199ee932923ab922418a0bd323204489d9bb234`.
+
+Fresh full-suite guard `d5ba4138ca0e4963a76c14a1e5dad6ec` passed 1615 cases
+with the same five declared skips. Actual-effects guard
+`9b4dc25d8c3e4af6af4813c51325bc60` passed all 27 cases, including the three
+real effects. Their literal records and current source associations were
+independently qualified in `.runtime/earned-integrated-full-effects-review/QUALIFIED.json`.
+
+The focused run passed 61 cases and skipped two gated actual render cases;
+those two cases subsequently passed in a separate explicitly enabled guard.
+This is combined coverage across separate runs, not one 63-pass run. The new
+Arabic fixture selection completed with 78 passes and zero other outcomes.
+Literal records and source associations for these three runs are independently
+qualified in `.runtime/earned-integrated-focused-arabic-review/QUALIFIED.json`.
+The connected selection completed with 126 passes and two explicitly gated
+metadata skips. The two unchanged cases subsequently passed in a separately
+enabled check. Independent qualification confirms all 128 distinct cases
+across those two executions; there was no single 128-pass local run. The
+282-row source preflight and postflight passed for both scopes.
+
+The original public20 replay completed under guard
+`e5d8c77e75cf44739b5deeef831ee92f`, with unchanged sources, elapsed
+307.748914466 seconds and peak 1423.765625 MiB. Evaluation
+`293831218fba4ded8d9f99059fd45462` verified exactly 5312110 stereo frames at
+44.1 kHz, all 20 planned/prepared sources, one final gain and all 20 carrier
+contributions. Cleanup covered 231 observed PID/birth identities, with no
+reported survivors or errors. The original 20 files, order, target and
+resource limits remained fixed. Eighteen stem analyses were deferred and two
+completed; section analysis reflects eighteen unavailable dependencies and
+two completed branches. These are synthetic execution checks, not broad music
+understanding or artistic acceptance.
+
+Seven driver/guard records were independently qualified. All 37 literal
+controller/core/automatic/stream records were then exported and imported
+without media or full analysis maps; the twenty automatic results match the
+original source and core closure byte pins. Independent detailed qualification
+completed: all 37 literal members, 27 original case-artifact pins, all twenty
+automatic results and 379 dependency references agree. The records remain
+explicitly partial with `full_music_understanding=false`. Repository evidence
+is preserved under `evidence/cloud/2026-10-09/earned-admission-integration`,
+including `qualifications/public20-final.json`. Exact-head GitHub CI remains
+pending and no merge is permitted.
+
+1. Preserve both failed and successful public20 records and complete their
+   detailed qualification. The earned admission repair is integrated with
+   unchanged shared resource caps and fatal worker failure handling.
+2. The finite qualification-bootstrap controls passed9/9 under guard7dd7e53b;
+   their literal review is qualified. The reviewed verification and bootstrap
+   workflows are installed after the public integration gate succeeded.
+3. Publish an explicit source/evidence allowlist on the existing branch, keeping
+   the PR draft and main unchanged. Run automatic and fully selected manual CI
+   at that exact successor commit.
+4. The new qualification workflow runs on a branch push and fails closed while
+   no successful selected manual run exists. Rerun that same push run after the
+   selected run succeeds; re-runs retain the original SHA/ref. This avoids the
+   new dispatch-only workflow's default-branch bootstrap dependency. Do not
+   relax the live verifier to accept its own unfinished CI run.
+5. No merge may occur until the exact required checks and fresh integration
+   verification are green. Continue the remaining music-understanding and
+   generated-intro qualification work after this bounded integration closes.
+
+No goal or automation was created. No background execution is claimed.
+Active/unpublished files, original media, models and runtime
+remain protected; no cleanup has been performed in this continuation.
+
+## Historical continuation notes
+
+The sections below preserve earlier recovery snapshots. Their running-job,
+publication, source-count and readiness statements describe their original
+epochs; the authoritative continuation above supersedes them.
+
+### Latest continuation: admission integrated; fresh full suite verified; public20 retry next
+
+Current three-module paired-word integration passed its dedicated36 and the
+complete1606-case suite:1604passes/two unavailable-fixture skips, zero failures
+or errors. Full-suite guard `497c43f6fcbb4a33be4d58f089030c58` completed/exit0,
+255.936799009s/1291.296875MiB sampled peak;242-member postflight passed.
+The exact original public20 driver/protocol now has a fresh258-member source
+packet against current114 production/123tests; Linux metadata preflight passed.
+Its actual public run failed at an individual analysis worker time budget,
+guard `91b4cf3a3ba64cb093d4836fb357db41`,13.89985928s/715.19140625MiB.
+258-member postflight passed and observed-process cleanup completed. No
+twenty-track render is claimed. Exact optional-branch diagnosis is underway;
+root added three offline/techniques environment fields beyond the frozen
+declared fields, retained in the failure manifest without assuming causality.
+
+Actual durable BeatThis observation guard `e3ca1a6ac65b4ecaaed38dd481b3bd05`
+completed on two synthetic carriers. Both produced unavailable_rhythm/zero
+usable pulses and unsupported eligibility. Ten newly observed native mappings
+were not pre-admitted; fresh model admissions must bind them explicitly.
+This proves execution and abstention, not detector accuracy or qualified bars.
+
+The private canonical customer-core4 gate passed, guard
+`997f894e42dc4609aa9c64583748f8b4`,41.409645916s/520.1328125MiB peak,
+134-member pre/postflight. Its declared neural/pulse discovery seam leaves
+real automatic eligibility unqualified. The initial connected-intro10 gate
+had five passes/five failures, guard `bf0ad6bb224a4547aa7feb22f6fb05ed`.
+Journal equality failed before positive waveform checks and before late
+corruption hooks. Source repair normalizes only outward JSON after immutable
+internal proofs are retained. The unchanged ten-case successor passed all10,
+guard `0c60756837dc4c56ba119b93ed023107`,137.925188015s/520.39453125MiB,
+156-member pre/postflight and both stream digests qualified. It reaches real
+shared six-channel native rendering,4/4 and3/4 whole40s outputs, independent
+whole-output bass/EQ/fullfade PCM, pitch/pulse checks and both terminal
+corruption/retraction hooks. Discovery/stems are controlled test evidence;
+automatic learned eligibility and real-song vocal leakage remain unqualified.
+
+Registry1395 retains raw records and manifests for these closed gates. Fresh
+HDEMUCS readiness140 passed pre/postflight; actual observation completed,
+guard `84b043d6bfd94dc9821376aeb4d239de`,369.735860698s/1135.54296875MiB.
+Two real entire-source native calls yielded finite/aligned four stems,
+original/canonical PCM equality and independently matching reconstruction
+arithmetic. Footer/summary/six request-status-result records/source114/streams
+are qualified. Vocal-removal/semantic stem/intro acceptance remains false.
+Finite natural-music B03 readiness143 passed after bounded recovery of the two
+exact original GuitarSet WAVs under the CC-BY4.0 source manifest. Actual guard
+`54b7a14786e7485e8ceb8089d08ba8d0` completed/exit0 in389.936008676s at
+919.5078125MiB sampled peak. Both predictions were saved before reference
+parsing. Beat F1 was0.63014/0.61538; downbeat F1 was0.23529/0.28571.
+Zero of eight complete reference windows passed, and zero confident automatic
+profiles were qualified. Same-composition model-training-overlap quarter-template
+references provide neither held-out validation nor human phrase/no-intro truth.
+Original143 pre/postflight and raw stream/reference hashes passed. Process
+completion is not musical success; no provider is promoted.
+Original600s/3072MiB/256MiB-floor limits remain unchanged. Full
+product, musical quality, Arabic, qualified eight-bar discovery and leakage
+acceptance remain unfinished. This checkpoint is a recovery record.
+
+User merge requirement: nothing merges on GitHub without fully green CI for
+the exact proposed commit and fresh required integration verification. Local
+work is now on `codex/generated-intro-paired-verification`;main remains524b.
+No commit/push/PR/merge was performed in this continuation. The actual20
+failure is attributed by retained journal to a newly installed HDEMUCS branch
+admitted under its old1s floor with3.53023s fair allowance. The owned worker
+timed out after3.76026s; cleanup verified. A conservative10s engineering
+admission floor reached actual RED5fail/5controls then GREEN10pass,
+guard `d96fc0b54a364fcb9445ce732b451981`,1.411928461s/62.93359375MiB,
+146-member pre/postflight. Exact staged delta is one declaration keyword;
+all function/class ASTs and ten test bodies remain unchanged. One-module
+production integration plus permanent ten-case adaptation completed on both
+hosts after those old114 runtime epochs closed. Fresh captures retain114 source
+modules/124 tests/two witnesses,243 members. Integrated focused48 passed;
+guard `be718426fae54e8c9721e2f95d482db6`,2.415588218s/64.51953125MiB.
+Fresh full suite guard `4d68fee943e64f1ebff69f2b318142af` completed/exit0:
+1616 collected,1611 passes,five skips,zero failures/errors,239.569707248s/
+750.11328125MiB. The skips are unavailable BasicPitch/original HTDemucs fixtures
+and three explicitly unselected real-effect cases. The separate effects gate
+passed27/zeroother, guard `b39ec5ec16d04eba8c63fdb5c8b3eb7a`,
+5.431372445s/163.02734375MiB. Original243 source pre/postflight passed.
+Fresh public20 guard `d821d114d1b24114bf5104e6f175947b` completed/exit0,
+441.588658983s/1435.890625MiB,267-member pre/postflight. It exported exactly
+5312110 stereo44.1kHz frames for120.456s, all20 prepared/planned and all20
+source-presence checks; one gain,247 observed PID/birth identities cleaned
+with zero survivors/errors. All20 full-music-understanding flags remain false.
+The original driver/protocol/environment and original limits were retained.
+The failed earlier20 run remains separate. Fresh unchanged connected10 against
+the new source passed, guard `7e0b877caff84414a655a10d4ae2a5e5`,
+133.867657923s/504.765625MiB,293-member pre/postflight. Private real-manifest
+adapter10 passed, guard `127f86dce2d74c16bfb9c7335d70054b`,
+54.268961047s/542.56640625MiB,133-member pre/postflight. Its neural callable
+and in-process supervision metadata are explicit fixtures; genuine worker
+FFmpeg/chunk/FLOAT publication and consumer PCM are exercised. Installed
+natural vocal quality and child-process cleanup are not inferred from it.
+No whole-budget increase,
+model disable, swallowed fatal outcome or guarantee of model runtime.
+
+Read-only GitHub audit found main unprotected and no rulesets. Required selected
+CI must execute both base platforms, native steps on both, Linux public2/3/20,
+real effects, CPU PyTorch and accepted repair/transport candidates at the exact
+proposed commit; a green default run does not cover skipped optional scopes.
+No server protection configuration has been changed. The private real-stem
+intro adapter remains unactivated after its structural tests. The first
+ccMixter original-stem acquisition stopped on HTTP403 before
+archive/audio writes; this is preserved separately and is not a quality result.
+Two exact retained natural human-voice/guitar originals and four rights records
+passed cloud full-byte/header source admission,13873B/f500ac7c. The initial
+local preflight erroneously included access time; unchanged full bytes and
+dev/inode/mode/link/size/modification/creation fields were subsequently proved.
+No local sample decoding occurred. An eight-second constructed-reference
+measurement is being prepared; this is not an original artist mixture or
+real-song generated-intro qualification. Its new runtime composition is an
+actual metadata-only task, not model inference.
+
+### Prior continuation: standalone variable audio GREEN and model setup
+
+The R3 implicit-origin successor passed all seven actual cloud cases, guard
+`150187e59a1c43b190126bff3eeefdc0`, complete/exit zero, 34.182141860s and
+541.08984375 MiB sampled peak. XML: seven passes, zero failures/errors/skips,
+32.454s. Separate 352-member pre/postflight passed; original source inventory
+and both stream digests were verified. All four original test bodies and
+pitch/independent-beat/high-amplitude limits remain unchanged. Only the CLI
+encoding omits its redundant zero origin; every original event anchor remains.
+Warnings remain failures. This gate does not resolve the historical FFmpeg
+constant-deck failures or qualify the new six-channel customer route.
+
+The first genuine-model driver stopped before project/model imports because
+pytest rotated away its temporary source235 files. Guard
+`17acca6ccc944366875d6111dfee439a` failed/exit one, 73.322973404s,
+107.36328125 MiB sampled peak; 125-member packet postflight passed. No model
+inference occurred. Root retained fresh exact pytest238 carrier buffers in
+cloud `.runtime/installed-beat-inputs` with new hashes. Those are fresh inputs,
+not rebased copies of the missing235 buffers. The durable-source successor is
+next, followed by exact paired production integration and fresh gates.
+
+Connected source work now includes six-channel instrumental packing, a shared
+R3 event, outgoing low EQ independently controlled from the full-deck fade,
+incoming bass-stem exchange and a bar-completed native-tempo return. Its own
+source is frozen but unexecuted. Its complete source admission awaits paired
+production integration. Model observations remain explicitly unqualified.
+
+The registry has 1,284 rows after literal preservation of the R3 warning,
+R3 GREEN and initial model setup failure. No background inference/job is
+claimed by this checkpoint. Continue from the actual session/guard state.
+
+### Prior same-day continuation, superseded where the latest section differs
+
+The objective is ACTIVE and unfinished. Production still has the original
+114-module inventory and published HEAD `524b1deeddbe176b20a175de13b7d55ca4b92c51`.
+The private paired-word v2 repair passed all 36 cases: unchanged 29 legacy
+controls and seven paired cases. Guard `c67b9e0ec42f40f59c50535aea1c9eba`
+completed/exit zero in 71.681922149s, sampled peak 325.4453125 MiB;
+311-member pre/postflight passed. Exact six-file production integration and
+fresh production/full/customer gates remain next.
+
+Intro assembly/planned-clock controls passed all 26 cases, including different
+actual eight-bar lengths in 3/4 and 4/4. Guard
+`efe1c85b21d146dfbcf81dc97d49d195` completed/exit zero in 17.288560259s,
+sampled peak 485.61328125 MiB; 172-member pre/postflight passed. TEST-qualified
+profiles do not establish real automatic bars, phrases or opening function.
+
+The seven-case R2 variable successor reached five passes and two real pitch
+failures, guard `9e8713b7513a43bbbf62f1781e13dfd1`, failed/exit one,
+27.738377731s, 554.85546875 MiB sampled peak; 237-member pre/postflight passed.
+Outgoing 440 Hz measured 445.6094957406 Hz and incoming 660 Hz measured
+657.5656752845 Hz against unchanged two-Hz limits. The next R3 run failed four
+diagnostic cases and passed three refusal controls, guard
+`6f04f7ec83c7497aa26cefecec7a438d`, failed/exit one; 332-member pre/postflight
+passed. Its backend warns that an explicit origin-map 0/0 causes a NaN ratio
+and reset. An implicit-origin adapter repair is in progress. No warning
+suppression, pitch/beat acceptance or connected intro completion is claimed.
+
+The observation producer plus terminal-clock controls passed all 13 cases,
+guard `d1956139fb4f41e8bad9cf8e95c46a51`, complete/exit zero, 27.344669750s,
+519.87109375 MiB sampled peak; 307-member pre/postflight passed. The learned
+boundary is controlled. A separately admitted actual BeatThis inference gate
+and customer-core connection are being prepared; real bar/phrase/no-intro
+qualification remains unsupported. HDEMUCS_HIGH_MUSDB weights are installed
+in the cloud; new inference and separation-quality verification remain pending.
+
+All four agent slots are assigned. Connected transitions must end the tempo
+approach at an actual outgoing bar cue, enforce a separate close-tempo DJ
+policy, stretch aligned instrumental components in one six-channel event,
+exchange bass, and fade the whole outgoing deck. These behaviors still need
+connected waveform tests and actual automatic eligibility.
+
+The registry has 1,270 rows with prior rows retained. Latest literal archives
+are under `evidence/cloud/2026-10-09/post524b1de`; the R3 failed gate still
+needs archive registration. Successful gates have terminal source/stream
+proof. Failed guards have no successful terminal source assertion; their
+separate packet postflight is scoped proof. This checkpoint is not completion.
+
+### Earlier 9 October checkpoint, superseded by the continuation above
+
+Published HEAD is `524b1deeddbe176b20a175de13b7d55ca4b92c51`. The full
+customer objective remains active. The private paired repair passed seven
+actual cloud cases, guard `09e30a109686465a86bdf75854c82669`, complete/exit zero,
+34.989490936s and 318.7734375 MiB sampled tree peak. All 276 packet identities
+passed separate postflight; production 114-module inventory was unchanged.
+The repair is not yet integrated; unchanged-body 29-case regression is next.
+
+The initial generated-intro baseline ran 30 actual cases, guard
+`d68c4723c5e14bf39f963785cd3cb748`: 27 failures, three passes, no errors/skips,
+16.079116400s and 488.40625 MiB sampled tree peak. Twenty-five failures reach
+the unimplemented feature; two additional genuine constant-deck controls fail
+pitch preservation (440 Hz carriers measured 444.924/443.703 Hz). These are
+real findings, not a passing intro gate. Fixed assertions/tolerances remain.
+All 137 packet identities passed separate pre/postflight; the failed guard has
+no successful terminal source assertion. Actual primitive repair, variable
+stretch/pitch/phase/gain checks and connected customer rendering remain required.
+
+Official Debian RubberBand CLI 3.1.2 is installed only in the cloud and freshly
+observed at `/usr/bin/rubberband`, 335,368 bytes, SHA
+`b3e2bc683416a46bee11133816ee656c1e8aa18397bfc3611bc64776c4f973bf`.
+Its literal version/help receipt is metadata, not executed audio qualification.
+Beat This! 1.1.0 and rotary-embedding-torch 0.9.1 were explicitly installed
+without replacing existing dependencies; official small0 checkpoint is
+8,451,101 bytes, SHA `6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b`.
+No new beat-model inference has run. Automatic qualified bars, phrases and
+opening-function eligibility are still absent; private actual producer work
+must preserve uncertainty instead of manufacturing a qualified profile.
+
+Ten literal/derived gate archives are retained under
+`evidence/cloud/2026-10-09/post524b1de`; the receipt registry has 1,223 rows,
+all prior 1,213 rows unchanged. This continuation is not product completion.
 
 ### Latest authority: published word release; private paired repair and intro clocks
 

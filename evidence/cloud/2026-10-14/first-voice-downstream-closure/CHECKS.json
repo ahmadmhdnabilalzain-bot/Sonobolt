@@ -1,0 +1,21 @@
+{
+  "actual_membership_reader_passed": true,
+  "actual_packet_reader_passed": true,
+  "base_not_repeated": true,
+  "full_ci_green": false,
+  "git_diff_check_exit": 0,
+  "guard_path": ".runtime/verification/guarded-955ca9fc9a08465eb4f0a99a6bdc07e0/result.json",
+  "guard_sha256": "aacce1e0cbe0bfa25762697fcaa16cd9e772d085a7a9f3a20ad4a1378e34bbdc",
+  "historical_qualification_not_inherited": true,
+  "junit_counts": {
+    "errors": 0,
+    "failures": 0,
+    "skips": 0,
+    "tests": 20
+  },
+  "original_guards_and_test_bodies_unchanged": true,
+  "reader_delta_exact_one_sha_literal": true,
+  "status": "focused_controls_and_current_binding_passed",
+  "workflow_delta_exact_one_sha_literal": true,
+  "xml_sha256": "44f2f6adfe85d377c97b948177721dfc89fb460ef50a438ddd2bd38d476bdfa3"
+}

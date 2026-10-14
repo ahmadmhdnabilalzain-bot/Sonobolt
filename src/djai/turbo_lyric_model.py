@@ -99,7 +99,6 @@ def install_turbo_model():
     existing=installed_turbo_model()
     if existing is not None:return existing
     MODEL_ROOT.parent.mkdir(parents=True,exist_ok=True)
-    if shutil.disk_usage(MODEL_ROOT.parent).free<4*1024**3:raise ValueError('Reserve at least4GiB free disk before Turbo installation')
     started=time.monotonic()
     # Staging outside model root; failed downloads cannot overwrite valid assets.
     with tempfile.TemporaryDirectory(prefix='turbo-staging-',dir=MODEL_ROOT.parent) as temporary:
@@ -110,7 +109,9 @@ def install_turbo_model():
                 assets[name]=_verify(existing_path,name)
                 # Small config copies permit validation before publication. No checkpoint copy.
                 if name!='model.bin':shutil.copyfile(existing_path,staged/name)
-            else:assets[name]=_download(name,staged/name,started)
+            else:
+                if shutil.disk_usage(MODEL_ROOT.parent).free<4*1024**3:raise ValueError('Reserve at least4GiB free disk before Turbo installation')
+                assets[name]=_download(name,staged/name,started)
         _semantics(staged)
         if time.monotonic()-started>=DEADLINE_SECONDS:raise TimeoutError('Turbo installation deadline exceeded')
         MODEL_ROOT.mkdir(exist_ok=True);_inventory()
