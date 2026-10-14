@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from copy import deepcopy
 import importlib.util
 import hashlib
 import json
@@ -5,6 +7,7 @@ from pathlib import Path
 import sys
 import threading
 import time
+import traceback
 from types import SimpleNamespace
 
 import numpy as np
@@ -741,6 +744,7 @@ def test_terminal_controller_write_observer_mutation_retracts_success(module, so
     assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == result
 
 
+@contextmanager
 def context_core_worker(module, sources, tmp_path, monkeypatch):
     """Publish through the actual context core, then substitute process launch.
 
@@ -766,45 +770,91 @@ def context_core_worker(module, sources, tmp_path, monkeypatch):
         kwargs['stdout'].write(json.dumps(value, ensure_ascii=False, allow_nan=False).encode('utf-8'))
         return SimpleNamespace(pid=999999999, poll=lambda: 0, wait=lambda timeout=None: 0)
     monkeypatch.setattr(module.subprocess, 'Popen', spawn)
-    return controller, value, launches
+    failed = False
+    try:
+        yield controller, value, launches
+    except BaseException:
+        failed = True
+        # Observe the failure before cancellation or monkeypatch restoration.
+        # The lock acquisition must not become another unbounded wait.
+        try:
+            thread = controller._thread
+            frame = sys._current_frames().get(thread.ident) if thread is not None else None
+            observed = {'thread_alive': bool(thread is not None and thread.is_alive()),
+                        'thread_ident': thread.ident if thread is not None else None}
+            if controller._lock.acquire(blocking=False):
+                try:
+                    observed['snapshot'] = deepcopy(controller._state)
+                finally:
+                    controller._lock.release()
+            else:
+                observed['snapshot_unavailable'] = 'controller lock held'
+            print('Actual context controller failure: '+json.dumps(observed, ensure_ascii=False), file=sys.stderr)
+            if frame is not None:
+                traceback.print_stack(frame, file=sys.stderr)
+        except BaseException as observer_error:
+            try:
+                print('Failure observer error: '+repr(observer_error), file=sys.stderr)
+            except BaseException:
+                pass
+        raise
+    finally:
+        try:
+            thread = controller._thread
+            if thread is not None and thread.is_alive():
+                # cancel() also acquires the controller lock. Set its existing
+                # event directly so teardown cannot block on that lock.
+                controller._cancel.set()
+                controller.join(5)
+                if controller._thread.is_alive():
+                    print('Controller survived bounded fixture cleanup; no thread termination claimed.', file=sys.stderr)
+                    if not failed:
+                        raise AssertionError('Controller survived bounded fixture cleanup')
+        except BaseException as cleanup_error:
+            if not failed:
+                raise
+            try:
+                print('Secondary cleanup error: '+repr(cleanup_error), file=sys.stderr)
+            except BaseException:
+                pass
 
 
 def test_actual_context_core_parent_retains_bound_maps_and_planning(module, sources, tmp_path, monkeypatch):
-    controller, value, launches = context_core_worker(module, sources, tmp_path, monkeypatch)
-    controller.start(); controller.join(10)
-    assert not controller._thread.is_alive() and len(launches) == 1
-    assert controller.snapshot()['status'] == 'complete', controller.snapshot().get('error')
-    assert controller.public_result() == value
+    with context_core_worker(module, sources, tmp_path, monkeypatch) as (controller, value, launches):
+        controller.start(); controller.join(10)
+        assert not controller._thread.is_alive() and len(launches) == 1
+        assert controller.snapshot()['status'] == 'complete', controller.snapshot().get('error')
+        assert controller.public_result() == value
 
 
 @pytest.mark.parametrize('changed', ['copied_map', 'saved_planning'])
 @pytest.mark.parametrize('when', ['before_parent_acceptance', 'terminal_write'])
 def test_actual_context_parent_binds_canonical_copies_through_terminal_publication(
         module, sources, tmp_path, monkeypatch, changed, when):
-    controller, core, launches = context_core_worker(module, sources, tmp_path, monkeypatch)
-    mutated = []
-    def damage():
-        target = Path(core['map_paths'][0] if changed == 'copied_map' else core['planning_path'])
-        payload = json.loads(target.read_text(encoding='utf-8'))
-        payload['late_parent_mutation'] = changed
-        target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
-        mutated.append(changed)
-    if when == 'before_parent_acceptance':
-        damage()
-    else:
-        original_write = module.atomic_json
-        def write_then_damage(path, value):
-            original_write(path, value)
-            if (Path(path) == Path(controller.snapshot()['manifest_path'])
-                    and value.get('status') == 'complete' and not mutated):
-                damage()
-        monkeypatch.setattr(module, 'atomic_json', write_then_damage)
-    controller.start(); controller.join(10)
-    assert not controller._thread.is_alive() and len(launches) == 1
-    assert mutated == [changed], 'Damage must run at the specified real parent publication seam.'
-    result = controller.snapshot()
-    assert result['status'] == 'failed', 'Canonical map/planning changes must retract parent success.'
-    assert result['cleanup_complete'] is True
-    assert 'output_path' not in result and 'output_sha256' not in result
-    assert controller.public_result()['status'] == 'failed'
-    assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == controller.snapshot()
+    with context_core_worker(module, sources, tmp_path, monkeypatch) as (controller, core, launches):
+        mutated = []
+        def damage():
+            target = Path(core['map_paths'][0] if changed == 'copied_map' else core['planning_path'])
+            payload = json.loads(target.read_text(encoding='utf-8'))
+            payload['late_parent_mutation'] = changed
+            target.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+            mutated.append(changed)
+        if when == 'before_parent_acceptance':
+            damage()
+        else:
+            original_write = module.atomic_json
+            def write_then_damage(path, value):
+                original_write(path, value)
+                if (Path(path) == Path(controller.snapshot()['manifest_path'])
+                        and value.get('status') == 'complete' and not mutated):
+                    damage()
+            monkeypatch.setattr(module, 'atomic_json', write_then_damage)
+        controller.start(); controller.join(10)
+        assert not controller._thread.is_alive() and len(launches) == 1
+        assert mutated == [changed], 'Damage must run at the specified real parent publication seam.'
+        result = controller.snapshot()
+        assert result['status'] == 'failed', 'Canonical map/planning changes must retract parent success.'
+        assert result['cleanup_complete'] is True
+        assert 'output_path' not in result and 'output_sha256' not in result
+        assert controller.public_result()['status'] == 'failed'
+        assert json.loads(Path(result['manifest_path']).read_text(encoding='utf-8')) == controller.snapshot()
