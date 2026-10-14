@@ -312,6 +312,55 @@ def test_unknown_pickup_policy_is_refused(tmp_path):
     assert select(stems, grid, vocal_pickup_policy='chop_words')['status'] == 'unsupported'
 
 
+def test_unsupported_input_grid_metadata_never_claims_an_estimated_grid(tmp_path):
+    stems, grid, _ = fixture(tmp_path)
+    grid['status'] = 'unsupported'
+    result = select(stems, grid)
+    assert result['status'] == 'unsupported' and result['grid_status'] == 'unsupported'
+    assert 'estimated rhythm grid' in result['reason']
+    assert result['professional_qualified'] is False
+
+
+def test_optional_half_beat_pickup_can_preserve_word_before_first_observed_bar(tmp_path):
+    stems, grid, arrays = fixture(tmp_path, offset=2000)
+    evidence = independent_voice(stems, arrays, onset=1920)
+    original_grid = deepcopy(grid)
+    result = select(stems, grid, cue_policy='first_vocal',
+                    vocal_pickup_policy='preserve_half_beat_pickup', vocal_evidence=evidence)
+    assert result['status'] == 'selected'
+    cue = result['cue_selection']
+    assert result['cue_source_frame'] == 2000
+    assert cue['vocal_pickup_frames'] == 80 and cue['pickup_bound_frames'] == 100
+    assert cue['estimated_output_vocal_onset_relative_cue_frames'] == -80
+    assert cue['requires_outgoing_vocals_ended_before_pickup'] is True
+    assert cue['instrumental_intro_voice_absence_claimed'] is False
+    assert cue['lead_phrase_established'] is False
+    assert cue['supporting_downbeat_indices'] == [0, 4, 8, 12, 16]
+    assert grid == original_grid
+    legacy = select(stems, grid, cue_policy='first_vocal', vocal_evidence=evidence)
+    assert legacy['status'] == 'unsupported'
+
+
+def test_pre_first_bar_pickup_beyond_half_local_beat_is_refused(tmp_path):
+    stems, grid, arrays = fixture(tmp_path, offset=2000)
+    result = select(stems, grid, cue_policy='first_vocal',
+                    vocal_pickup_policy='preserve_half_beat_pickup',
+                    vocal_evidence=independent_voice(stems, arrays, onset=1899))
+    assert result['status'] == 'unsupported'
+    assert 'half' in result['reason']
+
+
+def test_optional_musical_pickup_requires_forward_bar_support(tmp_path):
+    stems, grid, arrays = fixture(tmp_path, bars=12)
+    onset = 4080-80
+    grid['downbeat_indices'] = [0, 4, 8, 12, 16, 20, 24, 28, 36, 40, 44, 48]
+    result = select(stems, grid, cue_policy='first_vocal',
+                    vocal_pickup_policy='preserve_half_beat_pickup',
+                    vocal_evidence=independent_voice(stems, arrays, onset=onset))
+    assert result['status'] == 'unsupported'
+    assert 'forward' in result['reason']
+
+
 @pytest.mark.parametrize('case', ['missing_words', 'legacy_activity', 'empty_text', 'score_nan',
     'boolean_score', 'bad_word_clock', 'uncovered_opening', 'uncovered_word',
     'unmatched_voice', 'onset_disagreement', 'zero_word_length',

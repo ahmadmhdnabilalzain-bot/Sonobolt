@@ -217,10 +217,15 @@ def work(job):
             if file_hash(Path(job[name+'_path'])) != job[name+'_sha256']:
                 raise ValueError('Intro evidence changed before supervised execution.')
         invoked_preparation = True
+        headroom_options = {}
+        if 'headroom_policy' in job:
+            headroom_options['headroom_policy'] = job['headroom_policy']
         result = prepare_from_evidence(Path(job['source']), Path(job['separation_path']),
                                        Path(job['grid_path']), prepared,
                                        cue_policy=job.get('cue_policy', 'first_vocal'),
-                                       vocal_evidence_path=job.get('vocal_evidence_path'))
+                                       vocal_evidence_path=job.get('vocal_evidence_path'),
+                                       vocal_pickup_policy=job.get('vocal_pickup_policy', 'preserve_bounded_pickup'),
+                                       **headroom_options)
         for name in evidence_names:
             if file_hash(Path(job[name+'_path'])) != job[name+'_sha256']:
                 raise ValueError('Intro evidence changed before terminal publication.')

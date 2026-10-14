@@ -16,6 +16,167 @@ def module():
     return intro_preparation
 
 
+@pytest.mark.parametrize('case', ['valid', 'past_coverage', 'missing_duration', 'bool_coverage', 'nonzero_origin'])
+def test_opening_grid_keeps_explicit_finite_coverage(case):
+    report = {'source': {'sha256': 'a'*64, 'duration_seconds': 20},
+              'analysis': {'rhythm': {'status': 'estimated',
+                'beats_seconds': [float(value)/2 for value in range(33)],
+                'downbeats_seconds': [float(value)*2 for value in range(9)],
+                'coverage_seconds': [0., 16.]}}}
+    if case == 'past_coverage': report['analysis']['rhythm']['coverage_seconds'][1] = 15.
+    if case == 'missing_duration': report['source'].pop('duration_seconds')
+    if case == 'bool_coverage': report['analysis']['rhythm']['coverage_seconds'][0] = False
+    if case == 'nonzero_origin': report['analysis']['rhythm']['coverage_seconds'][0] = 1.
+    result = module().grid_from_report(report, 8000)
+    if case == 'valid':
+        assert result['status'] == 'estimated' and result['coverage_seconds'] == [0., 16.]
+        assert result['downbeat_indices'] == list(range(0, 33, 4))
+    else:
+        assert result['status'] == 'unsupported'
+
+
+def published_rhythm_origin(folder, source, payload):
+    """Controlled supervisor boundary; real source-clock decode, no ML claim."""
+    from djai.audio import native_decoded_timeline, probe
+    from djai.cache import atomic_json
+    folder.mkdir()
+    owner = module()
+    identity = digest(source)
+    result_path, request_path, status_path = folder/'intro-rhythm.json', folder/'job.json', folder/'job-status.json'
+    backend = payload.get('backend', 'beat_this')
+    request = {'source': str(source), 'source_sha256': identity, 'destination': str(folder),
+               'producer_module': 'djai.intro_rhythm_worker', 'backend': backend}
+    atomic_json(request_path, request)
+    required = {'intro_rhythm_worker.py', 'models.py', 'audio.py', 'jobs.py', 'intro_preparation.py'}
+    if backend == 'allinone_opening': required.update({'structure_model.py', 'structure_features.py'})
+    implementations = {str(Path(owner.__file__).with_name(name).resolve()):
+                       digest(Path(owner.__file__).with_name(name)) for name in required}
+    native = native_decoded_timeline(source, expected_sha256=identity)
+    result = dict(payload, producer_module='djai.intro_rhythm_worker', backend=backend,
+                  source=dict(probe(source), sha256=identity, duration_seconds=native['source_duration_seconds']),
+                  source_timeline=native['source_timeline'], result_path=str(result_path),
+                  resources={'peak_process_tree_rss_mib': 512., 'elapsed_seconds': .5},
+                  supervision={'cleanup_complete': True, 'containment_mode': 'observed_pid_birth',
+                    'unobserved_descendants_excluded': True, 'request_sha256': digest(request_path),
+                    'worker_result_sha256_before_supervisor_fields': 'd'*64,
+                    'implementation_hashes': implementations})
+    atomic_json(result_path, result)
+    status = {'status': 'complete', 'source_sha256': identity, 'source_header': probe(source),
+              'cleanup_complete': True, 'cleanup_state': 'verified_observed_identities',
+              'containment_mode': 'observed_pid_birth', 'unobserved_descendants_excluded': True,
+              'observed_process_identities': [{'pid': 123, 'creation_time': 1.}],
+              'request_sha256': digest(request_path), 'result_sha256': digest(result_path),
+              'worker_result_sha256_before_supervisor_fields': 'd'*64,
+              'implementation_hashes': implementations}
+    status.update(resources=result['resources'], limits={'memory_mib': 3072, 'timeout_seconds': 600})
+    atomic_json(status_path, status)
+    return result
+
+
+def primary_model_control(tmp_path, source, monkeypatch):
+    """Current installed-model boundary substitute; no inference/download."""
+    import djai.models as models
+    folder = tmp_path/'primary-model-control'
+    folder.mkdir()
+    checkpoint, manifest_path = folder/'small0.ckpt', folder/'manifest.json'
+    checkpoint.write_bytes(b'controlled primary model identity')
+    manifest = {'sha256': digest(checkpoint), 'name': 'controlled current beat model'}
+    manifest_path.write_text(json.dumps(manifest))
+    monkeypatch.setattr(models, 'installed_model', lambda: (checkpoint, manifest))
+    return {'model': manifest, 'dependencies_sha256': {
+        str(source): digest(source), str(checkpoint): digest(checkpoint), str(manifest_path): digest(manifest_path)}}
+
+
+def test_automatic_independent_fallback_keeps_primary_refusal_and_receipt_hashes(tmp_path, monkeypatch):
+    import djai.jobs as jobs
+    import djai.structure_model as structure
+    source, separation, _, record = packet(tmp_path)
+    identity = digest(source)
+    manifest = {'sha256': 'b'*64}
+    primary = {'status': 'complete', 'source_sha256': identity,
+               'source': {'sha256': identity, 'duration_seconds': 32.5},
+               'analysis': {'rhythm': {'status': 'unavailable', 'beats_seconds': [], 'downbeats_seconds': []}}}
+    primary.update(primary_model_control(tmp_path, source, monkeypatch))
+    secondary = {'status': 'complete', 'source_sha256': identity,
+                 'source': {'sha256': identity, 'duration_seconds': 32.5},
+                 'backend': 'allinone_opening', 'model': manifest,
+                 'dependencies_sha256': {str(source): identity, str(separation): digest(separation)},
+                 'analysis': {'rhythm': {'status': 'estimated',
+                    'beats_seconds': [float(value)/2 for value in range(33)],
+                    'downbeats_seconds': [float(value)*2 for value in range(9)],
+                    'coverage_seconds': [0., 16.]}}}
+    calls = []
+    def run(*args, **kwargs):
+        calls.append(kwargs)
+        value = primary if len(calls) == 1 else secondary
+        folder = tmp_path/('primary' if len(calls) == 1 else 'secondary')
+        return published_rhythm_origin(folder, source, value)
+    monkeypatch.setattr(jobs, 'run_worker', run)
+    monkeypatch.setattr(structure, 'installed_structure_model', lambda: manifest)
+    owner = module()
+    monkeypatch.setattr(owner, '_independent_rhythm_available', lambda: True)
+    grid = owner._automatic_rhythm_grid(source, separation, tmp_path, lambda value: value)
+    rows = grid['rhythm_evidence']['reports']
+    assert grid['status'] == 'estimated' and rows[0]['grid_status'] == 'unsupported'
+    assert grid['rhythm_evidence']['selected_report_index'] == 1
+    assert rows[0]['sha256'] == digest(rows[0]['result_path'])
+    assert calls[1]['parameters']['backend'] == 'allinone_opening'
+    assert all(row['memory_mib'] == 3072 and row['timeout_seconds'] == 600 for row in calls)
+    deps = {}
+    owner._verify_grid_rhythm_evidence(grid, source, sf.info(source), deps)
+    assert str(tmp_path/'primary/intro-rhythm.json') in deps and str(tmp_path/'secondary/intro-rhythm.json') in deps
+    Path(rows[0]['result_path']).write_text('{}')
+    with pytest.raises(ValueError, match='receipt changed'):
+        owner._verify_grid_rhythm_evidence(grid, source, sf.info(source), {})
+
+
+@pytest.mark.parametrize('case', ['source', 'model', 'coverage'])
+def test_independent_report_rejects_changed_source_model_or_missing_coverage(tmp_path, monkeypatch, case):
+    import djai.structure_model as structure
+    source = tmp_path/'source.wav'
+    sf.write(source, np.zeros((24000, 2), dtype=np.float32), 8000, subtype='FLOAT')
+    identity = digest(source)
+    manifest = {'sha256': 'a'*64}
+    report = {'status': 'complete', 'source_sha256': identity, 'source': {'sha256': identity},
+              'backend': 'allinone_opening', 'model': manifest,
+              'dependencies_sha256': {str(source): identity},
+              'analysis': {'rhythm': {'coverage_seconds': [0., 90.]}}}
+    monkeypatch.setattr(structure, 'installed_structure_model', lambda: manifest)
+    if case == 'source': report['source']['sha256'] = '0'*64
+    if case == 'model': report['model'] = {'sha256': '0'*64}
+    if case == 'coverage': report['analysis']['rhythm'].pop('coverage_seconds')
+    if case != 'source': report = published_rhythm_origin(tmp_path/'origin', source, report)
+    with pytest.raises(ValueError):
+        module()._bound_rhythm_report(report, source)
+
+
+@pytest.mark.parametrize('case', ['invented_origin', 'partial_origin', 'native_clock', 'implementation', 'model_binding', 'checkpoint_binding'])
+def test_rhythm_origin_and_native_clock_are_independently_checked(tmp_path, monkeypatch, case):
+    from djai.cache import atomic_json
+    source = tmp_path/'source.wav'
+    sf.write(source, np.zeros((24000, 2), dtype=np.float32), 8000, subtype='FLOAT')
+    payload = {'status': 'complete', 'source_sha256': digest(source),
+               'analysis': {'rhythm': {'status': 'estimated'}}}
+    payload.update(primary_model_control(tmp_path, source, monkeypatch))
+    report = published_rhythm_origin(tmp_path/'origin', source, payload)
+    result_path, status_path = Path(report['result_path']), tmp_path/'origin/job-status.json'
+    status = json.loads(status_path.read_text())
+    if case == 'invented_origin': report.pop('supervision')
+    if case == 'partial_origin': status['cleanup_complete'] = False
+    if case == 'native_clock': report['source_timeline']['frames'] += 1
+    if case == 'implementation':
+        path = str(Path(module().__file__).resolve())
+        report['supervision']['implementation_hashes'][path] = '0'*64
+        status['implementation_hashes'] = report['supervision']['implementation_hashes']
+    if case == 'model_binding': report['model'] = {'sha256': '0'*64}
+    if case == 'checkpoint_binding': (tmp_path/'primary-model-control/small0.ckpt').write_bytes(b'changed model')
+    atomic_json(result_path, report)
+    status['result_sha256'] = digest(result_path)
+    atomic_json(status_path, status)
+    with pytest.raises(ValueError):
+        module()._bound_rhythm_report(report, source)
+
+
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -717,7 +878,10 @@ def test_older_caption_normalizer_replays_only_identical_word_projection(tmp_pat
 @pytest.mark.parametrize('damage', ['unknown_policy', 'changed_words'])
 def test_caption_policy_replay_cannot_change_any_classification(tmp_path, monkeypatch, damage):
     source, root, result, _, _ = typed_vocal_reports(tmp_path, monkeypatch)
-    projection = result['transcription']['lexical_projection']
+    # A saved JSON report has separate word objects in each field. Preserve
+    # that boundary so this control alters only the stored caption projection.
+    projection = json.loads(json.dumps(result['transcription']['lexical_projection']))
+    result['transcription']['lexical_projection'] = projection
     projection['policy']['normalization'] = 'NFKC casefold, combining-mark removal, boundary punctuation stripping'
     if damage == 'unknown_policy':
         projection['policy']['normalization'] = 'arbitrary replacement policy'

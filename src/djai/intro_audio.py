@@ -32,6 +32,20 @@ def _pcm_hash(value):
     return hashlib.sha256(np.asarray(value, dtype='<f4').tobytes(order='C')).hexdigest()
 
 
+def apply_uniform_output_gain(pcm, gain):
+    """One linked constant attenuation; preserve timing and original input bytes."""
+    pcm = _pcm(pcm, 'uniform output source')
+    if (type(gain) not in (int, float) or not np.isfinite(gain) or not 0 < gain <= 1
+            or pcm.dtype != np.float32):
+        raise ValueError('Uniform output gain requires FLOAT32 PCM and a finite nonboosting gain.')
+    if gain == 1:
+        return pcm.copy()
+    transformed = (pcm.astype(np.float64) * gain).astype(np.float32)
+    if not np.isfinite(transformed).all():
+        raise ValueError('Uniform output gain produced nonfinite PCM.')
+    return transformed
+
+
 def fade_melody_preroll(original, other, rate, *, protected_tail_frames=0):
     """Admit broad OTHER smoothly, retaining the canonical separation residual."""
     _frame(rate, 'sample rate', minimum=8000, maximum=192000)

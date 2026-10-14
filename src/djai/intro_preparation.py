@@ -12,7 +12,7 @@ import numpy as np
 import soundfile as sf
 
 from .cache import file_hash, atomic_json
-from .intro_audio import make_intro, assemble_prefix, fade_melody_preroll
+from .intro_audio import make_intro, assemble_prefix, fade_melody_preroll, apply_uniform_output_gain
 from .intro_selection import select_intro
 
 
@@ -50,6 +50,15 @@ def grid_from_report(report, rate):
                 or any(a >= b for a, b in zip(values, values[1:]))):
             return unsupported
     beat_array = np.asarray(beats)
+    coverage = rhythm.get('coverage_seconds')
+    if coverage is not None:
+        duration = report.get('source', {}).get('duration_seconds')
+        if (not isinstance(coverage, list) or len(coverage) != 2 or coverage[0] != 0
+                or any(type(v) not in (float, int) or not math.isfinite(v) for v in coverage)
+                or type(duration) not in (float, int) or not math.isfinite(duration)
+                or not 0 < coverage[1] <= duration
+                or any(value > coverage[1] for value in beats+bars)):
+            return unsupported
     period = float(np.median(np.diff(beat_array)))
     positions = []
     for bar in bars:
@@ -99,7 +108,165 @@ def grid_from_report(report, rate):
     if pruning is not None:
         result['phase_pruning'] = pruning
         result['method'] = 'observed dominant beat-index phase pruning; no invented downbeats'
+    if coverage is not None:
+        result['coverage_seconds'] = coverage
+        result['coverage_kind'] = 'bounded_opening_estimate_later_source_unknown'
     return result
+
+
+def _bound_rhythm_report(report, source):
+    identity = file_hash(source)
+    if (report.get('status') != 'complete' or report.get('source_sha256') != identity
+            or report.get('source', {}).get('sha256') != identity):
+        raise ValueError('Rhythm report does not bind the unchanged original source.')
+    result_path = Path(report.get('result_path', '')).absolute()
+    if (not result_path.is_file() or result_path.resolve(strict=True) != result_path
+            or result_path.name != 'intro-rhythm.json'):
+        raise ValueError('Rhythm report lacks its owned completed origin.')
+    status_path, request_path = result_path.parent/'job-status.json', result_path.parent/'job.json'
+    supervision = report.get('supervision')
+    if not status_path.is_file() or not request_path.is_file() or not isinstance(supervision, dict):
+        raise ValueError('Rhythm report lacks a completed supervisor/request origin.')
+    status, request = _read(status_path), _read(request_path)
+    implementations = supervision.get('implementation_hashes')
+    required = {'intro_rhythm_worker.py', 'models.py', 'audio.py', 'jobs.py', 'intro_preparation.py'}
+    if report.get('backend') == 'allinone_opening':
+        required.update({'structure_model.py', 'structure_features.py'})
+    current = {str(Path(__file__).with_name(name).resolve(strict=True)):
+               file_hash(Path(__file__).with_name(name)) for name in required}
+    identities = status.get('observed_process_identities')
+    raw_hash = supervision.get('worker_result_sha256_before_supervisor_fields')
+    resources, limits = status.get('resources'), status.get('limits')
+    valid_resources = (isinstance(resources, dict) and isinstance(limits, dict)
+        and all(type(resources.get(name)) in (int, float) and math.isfinite(resources[name])
+                and resources[name] > 0 for name in ('peak_process_tree_rss_mib', 'elapsed_seconds'))
+        and type(limits.get('timeout_seconds')) in (int, float) and 1 <= limits['timeout_seconds'] <= 600
+        and type(limits.get('memory_mib')) in (int, float) and 512 <= limits['memory_mib'] <= 3072
+        and resources['elapsed_seconds'] <= limits['timeout_seconds']
+        and resources['peak_process_tree_rss_mib'] <= limits['memory_mib'])
+    valid_observed = (isinstance(identities, list) and bool(identities)
+        and all(isinstance(row, dict) and type(row.get('pid')) is int and row['pid'] > 0
+                and type(row.get('creation_time')) in (int, float)
+                and math.isfinite(row['creation_time']) and row['creation_time'] > 0 for row in identities))
+    if (status.get('status') != 'complete' or status.get('cleanup_complete') is not True
+            or supervision.get('cleanup_complete') is not True or not valid_observed or not valid_resources
+            or report.get('resources') != resources
+            or not isinstance(raw_hash, str) or len(raw_hash) != 64
+            or any(character not in '0123456789abcdef' for character in raw_hash)
+            or status.get('cleanup_state') != 'verified_observed_identities'
+            or status.get('containment_mode') != 'observed_pid_birth'
+            or supervision.get('containment_mode') != 'observed_pid_birth'
+            or status.get('unobserved_descendants_excluded') is not True
+            or supervision.get('unobserved_descendants_excluded') is not True
+            or status.get('source_sha256') != identity or request.get('source_sha256') != identity
+            or request.get('source') != str(source) or request.get('destination') != str(result_path.parent)
+            or request.get('producer_module') != 'djai.intro_rhythm_worker'
+            or report.get('producer_module') != 'djai.intro_rhythm_worker'
+            or request.get('backend', 'beat_this') != report.get('backend')
+            or status.get('result_sha256') != file_hash(result_path)
+            or _read(result_path) != report
+            or status.get('request_sha256') != file_hash(request_path)
+            or supervision.get('request_sha256') != file_hash(request_path)
+            or status.get('worker_result_sha256_before_supervisor_fields') != supervision.get('worker_result_sha256_before_supervisor_fields')
+            or not isinstance(implementations, dict) or status.get('implementation_hashes') != implementations
+            or any(implementations.get(path) != expected for path, expected in current.items())):
+        raise ValueError('Rhythm origin/request/supervision/current implementation closure differs.')
+    from .audio import native_decoded_timeline, probe
+    native = native_decoded_timeline(source, expected_sha256=identity)
+    if (report.get('source_timeline') != native['source_timeline']
+            or status.get('source_header') != probe(source)
+            or report.get('source', {}).get('sample_rate_hz') != native['source_timeline']['sample_rate_hz']
+            or report.get('source', {}).get('channels') != native['source_timeline']['channels']
+            or report.get('source', {}).get('duration_seconds') != native['source_duration_seconds']):
+        raise ValueError('Rhythm report native original source clock differs.')
+    bindings = report.get('dependencies_sha256', {})
+    if not isinstance(bindings, dict):
+        raise ValueError('Invalid rhythm dependency bindings.')
+    for path, expected in bindings.items():
+        if file_hash(Path(path).resolve(strict=True)) != expected:
+            raise ValueError('Rhythm report dependency changed.')
+    if report.get('backend') == 'beat_this':
+        from .models import installed_model
+        installed = installed_model()
+        if installed is None:
+            raise ValueError('Primary rhythm checkpoint is no longer installed.')
+        checkpoint, manifest = installed
+        checkpoint = Path(checkpoint).resolve(strict=True)
+        manifest_path = checkpoint.parent/'manifest.json'
+        if (report.get('model') != manifest
+                or bindings.get(str(source)) != identity
+                or bindings.get(str(checkpoint)) != manifest.get('sha256')
+                or bindings.get(str(manifest_path)) != file_hash(manifest_path)
+                or file_hash(checkpoint) != manifest.get('sha256')):
+            raise ValueError('Primary rhythm checkpoint/manifest closure differs from installed model.')
+    if report.get('backend') == 'allinone_opening':
+        from .structure_model import installed_structure_model
+        current = installed_structure_model()
+        if (not bindings or current is None or report.get('model') != current
+                or report.get('analysis', {}).get('rhythm', {}).get('coverage_seconds') is None):
+            raise ValueError('Independent rhythm model/coverage closure is unavailable.')
+    return dict(bindings, **{str(path): file_hash(path) for path in (result_path, status_path, request_path)})
+
+
+def _independent_rhythm_available():
+    import importlib.util
+    from .structure_model import installed_structure_model
+    return (all(importlib.util.find_spec(name) is not None for name in ('torch', 'allin1_infer', 'madmom_infer'))
+            and installed_structure_model() is not None)
+
+
+def _automatic_rhythm_grid(source, separation_path, output_root, remaining):
+    """Keep both backend receipts; fallback admits no unsupported primary anchors."""
+    from .jobs import run_worker
+    record = _read(separation_path)
+    rate = sf.info(record['canonical_path']).samplerate
+    primary = run_worker(source, output_root/'analysis', module='djai.intro_rhythm_worker',
+                         result_name='intro-rhythm.json', parameters={'producer_module': 'djai.intro_rhythm_worker'},
+                         timeout_seconds=remaining(600), memory_mib=3072)
+    _bound_rhythm_report(primary, source)
+    grid = grid_from_report(primary, rate)
+    reports = [{'backend': 'beat_this', 'result_path': primary['result_path'],
+                'sha256': file_hash(Path(primary['result_path'])), 'grid_status': grid['status']}]
+    selected = 0
+    if grid['status'] != 'estimated' and _independent_rhythm_available():
+        secondary = run_worker(source, output_root/'analysis', module='djai.intro_rhythm_worker',
+                               result_name='intro-rhythm.json', parameters={
+                                   'backend': 'allinone_opening',
+                                   'producer_module': 'djai.intro_rhythm_worker',
+                                   'separation_path': str(Path(separation_path).resolve(strict=True)),
+                                   'separation_sha256': file_hash(Path(separation_path))},
+                               timeout_seconds=remaining(600), memory_mib=3072)
+        _bound_rhythm_report(secondary, source)
+        grid = grid_from_report(secondary, rate)
+        reports.append({'backend': 'allinone_opening', 'result_path': secondary['result_path'],
+                        'sha256': file_hash(Path(secondary['result_path'])), 'grid_status': grid['status']})
+        selected = 1
+    grid['rhythm_evidence'] = {'reports': reports, 'selected_report_index': selected,
+                              'method': 'primary refusal retained; independent observed opening backend fallback',
+                              'professional_qualified': False}
+    return grid
+
+
+def _verify_grid_rhythm_evidence(grid, source, info, dependencies):
+    evidence = grid.get('rhythm_evidence')
+    if evidence is None:
+        return
+    reports, selected = evidence.get('reports'), evidence.get('selected_report_index')
+    if (not isinstance(reports, list) or not 1 <= len(reports) <= 2
+            or type(selected) is not int or not 0 <= selected < len(reports)):
+        raise ValueError('Invalid source-bound grid report closure.')
+    converted = []
+    for row in reports:
+        path = Path(row['result_path']).resolve(strict=True)
+        if file_hash(path) != row['sha256']:
+            raise ValueError('Original rhythm backend receipt changed.')
+        report = _read(path)
+        dependencies.update(_bound_rhythm_report(report, source))
+        dependencies[str(path)] = row['sha256']
+        converted.append(grid_from_report(report, info.samplerate))
+    actual = {key: value for key, value in grid.items() if key != 'rhythm_evidence'}
+    if actual != converted[selected]:
+        raise ValueError('Selected grid differs from replayed observed rhythm report.')
 
 
 def _inputs(source, separation_path, grid_path):
@@ -123,6 +290,7 @@ def _inputs(source, separation_path, grid_path):
         raise ValueError('Exactly four aligned broad stems are required.')
     dependencies = {str(source): identity, str(canonical): separation['canonical_sha256'],
                     str(separation_path): file_hash(separation_path), str(grid_path): file_hash(grid_path)}
+    _verify_grid_rhythm_evidence(grid, source, info, dependencies)
     stems = {}
     for row in rows:
         path = Path(row['path']).resolve(strict=True)
@@ -227,7 +395,7 @@ class IntroHeadroomError(ValueError):
         self.evidence = evidence
 
 
-def match_intro_levels(base, effect, body_reference, rate):
+def match_intro_levels(base, effect, body_reference, rate, *, defer_output_headroom=False):
     """Match the first repeated phrase to a source passage with the real EBU meter.
 
     This is gain matching, not mastering or a musical-energy assessment. Refuse
@@ -235,6 +403,8 @@ def match_intro_levels(base, effect, body_reference, rate):
     """
     from .quality import loudness
     from .intro_audio import _pcm, _frame
+    if type(defer_output_headroom) is not bool:
+        raise ValueError('Deferred output headroom requires an explicit boolean policy.')
     rate = _frame(rate, 'sample rate', minimum=8000, maximum=192000)
     arrays = [_pcm(x, label) for x, label in ((base, 'intro base'), (effect, 'intro effect'),
                                             (body_reference, 'source reference'))]
@@ -261,13 +431,13 @@ def match_intro_levels(base, effect, body_reference, rate):
         evidence = {'status': 'unsupported_headroom', 'raw_intro': raw_phrase,
                     'raw_full_intro': raw_full, 'source_reference': reference,
                     'requested_gain_db': gain_db, 'true_peak_ceiling_dbfs': ceiling}
-        if raw_full['true_peak_dbfs']+gain_db > ceiling:
+        if not defer_output_headroom and raw_full['true_peak_dbfs']+gain_db > ceiling:
             raise IntroHeadroomError('Requested intro loudness match exceeds supported true-peak headroom.', evidence)
         gain = 10**(gain_db/20)
         matched_base, matched_effect = (x.astype(np.float64)*gain for x in (base, effect))
         if not np.isfinite(matched_base).all() or not np.isfinite(matched_effect).all():
             raise ValueError('Level-matched intro/effect contains nonfinite PCM.')
-        if np.max(np.abs(matched_base+matched_effect), initial=0) >= 1:
+        if not defer_output_headroom and np.max(np.abs(matched_base+matched_effect), initial=0) >= 1:
             raise IntroHeadroomError('Level-matched intro/effect lacks finite sample headroom.', evidence)
         matched_base, matched_effect = matched_base.astype(np.float32), matched_effect.astype(np.float32)
         matched = measured(scan('matched-phrase', matched_base[:len(base)//2]))
@@ -275,11 +445,12 @@ def match_intro_levels(base, effect, body_reference, rate):
         delta = matched['integrated_lufs']-reference['integrated_lufs']
         if abs(delta) > .3:
             raise ValueError('Measured intro level/headroom failed the publication policy.')
-        if combined['true_peak_dbfs'] > -1.1:
+        if not defer_output_headroom and combined['true_peak_dbfs'] > -1.1:
             evidence.update(matched_intro=matched, combined_intro_effect=combined)
             raise IntroHeadroomError('Measured intro/effect exceeds the supported true-peak headroom.', evidence)
     return matched_base, matched_effect, {
-        'status': 'matched', 'method': 'ffmpeg_ebu_phrase_reference_single_intro_gain',
+        'status': 'matched_pending_uniform_output_headroom' if defer_output_headroom else 'matched',
+        'method': 'ffmpeg_ebu_phrase_reference_single_intro_gain',
         'raw_intro': raw_phrase, 'source_reference': reference, 'matched_intro': matched,
         'combined_intro_effect': combined, 'requested_gain_db': gain_db, 'applied_gain_db': gain_db,
         'matched_reference_delta_lu': delta, 'true_peak_ceiling_dbfs': ceiling,
@@ -291,7 +462,7 @@ def match_intro_levels(base, effect, body_reference, rate):
                         'This is gain matching without compression or limiting.']}
 
 
-def _prepare_ranked_donor(stems, selection, canonical, info, dependencies):
+def _prepare_ranked_donor(stems, selection, canonical, info, dependencies, *, defer_output_headroom=False):
     """Try only the already admitted donors, only after measured headroom refusal."""
     candidates = selection.get('candidates')
     if not isinstance(candidates, list) or not 1 <= len(candidates) <= 3:
@@ -316,12 +487,14 @@ def _prepare_ranked_donor(stems, selection, canonical, info, dependencies):
                                     dtype='float32', always_2d=True)
         attempt = {'candidate_ordinal': ordinal, 'source_candidate': candidate}
         try:
-            base, effect, levels = match_intro_levels(base, effect, reference, info.samplerate)
+            options = {'defer_output_headroom': True} if defer_output_headroom else {}
+            base, effect, levels = match_intro_levels(base, effect, reference, info.samplerate, **options)
         except IntroHeadroomError as error:
             attempt.update(status='unsupported_headroom', reason=str(error), level_evidence=error.evidence)
             attempts.append(attempt)
             continue
-        attempt.update(status='passed_level_and_headroom_policy', level_evidence=levels)
+        attempt.update(status='passed_relative_levels_pending_output_headroom' if defer_output_headroom
+                       else 'passed_level_and_headroom_policy', level_evidence=levels)
         attempts.append(attempt)
         _verify(dependencies)
         selected = {**selection, **candidate, 'selected_candidate_ordinal': ordinal}
@@ -376,7 +549,7 @@ def audit_intro_handoff(path, cue_frame):
 
 
 def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_start,
-                                    beats_per_bar, body_reference):
+                                    beats_per_bar, body_reference, *, defer_output_headroom=False):
     """Review up to nine groove fades/lifts against actual rendered local levels.
 
     The accompaniment admission and source pickup stay on their original
@@ -384,6 +557,8 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
     3 dB of smooth gain admission confined to its final beat.
     """
     from .intro_audio import _pcm, _frame
+    if type(defer_output_headroom) is not bool:
+        raise ValueError('Deferred output headroom requires an explicit boolean policy.')
     if type(rate) is not int or not 8000 <= rate <= 192000:
         raise ValueError('Prefix review requires a supported source sample rate.')
     if type(beats_per_bar) is not int or not 2 <= beats_per_bar <= 7:
@@ -421,7 +596,7 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
                                                 base_fade_frames=fade_frames)
             attempt = {'base_fade_frames': fade_frames, 'final_beat_gain_db': gain_db, 'status': 'failed'}
             attempts.append(attempt)
-            if not np.isfinite(prefix).all() or float(np.max(np.abs(prefix))) >= 1:
+            if not np.isfinite(prefix).all() or (not defer_output_headroom and float(np.max(np.abs(prefix))) >= 1):
                 attempt['reason'] = 'Candidate lacks sample headroom.'
                 continue
             excerpt = np.concatenate((prefix[start:], reference[:math.ceil(3.2*rate)]))
@@ -432,12 +607,15 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
             attempt.update(momentary_delta_lu=report['momentary_delta_lu'],
                            short_term_delta_lu=report['short_term_delta_lu'], true_peak_dbfs=peak)
             if (report['status'] != 'passed_engineering_policy'
-                    or type(peak) not in (int, float) or not math.isfinite(peak) or peak > -1.1):
+                    or type(peak) not in (int, float) or not math.isfinite(peak)
+                    or not defer_output_headroom and peak > -1.1):
                 attempt['reason'] = report.get('reason', 'Candidate lacks measured true-peak headroom.')
                 continue
-            attempt['status'] = 'passed_engineering_policy'
+            reviewed_status = ('passed_relative_levels_pending_output_headroom' if defer_output_headroom
+                               else 'passed_engineering_policy')
+            attempt['status'] = reviewed_status
             junction['level_review'] = {
-                'status': 'passed_engineering_policy', 'attempts': attempts,
+                'status': reviewed_status, 'attempts': attempts,
                 'accepted_base_fade_frames': fade_frames,
                 'accepted_final_beat_gain_db': gain_db, 'final_beat_gain_frames': beat,
                 'method': 'bounded groove fades and final-beat gains reviewed on saved local PCM',
@@ -697,30 +875,85 @@ def verify_vocal_entry_evidence_publication(result, owned_root, source_path):
     """Closure before/after supervisor decoration; production reuse checks status."""
     _vocal_report_projection(result, owned_root, source_path)
 
+def _uniform_headroom(prefix, canonical, reference, info):
+    """Choose linked attenuation from actual assembled-prefix and source peaks.
+
+    FLOAT32 intermediates may exceed unity, but remain private and unclipped.
+    Source-wide peak conservatively bounds the retained original body.
+    Final complete saved output still needs its separate measured gates.
+    """
+    from .quality import loudness
+    ceiling, meter_rounding_guard = -1.15, .05
+    with tempfile.TemporaryDirectory(prefix='djai-uniform-output-') as folder:
+        def scan(name, pcm):
+            path = Path(folder)/(name+'.wav')
+            sf.write(path, pcm, info.samplerate, subtype='FLOAT')
+            return loudness(path, len(pcm)/info.samplerate)
+        def measured(row):
+            if (row.get('status') != 'measured'
+                    or any(type(row.get(k)) not in (int, float) or not math.isfinite(row[k])
+                           for k in ('integrated_lufs', 'true_peak_dbfs'))):
+                raise ValueError('Uniform output headroom requires finite measured levels and true peak.')
+            return row
+        untrimmed_prefix = measured(scan('untrimmed-prefix', prefix))
+        original_source = measured(loudness(canonical, info.frames/info.samplerate))
+        controlling_peak = max(untrimmed_prefix['true_peak_dbfs'], original_source['true_peak_dbfs'])
+        gain_db = min(0., ceiling-meter_rounding_guard-controlling_peak)
+        gain = float(10**(gain_db/20))
+        trimmed = apply_uniform_output_gain(prefix, gain)
+        gained_reference = apply_uniform_output_gain(reference, gain)
+        actual_reference = measured(scan('gained-reference', gained_reference))
+        actual_intro = measured(scan('gained-first-phrase', trimmed[:len(prefix)//2]))
+        delta = actual_intro['integrated_lufs']-actual_reference['integrated_lufs']
+        if not math.isfinite(delta) or abs(delta) > .3:
+            raise ValueError('Uniform output gain failed measured phrase/reference continuity.')
+    return trimmed, gain, {
+        'status': 'planned_pending_complete_saved_output',
+        'method': 'one_constant_linked_stereo_gain_on_entire_intro_and_body',
+        'untrimmed_prefix': untrimmed_prefix, 'original_full_source': original_source,
+        'applied_gain_db': gain_db, 'applied_gain_linear': gain,
+        'true_peak_ceiling_dbfs': ceiling, 'meter_rounding_guard_db': meter_rounding_guard,
+        'gained_reference': actual_reference, 'gained_intro_phrase': actual_intro,
+        'matched_reference_delta_lu': delta,
+        'limiting_applied': False, 'compression_applied': False,
+        'original_source_file_modified': False, 'professional_qualified': False,
+        'limitations': ['Full original source peak conservatively bounds the retained body.',
+                        'FFmpeg observations are rounded to 0.1 dB/LU.',
+                        'Constant gain preserves relative levels, not professional musical quality.',
+                        'Complete saved output and encoded derivatives need fresh true-peak checks.']}
+
+
 def prepare_from_evidence(source, separation_path, grid_path, destination, *, cue_policy='first_vocal',
-                          vocal_evidence_path=None):
+                          vocal_evidence_path=None, vocal_pickup_policy='preserve_bounded_pickup',
+                          headroom_policy='preserve_source_pcm'):
     """Prepare and verify saved WAVs from bound existing analysis evidence."""
     destination = Path(destination).absolute()
+    if headroom_policy not in ('preserve_source_pcm', 'uniform_output_gain'):
+        raise ValueError('Unknown intro headroom policy.')
+    uniform = headroom_policy == 'uniform_output_gain'
     if destination.exists():
         raise FileExistsError('Intro output directory already exists.')
     source, canonical, stems, grid, info, dependencies = _inputs(source, separation_path, grid_path)
     vocal_evidence = _vocal_entry_input(vocal_evidence_path, source, canonical, stems, info, dependencies)
-    selection = select_intro(stems, grid, cue_policy=cue_policy, vocal_evidence=vocal_evidence)
+    selection = select_intro(stems, grid, cue_policy=cue_policy, vocal_evidence=vocal_evidence,
+                             vocal_pickup_policy=vocal_pickup_policy)
     result = {'status': 'complete', 'source_sha256': dependencies[str(source)],
-              'preparation_status': 'unsupported', 'selection': selection,
+              'preparation_status': 'unsupported', 'selection': selection, 'headroom_policy': headroom_policy,
               'professional_qualified': False, 'voice_absence_established': False,
               'dependencies_sha256': dependencies,
               'limitations': ['Musical meter, donor and cue are estimated; no expert acceptance.',
                              'Broad separated accompaniment may contain vocal leakage.',
-                             'Original song body is preserved as decoded FLOAT32 PCM.']}
+                             ('Original song body has only a recorded common output attenuation.' if uniform
+                              else 'Original song body is preserved as decoded FLOAT32 PCM.')]}
     if selection['status'] != 'selected':
         _verify(dependencies)
         destination.mkdir(parents=True, exist_ok=False)
         atomic_json(destination/'intro.json', result)
         return result
     try:
+        options = {'defer_output_headroom': True} if uniform else {}
         selection, base, effect, construction, reference = _prepare_ranked_donor(
-            stems, selection, canonical, info, dependencies)
+            stems, selection, canonical, info, dependencies, **options)
     except IntroHeadroomError as error:
         destination.mkdir(parents=True, exist_ok=False)
         failure = {'status': 'failed', 'preparation_status': 'failed', 'published': False,
@@ -749,14 +982,38 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                             source_end_frame=cue, body_after_cue_modified=False)
     prefix, junction = prepare_prefix_with_level_review(
         base, effect, preroll, info.samplerate, construction['final_bar_start_frame'],
-        selection['beats_per_bar'], reference)
+        selection['beats_per_bar'], reference, **options)
     junction.update(source_preroll_start_frame=preroll_source_start, melody_entry=melody_entry)
+    output_gain = 1.
+    uniform_report = None
+    if uniform:
+        prefix, output_gain, uniform_report = _uniform_headroom(prefix, canonical, reference, info)
+        junction['prefix_peak_before_uniform_gain'] = junction['prefix_peak']
+        junction['prefix_peak'] = float(np.max(np.abs(prefix)))
+        junction['post_cue_gain'] = output_gain
+        junction['base_before_final_bar_identity_before_uniform_gain'] = junction.pop('base_before_final_bar_sample_identity')
+        junction['base_before_final_bar_constant_gain_equivalence'] = True
+        construction['level_matching'].update(
+            final_output_gain_db=uniform_report['applied_gain_db'], body_gain=output_gain,
+            body_modified=output_gain != 1.,
+            final_matched_intro=uniform_report['gained_intro_phrase'],
+            final_source_reference=uniform_report['gained_reference'],
+            matched_reference_delta_lu=uniform_report['matched_reference_delta_lu'])
+        construction['candidate_level_review']['limitations'] = [
+            'The selected donor passes relative levels; saved-output headroom remains pending.',
+            'The complete intro and source body receive only one recorded constant output attenuation.',
+            'No clipping, limiting, compression, source-file mutation or musical qualification is implied.']
+        junction['level_review']['limitations'] = [
+            'This records private pre-trim geometry and local continuity review.',
+            'Complete saved output requires separate peak and continuity validation after common gain.',
+            'Local M/S checks do not establish groove or professional musical judgment.']
     if not np.isfinite(prefix).all() or float(np.max(np.abs(prefix))) >= 1:
         raise ValueError('Intro/pickup overlap lacks supported sample headroom; original body cannot be normalized.')
     _verify(dependencies)
     destination.mkdir(parents=True, exist_ok=False)
     full, intro, preview = (destination/name for name in ('prepared-song.wav', 'intro.wav', 'preview.wav'))
     expected_body = hashlib.sha256()
+    original_body = hashlib.sha256()
     try:
         sf.write(intro, prefix, info.samplerate, subtype='FLOAT')
         with sf.SoundFile(full, 'x', samplerate=info.samplerate, channels=2, subtype='FLOAT', format='WAV') as writer:
@@ -766,8 +1023,10 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                 for chunk in reader.blocks(blocksize=16384, dtype='float32', always_2d=True):
                     if not np.isfinite(chunk).all():
                         raise ValueError('Original source body contains nonfinite audio.')
-                    expected_body.update(chunk.astype('<f4', copy=False).tobytes())
-                    writer.write(chunk)
+                    original_body.update(chunk.astype('<f4', copy=False).tobytes())
+                    gained = apply_uniform_output_gain(chunk, output_gain) if uniform else chunk
+                    expected_body.update(gained.astype('<f4', copy=False).tobytes())
+                    writer.write(gained)
         actual_body = hashlib.sha256()
         with sf.SoundFile(full) as reader:
             if reader.frames != len(prefix)+info.frames-cue:
@@ -779,14 +1038,27 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
             sf.write(preview, reader.read(min(reader.frames, info.samplerate*60), dtype='float32', always_2d=True),
                      info.samplerate, subtype='FLOAT')
         if actual_body.hexdigest() != expected_body.hexdigest():
-            raise ValueError('Saved source body PCM differs from its original decode.')
+            raise ValueError('Saved source body PCM differs from its declared constant-gain transform.')
         handoff_levels = audit_intro_handoff(full, len(prefix))
         measured_output = handoff_levels['meter']['summary']
         peak = measured_output.get('true_peak_dbfs')
-        if type(peak) not in (int, float) or not math.isfinite(peak) or peak > -1.1:
-            raise ValueError('Saved output true peak is unavailable or exceeds -1.1dBTP; qualified mastering is required.')
+        output_peak_ceiling = -1.15 if uniform else -1.1
+        if type(peak) not in (int, float) or not math.isfinite(peak) or peak > output_peak_ceiling:
+            raise ValueError(f'Saved output true peak is unavailable or exceeds {output_peak_ceiling}dBTP; qualified mastering is required.')
         if handoff_levels['status'] != 'passed_engineering_policy':
             raise ValueError('Saved handoff loudness requires revision: '+handoff_levels.get('reason', 'unavailable evidence'))
+        if uniform_report is not None:
+            uniform_report.update(status='passed_complete_saved_output_peak_and_continuity',
+                                  saved_output_true_peak_dbfs=peak,
+                                  saved_output_sha256=file_hash(full))
+            result['uniform_output_headroom'] = uniform_report
+            construction['level_matching']['status'] = 'matched_with_verified_uniform_output_headroom'
+            construction['candidate_level_review']['saved_output_headroom_verified'] = True
+            junction['level_review']['final_saved_output_validation'] = {
+                'status': handoff_levels['status'], 'true_peak_dbfs': peak,
+                'momentary_delta_lu': handoff_levels['momentary_delta_lu'],
+                'short_term_delta_lu': handoff_levels['short_term_delta_lu'],
+                'source_sha256': file_hash(full)}
         _verify(dependencies)
         result.update(preparation_status='prepared_experimental', sample_rate_hz=info.samplerate,
                       cue_source_frame=cue, cue_output_frame=len(prefix), construction=construction,
@@ -794,7 +1066,11 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                       audio={'full': str(full), 'intro': str(intro), 'preview': str(preview)},
                       output_sha256={p.name: file_hash(p) for p in (full, intro, preview)},
                       verification={'original_decode_matches_canonical_pcm': True,
-                                    'body_float32_pcm_identity': True, 'source_body_pcm_sha256': expected_body.hexdigest(),
+                                    'body_float32_pcm_identity': original_body.hexdigest() == actual_body.hexdigest(),
+                                    'body_uniform_gain_equivalence': expected_body.hexdigest() == actual_body.hexdigest(),
+                                    'body_gain_linear': output_gain,
+                                    'source_body_pcm_sha256': original_body.hexdigest(),
+                                    'expected_gained_body_pcm_sha256': expected_body.hexdigest(),
                                     'saved_body_pcm_sha256': actual_body.hexdigest(), 'inserted_gap_frames': 0})
         atomic_json(destination/'intro.json', result)
         _verify(dependencies)
@@ -808,12 +1084,17 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
 
 
 def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, cue_policy='first_vocal',
-                  vocal_evidence_path=None, language=None):
+                  vocal_evidence_path=None, language=None, vocal_pickup_policy='preserve_bounded_pickup',
+                  headroom_policy='preserve_source_pcm'):
     """Public command: reuse evidence or invoke explicitly installed local models."""
     from .jobs import run_worker
     source, output_root = Path(source).resolve(strict=True), Path(output_root).absolute()
     if cue_policy not in {'first_vocal', 'opening'}:
         raise ValueError('Unsupported intro source cue policy.')
+    if vocal_pickup_policy not in {'preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'}:
+        raise ValueError('Unsupported intro vocal pickup policy.')
+    if headroom_policy not in {'preserve_source_pcm', 'uniform_output_gain'}:
+        raise ValueError('Unsupported intro headroom policy.')
     deadline = time.monotonic()+1800
     def remaining(maximum):
         seconds = min(maximum, deadline-time.monotonic())
@@ -840,11 +1121,7 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
         from .separation import separate
         separation_path = Path(separate(source, output_root/'analysis', timeout_seconds=remaining(1200))['result_path'])
     if grid_path is None:
-        record = _read(separation_path)
-        report = run_worker(source, output_root/'analysis', module='djai.intro_rhythm_worker',
-                            result_name='intro-rhythm.json', parameters={},
-                            timeout_seconds=remaining(600), memory_mib=3072)
-        grid = grid_from_report(report, sf.info(record['canonical_path']).samplerate)
+        grid = _automatic_rhythm_grid(source, separation_path, output_root, remaining)
         folder = output_root/('intro-grid-'+uuid.uuid4().hex)
         folder.mkdir(parents=True, exist_ok=False)
         grid_path = folder/'grid.json'
@@ -859,9 +1136,12 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
                                   'grid_sha256': file_hash(Path(grid_path))},
                               timeout_seconds=remaining(900), memory_mib=3072)
         vocal_evidence_path = Path(evidence['result_path'])
-    parameters = {'cue_policy': cue_policy, 'separation_path': str(Path(separation_path).resolve(strict=True)),
+    parameters = {'cue_policy': cue_policy, 'vocal_pickup_policy': vocal_pickup_policy,
+                  'separation_path': str(Path(separation_path).resolve(strict=True)),
                   'grid_path': str(Path(grid_path).resolve(strict=True)),
                   'separation_sha256': file_hash(Path(separation_path)), 'grid_sha256': file_hash(Path(grid_path))}
+    if headroom_policy != 'preserve_source_pcm':
+        parameters['headroom_policy'] = headroom_policy
     if vocal_evidence_path is not None:
         parameters.update(vocal_evidence_path=str(Path(vocal_evidence_path).resolve(strict=True)),
                           vocal_evidence_sha256=file_hash(Path(vocal_evidence_path)))

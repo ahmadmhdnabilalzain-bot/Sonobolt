@@ -298,28 +298,43 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
     beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
     onset = activity['onset_frame']
     preceding = [index for index in downbeats if beats[index] <= onset]
-    if not preceding:
+    musical_pickup = pickup_policy == 'preserve_half_beat_pickup'
+    if not preceding and not musical_pickup:
         raise ValueError('No counted bar precedes the estimated vocal onset; vocal pickup cannot enter the instrumental intro.')
-    index = preceding[-1]
     supported = []
     for ordinal in range(len(downbeats) - 4):
         sequence = downbeats[ordinal:ordinal + 5]
         if sequence == list(range(sequence[0], sequence[0] + 4 * meter + 1, meter)):
             supported.append(sequence)
+    if not preceding:
+        index = downbeats[0]
+        supporting = next((sequence for sequence in supported if sequence[0] == index), None)
+        if supporting is None or index+meter >= len(beats):
+            raise ValueError('A pre-first-bar pickup requires five forward observed downbeats.')
+        pickup_bound = round(float(np.median(np.diff(beats[index:index+meter+1])))/2)
+        if not 0 < beats[index]-onset <= pickup_bound:
+            raise ValueError('Pre-first-bar vocal pickup exceeds half an observed local beat.')
+    else:
+        index = preceding[-1]
     supporting = next((sequence for sequence in supported if index in sequence), None)
     if (supporting is None or index + meter not in downbeats
-            or not beats[index] <= onset < beats[index + meter]):
+            or (preceding and not beats[index] <= onset < beats[index + meter])):
         raise ValueError('No supported complete bar precedes and contains the estimated vocal onset.')
     # A near-boundary onset may be a phrase pickup or detector/grid timing
     # error. This is a bounded arrangement hypothesis, not a probability or
     # certified error interval. Preserve the source pickup; never quantize,
     # chop or move its first word onto the selected downbeat.
-    pickup_bound = round(rate * .07)  # Arrangement tolerance; not certified ASR/grid error.
+    pickup_bound = (round(float(np.median(np.diff(beats[index:index+meter+1])))/2)
+                    if musical_pickup else round(rate * .07))
     next_index = index + meter
     next_support = next((sequence for sequence in supported if next_index in sequence), None)
-    if (pickup_policy == 'preserve_bounded_pickup'
+    if (preceding and pickup_policy in {'preserve_bounded_pickup', 'preserve_half_beat_pickup'}
             and 0 < beats[next_index] - onset <= pickup_bound
             and next_support is not None and next_index + meter in downbeats):
+        if musical_pickup:
+            next_support = next((sequence for sequence in supported if sequence[0] == next_index), None)
+            if next_support is None:
+                raise ValueError('Musical pickup requires five forward observed downbeats.')
         index = next_index
         supporting = next_support
     start = beats[index]
@@ -331,6 +346,8 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
             'estimated_output_vocal_onset_relative_cue_frames': onset - start,
             'vocal_pickup_frames': pickup, 'pickup_policy': pickup_policy,
             'pickup_bound_frames': pickup_bound,
+            'pickup_bound_method': ('half_median_observed_local_beat' if musical_pickup else 'fixed_70ms'),
+            'instrumental_intro_voice_absence_claimed': False,
             'pickup_bound_kind': 'engineering_window_not_probability_or_certified_timing_error',
             'requires_outgoing_vocals_ended_before_pickup': pickup > 0,
             'body_bar_end_frame': beats[index + meter],
@@ -343,7 +360,7 @@ def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, m
             'limitations': ['First vocal bar and vocal onset remain estimates, not certified musical labels.',
                             'A bounded pickup is retained in original pre-roll beneath the final intro bar; it is not removed or shifted.',
                             'Future mixes must end outgoing vocals and their effects before incoming pickup activity.',
-                            'The 70ms boundary is an engineering hypothesis requiring independent voice and grid qualification.',
+                            'The selected pickup boundary is an explicit arrangement hypothesis requiring independent voice and grid qualification.',
                             'Agreement of voice and word estimates does not establish absence of quieter or earlier unrecognized singing.']}
 
 
@@ -365,7 +382,7 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
             raise ValueError('A finite positive bounded first-word engineering score minimum is required.')
         if cue_policy not in ('opening', 'first_vocal'):
             raise ValueError('Cue policy must be opening or first_vocal.')
-        if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar'):
+        if vocal_pickup_policy not in ('preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'):
             raise ValueError('Vocal pickup policy must preserve_bounded_pickup or containing_bar.')
         if not isinstance(stems, dict) or set(stems) != set(names):
             raise ValueError('All four aligned source stems are required.')
@@ -448,6 +465,9 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                                     'Drum eligibility is relative to measured windows; longer searches are sampled.']}
     except (ValueError, TypeError, KeyError, OSError, RuntimeError) as error:
         result = _unsupported(str(error))
+        actual_status = grid.get('status') if isinstance(grid, dict) else None
+        result['grid_status'] = (actual_status if isinstance(actual_status, str)
+                                 and actual_status in {'estimated', 'unsupported', 'unavailable'} else 'unknown')
         if vocal_activity_diagnostic is not None:
             result['vocal_activity_diagnostic'] = vocal_activity_diagnostic
         return result
