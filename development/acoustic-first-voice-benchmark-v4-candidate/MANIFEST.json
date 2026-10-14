@@ -1,0 +1,213 @@
+{
+  "audio_included": false,
+  "files": {
+    "CLOUD-CHECKS.json": {
+      "bytes": 1226,
+      "sha256": "206c7cb209c2636bbbb3b5d6a93edcfdce7a170e0cc0e4c169e3e99b64c04de8"
+    },
+    "DESIGN.md": {
+      "bytes": 8963,
+      "sha256": "deb3a0651b3723851b6229e8f19934d13d57c1d9a222d941b00d33a2feac7eb7"
+    },
+    "metadata/BOUND-SOURCE-CATALOGUE.json": {
+      "bytes": 13870,
+      "sha256": "cae2f76f0f42b91aefb5cef2d48bdd61dce2fee7c9a2cb2a76977aa1e848b651"
+    },
+    "metadata/MANUAL-THIRTEEN-BLIND-METADATA-ROSTER.json": {
+      "bytes": 13002,
+      "sha256": "65979a3f92c407e0694b7114c54cf6806e01d766bd55dd3dee20f39bd9606f8e"
+    },
+    "metadata/PROTOCOL-ADMISSION-FREEZE.json": {
+      "bytes": 2083,
+      "sha256": "bc60330e52e4c3b7eb9e286c33c4e7e9218ebe8a986fbf14325cdca289133868"
+    },
+    "metadata/PROTOCOL-FREEZE.json": {
+      "bytes": 16608,
+      "sha256": "5bff1080b6a6e5bf07036f37c6727d55c780a7e8c0d3a1429aeff47237abc28d"
+    },
+    "metadata/PROTOCOL-POLICY-V2.json": {
+      "bytes": 2053,
+      "sha256": "72dbab405603620f9a6e2c8b878064d0f388eaacf51dfa2998a4e4f9aa922ef0"
+    },
+    "metadata/PROTOCOL-RUNNER-V3.json": {
+      "bytes": 1571,
+      "sha256": "8eaba2aebe5076008f2ad55df92389a084f45b96c0fc673c405a7f6a69e69b37"
+    },
+    "metadata/PROTOCOL-RUNNER-V4.json": {
+      "bytes": 1886,
+      "sha256": "b14f6e9bb8df19e99cdbae5b06e32734764eb8f35651869c6d101f734ee8e357"
+    },
+    "metadata/SOURCE-FREEZE-V3.json": {
+      "bytes": 31139,
+      "sha256": "382ae6d59d9e7297a8fd7ddafe5ef636794c11f6d8d302606bc2804448c9b841"
+    },
+    "metadata/SOURCE-FREEZE-V4.json": {
+      "bytes": 31139,
+      "sha256": "09b89449df0a44b355c491fc99afb9f03f2bf987b4023485c050b709713a4337"
+    },
+    "metadata/SOURCE-FREEZE.json": {
+      "bytes": 30656,
+      "sha256": "2166b9e96e209bafe11023cf8dfe603d2ad3a8cdd240d6cd092b229574c5eea6"
+    },
+    "preserved-runner-v2/SOURCE-FREEZE.json": {
+      "bytes": 30656,
+      "sha256": "2166b9e96e209bafe11023cf8dfe603d2ad3a8cdd240d6cd092b229574c5eea6"
+    },
+    "preserved-runner-v2/common.py": {
+      "bytes": 5660,
+      "sha256": "77e5b710215e82dbe4b048cac12c65c57b3433c2af6e956080860f183cea09bf"
+    },
+    "preserved-runner-v2/evaluate_cloud.py": {
+      "bytes": 8336,
+      "sha256": "0a73639fb3ca7f1ecc71f448241cffda71526a20a13781278471a6374b4d389c"
+    },
+    "preserved-runner-v2/freeze_admission_cloud.py": {
+      "bytes": 6542,
+      "sha256": "01a838b7e696a73000ff4e473ceec5716fd040bc5ec8da0f792c0abeac811049"
+    },
+    "preserved-runner-v2/freeze_policy_v2_cloud.py": {
+      "bytes": 2888,
+      "sha256": "b67a919afe98d7464f0c06b47363f45175880892fe3f6b858ae9b8b5c2f51e33"
+    },
+    "preserved-runner-v2/freeze_protocol_cloud.py": {
+      "bytes": 7323,
+      "sha256": "bb864eae4dd4bad69640cd532a06d8acad952beddb27ffc0325c37406e0fb090"
+    },
+    "preserved-runner-v2/freeze_runtime_cloud.py": {
+      "bytes": 3082,
+      "sha256": "7dd331f3587a353836cc8c4cd4b60b7c5a6f77d2cb03ad39c72a0a701edf182b"
+    },
+    "preserved-runner-v2/policy.py": {
+      "bytes": 4953,
+      "sha256": "99fd36525ce8cffbcf32981904d36e982b7faac939171c9c1982660e3ff6e329"
+    },
+    "preserved-runner-v2/run_batch_cloud.py": {
+      "bytes": 5288,
+      "sha256": "9f2869c34a65e65ab0ead07bce9b82745defad5ef3b7dc35f2f943840c32dfc3"
+    },
+    "preserved-runner-v2/run_case_cloud.py": {
+      "bytes": 15463,
+      "sha256": "51b74ed11ceccba6ffbfc69c3cae76d862c086cb162243c1cccf00dcd185ce91"
+    },
+    "preserved-runner-v2/test_policy.py": {
+      "bytes": 4214,
+      "sha256": "718e7d71122a0544fa5298a8ceee7fe98c27df62fe00573ff8b42e7af623c559"
+    },
+    "preserved-runner-v3/SOURCE-FREEZE-V3.json": {
+      "bytes": 31139,
+      "sha256": "382ae6d59d9e7297a8fd7ddafe5ef636794c11f6d8d302606bc2804448c9b841"
+    },
+    "preserved-runner-v3/common.py": {
+      "bytes": 5912,
+      "sha256": "34d243c3fd0506c140594fb71925829105240c1ca93d86b0a0221e0e253ab9a0"
+    },
+    "preserved-runner-v3/evaluate_cloud.py": {
+      "bytes": 8963,
+      "sha256": "ef3d4ad24d4f68d2294c8e8a648e00a94ae739e842c395666487f09e7c8e5b69"
+    },
+    "preserved-runner-v3/freeze_admission_cloud.py": {
+      "bytes": 6542,
+      "sha256": "01a838b7e696a73000ff4e473ceec5716fd040bc5ec8da0f792c0abeac811049"
+    },
+    "preserved-runner-v3/freeze_policy_v2_cloud.py": {
+      "bytes": 2888,
+      "sha256": "b67a919afe98d7464f0c06b47363f45175880892fe3f6b858ae9b8b5c2f51e33"
+    },
+    "preserved-runner-v3/freeze_protocol_cloud.py": {
+      "bytes": 7323,
+      "sha256": "bb864eae4dd4bad69640cd532a06d8acad952beddb27ffc0325c37406e0fb090"
+    },
+    "preserved-runner-v3/freeze_runner_v3_cloud.py": {
+      "bytes": 2478,
+      "sha256": "24e681dc55d0be6391b94a62c42663be576a766d77206d881f2ba0153803d0f7"
+    },
+    "preserved-runner-v3/freeze_runtime_cloud.py": {
+      "bytes": 3588,
+      "sha256": "76668aefedf02ea0b9216030afd3a219d2bed528cb70ae95ab64e28f2127f983"
+    },
+    "preserved-runner-v3/native_view.py": {
+      "bytes": 2652,
+      "sha256": "c99e9386181a4638ff69daafe9659625eb6f9621f93629592fb88b56ab369963"
+    },
+    "preserved-runner-v3/policy.py": {
+      "bytes": 4953,
+      "sha256": "99fd36525ce8cffbcf32981904d36e982b7faac939171c9c1982660e3ff6e329"
+    },
+    "preserved-runner-v3/run_batch_cloud.py": {
+      "bytes": 6974,
+      "sha256": "475e90ece10269cfc054cc70dc50e152d9f8b7b4d1c31319cb8fd70a418d959f"
+    },
+    "preserved-runner-v3/run_case_cloud.py": {
+      "bytes": 16390,
+      "sha256": "f59ca5cae4b239c5cefaac821030b86601567746523f484f0c89b643472af32e"
+    },
+    "preserved-runner-v3/test_native_view.py": {
+      "bytes": 2739,
+      "sha256": "8a581ba25fefd5fbffd98a0e6d0e331b7b681193942671ff7bbfb3a41d46468e"
+    },
+    "preserved-runner-v3/test_policy.py": {
+      "bytes": 4214,
+      "sha256": "718e7d71122a0544fa5298a8ceee7fe98c27df62fe00573ff8b42e7af623c559"
+    },
+    "preserved-v1/policy.py": {
+      "bytes": 3801,
+      "sha256": "aea88d2913786cf0d355493fce7ec7c103c9f14ee9aa2f681708c06d9ecff660"
+    },
+    "source/common.py": {
+      "bytes": 5915,
+      "sha256": "b0d4db418bd9837b3616e16f4495343d985b8fefdec50597daa3f0cdceacadf8"
+    },
+    "source/evaluate_cloud.py": {
+      "bytes": 8963,
+      "sha256": "9016fc2a528e13dad9a9bc59dd521dd12efcee5afd6d9b9ba5ab908cf42a2f15"
+    },
+    "source/freeze_admission_cloud.py": {
+      "bytes": 6542,
+      "sha256": "01a838b7e696a73000ff4e473ceec5716fd040bc5ec8da0f792c0abeac811049"
+    },
+    "source/freeze_policy_v2_cloud.py": {
+      "bytes": 2888,
+      "sha256": "b67a919afe98d7464f0c06b47363f45175880892fe3f6b858ae9b8b5c2f51e33"
+    },
+    "source/freeze_protocol_cloud.py": {
+      "bytes": 7323,
+      "sha256": "bb864eae4dd4bad69640cd532a06d8acad952beddb27ffc0325c37406e0fb090"
+    },
+    "source/freeze_runner_v4_cloud.py": {
+      "bytes": 2886,
+      "sha256": "da84e35e90fe24f05f86dd11bedffe7796fb864ad582699d732a3326c7fb04c5"
+    },
+    "source/freeze_runtime_cloud.py": {
+      "bytes": 3702,
+      "sha256": "7e877b39e5c7ba6dc0b5b425e081e70e61ba5b96535d56c0863397739f3eb607"
+    },
+    "source/native_view.py": {
+      "bytes": 2666,
+      "sha256": "9b217a35dec8cc4eccdda6a7a98bad5f3163b47d3510a3c1261de9abca9b84be"
+    },
+    "source/policy.py": {
+      "bytes": 4953,
+      "sha256": "99fd36525ce8cffbcf32981904d36e982b7faac939171c9c1982660e3ff6e329"
+    },
+    "source/run_batch_cloud.py": {
+      "bytes": 6974,
+      "sha256": "c24a39e4f85765d0828a69843dbb54c9f4415dbe47d04283ad86360b455d6072"
+    },
+    "source/run_case_cloud.py": {
+      "bytes": 16390,
+      "sha256": "f59ca5cae4b239c5cefaac821030b86601567746523f484f0c89b643472af32e"
+    },
+    "source/test_native_view.py": {
+      "bytes": 3754,
+      "sha256": "52d894f71536436b631a97b4a102748a115dffa7a418c1aff2da79774ae1ef0f"
+    },
+    "source/test_policy.py": {
+      "bytes": 4214,
+      "sha256": "718e7d71122a0544fa5298a8ceee7fe98c27df62fe00573ff8b42e7af623c559"
+    }
+  },
+  "human_word_labels_or_lyrics_included": false,
+  "model_weights_included": false,
+  "prediction_data_included": false,
+  "schema": "djai.acoustic_first_voice.source_protocol_return.v4"
+}

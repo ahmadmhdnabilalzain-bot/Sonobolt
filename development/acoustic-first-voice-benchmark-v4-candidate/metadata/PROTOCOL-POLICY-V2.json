@@ -1,0 +1,24 @@
+{
+  "admission_protocol_sha256": "bc60330e52e4c3b7eb9e286c33c4e7e9218ebe8a986fbf14325cdca289133868",
+  "artist_assignments_or_rights_changed": false,
+  "fixed_rules": [
+    "Derive every original smoothed>.51 native-clock threshold interval, with no persistence prefilter.",
+    "The earliest interval must span at leastceil(.15*nativeRate)frames; otherwise refuse, retain short event as unknown, never inspect later candidates for acceptance.",
+    "The0\u2013120s decision coverage clips crossing intervals at120s; insufficient in-scope persistence there is an explicit scope refusal, while full untruncated intervals remain in evidence.",
+    "Classifier straddle must have exactly one original and one separated-vocal row with identical bounds and contained.25\u201310s geometry.",
+    "Installed model, original/canonical/stem, actual native PCM and supervised origin bindings belong to the typed runner evidence, not the pure policy.",
+    "Same fixed stem maxvoice-class\u2265.5 engineering midpoint; no class threshold tuning.",
+    "Legacy ASR-first comparison keeps its published150ms filter and actual original-source lexical words/scores; acoustic evidence remains a distinct kind."
+  ],
+  "ground_truth_read": false,
+  "implementation_sha256": "b67a919afe98d7464f0c06b47363f45175880892fe3f6b858ae9b8b5c2f51e33",
+  "new_predictions_seen": false,
+  "policy_source_sha256": "99fd36525ce8cffbcf32981904d36e982b7faac939171c9c1982660e3ff6e329",
+  "predecessor_protocol_sha256": "5bff1080b6a6e5bf07036f37c6727d55c780a7e8c0d3a1429aeff47237abc28d",
+  "preserved_v1_policy_source_sha256": "aea88d2913786cf0d355493fce7ec7c103c9f14ee9aa2f681708c06d9ecff660",
+  "production_ready": false,
+  "professional_qualified": false,
+  "revision_reason": "Before any new inference: enforce native150ms first-interval persistence; preserve all earlier short threshold crossings as transient uncertainty; reject duplicate views and invalid native geometry.",
+  "schema": "djai.first_voice_experimental_benchmark.policy_successor.v2",
+  "thresholds_fitted": false
+}
