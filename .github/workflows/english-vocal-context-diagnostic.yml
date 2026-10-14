@@ -1,0 +1,149 @@
+name: One known English original decoder context diagnostic
+on:
+  push:
+    branches: [codex/english-vocal-context-diagnostic-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed source SHA; one known development case, no render or quality approval
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: english-vocal-context-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact sealed source, core and original controls prerequisite
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir verification
+          python -B development/english-vocal-context-diagnostic/runner.py --source-check > verification/SOURCE-ORIGIN.json
+          python - <<'PY'
+          import json,subprocess
+          def api(endpoint):
+              return json.loads(subprocess.check_output(['gh','api','repos/ahmadmhdnabilalzain-bot/djai-engine/'+endpoint]))
+          run=api('actions/runs/38613075864')
+          assert run['head_sha']=='ad74d0bf79f8a67b1bd856d23cb47a7afba8059f'
+          assert run['status']=='completed' and run['conclusion']=='success' and run['run_attempt']==1
+          artifact=api('actions/artifacts/11918493125')
+          assert artifact['workflow_run']['id']==38613075864 and artifact['size_in_bytes']==46968
+          assert artifact['digest']=='sha256:bccb1a3175608a19888854129d2cfa4c9431c5b2792d77fa4bc8dc54370dd044' and artifact['expired'] is False
+          with open('verification/FOCUSED-PREREQUISITE.json','w') as f:
+              json.dump({'run':run['id'],'head':run['head_sha'],'attempt':1,'artifact':artifact['id'],'digest':artifact['digest'],'software_only':True,'natural_or_musical_qualified':False},f,indent=2)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: english-context-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/*.json
+          if-no-files-found: warn
+  diagnostic:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Actual filesystem capacity before dependencies
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          native=os.statvfs(parent);usage=shutil.disk_usage(parent)
+          row={'stage':'before_dependencies','head':os.environ['GITHUB_SHA'],'work_root':str(parent/'english-context'),'runner':'ubicloud-standard-4','free_bytes':usage.free,'total_bytes':usage.total,'device':parent.stat().st_dev,'native_available_blocks':native.f_bavail,'native_block_size':native.f_frsize,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'observed_unix_seconds':time.time(),'cleanup':False}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/english-context-filesystem-before.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Same approved CPU voice and INT8 decoder dependencies only
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m venv "$RUNNER_TEMP/english-context-venv"
+          "$RUNNER_TEMP/english-context-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/english-context-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/english-context-venv/bin/python" -m pip install --report "$RUNNER_TEMP/english-context-pip-report.json" numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 faster-whisper==1.2.1 ctranslate2==4.8.2
+      - name: Only existing TurboINT8 and Veracity pins, original acquisition guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/english-context-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/english-context-venv/bin/python" -B development/english-vocal-context-diagnostic/runner.py --setup-models
+      - name: Actual filesystem capacity after model acquisition
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          usage=shutil.disk_usage(parent);native=os.statvfs(parent)
+          row={'stage':'after_models','head':os.environ['GITHUB_SHA'],'work_root':str(parent/'english-context'),'free_bytes':usage.free,'total_bytes':usage.total,'device':parent.stat().st_dev,'native_available_blocks':native.f_bavail,'native_block_size':native.f_frsize,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'observed_unix_seconds':time.time(),'cleanup':False}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/english-context-filesystem-after.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Six prospective clock, identity, barrier and earliest-event controls
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/english-context-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/english-context-venv/bin/python" -B development/english-vocal-context-diagnostic/runner.py --self-check
+      - name: Original whole-tree600 guard, one fresh voice and one fixed original30s decoder window
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/english-context-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/english-context-venv/bin/python" -B development/english-vocal-context-diagnostic/runner.py --work-root "$RUNNER_TEMP/english-context" --reference-metrics
+      - name: Retain diagnostic execution outcome, no musical admission
+        shell: python
+        run: |
+          import json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'english-context/export'
+          q=json.loads((root/'SUMMARY.json').read_bytes())
+          assert q['head']==os.environ['GITHUB_SHA'] and q['fixed_denominator']==1 and q['case_id']=='case01'
+          assert q['status']=='diagnostic_completed' and q['model_calls']=={'original_voice':1,'context_ASR':1}
+          assert q['professional_or_musical_qualified'] is False and q['audio_returned'] is False
+      - name: Metadata, raw guards and decoder uncertainty only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: english-context-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/english-context/export/**
+            ${{ runner.temp }}/english-context/EXPORT-FAILURE.json
+            ${{ runner.temp }}/english-context-pip-report.json
+            .runtime/english-context-model-setup.json
+            .runtime/english-context-filesystem-before.json
+            .runtime/english-context-filesystem-after.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
