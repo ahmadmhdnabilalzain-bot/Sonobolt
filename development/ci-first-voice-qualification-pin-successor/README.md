@@ -1,0 +1,3 @@
+# Current qualification policy pin successor
+
+The published 0b source CI passed, but its bootstrap rejected the current policy before artifact admission because POLICY_SHA still named the pre-reseal policy. This successor changes exactly that one SHA literal. Original qualifier, all admission predicates, thresholds, guard limits, scope counts, test bodies and current policy bytes remain unchanged. An unpublished scratch commit in an exclusive clone allows the actual bind_sources and recheck_sources methods to check real committed blobs; it is not GitHub publication or qualification. The exact 0b wrapper is retained. Fresh published-head full CI and qualification remain required.

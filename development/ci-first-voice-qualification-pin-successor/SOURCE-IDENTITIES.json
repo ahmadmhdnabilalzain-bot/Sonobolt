@@ -1,0 +1,20 @@
+{
+  "changed_live_file": {
+    "bytes": 10780,
+    "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+    "sha256": "aa7e145e7a5118bc01850bc879b0dbce24fad19c955e02a13de6ed59b73badae"
+  },
+  "full_ci_green_for_successor": false,
+  "no_active_downstream_wrapper_identity_rows": true,
+  "original_qualifier_sha256": "313a055610297043dcf7917dd02b9c31340bc4ad10c4469ce9b650c68eca9f2e",
+  "policy_sha256": "eb3b73bf89acfb9f58d8a719507329b56d124cafb8d58c19bd90d0d06dbcdc0f",
+  "predecessor": {
+    "bytes": 10780,
+    "path": "development/ci-first-voice-qualification-pin-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+    "sha256": "932cdc5985c72cae1977c47a5764ba29280ac384abf22e40465e5927887cde0c"
+  },
+  "published_predecessor": "0b4869770d3e81bcbf53ed9865bae5515317be35",
+  "schema": "current-qualification-policy-pin-successor-v1",
+  "scratch_is_not_published_qualification": true,
+  "unpublished_scratch_commit": "08f631870be555731353921125080dc3a04d7929"
+}
