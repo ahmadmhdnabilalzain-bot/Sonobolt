@@ -1,0 +1,178 @@
+name: Two known acoustic-anchor natural regressions
+on:
+  push:
+    branches: [codex/acoustic-phrase-anchor-natural-regression-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed source; two known cause-selected cases, metadata only
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: acoustic-phrase-anchor-natural-regression-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact reviewed metadata parent, identical ad74 core and actual focused prerequisite
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import ast, hashlib, json, os, pathlib, re, subprocess
+          parent = 'efc067707a224ed8130edd906d18164936f60c3e'
+          core = 'ad74d0bf79f8a67b1bd856d23cb47a7afba8059f'
+          assert re.fullmatch('[0-9a-f]{40}',parent), 'Unsealed parent cannot run'
+          head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head==os.environ['GITHUB_SHA']
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head==os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/acoustic-phrase-anchor-natural-regression-20261014'
+          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==parent
+          subprocess.run(['git','merge-base','--is-ancestor',core,parent],check=True)
+          paths={'.github/workflows/acoustic-phrase-anchor-natural-regression.yml','development/acoustic-phrase-anchor-natural-regression/runner.py'}
+          assert set(subprocess.check_output(['git','diff','--name-only',parent,head],text=True).splitlines())==paths
+          assert not subprocess.check_output(['git','diff','--name-only',core,head,'--','src','tests'],text=True).strip()
+          for scope,count in [('src',121),('tests',134)]:
+              names=[n for n in subprocess.check_output(['git','ls-tree','-r','--name-only',core,'--',scope],text=True).splitlines() if n.endswith('.py')]
+              assert len(names)==count
+              for name in names: assert pathlib.Path(name).read_bytes()==subprocess.check_output(['git','show',core+':'+name])
+          catalog=pathlib.Path('development/jamendolyrics-first-cue/catalog.json')
+          assert catalog.read_bytes()==subprocess.check_output(['git','show',core+':'+catalog.as_posix()])
+          data=json.loads(catalog.read_bytes())
+          assert data['fixed_denominator']==6
+          chosen=[r for r in data['references'] if r['case_id'] in ('case02','case05')]
+          assert [r['case_id'] for r in chosen]==['case02','case05']
+          assert len({r['audio']['sha256'] for r in chosen})==2
+          assert all(r['license_family']=='BY-SA' and r['license_version'] is None and r['known_embedded_rights_conflict'] is None for r in chosen)
+          for name,row in data['reused_files'].items():
+              body=pathlib.Path(name).read_bytes()
+              assert body==subprocess.check_output(['git','show',core+':'+name])
+              assert len(body)==row['bytes'] and hashlib.sha256(body).hexdigest()==row['sha256']
+          runner=pathlib.Path('development/acoustic-phrase-anchor-natural-regression/runner.py')
+          tree=ast.parse(runner.read_bytes())
+          constants={n.targets[0].id:ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ('PARENT','CORE','CATALOG_SHA')}
+          assert constants['PARENT']==parent and constants['CORE']==core and constants['CATALOG_SHA']==hashlib.sha256(catalog.read_bytes()).hexdigest()
+          repository=os.environ['GITHUB_REPOSITORY']
+          def api(endpoint):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repository+'/'+endpoint]))
+          run=api('actions/runs/38613075864')
+          assert run['head_sha']==core and run['event']=='workflow_dispatch' and run['status']=='completed' and run['conclusion']=='success' and run['run_attempt']==1
+          artifact=api('actions/artifacts/11918493125')
+          assert artifact['workflow_run']['id']==38613075864 and artifact['workflow_run']['head_sha']==core
+          assert artifact['size_in_bytes']==46968 and artifact['digest']=='sha256:bccb1a3175608a19888854129d2cfa4c9431c5b2792d77fa4bc8dc54370dd044' and artifact['expired'] is False
+          pathlib.Path('verification').mkdir(exist_ok=True)
+          pathlib.Path('verification/FOCUSED-PREREQUISITE.json').write_text(json.dumps({'run_id':run['id'],'head':core,'run_attempt':run['run_attempt'],'status':run['status'],'conclusion':run['conclusion'],'artifact_id':artifact['id'],'artifact_sha256':artifact['digest'],'artifact_bytes':artifact['size_in_bytes'],'source_parent':parent,'source_parent_full_CI_qualification':'pending','merge_clearance':False,'natural_or_musical_qualification':False},indent=2)+'\n',encoding='utf8')
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: acoustic-anchor-natural-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/FOCUSED-PREREQUISITE.json
+          if-no-files-found: warn
+  regression:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Measure actual work filesystem before dependencies
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          usage=shutil.disk_usage(parent);native=os.statvfs(parent)
+          row={'stage':'before_dependencies','head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'runner':'ubicloud-standard-4','work_root':str(parent/'acoustic-anchor-natural'),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'cleanup':False,'observed_unix_seconds':time.time()}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/acoustic-anchor-filesystem-before.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Same approved CPU stack and pinned base versions
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m venv "$RUNNER_TEMP/natural-corpus-venv"
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install --report "$RUNNER_TEMP/natural-corpus-pip-report.json" numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 beat-this==1.1.0 faster-whisper==1.2.1 ctranslate2==4.8.2 all-in-one-infer==3.1.0 madmom-infer==0.2.0 demucs-infer==4.2.2
+      - name: Fresh same-pinned model assets under original guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/natural-intro-corpus-current/setup_models.py
+      - name: Measure actual work filesystem after model acquisition
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          usage=shutil.disk_usage(parent);native=os.statvfs(parent)
+          row={'stage':'after_model_acquisition','head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'runner':'ubicloud-standard-4','work_root':str(parent/'acoustic-anchor-natural'),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'cleanup':False,'observed_unix_seconds':time.time()}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/acoustic-anchor-filesystem-after.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Prospective nine software controls under original metadata guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/acoustic-phrase-anchor-natural-regression/runner.py --self-check
+      - name: Exactly two fresh opt-in requests, seal both, then optional lexical metrics
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/acoustic-phrase-anchor-natural-regression/runner.py --work-root "$RUNNER_TEMP/acoustic-anchor-natural" --reference-metrics
+      - name: Two-render engineering admission; no musical or universal claim
+        shell: python
+        run: |
+          import json,os,pathlib
+          summary=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'acoustic-anchor-natural/export/SUMMARY.json').read_bytes())
+          assert summary['head']==os.environ['GITHUB_SHA'] and summary['fixed_denominator']==2
+          assert summary['selected_known_cases']==['case02','case05']
+          assert summary['regression_engineering_passed'] is True
+          assert [r['status'] for r in summary['cases']]==['rendered_engineering_only']*2
+          assert summary['musical_or_professional_qualified'] is False and summary['audio_returned'] is False
+      - name: Original raw metadata and guards only; no editable audio delivery
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: acoustic-anchor-natural-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/acoustic-anchor-natural/export/**
+            ${{ runner.temp }}/natural-corpus-pip-report.json
+            .runtime/natural-corpus-model-setup.json
+            .runtime/acoustic-anchor-filesystem-before.json
+            .runtime/acoustic-anchor-filesystem-after.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
