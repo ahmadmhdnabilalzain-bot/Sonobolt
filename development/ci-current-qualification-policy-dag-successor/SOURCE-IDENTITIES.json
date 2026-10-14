@@ -1,0 +1,94 @@
+{
+  "changed_live_file": {
+    "bytes": 10780,
+    "path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+    "sha256": "472fd43c50a6a7ae4e2d87f8aa32d5b5fe389530a91fa96caff9d0c6da902d5e"
+  },
+  "five_policy_identity_deltas": [
+    {
+      "after": {
+        "bytes": 58000,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "27dd37853a40fe4ba0a63ad05848e677cd073868c37b5865c643d61fd424a5a2"
+      },
+      "before": {
+        "bytes": 58000,
+        "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "32c675428d439d71f4d3ba146dc93d708388b105f5828dad52656e58cab6a118"
+      },
+      "field": "$.current_fixture_source_admissions.references[0]"
+    },
+    {
+      "after": {
+        "bytes": 78280,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "79ce796e2b2bbb899272e0d880303b6aaca7b796604050837319043b259c79a3"
+      },
+      "before": {
+        "bytes": 78280,
+        "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "382fe704c851ce0bac01b712fb9587c0471fdee0d9423eaa0265bab59fe1b60a"
+      },
+      "field": "$.current_fixture_source_admissions.references[2]"
+    },
+    {
+      "after": {
+        "bytes": 49263,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "c6c657e3435010d1d20f252980cd9c21e6f41a5b0e2043ae804a857ebb713034"
+      },
+      "before": {
+        "bytes": 49263,
+        "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
+        "sha256": "9ac1d58e1b66850c78ac2e5fbbad1bd113e8b046bf46d83e60a6480e157c44b6"
+      },
+      "field": "$.current_fixture_source_admissions.references[7]"
+    },
+    {
+      "after": {
+        "bytes": 43426,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "6d083355c20cbdc59b8c29ca8b6c3d0d2c3f1ea7d09590831faaffb08d337619"
+      },
+      "before": {
+        "bytes": 43426,
+        "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "0a5881f053b6c466160651797f51614967a3946cccf69d0f27d3149182d2d77f"
+      },
+      "field": "$.pyin_production.current_source_association_reference"
+    },
+    {
+      "after": {
+        "bytes": 136091,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "41f8873c0c7fb1611c1a63377704804917c49516245d4011c6ebaf885eeb9c3d"
+      },
+      "before": {
+        "bytes": 136091,
+        "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
+        "sha256": "df78be52fd70999b4ebc3dd2ff1fc687954626fab31c7fdfa02a8c48347b6b4b"
+      },
+      "field": "$.pyin_production.setup_current_source_association_reference"
+    }
+  ],
+  "original_qualifier_sha256": "313a055610297043dcf7917dd02b9c31340bc4ad10c4469ce9b650c68eca9f2e",
+  "policy_sha256": "ee465a1c60ca6eb05d67cfb9f63804489245f39f2d01205276994d869cf3c78a",
+  "predecessors": [
+    {
+      "bytes": 65193,
+      "original_path": "development/pyin-production-ci-candidate/POLICY.json",
+      "preserved_path": "development/ci-current-qualification-policy-dag-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "eb3b73bf89acfb9f58d8a719507329b56d124cafb8d58c19bd90d0d06dbcdc0f"
+    },
+    {
+      "bytes": 10780,
+      "original_path": "development/pyin-production-ci-candidate/discover_and_qualify.py",
+      "preserved_path": "development/ci-current-qualification-policy-dag-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "aa7e145e7a5118bc01850bc879b0dbce24fad19c955e02a13de6ed59b73badae"
+    }
+  ],
+  "published_predecessor": "fbf5196b8a94f608cdf43379aabd6dd386dba2b8",
+  "schema": "current-qualification-policy-dag-successor-v1",
+  "source_only_not_github_qualified": true,
+  "unpublished_scratch_commit": "7e3cc59468efa3f0b3080bff1216068d25732fa1"
+}
