@@ -768,9 +768,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 40711,
+      "bytes": 41298,
       "path": "src/djai/cli.py",
-      "sha256": "ba49958b8dcb462e82af9bc7989bb462f19db1b293b3fafd6f0cefd980584ccb"
+      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
     },
     {
       "bytes": 13080,
@@ -898,9 +898,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 83069,
+      "bytes": 90967,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "e1f1774228e00c0b7c21e19efa15bce34eb87a84b577ca89215b5ef4ccc4b8ea"
+      "sha256": "a45ca831583f9936f989f4f6f91e49cdd583402a823467c109382fd59fa43df9"
     },
     {
       "bytes": 15802,
@@ -908,14 +908,14 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 31755,
+      "bytes": 36601,
       "path": "src/djai/intro_selection.py",
-      "sha256": "a2deb75bf77f14288d15f34f74733495982ebef96b02b793f909612da7f32cf9"
+      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
     },
     {
-      "bytes": 15317,
+      "bytes": 15753,
       "path": "src/djai/intro_worker.py",
-      "sha256": "ea3ead0ee119f2da0cf0a3a8f1d97741bbbc3198c3c88711b792d9e421f2aeb6"
+      "sha256": "94447d66e8fd6e1113051e09431f93029130c3202de65111e9492fdaef76bb64"
     },
     {
       "bytes": 29571,
@@ -1310,7 +1310,7 @@
   "setup_current_source_association_reference": {
     "bytes": 136092,
     "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-    "sha256": "ae1fc08132645fc4874b0f75159585c8ce1b95684a1cb9c6c18e1c0ab67b1fce"
+    "sha256": "3fa58ec785745f6c8069df38bb20f72d6d81244dd0eda62556d9ac45137f46b6"
   },
   "source_epoch": "current121_source134_tests",
   "source_origin_reference": {

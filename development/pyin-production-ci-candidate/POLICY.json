@@ -1,16 +1,16 @@
 {
   "adjacent_current_shape": {
     "code_files_count": 336,
-    "current_closure_count": 587,
+    "current_closure_count": 609,
     "literal_metadata_count": 22,
     "permanent_test_count": 134,
     "production_count": 121,
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 337595,
+    "bytes": 349377,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "806d423160452666437b5029527e533fc329c5a00a2ee14b6945dfa21fc8102e"
+    "sha256": "e043f1ceb0c6bbfdb73d20e46292060abe372915c57ad4c0870f2df86331c30a"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/134 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -251,7 +251,7 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "71337bc0a8b10e925d5c9cd3d7edbfc676ede9fffd0634f02176ec93a70bcdd1"
+        "sha256": "dcdfc2db59fe918ed6ae69e9bdc2a42af3faf2239d0b6d0b72465a7467545fa2"
       },
       {
         "bytes": 2457,
@@ -271,7 +271,7 @@
       {
         "bytes": 50984,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "03babdd31939d6958731b979161d5c3d0a6ce82659b5bdcf6d9e4c0724013c9a"
+        "sha256": "f90b14d6add15525d7ecfa7c7f6e3afc75adc322a5f22fb39054c0f987486cec"
       },
       {
         "bytes": 9498,
@@ -295,7 +295,7 @@
     "template_reference": {
       "bytes": 50984,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "03babdd31939d6958731b979161d5c3d0a6ce82659b5bdcf6d9e4c0724013c9a"
+      "sha256": "f90b14d6add15525d7ecfa7c7f6e3afc75adc322a5f22fb39054c0f987486cec"
     }
   },
   "base_excluded_skips": {
@@ -899,7 +899,7 @@
     "source_origin_reference": {
       "bytes": 52503,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "1111199d2133b58c34ac74028ac994491b9062979ab37a341630f76bbcae5923"
+      "sha256": "c1894496c195252fa5ac1e864d97ff45a2e20ecbddc888326193cd75d102fbf5"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -918,7 +918,7 @@
       {
         "bytes": 58001,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "246295184caa2d18e3a80764620156b2d2156491034d13370f4d03b373c9dda8"
+        "sha256": "0dd30c68735c44cc48e745f3ea488660214952817de758e154533170ac9bb117"
       },
       {
         "bytes": 1366,
@@ -928,7 +928,7 @@
       {
         "bytes": 78281,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "d5bc6a35215a223f126e3b203c82defc066ea57a3dcfe606a084147c794df2fa"
+        "sha256": "e5686e7b89e882157ff666fb163ed168edc3ddafcd9037b454a81311e410103c"
       },
       {
         "bytes": 2690,
@@ -953,7 +953,7 @@
       {
         "bytes": 49264,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "33f006f6e844a540a15983868a0ffef336da21f2fc07b19f11e9161720a174ff"
+        "sha256": "4803efc0197580423d8d610347b5dc4c1cc5169559faf46f54f8aa2f21c08719"
       },
       {
         "bytes": 2680,
@@ -1014,7 +1014,7 @@
     "current_source_association_reference": {
       "bytes": 43427,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "ecfb58c7d155e6e3f20a36c30939e9e807775b370f0518395f495fb0c0db9fe5"
+      "sha256": "d2a0c716dc8276681d75def4b53f4ea438e4c97dfb5bd1f66c7a1f06739d9910"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
@@ -1022,7 +1022,7 @@
     "setup_current_source_association_reference": {
       "bytes": 136092,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "ae1fc08132645fc4874b0f75159585c8ce1b95684a1cb9c6c18e1c0ab67b1fce"
+      "sha256": "3fa58ec785745f6c8069df38bb20f72d6d81244dd0eda62556d9ac45137f46b6"
     },
     "skip_exclusions": {},
     "source_origin_reference": {
