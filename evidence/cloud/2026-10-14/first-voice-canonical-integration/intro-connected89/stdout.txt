@@ -1,0 +1,4 @@
+........................................................................ [ 80%]
+.................                                                        [100%]
+- generated xml file: /tmp/djai-intro-final-source-integration-4be-20261014/.runtime/intro-connected.xml -
+89 passed in 45.99s

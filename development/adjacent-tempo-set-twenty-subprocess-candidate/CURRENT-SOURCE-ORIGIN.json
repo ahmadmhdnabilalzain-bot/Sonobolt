@@ -318,7 +318,7 @@
     {
       "bytes": 71882,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "50c8c44331d3bb2646262881a4ad4e083c8f93e27a27fc5b1f202b83346c1801"
+      "sha256": "72cf5f3c3ea110d3402a87496a90cb8777cf031b9e6ab5f3515ad578b14f4c28"
     },
     {
       "bytes": 3124,
@@ -828,7 +828,7 @@
     {
       "bytes": 99646,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "e0a6398e63b8f9517b1343fade7a1f0a423bcd25fd43417fda39e8c7b9cb2c2d"
+      "sha256": "02a33ec07d663d15ec73d96238f365aee2ae46dbe24f0af6b9ce511e0dfdb754"
     },
     {
       "bytes": 23535,
@@ -1381,9 +1381,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 30494,
+      "bytes": 31755,
       "path": "src/djai/intro_selection.py",
-      "sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70"
+      "sha256": "a2deb75bf77f14288d15f34f74733495982ebef96b02b793f909612da7f32cf9"
     },
     {
       "bytes": 15222,
@@ -1996,9 +1996,9 @@
       "sha256": "02d4e0ae92fd40dfd315104d48b9d9e1b36dd22ad52387d2a38c6022fbbc306c"
     },
     {
-      "bytes": 27957,
+      "bytes": 36663,
       "path": "tests/test_intro_selection.py",
-      "sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602"
+      "sha256": "d1c8db06d28a73fa5b964939f48ef3bc096eb284b18ffe460a57052dad005175"
     },
     {
       "bytes": 9450,

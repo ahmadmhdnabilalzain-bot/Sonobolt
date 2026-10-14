@@ -1,0 +1,32 @@
+{
+  "schema": "canonical-integration-execution-helper-history-v1",
+  "status": "source_only_preserved_execution_helpers_no_new_acceptance",
+  "files": [
+    {
+      "path": "development/ci-first-voice-completeness-current-successor/preflight-source/reseal_current_v1.py.txt",
+      "bytes": 10544,
+      "sha256": "cd4aad368bfc80c80f045d7feee6fb7fe124134150945771b34db5dcc0751ad5",
+      "original_cloud_path": "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/reseal_current.py"
+    },
+    {
+      "path": "development/ci-first-voice-completeness-current-successor/preflight-source/reseal_current_v2.py.txt",
+      "bytes": 11440,
+      "sha256": "c37a24e795030ff5398a060e96a3eb8d8bc2e92079f44b0361084fe1a1d54b12",
+      "original_cloud_path": "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/reseal_current_v2.py"
+    },
+    {
+      "path": "development/ci-first-voice-completeness-current-successor/preflight-source/collection_helper.py.txt",
+      "bytes": 3710,
+      "sha256": "d418bbfb4a735c81aafac382d032207b13e19fc966248dbb4b6f1c66fe996d67",
+      "original_cloud_path": "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/collect-base-current.py"
+    },
+    {
+      "path": "development/ci-first-voice-completeness-current-successor/preflight-source/admission_helper.py.txt",
+      "bytes": 810,
+      "sha256": "b69ab87d2bf8f7c8a0472c7e63ac303a727ed20a7ef1a6f13ef864427b4ff6e3",
+      "original_cloud_path": "/tmp/djai-intro-final-source-integration-4be-20261014/.runtime/verify_current_admission.py"
+    }
+  ],
+  "production_source_changed": false,
+  "tests_executed_again": false
+}
