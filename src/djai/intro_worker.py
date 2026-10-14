@@ -220,6 +220,8 @@ def work(job):
         headroom_options = {}
         if 'headroom_policy' in job:
             headroom_options['headroom_policy'] = job['headroom_policy']
+        if 'export_mp3' in job:
+            headroom_options['export_mp3'] = job['export_mp3']
         result = prepare_from_evidence(Path(job['source']), Path(job['separation_path']),
                                        Path(job['grid_path']), prepared,
                                        cue_policy=job.get('cue_policy', 'first_vocal'),

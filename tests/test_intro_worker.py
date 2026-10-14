@@ -183,3 +183,40 @@ def test_invented_words_cannot_enter_public_supervised_preparation(tmp_path):
     with pytest.raises(ValueError, match='completed supervised'):
         intro_worker.work(job)
     assert not (Path(job['destination'])/'prepared/prepared-song.wav').exists()
+
+
+
+def test_final_peak_worker_publishes_consistent_exports_and_revokes_changed_peak_proof(tmp_path):
+    from djai import intro_preparation
+    job = job_packet(tmp_path)
+    job['headroom_policy'] = 'final_peak_minus3_v1'
+    result = intro_worker.work(job)
+    prepared = Path(job['destination'])/'prepared'
+    assert result['headroom_policy'] == 'final_peak_minus3_v1'
+    assert result['verification']['body_uniform_gain_equivalence'] is True
+    assert all(r['true_peak_dbfs'] <= -3 for r in result['final_peak']['released_peaks'].values())
+    intro_preparation.verify_intro_publication(result, prepared, Path(job['source']))
+    result['final_peak']['released_peaks']['intro.wav']['true_peak_dbfs'] = -2.9
+    with pytest.raises(ValueError, match='final -3'):
+        intro_preparation.verify_intro_publication(result, prepared, Path(job['source']))
+    intro_preparation.revoke_intro_publication(prepared, 'changed final peak proof')
+    receipt = json.loads((prepared/'intro.json').read_text())
+    assert receipt['status'] == 'failed' and receipt['published'] is False and 'audio' not in receipt
+
+
+
+def test_actual_public_prepare_intro_default_final_peak_uses_original_supervisor(tmp_path):
+    from djai import intro_preparation
+    job = job_packet(tmp_path)
+    original = Path(job['source']).read_bytes()
+    result = intro_preparation.prepare_intro(Path(job['source']), Path(job['destination'])/'public',
+                    separation_path=Path(job['separation_path']), grid_path=Path(job['grid_path']), cue_policy='opening')
+    assert result['headroom_policy'] == 'final_peak_minus3_v1'
+    assert result['preparation_status'] == 'prepared_experimental'
+    assert result['final_peak']['derivative_pcm_prefix_identity'] is True
+    assert result['verification']['body_uniform_gain_equivalence'] is True
+    assert result['professional_qualified'] is False
+    assert Path(job['source']).read_bytes() == original
+    assert all(row['true_peak_dbfs'] <= -3 for row in result['final_peak']['released_peaks'].values())
+    saved = json.loads(Path(result['result_path']).read_text())
+    assert saved == result

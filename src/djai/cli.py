@@ -49,9 +49,11 @@ def main(argv: list[str] | None = None) -> int:
     intro_parser.add_argument('--grid', type=Path, help='Reuse a source-bound estimated beat/downbeat grid')
     intro_parser.add_argument('--vocal-evidence', type=Path, help='Reuse source-bound corroborated singing and word timing')
     intro_parser.add_argument('--language', help='Optional installed transcription-model language code')
-    intro_parser.add_argument('--headroom-policy', choices=['preserve_source_pcm', 'uniform_output_gain'],
-                              default='preserve_source_pcm',
-                              help='Explicit common output attenuation preserves timing and relative levels')
+    intro_parser.add_argument('--headroom-policy', choices=['final_peak_minus3_v1', 'preserve_source_pcm', 'uniform_output_gain'],
+                              default='final_peak_minus3_v1',
+                              help='Default final -3 dB peak ceiling uses one nonboosting gain; explicit old policies support historical replay')
+    intro_parser.add_argument('--export-mp3', action='store_true',
+                              help='Also publish a separately peak-verified MP3 under the final peak policy')
     intro_parser.add_argument('--vocal-pickup-policy',
                               choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
                               default='preserve_bounded_pickup',
@@ -226,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
                                    grid_path=args.grid, vocal_evidence_path=args.vocal_evidence,
                                    language=args.language, cue_policy=args.cue_policy,
                                    vocal_pickup_policy=args.vocal_pickup_policy,
-                                   headroom_policy=args.headroom_policy)
+                                   headroom_policy=args.headroom_policy, export_mp3=args.export_mp3)
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
             return 0 if result.get('preparation_status') == 'prepared_experimental' else 2
         if args.command == 'voice-activity':

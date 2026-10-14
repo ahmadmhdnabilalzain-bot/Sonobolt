@@ -7,6 +7,7 @@ import math
 import time
 import uuid
 import tempfile
+import os
 
 import numpy as np
 import soundfile as sf
@@ -385,6 +386,36 @@ def verify_intro_publication(result, owned_root, source_path):
             raise ValueError('Intro audio escaped its owned publication directory.')
         if file_hash(path) != result['output_sha256'][basename]:
             raise ValueError('Intro audio changed after rendering.')
+    if result.get('headroom_policy') == 'final_peak_minus3_v1':
+        policy = result.get('final_peak', {})
+        peaks = policy.get('released_peaks', {})
+        mastering = policy.get('mastering', {})
+        gain = mastering.get('applied_gain_linear')
+        if (policy.get('policy') != 'final_peak_minus3_v1'
+                or policy.get('true_peak_ceiling_dbfs') != -3.
+                or mastering.get('status') != 'passed_engineering_peak_copy'
+                or type(gain) not in (int, float) or not math.isfinite(gain) or not 0 < gain <= 1
+                or result.get('verification', {}).get('body_gain_linear') != gain
+                or mastering.get('output_sha256', {}).get('mastered.wav') != result['output_sha256']['prepared-song.wav']
+                or policy.get('derivative_pcm_prefix_identity') is not True):
+            raise ValueError('Invalid versioned final intro gain or prefix proof.')
+        expected_names = {'prepared-song.wav', 'intro.wav', 'preview.wav'}
+        if 'mp3' in result['audio']:
+            expected_names.add('prepared-song.mp3')
+            path = Path(result['audio']['mp3']).absolute()
+            if (path != owned_root/'prepared-song.mp3' or path.resolve(strict=True) != path
+                    or file_hash(path) != result['output_sha256']['prepared-song.mp3']):
+                raise ValueError('Intro MP3 escaped or changed after peak verification.')
+        if set(peaks) != expected_names:
+            raise ValueError('Final intro peak proof does not cover every released derivative.')
+        for basename, row in peaks.items():
+            if (row.get('sha256') != result['output_sha256'][basename]
+                    or type(row.get('true_peak_dbfs')) not in (int, float)
+                    or not math.isfinite(row['true_peak_dbfs']) or row['true_peak_dbfs'] > -3.
+                    or type(row.get('sample_peak_linear')) not in (int, float)
+                    or not math.isfinite(row['sample_peak_linear'])
+                    or not 0 <= row['sample_peak_linear'] <= 10**(-3/20)):
+                raise ValueError('Released intro derivative lacks the final -3 dB peak proof.')
     _verify(dependencies)
 
 
@@ -923,14 +954,71 @@ def _uniform_headroom(prefix, canonical, reference, info):
                         'Complete saved output and encoded derivatives need fresh true-peak checks.']}
 
 
+def _final_peak_outputs(assembled, destination, prefix_frames, info, *, export_mp3):
+    """Reuse whole-file mastering; all WAV excerpts come from that one final PCM."""
+    from .quality import master_peak_copy, loudness, _decoded_sample_peak, _peak_measurement
+    mastered = master_peak_copy(assembled, assembled.parent/'mastered',
+                                ceiling_dbfs=-3., export_mp3=export_mp3)
+    full, intro, preview = (destination/name for name in ('prepared-song.wav', 'intro.wav', 'preview.wav'))
+    os.link(mastered['wav_path'], full)
+    with sf.SoundFile(full) as reader:
+        sf.write(intro, reader.read(prefix_frames, dtype='float32', always_2d=True),
+                 info.samplerate, subtype='FLOAT')
+        reader.seek(0)
+        sf.write(preview, reader.read(min(reader.frames, info.samplerate*60), dtype='float32', always_2d=True),
+                 info.samplerate, subtype='FLOAT')
+    exports = [full, intro, preview]
+    mp3 = None
+    if export_mp3:
+        mp3 = destination/'prepared-song.mp3'
+        os.link(mastered['mp3_path'], mp3)
+        exports.append(mp3)
+    with sf.SoundFile(full) as reader:
+        for path, frames in ((intro, prefix_frames), (preview, min(reader.frames, info.samplerate*60))):
+            reader.seek(0)
+            expected = reader.read(frames, dtype='float32', always_2d=True)
+            actual, rate = sf.read(path, dtype='float32', always_2d=True)
+            if rate != info.samplerate or not np.array_equal(expected, actual):
+                raise ValueError('Saved intro/preview PCM differs from the final mastered full prefix.')
+    peaks = {}
+    full_frames = sf.info(full).frames
+    for path in exports:
+        identity = file_hash(path)
+        samples = _decoded_sample_peak(path)
+        levels = loudness(path, samples['frames']/samples['sample_rate_hz'])
+        peak = _peak_measurement(levels)
+        if path == mp3 and (samples['sample_rate_hz'] != info.samplerate or samples['frames'] != full_frames):
+            raise ValueError('MP3 decoder changed the final intro native frame clock; export refused.')
+        if (peak > -3. or samples['sample_peak_linear'] > 10**(-3/20)
+                or samples['file_sha256'] != identity or file_hash(path) != identity):
+            raise ValueError('Released intro derivative exceeds or changed during final -3 dB peak verification.')
+        peaks[path.name] = {'sha256': identity, 'true_peak_dbfs': peak,
+                           'sample_peak_linear': samples['sample_peak_linear'],
+                           'native_decode': samples, 'meter': levels}
+    # The assembled source is private temporary PCM, not a published dependency.
+    mastered['source_path'] = None
+    mastered['source_role'] = 'private_unattenuated_assembly_removed_after_validation'
+    mastered['wav_path'] = str(full)
+    mastered['mp3_path'] = str(mp3) if mp3 else None
+    return full, intro, preview, mp3, {
+        'policy': 'final_peak_minus3_v1', 'true_peak_ceiling_dbfs': -3.,
+        'mastering': mastered, 'released_peaks': peaks,
+        'same_selected_gain_for_all_outputs': True,
+        'derivatives_read_from_final_full_pcm': True,
+        'derivative_pcm_prefix_identity': True}
+
+
 def prepare_from_evidence(source, separation_path, grid_path, destination, *, cue_policy='first_vocal',
                           vocal_evidence_path=None, vocal_pickup_policy='preserve_bounded_pickup',
-                          headroom_policy='preserve_source_pcm'):
+                          headroom_policy='preserve_source_pcm', export_mp3=False):
     """Prepare and verify saved WAVs from bound existing analysis evidence."""
     destination = Path(destination).absolute()
-    if headroom_policy not in ('preserve_source_pcm', 'uniform_output_gain'):
+    if headroom_policy not in ('preserve_source_pcm', 'uniform_output_gain', 'final_peak_minus3_v1'):
         raise ValueError('Unknown intro headroom policy.')
+    if type(export_mp3) is not bool or export_mp3 and headroom_policy != 'final_peak_minus3_v1':
+        raise ValueError('MP3 export requires the versioned final peak policy.')
     uniform = headroom_policy == 'uniform_output_gain'
+    final_peak = headroom_policy == 'final_peak_minus3_v1'
     if destination.exists():
         raise FileExistsError('Intro output directory already exists.')
     source, canonical, stems, grid, info, dependencies = _inputs(source, separation_path, grid_path)
@@ -943,7 +1031,7 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
               'dependencies_sha256': dependencies,
               'limitations': ['Musical meter, donor and cue are estimated; no expert acceptance.',
                              'Broad separated accompaniment may contain vocal leakage.',
-                             ('Original song body has only a recorded common output attenuation.' if uniform
+                              ('Original song body has only a recorded common output attenuation.' if uniform or final_peak
                               else 'Original song body is preserved as decoded FLOAT32 PCM.')]}
     if selection['status'] != 'selected':
         _verify(dependencies)
@@ -951,7 +1039,7 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
         atomic_json(destination/'intro.json', result)
         return result
     try:
-        options = {'defer_output_headroom': True} if uniform else {}
+        options = {'defer_output_headroom': True} if uniform or final_peak else {}
         selection, base, effect, construction, reference = _prepare_ranked_donor(
             stems, selection, canonical, info, dependencies, **options)
     except IntroHeadroomError as error:
@@ -1007,15 +1095,20 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
             'This records private pre-trim geometry and local continuity review.',
             'Complete saved output requires separate peak and continuity validation after common gain.',
             'Local M/S checks do not establish groove or professional musical judgment.']
-    if not np.isfinite(prefix).all() or float(np.max(np.abs(prefix))) >= 1:
+    if not np.isfinite(prefix).all() or not final_peak and float(np.max(np.abs(prefix))) >= 1:
         raise ValueError('Intro/pickup overlap lacks supported sample headroom; original body cannot be normalized.')
     _verify(dependencies)
     destination.mkdir(parents=True, exist_ok=False)
     full, intro, preview = (destination/name for name in ('prepared-song.wav', 'intro.wav', 'preview.wav'))
+    scratch = None
     expected_body = hashlib.sha256()
     original_body = hashlib.sha256()
     try:
-        sf.write(intro, prefix, info.samplerate, subtype='FLOAT')
+        if final_peak:
+            scratch = tempfile.TemporaryDirectory(prefix='.intro-peak-', dir=destination)
+            full = Path(scratch.name)/'assembled.wav'
+        else:
+            sf.write(intro, prefix, info.samplerate, subtype='FLOAT')
         with sf.SoundFile(full, 'x', samplerate=info.samplerate, channels=2, subtype='FLOAT', format='WAV') as writer:
             writer.write(prefix)
             with sf.SoundFile(canonical) as reader:
@@ -1027,6 +1120,24 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                     gained = apply_uniform_output_gain(chunk, output_gain) if uniform else chunk
                     expected_body.update(gained.astype('<f4', copy=False).tobytes())
                     writer.write(gained)
+        mp3 = None
+        if final_peak:
+            full, intro, preview, mp3, peak_report = _final_peak_outputs(
+                full, destination, len(prefix), info, export_mp3=export_mp3)
+            output_gain = peak_report['mastering']['applied_gain_linear']
+            expected_body = hashlib.sha256()
+            with sf.SoundFile(canonical) as reader:
+                reader.seek(cue)
+                for chunk in reader.blocks(blocksize=16384, dtype='float32', always_2d=True):
+                    expected_body.update(apply_uniform_output_gain(chunk, output_gain).astype('<f4', copy=False).tobytes())
+            result['final_peak'] = peak_report
+            junction.update(post_cue_gain=output_gain, prefix_peak_before_final_gain=junction['prefix_peak'],
+                            prefix_peak=float(np.max(np.abs(apply_uniform_output_gain(prefix, output_gain)))))
+            junction['base_before_final_bar_identity_before_final_gain'] = junction.pop('base_before_final_bar_sample_identity')
+            junction['base_before_final_bar_constant_gain_equivalence'] = True
+            construction['level_matching'].update(final_output_gain_db=peak_report['mastering']['applied_gain_db'],
+                                                  body_gain=output_gain, body_modified=output_gain != 1.,
+                                                  status='matched_with_verified_final_peak_minus3')
         actual_body = hashlib.sha256()
         with sf.SoundFile(full) as reader:
             if reader.frames != len(prefix)+info.frames-cue:
@@ -1034,15 +1145,16 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
             reader.seek(len(prefix))
             for chunk in reader.blocks(blocksize=16384, dtype='float32', always_2d=True):
                 actual_body.update(chunk.astype('<f4', copy=False).tobytes())
-            reader.seek(0)
-            sf.write(preview, reader.read(min(reader.frames, info.samplerate*60), dtype='float32', always_2d=True),
-                     info.samplerate, subtype='FLOAT')
+            if not final_peak:
+                reader.seek(0)
+                sf.write(preview, reader.read(min(reader.frames, info.samplerate*60), dtype='float32', always_2d=True),
+                         info.samplerate, subtype='FLOAT')
         if actual_body.hexdigest() != expected_body.hexdigest():
             raise ValueError('Saved source body PCM differs from its declared constant-gain transform.')
         handoff_levels = audit_intro_handoff(full, len(prefix))
         measured_output = handoff_levels['meter']['summary']
         peak = measured_output.get('true_peak_dbfs')
-        output_peak_ceiling = -1.15 if uniform else -1.1
+        output_peak_ceiling = -3. if final_peak else -1.15 if uniform else -1.1
         if type(peak) not in (int, float) or not math.isfinite(peak) or peak > output_peak_ceiling:
             raise ValueError(f'Saved output true peak is unavailable or exceeds {output_peak_ceiling}dBTP; qualified mastering is required.')
         if handoff_levels['status'] != 'passed_engineering_policy':
@@ -1072,6 +1184,10 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                                     'source_body_pcm_sha256': original_body.hexdigest(),
                                     'expected_gained_body_pcm_sha256': expected_body.hexdigest(),
                                     'saved_body_pcm_sha256': actual_body.hexdigest(), 'inserted_gap_frames': 0})
+        if mp3 is not None:
+            result['audio']['mp3'] = str(mp3)
+            result['output_sha256'][mp3.name] = file_hash(mp3)
+        verify_intro_publication(result, destination, source)
         atomic_json(destination/'intro.json', result)
         _verify(dependencies)
         return result
@@ -1081,11 +1197,18 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
         atomic_json(destination/'failure.json', failure)
         atomic_json(destination/'intro.json', failure)
         raise
+    finally:
+        if scratch is not None:
+            try:
+                scratch.cleanup()
+            except Exception as error:
+                revoke_intro_publication(destination, error)
+                raise
 
 
 def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, cue_policy='first_vocal',
                   vocal_evidence_path=None, language=None, vocal_pickup_policy='preserve_bounded_pickup',
-                  headroom_policy='preserve_source_pcm'):
+                  headroom_policy='final_peak_minus3_v1', export_mp3=False):
     """Public command: reuse evidence or invoke explicitly installed local models."""
     from .jobs import run_worker
     source, output_root = Path(source).resolve(strict=True), Path(output_root).absolute()
@@ -1093,8 +1216,10 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
         raise ValueError('Unsupported intro source cue policy.')
     if vocal_pickup_policy not in {'preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'}:
         raise ValueError('Unsupported intro vocal pickup policy.')
-    if headroom_policy not in {'preserve_source_pcm', 'uniform_output_gain'}:
+    if headroom_policy not in {'preserve_source_pcm', 'uniform_output_gain', 'final_peak_minus3_v1'}:
         raise ValueError('Unsupported intro headroom policy.')
+    if type(export_mp3) is not bool or export_mp3 and headroom_policy != 'final_peak_minus3_v1':
+        raise ValueError('MP3 export requires the versioned final peak policy.')
     deadline = time.monotonic()+1800
     def remaining(maximum):
         seconds = min(maximum, deadline-time.monotonic())
@@ -1142,6 +1267,8 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
                   'separation_sha256': file_hash(Path(separation_path)), 'grid_sha256': file_hash(Path(grid_path))}
     if headroom_policy != 'preserve_source_pcm':
         parameters['headroom_policy'] = headroom_policy
+    if export_mp3:
+        parameters['export_mp3'] = True
     if vocal_evidence_path is not None:
         parameters.update(vocal_evidence_path=str(Path(vocal_evidence_path).resolve(strict=True)),
                           vocal_evidence_sha256=file_hash(Path(vocal_evidence_path)))

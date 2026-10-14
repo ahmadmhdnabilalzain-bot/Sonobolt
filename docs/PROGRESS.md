@@ -6797,3 +6797,28 @@ thread termination is not guaranteed. At this publication snapshot, clearance
 requires fresh complete CI and source-bound qualification on the resulting exact
 head. No application behavior, music acceptance, merge approval, or universal
 track support is established by this correction.
+
+
+## 2026-10-14 - Source-only final intro peak policy
+
+The separate codex/intro-final-peak-20261014 proposal adds the versioned
+`final_peak_minus3_v1` policy as the public prepare-intro default. It reuses
+existing supervised intro preparation and `master_peak_copy`: one private
+unattenuated assembly, one selected nonboosting whole-file gain, and WAV excerpts
+read from the final mastered full PCM. Optional MP3 overshoot can lower that same
+selected gain through the existing three-attempt bound. Every released full,
+intro, preview and optional MP3 receives fresh true-peak and native sample-peak
+checks at or below -3 dB. Cue/body frame mappings remain unchanged; receipts
+record the body constant-gain equivalence and exact full-prefix excerpts.
+Explicit preserve_source_pcm and uniform_output_gain policies retain historical
+behavior, as does the low-level prepare_from_evidence default. There is no
+limiter, compression, normalization target, model call or budget increase.
+
+Current evidence is source AST/byte review only. Existing test files gain quiet,
+late high-crest, prefix/body, MP3 overshoot, refusal/revocation and genuine
+supervised public-call regressions. The dedicated Ubicloud workflow keeps
+original 600-second/3072-MiB guards, records the intended missing-policy RED
+against 7ec source and runs focused GREEN software checks. No functional test,
+FFmpeg processing or audio run has occurred locally; no engineering PASS or
+musical acceptance is claimed pending exact-head cloud artifacts. PR5/PR6 and
+their qualified snapshots are unchanged.

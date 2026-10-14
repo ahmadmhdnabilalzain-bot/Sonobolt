@@ -1,0 +1,125 @@
+name: Intro final peak conformance
+on:
+  push:
+    branches: [codex/intro-final-peak-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently reviewed feature commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: intro-final-peak-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact feature source and seven-file scope
+        shell: python
+        run: |
+          import ast, hashlib, json, os, pathlib, subprocess
+          parent = '7ec79cae879f1577eba4a07eec2208bc42d29a20'
+          head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
+          assert head == os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git','rev-parse','HEAD^'], text=True).strip() == parent
+          expected = ['.github/workflows/intro-final-peak.yml','docs/PROGRESS.md','src/djai/cli.py','src/djai/intro_preparation.py','src/djai/intro_worker.py','tests/test_intro_preparation.py','tests/test_intro_worker.py']
+          assert subprocess.check_output(['git','diff','--name-only',parent,head], text=True).splitlines() == expected
+          for name in expected:
+              if name.endswith('.py'): ast.parse(pathlib.Path(name).read_bytes())
+          assert len(list(pathlib.Path('src/djai').glob('*.py'))) == 121
+          assert len(list(pathlib.Path('tests').rglob('*.py'))) == 134
+          subprocess.run(['git','diff','--check',parent,head], check=True)
+          pathlib.Path('verification').mkdir(exist_ok=True)
+          pathlib.Path('verification/intro-peak-source.json').write_text(json.dumps({'head':head,'parent':parent,'status':'source_only','files':{n:hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest() for n in expected}},indent=2))
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: intro-peak-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/intro-peak-source.json
+          if-no-files-found: warn
+  conformance:
+    needs: source
+    if: github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [red, green]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Install software and FFmpeg only; no models
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check -e '.[dev]'
+      - name: Run original guard and retain exact phase outcome
+        env:
+          PHASE: ${{ matrix.phase }}
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys, xml.etree.ElementTree as ET
+          head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head == os.environ['GITHUB_SHA'] == os.environ['APPROVED_SOURCE_SHA']
+          phase = os.environ['PHASE']; assert phase in ('red','green')
+          base = '7ec79cae879f1577eba4a07eec2208bc42d29a20'
+          inputs = {}
+          for name in ('src/djai/cli.py','src/djai/intro_preparation.py','src/djai/intro_worker.py'):
+              if phase == 'red':
+                  pathlib.Path(name).write_bytes(subprocess.check_output(['git','show',base+':'+name]))
+              inputs[name] = hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          xml = folder/('intro-peak-'+phase+'.xml')
+          selection = ['tests/test_intro_preparation.py::test_final_peak_policy_one_gain_full_prefix_preview_and_body'] if phase == 'red' else ['tests/test_intro_preparation.py','tests/test_intro_worker.py','tests/test_intro_audio.py','tests/test_quality.py']
+          command = [sys.executable,'-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',sys.executable,'-B','-m','pytest','-q','-p','no:cacheprovider','--junitxml='+str(xml),*selection]
+          attempted = subprocess.run(command)
+          cases = list(ET.parse(xml).getroot().iter('testcase'))
+          if phase == 'red':
+              assert attempted.returncode != 0 and len(cases) == 2
+              assert all(c.find('failure') is not None and 'Unknown intro headroom policy' in ''.join(c.find('failure').itertext()) for c in cases)
+              status = 'qualified_expected_red_missing_versioned_policy'
+          else:
+              assert attempted.returncode == 0 and cases
+              assert all(c.find('failure') is None and c.find('error') is None and c.find('skipped') is None for c in cases)
+              status = 'qualified_focused_engineering_conformance_only'
+          (folder/('intro-peak-'+phase+'-phase.json')).write_text(json.dumps({'head':head,'phase':phase,'status':status,'application_source':base if phase=='red' else head,'application_hashes':inputs,'command':command,'guard_exit':attempted.returncode,'actual_cases':len(cases),'models':0,'musical_acceptance':False},indent=2))
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: intro-peak-${{ matrix.phase }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/intro-peak-*
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

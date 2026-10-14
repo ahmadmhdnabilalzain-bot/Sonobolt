@@ -990,3 +990,125 @@ def test_ranked_donor_refuses_when_all_three_measured_peaks_fail(tmp_path, monke
     assert all(row['status'] == 'unsupported_headroom' for row in attempts)
     assert all(row['level_evidence']['raw_full_intro']['true_peak_dbfs'] +
                row['level_evidence']['requested_gain_db'] > -1.15 for row in attempts)
+
+
+# Versioned public final-peak policy. These controls exercise actual PCM and meters;
+# synthetic fixtures establish engineering behavior, not musical acceptance.
+def _final_peak_packet(tmp_path, hot):
+    source, separation, grid, record = packet(tmp_path)
+    if hot:
+        pcm, rate = sf.read(source, dtype='float32', always_2d=True)
+        # A late isolated crest must participate in whole-file gain selection.
+        pcm[-4000:-3990] = [.95, -.93]
+        sf.write(source, pcm, rate, subtype='FLOAT')
+        identity = digest(source)
+        record.update(source_sha256=identity, canonical_sha256=identity)
+        separation.write_text(json.dumps(record))
+        timing = json.loads(grid.read_text()); timing['source_sha256'] = identity
+        grid.write_text(json.dumps(timing))
+    return source, separation, grid
+
+
+@pytest.mark.parametrize('hot', [False, True])
+def test_final_peak_policy_one_gain_full_prefix_preview_and_body(tmp_path, monkeypatch, hot):
+    from djai import quality
+    api = module()
+    source, separation, grid = _final_peak_packet(tmp_path, hot)
+    original_bytes = source.read_bytes()
+    captured = {}
+    actual = quality.master_peak_copy
+    def observe_assembly(path, folder, **kwargs):
+        captured['pcm'], captured['rate'] = sf.read(path, dtype='float32', always_2d=True)
+        return actual(path, folder, **kwargs)
+    monkeypatch.setattr(quality, 'master_peak_copy', observe_assembly)
+    result = api.prepare_from_evidence(source, separation, grid, tmp_path/'final',
+                                      cue_policy='opening', headroom_policy='final_peak_minus3_v1')
+    gain = result['verification']['body_gain_linear']
+    assert 0 < gain <= 1 and (gain < 1 if hot else gain == 1)
+    full, rate = sf.read(result['audio']['full'], dtype='float32', always_2d=True)
+    intro, _ = sf.read(result['audio']['intro'], dtype='float32', always_2d=True)
+    preview, _ = sf.read(result['audio']['preview'], dtype='float32', always_2d=True)
+    np.testing.assert_array_equal(full, (captured['pcm'].astype(np.float64)*gain).astype(np.float32))
+    np.testing.assert_array_equal(intro, full[:result['cue_output_frame']])
+    np.testing.assert_array_equal(preview, full[:min(len(full), rate*60)])
+    original, _ = sf.read(source, dtype='float32', always_2d=True)
+    np.testing.assert_array_equal(full[result['cue_output_frame']:],
+                                 (original[result['cue_source_frame']:].astype(np.float64)*gain).astype(np.float32))
+    assert result['cue_source_frame'] == 4000 and result['cue_output_frame'] == 128000
+    assert rate == captured['rate'] == 8000 and len(full) == 384000
+    assert source.read_bytes() == original_bytes
+    assert result['verification']['body_uniform_gain_equivalence'] is True
+    assert result['verification']['inserted_gap_frames'] == 0
+    assert result['final_peak']['same_selected_gain_for_all_outputs'] is True
+    assert result['final_peak']['mastering']['limiting_or_compression'] is False
+    for name, row in result['final_peak']['released_peaks'].items():
+        assert row['true_peak_dbfs'] <= -3 and row['sample_peak_linear'] <= 10**(-3/20)
+        assert row['sha256'] == result['output_sha256'][name]
+    api.verify_intro_publication(result, tmp_path/'final', source)
+    assert not list((tmp_path/'final').glob('.intro-peak-*'))
+
+
+def test_final_peak_optional_mp3_overshoot_selects_common_gain_from_original(tmp_path, monkeypatch):
+    from djai import quality
+    source, separation, grid = _final_peak_packet(tmp_path, True)
+    actual = quality.loudness
+    encoded = []
+    def overshoot_once(path, duration):
+        report = actual(path, duration)
+        if Path(path).suffix == '.mp3':
+            encoded.append(report['true_peak_dbfs'])
+            if len(encoded) == 1:
+                return dict(report, true_peak_dbfs=-2.5)
+        return report
+    monkeypatch.setattr(quality, 'loudness', overshoot_once)
+    result = module().prepare_from_evidence(source, separation, grid, tmp_path/'final',
+                    cue_policy='opening', headroom_policy='final_peak_minus3_v1', export_mp3=True)
+    master = result['final_peak']['mastering']
+    assert len(master['attempts']) == 2
+    assert master['attempts'][1]['gain_linear'] < master['attempts'][0]['gain_linear']
+    assert result['verification']['body_gain_linear'] == master['applied_gain_linear']
+    assert result['verification']['body_uniform_gain_equivalence'] is True
+    assert set(result['final_peak']['released_peaks']) == {'prepared-song.wav','intro.wav','preview.wav','prepared-song.mp3'}
+    module().verify_intro_publication(result, tmp_path/'final', source)
+
+
+@pytest.mark.parametrize('fault', ['unavailable', 'overshoot'])
+def test_final_peak_derivative_meter_refusal_cannot_publish_success(tmp_path, monkeypatch, fault):
+    from djai import quality
+    source, separation, grid = _final_peak_packet(tmp_path, False)
+    actual = quality.loudness
+    def damage_final_intro(path, duration):
+        report = actual(path, duration)
+        if Path(path).name == 'intro.wav':
+            return dict(report, true_peak_dbfs=None if fault == 'unavailable' else -2.9)
+        return report
+    monkeypatch.setattr(quality, 'loudness', damage_final_intro)
+    with pytest.raises(ValueError):
+        module().prepare_from_evidence(source, separation, grid, tmp_path/'failed',
+                         cue_policy='opening', headroom_policy='final_peak_minus3_v1')
+    receipt = json.loads((tmp_path/'failed/intro.json').read_text())
+    assert receipt['status'] == 'failed' and receipt['published'] is False
+    assert 'audio' not in receipt
+    assert not list((tmp_path/'failed').glob('.intro-peak-*'))
+
+
+def test_public_default_is_final_peak_and_explicit_historical_policies_survive(tmp_path, monkeypatch):
+    from djai import jobs
+    source, separation, grid = _final_peak_packet(tmp_path, False)
+    calls = []
+    def inspect_job(*args, **kwargs):
+        calls.append(kwargs); return {'status':'captured_software_job'}
+    monkeypatch.setattr(jobs, 'run_worker', inspect_job)
+    api = module()
+    api.prepare_intro(source, tmp_path/'public', separation_path=separation, grid_path=grid, cue_policy='opening')
+    assert calls[-1]['parameters']['headroom_policy'] == 'final_peak_minus3_v1'
+    assert calls[-1]['memory_mib'] == 512 and 0 < calls[-1]['timeout_seconds'] <= 600
+    api.prepare_intro(source, tmp_path/'old', separation_path=separation, grid_path=grid,
+                      cue_policy='opening', headroom_policy='preserve_source_pcm')
+    assert 'headroom_policy' not in calls[-1]['parameters']
+    api.prepare_intro(source, tmp_path/'old-uniform', separation_path=separation, grid_path=grid,
+                      cue_policy='opening', headroom_policy='uniform_output_gain')
+    assert calls[-1]['parameters']['headroom_policy'] == 'uniform_output_gain'
+    with pytest.raises(ValueError, match='MP3 export'):
+        api.prepare_intro(source, tmp_path/'invalid', separation_path=separation, grid_path=grid,
+                          cue_policy='opening', headroom_policy='preserve_source_pcm', export_mp3=True)
