@@ -3,12 +3,12 @@
     {
       "bytes": 50983,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "05cc202246e6a0eac2a9db50768d114e7857f3e47e99618cc48516afdb6972b8"
+      "sha256": "cf929534131f6cb5356e89f6231408d1a5d5c795f4a953b4d77d13f673c340f8"
     },
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "8e9f4ce6a0129dd880ab596517cca4135d484e204362157872c9a75267d2737c"
+      "sha256": "783d8a7616d3736ea2f7da1eaa9a2a23e100a7c6db21f83d377be47042c89a0e"
     },
     {
       "bytes": 27026,
@@ -266,9 +266,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 30494,
+      "bytes": 31755,
       "path": "src/djai/intro_selection.py",
-      "sha256": "43adf8cfdde94fb292f3eae0ddf8634095c98284960c6b70dbb7e81cb791be70"
+      "sha256": "a2deb75bf77f14288d15f34f74733495982ebef96b02b793f909612da7f32cf9"
     },
     {
       "bytes": 15222,
@@ -881,9 +881,9 @@
       "sha256": "02d4e0ae92fd40dfd315104d48b9d9e1b36dd22ad52387d2a38c6022fbbc306c"
     },
     {
-      "bytes": 27957,
+      "bytes": 36663,
       "path": "tests/test_intro_selection.py",
-      "sha256": "4b758e6df815eaab4f1d27dffffec63c0ec421a19f65ace0c3056ea21d051602"
+      "sha256": "d1c8db06d28a73fa5b964939f48ef3bc096eb284b18ffe460a57052dad005175"
     },
     {
       "bytes": 9450,
