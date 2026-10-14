@@ -2,6 +2,7 @@ import numpy as np
 import soundfile as sf
 import hashlib
 import math
+from pathlib import Path
 import pytest
 import djai.quality as quality
 from djai.quality import loudness
@@ -139,3 +140,145 @@ def test_loudness_checks_late_hot_peak_beyond_previous_twenty_minute_scan_cap(tm
     peak = result['true_peak_dbfs']
     assert peak is not None and math.isfinite(peak)
     assert peak > -1, 'The late hot true peak must be included in whole-file headroom verification.'
+
+
+@pytest.mark.parametrize('peak,expected_db', [(-.2, -2.9), (-3., -.1), (-8., 0.)])
+def test_peak_copy_gain_is_nonboosting_and_covers_meter_rounding(peak, expected_db):
+    plan = quality.peak_copy_gain(peak)
+    assert plan['gain_db'] == pytest.approx(expected_db)
+    assert 0 < plan['gain_linear'] <= 1
+    assert plan['gain_linear'] == pytest.approx(10**(expected_db/20))
+    assert plan['limiting_or_compression'] is False
+    assert plan['lufs_normalization'] is False
+
+
+@pytest.mark.parametrize('bad', [True, float('nan'), float('inf'), None, -301, 121])
+def test_peak_copy_gain_refuses_unknown_or_invalid_peak(bad):
+    with pytest.raises(ValueError):
+        quality.peak_copy_gain(bad)
+
+
+def _peak_copy_source(tmp_path, amplitude=.95):
+    sr = 48000
+    clock = np.arange(sr*4, dtype=np.float64)/sr
+    tone = amplitude*np.sin(2*np.pi*997*clock)
+    # Keep the stereo image: channels have different levels, but one linked gain.
+    pcm = np.column_stack((tone, tone*.7)).astype(np.float32)
+    path = tmp_path/'accepted-source.wav'
+    sf.write(path, pcm, sr, subtype='FLOAT')
+    return path, pcm
+
+
+@pytest.mark.parametrize('amplitude', [.95, .1])
+def test_master_peak_copy_actual_hot_and_quiet_wav_preserves_original_and_frames(tmp_path, amplitude):
+    source, original_pcm = _peak_copy_source(tmp_path, amplitude)
+    before = source.read_bytes()
+    result = quality.master_peak_copy(source, tmp_path/'mastered', export_mp3=False)
+    assert source.read_bytes() == before
+    assert result['status'] == 'passed_engineering_peak_copy'
+    assert result['wav_levels']['true_peak_dbfs'] <= -3.1
+    saved, rate = sf.read(result['wav_path'], dtype='float32', always_2d=True)
+    expected = (original_pcm.astype(np.float64)*result['applied_gain_linear']).astype(np.float32)
+    assert np.array_equal(saved, expected)
+    assert rate == 48000 and saved.shape == original_pcm.shape
+    assert np.max(np.abs(saved)) <= 10**(-3/20)
+    assert result['pcm_audit']['uniform_gain_equivalence']
+    assert result['pcm_audit']['source_float32_pcm_identity'] == (amplitude == .1)
+    assert (result['applied_gain_linear'] == 1 if amplitude == .1 else result['applied_gain_linear'] < 1)
+    assert result['limiting_or_compression'] is False
+    receipt = __import__('json').loads((tmp_path/'mastered'/'mastering.json').read_text())
+    assert receipt['output_sha256']['mastered.wav'] == hashlib.sha256((tmp_path/'mastered'/'mastered.wav').read_bytes()).hexdigest()
+
+
+def test_master_peak_copy_actual_encoded_mp3_has_its_own_fresh_peak_and_identity(tmp_path):
+    source, _ = _peak_copy_source(tmp_path)
+    result = quality.master_peak_copy(source, tmp_path/'mastered')
+    assert result['wav_levels']['true_peak_dbfs'] <= -3.1
+    assert result['mp3_levels']['true_peak_dbfs'] <= -3.1
+    mp3 = Path(result['mp3_path'])
+    assert hashlib.sha256(mp3.read_bytes()).hexdigest() == result['output_sha256']['mastered.mp3']
+    assert result['mp3_decoded_sample_peak']['sample_peak_linear'] <= 10**(-3/20)
+    assert result['export']['source_wav_sha256'] == result['output_sha256']['mastered.wav']
+    assert result['export']['pcm_identity_expected'] is False
+    assert 1 <= len(result['attempts']) <= 3
+
+
+def test_master_peak_copy_encoded_overshoot_rebuilds_from_original_not_previous_wav(tmp_path, monkeypatch):
+    source, original_pcm = _peak_copy_source(tmp_path)
+    before = source.read_bytes()
+    actual_meter = quality.loudness
+    encoded_calls = []
+
+    def overshoot_once(path, duration):
+        result = actual_meter(path, duration)
+        if Path(path).suffix == '.mp3':
+            encoded_calls.append(result['true_peak_dbfs'])
+            if len(encoded_calls) == 1:
+                result = dict(result, true_peak_dbfs=-2.5)
+        return result
+
+    monkeypatch.setattr(quality, 'loudness', overshoot_once)
+    result = quality.master_peak_copy(source, tmp_path/'mastered')
+    assert len(result['attempts']) == 2
+    assert result['attempts'][1]['gain_db'] < result['attempts'][0]['gain_db']
+    saved, _ = sf.read(result['wav_path'], dtype='float32', always_2d=True)
+    assert np.array_equal(saved, (original_pcm.astype(np.float64)*result['applied_gain_linear']).astype(np.float32))
+    assert source.read_bytes() == before
+
+
+def test_master_peak_copy_persistent_encoded_peak_failure_is_bounded_and_unpublished(tmp_path, monkeypatch):
+    source, _ = _peak_copy_source(tmp_path)
+    before = source.read_bytes()
+    actual_meter = quality.loudness
+    encoded_calls = []
+
+    def always_overshoot(path, duration):
+        result = actual_meter(path, duration)
+        if Path(path).suffix == '.mp3':
+            encoded_calls.append(1)
+            result = dict(result, true_peak_dbfs=-2.5)
+        return result
+
+    monkeypatch.setattr(quality, 'loudness', always_overshoot)
+    with pytest.raises(ValueError, match='three bounded attempts'):
+        quality.master_peak_copy(source, tmp_path/'refused')
+    assert len(encoded_calls) == 3
+    assert not (tmp_path/'refused').exists()
+    assert source.read_bytes() == before
+
+
+def test_master_peak_copy_refuses_existing_destination_without_touching_it(tmp_path):
+    source, _ = _peak_copy_source(tmp_path)
+    existing = tmp_path/'existing'
+    existing.mkdir()
+    marker = existing/'keep.txt'
+    marker.write_text('preserved')
+    with pytest.raises(FileExistsError):
+        quality.master_peak_copy(source, existing)
+    assert marker.read_text() == 'preserved'
+
+
+def test_peak_copy_independent_pcm_audit_rejects_timing_or_local_gain_change(tmp_path):
+    source, original = _peak_copy_source(tmp_path)
+    changed = original.copy()
+    changed[48000, 0] *= .5
+    output = tmp_path/'wrong.wav'
+    sf.write(output, changed, 48000, subtype='FLOAT')
+    with pytest.raises(ValueError, match='single uniform'):
+        quality.audit_peak_copy_pcm(source, output, 1.)
+
+
+def test_master_peak_copy_rejects_source_mutation_before_publication(tmp_path, monkeypatch):
+    source, original = _peak_copy_source(tmp_path)
+    original_meter = quality.loudness
+
+    def mutate_after_meter(path, duration):
+        result = original_meter(path, duration)
+        if Path(path) == source:
+            sf.write(source, original*.5, 48000, subtype='FLOAT')
+        return result
+
+    monkeypatch.setattr(quality, 'loudness', mutate_after_meter)
+    with pytest.raises(ValueError, match='Original source changed'):
+        quality.master_peak_copy(source, tmp_path/'refused', export_mp3=False)
+    assert not (tmp_path/'refused').exists()
