@@ -6770,3 +6770,30 @@ Cloud source commit `25895a79fe0328fe981e8564ac95d897c324376d` now has a separat
 Fresh cloud checks under the original supervisor passed 48 admission and canonical pYIN software cases and the actual 10-case discovery launcher. The exact workflow Base command in an isolated base+dev environment completed with 1917 passed, 9 explicitly excluded skips and 2 deselected in 305.49 seconds. Its execution XML contains 1926 cases, including the module-level collection skip; the collection-only selection was 1925. Earlier fixture/runner failures remain retained and do not count as passes.
 
 GitHub qualification remains pending: publication creates a new head that requires every applicable required CI check, all selected software/native/public/effects scopes, the latest exact-head integration qualification and independent review before merge. These cloud software checks do not establish professional audio judgement or universal track support.
+
+## 2026-10-14 — Publication snapshot: physical reviewer and Windows lifecycle evidence
+
+The `290331a` source checkpoint passed all nine selected application CI jobs and
+fresh source-bound integration qualification. These software checks do not
+qualify the audio-review model. Its bounded [Qwen pilot run
+38536263635](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38536263635)
+completed all eight model invocations with no infrastructure failures. All eight
+responses exhausted the 64-token budget without EOS; none produced usable JSON.
+The physical admission gate failed. This route is not qualified as a professional
+audio reviewer; no response repair, prompt iteration, or audio approval followed.
+
+The `976b2b3` full verification snapshot passed eight of nine jobs. Windows Base
+failed two actual-context cases because controller threads remained alive at the
+original ten-second join assertion. The isolated `bc29104` [Windows diagnostic
+38544870450](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38544870450)
+passed all five unchanged actual-context cases. It did not reproduce the full
+suite failure, so the root cause remains unresolved.
+
+The `204463a` test-only correction preserves the original start, ten-second join,
+and assertions. Its existing fixture helper captures failure state and stack
+before teardown, then signals cancellation and performs a bounded five-second
+cleanup join. Observation or cleanup errors cannot mask the original failure;
+thread termination is not guaranteed. At this publication snapshot, clearance
+requires fresh complete CI and source-bound qualification on the resulting exact
+head. No application behavior, music acceptance, merge approval, or universal
+track support is established by this correction.
