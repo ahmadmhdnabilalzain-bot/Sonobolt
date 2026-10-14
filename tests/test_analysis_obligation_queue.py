@@ -4,9 +4,10 @@ The permanent fixture imports genuine canonical automatic_analysis and points
 the genuine create_mix source control at canonical mix_job. Controlled adapters
 replace expensive computation; all ten qualified case bodies remain unchanged.
 The original source-only release retains its exact116/126 epoch. This current
-membership successor names that baseline and five intro source/test additions
-explicitly; it does not extend historical receipts. The fixture and every
-current Python source/test file are retained before imports and reproved.
+membership successor retains that baseline and the five intro additions,
+then explicitly names three independent audit/headroom test additions. Both
+population fixtures and every current Python source/test file are retained
+before imports and reproved; historical receipts remain unchanged.
 """
 from copy import deepcopy
 import hashlib
@@ -66,10 +67,29 @@ def subject(monkeypatch):
     mode = 'proposed'
     source_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py'))
     test_members = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
-    population_hold = _hold(ROOT/'tests/fixtures/queue-source-population.json')
-    assert hashlib.sha256(population_hold[2]).hexdigest() == '3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3'
+    predecessor_hold = _hold(ROOT/'tests/fixtures/queue-source-population.json')
+    assert hashlib.sha256(predecessor_hold[2]).hexdigest() == '3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3'
+    predecessor = json.loads(predecessor_hold[2])
+    assert predecessor['schema'] == 'djai.queue-source-population.v2'
+    population_hold = _hold(ROOT/'tests/fixtures/queue-source-population-v3.json')
+    assert hashlib.sha256(population_hold[2]).hexdigest() == '9d4b70f18c78ba3e5cb642a3c399538c283d1b901b039377eec55ecb2e249b74'
     population = json.loads(population_hold[2])
-    assert population['schema'] == 'djai.queue-source-population.v2'
+    assert population['schema'] == 'djai.queue-source-population.v3'
+    successor = population['successor']
+    assert successor['predecessor_fixture'] == 'tests/fixtures/queue-source-population.json'
+    assert successor['predecessor_fixture_sha256'] == '3f833146e3a198b151198c74571a176292e9c86bf290f74c03b36ed480765dd3'
+    assert successor['predecessor_schema'] == predecessor['schema']
+    assert successor['candidate_commit'] == '3843405d16badf710e067d742fc45bab6fa0cbf0'
+    assert successor['added_test_members'] == [
+        'tests/test_independent_uniform_gain_audit.py',
+        'tests/test_uniform_output_headroom.py',
+        'tests/test_uniform_output_public_worker.py',
+    ]
+    assert successor['source_member_count'] == 121
+    assert successor['test_member_count'] == 134
+    for key in ('baseline_commit', 'baseline_source_members', 'baseline_test_members', 'added_source_members'):
+        assert population[key] == predecessor[key]
+    assert population['added_test_members'] == predecessor['added_test_members'] + successor['added_test_members']
     assert population['baseline_commit'] == '799b02783963bfb45860f9eb19f8088c885f9ec9'
     base_sources = [row['path'] for row in population['baseline_source_members']]
     base_tests = [row['path'] for row in population['baseline_test_members']]
@@ -78,12 +98,12 @@ def subject(monkeypatch):
     expected_sources = base_sources + population['added_source_members']
     expected_tests = base_tests + population['added_test_members']
     assert len(expected_sources) == len(set(expected_sources)) == 121
-    assert len(expected_tests) == len(set(expected_tests)) == 131
+    assert len(expected_tests) == len(set(expected_tests)) == 134
     assert source_members == sorted(expected_sources)
     assert test_members == sorted(expected_tests)
     own = ROOT/'tests/test_analysis_obligation_queue.py'
     assert Path(__file__).resolve() == own
-    held = [population_hold] + [_hold(ROOT/name) for name in source_members+test_members]
+    held = [predecessor_hold, population_hold] + [_hold(ROOT/name) for name in source_members+test_members]
     automatic = ROOT/'src/djai/automatic_analysis.py'
     caller = ROOT/'src/djai/mix_job.py'
     module = importlib.import_module('djai.automatic_analysis')
