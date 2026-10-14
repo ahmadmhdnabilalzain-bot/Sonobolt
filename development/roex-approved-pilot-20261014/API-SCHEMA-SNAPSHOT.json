@@ -1,0 +1,726 @@
+{
+  "source_url": "https://tonn-portal.roexaudio.com/openapi.json",
+  "observed_utc": "2026-10-14",
+  "full_document_sha256": "53c812cecf07002bc44b8808f85aec97b54b5fbd4269553406d99b0cf04b3cc7",
+  "paths": {
+    "/mixanalysis": {
+      "post": {
+        "summary": "Analyses a mixed or mastered track for any problems.",
+        "operationId": "mixanalysis",
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "mixDiagnosisData",
+            "description": "The data required to diagnose a mixed or mastered track.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "mixDiagnosisData"
+              ],
+              "properties": {
+                "mixDiagnosisData": {
+                  "type": "object",
+                  "description": "The input for mix diagnosis.",
+                  "required": [
+                    "audioFileLocation",
+                    "musicalStyle",
+                    "isMaster"
+                  ],
+                  "properties": {
+                    "audioFileLocation": {
+                      "type": "string",
+                      "description": "The URL location of the audio file to diagnose."
+                    },
+                    "musicalStyle": {
+                      "type": "string",
+                      "description": "The musical style of the track.",
+                      "enum": [
+                        "ROCK",
+                        "METAL",
+                        "INSTRUMENTAL",
+                        "ELECTRONIC",
+                        "DANCE",
+                        "HIP_HOP_GRIME",
+                        "POP",
+                        "ACOUSTIC",
+                        "BLUES",
+                        "JAZZ",
+                        "SOUL",
+                        "FOLK",
+                        "PUNK",
+                        "AMBIENT",
+                        "EXPERIMENTAL",
+                        "COUNTRY",
+                        "FUNK",
+                        "RNB",
+                        "INDIE_POP",
+                        "INDIE_ROCK",
+                        "HOUSE",
+                        "TRAP",
+                        "TECHNO",
+                        "ORCHESTRAL",
+                        "AFROBEAT",
+                        "DRUM_N_BASS",
+                        "TRANCE",
+                        "LO_FI",
+                        "REGGAE",
+                        "LATIN"
+                      ]
+                    },
+                    "isMaster": {
+                      "type": "boolean",
+                      "description": "Indicates whether the track is a mastered track."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The diagnosis task was successfully initiated.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "error": {
+                  "type": "boolean",
+                  "description": "Indicates if an error occurred."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "A descriptive message about the request outcome."
+                },
+                "info": {
+                  "type": "string",
+                  "description": "Additional information, especially for errors."
+                },
+                "mixDiagnosisResults": {
+                  "type": "object",
+                  "description": "The results of the mix diagnosis.",
+                  "properties": {
+                    "completion_time": {
+                      "type": "string",
+                      "description": "Timestamp when the diagnosis task completed."
+                    },
+                    "error": {
+                      "type": "boolean",
+                      "description": "Indicates if an error occurred during processing."
+                    },
+                    "info": {
+                      "type": "string",
+                      "description": "Detailed error or status information."
+                    },
+                    "payload": {
+                      "type": "object",
+                      "description": "Diagnostic details of the audio track.",
+                      "properties": {
+                        "bit_depth": {
+                          "type": "integer",
+                          "description": "The bit depth of the diagnosed audio. Returns 16, 24, or 32 when detectable, 0 if unknown."
+                        },
+                        "clipping": {
+                          "type": "string",
+                          "description": "Clipping severity detected in the audio. NONE = no inter-sample peaks exceed 0 dBFS; MINOR = some peaks exceed 0 dBFS but likely inaudible; MAJOR = significant clipping that may cause audible distortion.",
+                          "enum": [
+                            "NONE",
+                            "MINOR",
+                            "MAJOR"
+                          ]
+                        },
+                        "if_master_drc": {
+                          "type": "string",
+                          "description": "Dynamic range assessment for mastered tracks relative to genre norms. LESS = too much compression applied (limited dynamic range); MORE = not enough compression (dynamic range too broad for genre); OPTIMAL = within expected range.",
+                          "enum": [
+                            "LESS",
+                            "MORE",
+                            "OPTIMAL"
+                          ]
+                        },
+                        "if_master_loudness": {
+                          "type": "string",
+                          "description": "Loudness assessment for mastered tracks relative to streaming platform targets. LESS = too loud for all major platforms (Spotify, Apple Music, Tidal, SoundCloud); LESS_APPLE = within Spotify/SoundCloud target but too loud for Apple Music; MORE = too quiet, platforms will boost the track; OPTIMAL = within the typical integrated loudness range for major streaming services.",
+                          "enum": [
+                            "LESS",
+                            "LESS_APPLE",
+                            "MORE",
+                            "OPTIMAL"
+                          ]
+                        },
+                        "if_mix_drc": {
+                          "type": "string",
+                          "description": "Dynamic range assessment for mixed tracks relative to genre norms. LESS = too much compression applied; MORE = not enough compression; OPTIMAL = within expected range.",
+                          "enum": [
+                            "LESS",
+                            "MORE",
+                            "OPTIMAL"
+                          ]
+                        },
+                        "if_mix_loudness": {
+                          "type": "string",
+                          "description": "Loudness assessment for mixed tracks relative to pre-mastering headroom targets. LESS = mix is too loud to be sent for mastering; MORE = mix is too quiet for mastering; OPTIMAL = ideal range for mastering.",
+                          "enum": [
+                            "LESS",
+                            "MORE",
+                            "OPTIMAL"
+                          ]
+                        },
+                        "integrated_loudness_lufs": {
+                          "type": "number",
+                          "description": "Integrated loudness of the track measured in LUFS (Loudness Units relative to Full Scale)."
+                        },
+                        "mix_style": {
+                          "type": "string",
+                          "description": "The mix style passed in by the caller, returned as a lowercase string."
+                        },
+                        "mono_compatible": {
+                          "type": "boolean",
+                          "description": "Indicates whether the track is mono compatible. False may indicate phase cancellation issues when summed to mono."
+                        },
+                        "musical_style": {
+                          "type": "string",
+                          "description": "The musical style passed in by the caller, returned as a lowercase string.",
+                          "enum": [
+                            "rock",
+                            "pop",
+                            "techno",
+                            "trap",
+                            "jazz",
+                            "metal",
+                            "soul",
+                            "folk",
+                            "orchestral",
+                            "punk",
+                            "blues",
+                            "ambient",
+                            "acoustic",
+                            "experimental",
+                            "electronic",
+                            "hip_hop_grime",
+                            "country",
+                            "funk",
+                            "rnb",
+                            "indie_pop",
+                            "indie_rock",
+                            "afrobeat",
+                            "drum_n_bass",
+                            "house",
+                            "trance",
+                            "lo_fi",
+                            "reggae",
+                            "latin",
+                            "unknown"
+                          ]
+                        },
+                        "peak_loudness_dbfs": {
+                          "type": "number",
+                          "description": "True peak loudness in dBFS, measured using ITU-R BS.1770-4 oversampling."
+                        },
+                        "phase_issues": {
+                          "type": "boolean",
+                          "description": "Indicates whether phase issues are detected in the signal (e.g. significant out-of-phase content between left and right channels)."
+                        },
+                        "sample_rate": {
+                          "type": "number",
+                          "description": "The sample rate of the submitted audio track in Hz."
+                        },
+                        "stereo_field": {
+                          "type": "string",
+                          "description": "Assessment of the stereo field width. NARROW = stereo image is too narrow; BALANCED = well-balanced stereo field; WIDE = stereo image is too wide; MONO = audio is mono; STEREO_UPMIX = detected as a mono-to-stereo upmix.",
+                          "enum": [
+                            "WIDE",
+                            "NARROW",
+                            "BALANCED",
+                            "MONO",
+                            "STEREO_UPMIX"
+                          ]
+                        },
+                        "tonal_profile": {
+                          "type": "object",
+                          "description": "The tonal profile of the submitted track, assessed per frequency band relative to genre norms. LOW = below expected energy for genre; MEDIUM = within expected range; HIGH = exceeds expected energy for genre.",
+                          "properties": {
+                            "bass_frequency": {
+                              "type": "string",
+                              "description": "Low frequency content (approx. 20-250 Hz).",
+                              "enum": [
+                                "LOW",
+                                "MEDIUM",
+                                "HIGH"
+                              ]
+                            },
+                            "low_mid_frequency": {
+                              "type": "string",
+                              "description": "Low-mid frequency content (approx. 250-2000 Hz).",
+                              "enum": [
+                                "LOW",
+                                "MEDIUM",
+                                "HIGH"
+                              ]
+                            },
+                            "high_mid_frequency": {
+                              "type": "string",
+                              "description": "High-mid frequency content (approx. 2000-8000 Hz).",
+                              "enum": [
+                                "LOW",
+                                "MEDIUM",
+                                "HIGH"
+                              ]
+                            },
+                            "high_frequency": {
+                              "type": "string",
+                              "description": "High frequency content (approx. 8000-20000 Hz).",
+                              "enum": [
+                                "LOW",
+                                "MEDIUM",
+                                "HIGH"
+                              ]
+                            }
+                          }
+                        },
+                        "summary": {
+                          "type": "object",
+                          "description": "An AI-generated itemised summary report of the diagnosis findings.",
+                          "properties": {
+                            "clipping": {
+                              "type": "string",
+                              "description": "Commentary on clipping issues."
+                            },
+                            "intro": {
+                              "type": "string",
+                              "description": "Introductory message for the report."
+                            },
+                            "master_drc": {
+                              "type": "string",
+                              "description": "Remarks on mastering dynamic range compression."
+                            },
+                            "master_loudness": {
+                              "type": "string",
+                              "description": "Loudness insights for mastered tracks."
+                            },
+                            "mix_drc": {
+                              "type": "string",
+                              "description": "Remarks on mix dynamic range compression."
+                            },
+                            "mix_loudness": {
+                              "type": "string",
+                              "description": "Loudness insights for mixed tracks."
+                            },
+                            "mono_compatibility": {
+                              "type": "string",
+                              "description": "Observations regarding mono compatibility."
+                            },
+                            "outro": {
+                              "type": "string",
+                              "description": "Concluding remarks and disclaimer."
+                            },
+                            "phase_issues": {
+                              "type": "string",
+                              "description": "Commentary on phase issues."
+                            },
+                            "stereo_field": {
+                              "type": "string",
+                              "description": "Details about the stereo field assessment."
+                            },
+                            "summary": {
+                              "type": "string",
+                              "description": "Full combined summary text."
+                            },
+                            "tonal_profile": {
+                              "type": "string",
+                              "description": "AI-generated tonal profile advice."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No input provided or invalid API key."
+          },
+          "401": {
+            "description": "Authorization information is missing or invalid."
+          },
+          "500": {
+            "description": "JSON format not valid or a server error occurred.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "x-google-quota": {
+          "metricCosts": {
+            "multitrack-mix-requests": 1
+          }
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ],
+        "description": "This endpoint allows you to submit JSON data required to diagnose a mixed or mastered track. The diagnosis is performed upstream and credits are charged only after a successful retrieval.\n"
+      }
+    },
+    "/upload": {
+      "post": {
+        "summary": "Get URLs for uploading and accessing an audio file",
+        "description": "This endpoint provides two URLs:\n1. signed_url: Use this to upload your file with a PUT request\n2. readable_url: Use this URL in other API endpoints that need to access the file\n\nBoth URLs are valid for 1 hour.\n\nExample usage:\n1. Call this endpoint with your file details\n2. Use the signed_url to upload your file (PUT request)\n3. Use the readable_url in other API endpoints\n",
+        "operationId": "getUploadUrl",
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "uploadRequest",
+            "description": "Upload request details",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "filename",
+                "contentType"
+              ],
+              "properties": {
+                "filename": {
+                  "type": "string",
+                  "description": "Name of the file to upload",
+                  "example": "mysong.mp3"
+                },
+                "contentType": {
+                  "type": "string",
+                  "description": "MIME type matching the file extension",
+                  "enum": [
+                    "audio/mpeg",
+                    "audio/wav",
+                    "audio/flac"
+                  ],
+                  "example": "audio/mpeg"
+                }
+              }
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "type": "string",
+            "description": "API key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File uploaded successfully",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "signed_url": {
+                  "type": "string",
+                  "description": "URL to use for uploading the file (PUT request)",
+                  "example": "https://storage.googleapis.com/bucket/file?signature..."
+                },
+                "readable_url": {
+                  "type": "string",
+                  "description": "URL to use in other API endpoints",
+                  "example": "https://storage.googleapis.com/bucket/file?signature..."
+                },
+                "error": {
+                  "type": "boolean",
+                  "description": "Whether an error occurred",
+                  "example": false
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Status message",
+                  "example": "Upload URL generated successfully"
+                },
+                "info": {
+                  "type": "string",
+                  "description": "Additional information",
+                  "example": "URLs expire in 1 hour"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request. Possible reasons:\n* Missing required fields (filename, contentType)\n* Invalid file type (must be .mp3, .wav, or .flac)\n* Content type doesn't match file extension\nExamples:\n* For .mp3 files, use audio/mpeg\n* For .wav files, use audio/wav\n* For .flac files, use audio/flac\n"
+          },
+          "401": {
+            "description": "Invalid API key"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        },
+        "x-google-quota": {
+          "metricCosts": {
+            "multitrack-mix-requests": 1
+          }
+        },
+        "security": [
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/separate": {
+      "post": {
+        "summary": "Split a stereo track into stems (vocals, drums, bass, other) or vocals + instrumental.",
+        "description": "Submits a GPU-accelerated stem separation job. 75 credits are reserved against your\nbalance at submission and captured only if the job completes successfully; a failed\njob releases the reservation automatically and you are not charged. Poll\nGET /separatestatus/{stemflow_task_id} until status is \"complete\", then call\nPOST /retrievestems (free) for the signed stem URLs. Optionally provide a\nwebhookURL to receive async status notifications. The default separationMode\n\"all_stems\" returns four stems; \"vocals_instrumental\" returns vocals + instrumental.\n",
+        "operationId": "separate",
+        "tags": [
+          "Stem Separation"
+        ],
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "stemflowData",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "stemflowData"
+              ],
+              "properties": {
+                "stemflowData": {
+                  "type": "object",
+                  "required": [
+                    "audioFileLocation"
+                  ],
+                  "properties": {
+                    "audioFileLocation": {
+                      "type": "string",
+                      "description": "URL of the stereo audio file to separate (WAV, FLAC, or MP3)."
+                    },
+                    "separationMode": {
+                      "type": "string",
+                      "enum": [
+                        "all_stems",
+                        "vocals_instrumental"
+                      ],
+                      "default": "all_stems",
+                      "description": "all_stems (default) returns vocals, drums, bass, other. vocals_instrumental returns vocals + instrumental."
+                    },
+                    "webhookURL": {
+                      "type": "string",
+                      "description": "Optional URL to receive async status notifications for this separation job."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Separation task created.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "stemflowTaskId": {
+                  "type": "string",
+                  "example": "sf_5c1e2b7a-2f3d-4a1e-9c3b-2d1e4f5a6b7c"
+                },
+                "error": {
+                  "type": "boolean",
+                  "example": false
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Successfully created stem separation task."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid audioFileLocation, or malformed JSON body."
+          },
+          "401": {
+            "description": "Invalid API key."
+          },
+          "402": {
+            "description": "Insufficient credits to reserve the separation cost (75 credits by default), and auto top-up is disabled or failed."
+          },
+          "500": {
+            "description": "Pricing configuration missing, or the task could not be enqueued (any reserved credits are released automatically)."
+          }
+        },
+        "security": [
+          {
+            "api_key_header": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/separatestatus/{stemflow_task_id}": {
+      "get": {
+        "summary": "Poll stem separation task status.",
+        "description": "Returns 202 while the job is running. A failed job is returned as HTTP 200 with\n\"status\": \"failed\" and an \"info\" field describing the error, not as a 4xx/5xx response.\n",
+        "operationId": "separatestatus",
+        "tags": [
+          "Stem Separation"
+        ],
+        "parameters": [
+          {
+            "name": "stemflow_task_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job is complete or has failed (see \"status\" field).",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "stemflowTaskId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "complete",
+                    "failed"
+                  ]
+                },
+                "error": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "info": {
+                  "type": "string",
+                  "description": "Present only when status is \"failed\"."
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Still processing."
+          },
+          "401": {
+            "description": "Invalid API key."
+          },
+          "404": {
+            "description": "Task not found, or not owned by the authenticated account."
+          }
+        },
+        "security": [
+          {
+            "api_key_header": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    },
+    "/retrievestems": {
+      "post": {
+        "summary": "Retrieve the 4 separated stem URLs (free).",
+        "description": "Free for any account with a completed separation task; does not charge credits.\nReturns 24-hour signed URLs for 4 stereo WAV stems at 44.1kHz.\n",
+        "operationId": "retrievestems",
+        "tags": [
+          "Stem Separation"
+        ],
+        "consumes": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "body",
+            "name": "stemflowData",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "stemflowData"
+              ],
+              "properties": {
+                "stemflowData": {
+                  "type": "object",
+                  "required": [
+                    "stemflowTaskId"
+                  ],
+                  "properties": {
+                    "stemflowTaskId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stems ready.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "stemflowTaskId": {
+                  "type": "string"
+                },
+                "stems": {
+                  "type": "object",
+                  "properties": {
+                    "vocals": {
+                      "type": "string"
+                    },
+                    "bass": {
+                      "type": "string"
+                    },
+                    "drums": {
+                      "type": "string"
+                    },
+                    "other": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "error": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Separation is not complete yet."
+          },
+          "401": {
+            "description": "Invalid API key."
+          },
+          "404": {
+            "description": "Task not found, or not owned by the authenticated account."
+          }
+        },
+        "security": [
+          {
+            "api_key_header": []
+          },
+          {
+            "api_key": []
+          }
+        ]
+      }
+    }
+  }
+}

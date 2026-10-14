@@ -1,0 +1,162 @@
+name: RoEx bounded pilot source and opt-in run
+run-name: RoEx bounded pilot ${{ inputs.execute_pilot && 'LIVE' || 'SOURCE' }}
+on:
+  push:
+    branches: [codex/roex-approved-pilot-20261014]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently reviewed sealed source commit
+        required: true
+        type: string
+      execute_pilot:
+        description: Root-reviewed one-shot Right Now pilot; no rerun after reservation
+        type: boolean
+        default: false
+      recipient_sha256:
+        description: Independently verified ephemeral RSA SPKI SHA-256 required for LIVE
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: roex-right-now-one-shot-pilot
+  cancel-in-progress: false
+jobs:
+  offline-source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Bind auxiliary source and unchanged parent application/tests
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast, os, pathlib, subprocess
+          parent = '8994e3b9d9f7501951bf69232c6539e4cd85d370'
+          assert subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip() == os.environ['GITHUB_SHA']
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              assert os.environ.get('APPROVED_SOURCE_SHA') == os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git','rev-parse','HEAD^'], text=True).strip() == parent
+          for directory in ('src','tests'):
+              assert subprocess.check_output(['git','rev-parse',f'{parent}:{directory}']) == subprocess.check_output(['git','rev-parse',f'HEAD:{directory}'])
+          names = ('API-SCHEMA-SNAPSHOT.json','PROTOCOL.md','HANDOFF-DESIGN.md','adapter.py','roex_client.py','test_adapter.py','handoff.py','Receive-RoExTicket.ps1','native_controls.py','pilot_worker.py','test_handoff.py','interop_fixture.py')
+          expected = ['.github/workflows/roex-pilot-source.yml'] + ['development/roex-approved-pilot-20261014/' + name for name in names]
+          assert sorted(subprocess.check_output(['git','diff','--name-only',parent,'HEAD'], text=True).splitlines()) == sorted(expected)
+          for path in pathlib.Path('development/roex-approved-pilot-20261014').glob('*.py'):
+              ast.parse(path.read_bytes(), filename=str(path))
+          subprocess.run(['git','-c','core.whitespace=blank-at-eol,blank-at-eof,space-before-tab','diff','--check',parent,'HEAD'], check=True)
+      - name: Install only offline cryptography and numeric dependencies
+        run: python -m pip install cryptography==46.0.3 numpy==2.2.6
+      - name: Run 27 offline controls without secrets HTTP or recordings
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s development/roex-approved-pilot-20261014 -p 'test_*.py' -v
+  windows-crypto-interop:
+    needs: offline-source
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install cryptography==46.0.3
+      - name: Real Windows DPAPI recipient Python seal and PowerShell authenticated decrypt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $subject = Join-Path $env:GITHUB_WORKSPACE 'development/roex-approved-pilot-20261014/Receive-RoExTicket.ps1'
+          $private = Join-Path $env:RUNNER_TEMP 'roex-offline-recipient.dpapi'
+          $public = Join-Path $env:RUNNER_TEMP 'roex-offline-recipient.pem'
+          $fixture = Join-Path $env:RUNNER_TEMP 'roex-offline-interop'
+          & $subject -Mode NewRecipient -PrivateKeyPath $private -PublicKeyPath $public
+          python development/roex-approved-pilot-20261014/interop_fixture.py --public-key $public --output $fixture
+          if ($LASTEXITCODE -ne 0) { throw 'Python sealing failed.' }
+          $metadata = Get-Content -LiteralPath (Join-Path $fixture 'fixture.json') -Raw | ConvertFrom-Json
+          $arguments = @{Mode='VerifyReservation';PrivateKeyPath=$private;ExpectedRunId=$metadata.run_id;
+            ExpectedSourceCommit=$metadata.source_commit;ExpectedPlaintextSha256=$metadata.plaintext_sha256}
+          & $subject @arguments -EnvelopePath (Join-Path $fixture 'reservation.enc.json') -ExpectedEnvelopeSha256 $metadata.envelope_sha256
+          $rejected = $false
+          try { & $subject @arguments -EnvelopePath (Join-Path $fixture 'tampered.enc.json') -ExpectedEnvelopeSha256 $metadata.tampered_sha256 }
+          catch { $rejected = $true }
+          if (-not $rejected) { throw 'Tampered ciphertext accepted.' }
+          'Windows/Python offline interop passed; tampered ciphertext refused; no HTTP audio or API secret.'
+  live-one-shot:
+    if: ${{ inputs.execute_pilot }}
+    needs: [offline-source, windows-crypto-interop]
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 25
+    env:
+      RECIPIENT_SHA256: ${{ inputs.recipient_sha256 }}
+      RECIPIENT_PUBLIC_PEM: ${{ secrets.ROEX_PILOT_RECIPIENT_PUBLIC_PEM }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install cryptography==46.0.3 numpy==2.2.6
+      - name: Reserve conservative 100 credits before RoEx networking
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python development/roex-approved-pilot-20261014/pilot_worker.py reserve
+      - name: Persist encrypted reservation externally before requests
+        id: reservation
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: roex-reservation-${{ github.run_id }}
+          path: roex-private-pilot/public/reservation.enc.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verify durable artifact and obtain encrypted preview ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROEX_PILOT_API_KEY: ${{ secrets.ROEX_PILOT_API_KEY }}
+          RESERVATION_ARTIFACT_ID: ${{ steps.reservation.outputs.artifact-id }}
+          RESERVATION_ARTIFACT_DIGEST: ${{ steps.reservation.outputs.artifact-digest }}
+        run: python development/roex-approved-pilot-20261014/pilot_worker.py ticket
+      - name: Deliver ciphertext only to root operator
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: roex-upload-ticket-${{ github.run_id }}
+          path: roex-private-pilot/public/ticket.enc.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Wait for zero-debit-gated PC upload prove controls and analyse twice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROEX_PILOT_API_KEY: ${{ secrets.ROEX_PILOT_API_KEY }}
+          RESERVATION_ARTIFACT_ID: ${{ steps.reservation.outputs.artifact-id }}
+          RESERVATION_ARTIFACT_DIGEST: ${{ steps.reservation.outputs.artifact-digest }}
+        run: python development/roex-approved-pilot-20261014/pilot_worker.py analyse
+      - name: Encrypt private outcomes retaining uncertain state without retry
+        if: ${{ always() }}
+        run: python development/roex-approved-pilot-20261014/pilot_worker.py finalize
+      - name: Preserve ciphertext and typed findings only
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: roex-outcomes-${{ github.run_id }}
+          path: |
+            roex-private-pilot/public/private-records.enc.json
+            roex-private-pilot/public/sanitized-findings.json
+            roex-private-pilot/public/verification-*.json
+            roex-private-pilot/public/failure-*.json
+          if-no-files-found: warn
+          retention-days: 30
