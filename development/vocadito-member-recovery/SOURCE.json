@@ -1,0 +1,110 @@
+{
+  "schema": "fixed-vocadito-member-range-recovery-source-v1",
+  "status": "SOURCE_ONLY_UNEXECUTED_UNPUBLISHED",
+  "candidate_parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "publisher_record_url": "https://zenodo.org/api/records/5578807",
+  "current_publisher_metadata": {
+    "path": "metadata/zenodo-5578807.json",
+    "bytes": 4508,
+    "sha256": "95b74332574182c1b9414cd0b093ba6816f20b5036c4c8add34418a0f18646a0",
+    "license": "CC-BY-4.0",
+    "media_GET": false
+  },
+  "archive": {
+    "url": "https://zenodo.org/api/records/5578807/files/vocadito.zip/content",
+    "bytes": 58492257,
+    "md5": "dea40fd18f14d899643c4ba221b33a46",
+    "license": "CC-BY-4.0",
+    "publisher_record": "https://zenodo.org/api/records/5578807",
+    "attribution": "Rachel M. Bittner, Katherine Pasalo, Juan Jose Bosch, Gabriel Meseguer Brocal, David Rubinstein (2021), vocadito, doi:10.5281/zenodo.5578807; constructed derivative mixtures; audio unchanged except declared resampling/mono duplication/gain/placement."
+  },
+  "member": {
+    "id": "V2",
+    "role": "vocals",
+    "member": "Audio/vocadito_2.wav",
+    "md5": "81c978f8c22d8155633417dda7490dc5",
+    "license": "CC-BY-4.0",
+    "bytes": 3105390,
+    "sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+    "native": {
+      "rate": 44100,
+      "channels": 1,
+      "frames": 1552673
+    },
+    "additional_pin_origin": "Verified complete original archive member from pre-model acquisition, not generated audio."
+  },
+  "prior_complete_acquisition_source_pin": {
+    "commit": "4b7b3523050db95e6aa74ec6dd34dc2d99bdb99c",
+    "path": "development/stem-variety-candidate/SOURCES.json",
+    "bytes": 15576,
+    "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+  },
+  "known_SHA_origin": "Prior complete original member acquisition; not publisher SHA; never reconstructed or fitted.",
+  "mirdata_index_reference": {
+    "index_url": "https://zenodo.org/records/14024397/files/vocadito_index_1.0.json?download=1",
+    "index_md5": "ff83648dc2311c0c11fe8f304bbb62d4",
+    "index_sha256": "5b296ad41ebad63d649a397e2720569b2aa271fcd38de0f887dd5147eaeff278"
+  },
+  "annotation_files_fetched_or_read": false,
+  "bounded_search": {
+    "status": "NO_EXACT_V2_MIRROR_ESTABLISHED_IN_BOUNDED_SEARCH",
+    "media_GET_or_decoding": false,
+    "github_code_query": "filename:vocadito_2.wav",
+    "github_code_results": [],
+    "repository_trees": [
+      {
+        "repository": "DiegoZC4/harmonizer",
+        "revision": "2c0497ab984bd7537a2dc482536e2475f1a87cce",
+        "recursive_truncated": false,
+        "relevant_paths": [
+          "fixtures/README.md",
+          "scripts/fetch_vocadito.sh"
+        ],
+        "V2_member_present": false
+      },
+      {
+        "repository": "mir-dataset-loaders/mirdata",
+        "tree": "11e11d50d66d25d1afb520b8d13dd371af44d67a",
+        "recursive_truncated": false,
+        "existing_V1_blob": "d70a38119e550afd08544800f7b45e57eb90d8ec",
+        "existing_V1_path": "tests/resources/mir_datasets/vocadito/Audio/vocadito_1.wav",
+        "V2_member_present": false
+      }
+    ],
+    "source_links": [
+      "https://github.com/DiegoZC4/harmonizer/tree/2c0497ab984bd7537a2dc482536e2475f1a87cce",
+      "https://github.com/mir-dataset-loaders/mirdata/tree/master/tests/resources/mir_datasets/vocadito",
+      "https://zenodo.org/records/5578807"
+    ],
+    "limitations": "Scoped metadata search only; absence in these trees/search is not global nonexistence."
+  },
+  "runtime": {
+    "platform": "Linux Ubicloud only; POSIX ITIMER_REAL required",
+    "maximum_requests_including_redirects": 5,
+    "maximum_combined_body_bytes": 4194304,
+    "shared_wall_seconds": 300,
+    "automatic_retry": false,
+    "full_archive_fallback": false,
+    "archive_extent_required": 58492257,
+    "maximum_central_bytes": 524288,
+    "maximum_central_entries": 2000,
+    "maximum_local_extra_bytes": 4096,
+    "native_format": "RIFF PCM16 mono44100 full1552673frames",
+    "normal_requests": "publisher record,65557-byte EOF tail,optional CD,combined local header/member block",
+    "model_calls": 0,
+    "audio_processing": false,
+    "unsafe_deserialization": false
+  },
+  "CLI": "fetcher.py --output NEW_DIRECTORY",
+  "output": [
+    "vocadito_2.wav",
+    "publisher-record.json",
+    "ATTRIBUTION.txt",
+    "ACQUISITION.json"
+  ],
+  "failure_output": "FAILED-ACQUISITION.json with stage/type/partial request progress, no completion",
+  "full_archive_checksum_recomputed": false,
+  "quality_scope": "Exact original singing-source identity only; no studio purity/phonation/bar/cue GT claim.",
+  "prospective_plain_test_count": 17,
+  "source_parent_publication_workflow_and_execution": "Root-owned and pending separate review; no workflow authored."
+}

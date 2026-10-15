@@ -1,0 +1,27 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/vocadito-member-recovery.yml": {
+      "bytes": 9306,
+      "sha256": "158790a17adcf1f82a63f2e554de0cab0d144837e45b2faff71e7f8b56e0489f"
+    },
+    "development/vocadito-member-recovery/README.md": {
+      "bytes": 6548,
+      "sha256": "46c50471b1c7e8e74660c5ed638c6d4463ec017e8e8473af49de63da4cfe494b"
+    },
+    "development/vocadito-member-recovery/SOURCE.json": {
+      "bytes": 4782,
+      "sha256": "b982d4d991041d0ebfb30509c9c247131d11c05bc384d00ff0746cc048ed1a84"
+    },
+    "development/vocadito-member-recovery/fetcher.py": {
+      "bytes": 15719,
+      "sha256": "b39677861bc357125ac6fcee95cf8ccdbf1f653eff4484496f84fa779b86312b"
+    },
+    "development/vocadito-member-recovery/test_fetcher.py": {
+      "bytes": 10587,
+      "sha256": "84f3655d43398056e0d4231470d14dcb48c5123dec40ac557cd5419de674fc93"
+    }
+  },
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "schema": "reviewed-six-path-auxiliary-source-manifest-v1"
+}
