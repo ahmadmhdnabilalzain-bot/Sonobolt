@@ -87,6 +87,9 @@ def vocal_entry_work(job):
     if info.duration > 1200:
         raise ValueError('Independent vocal-entry analysis is bounded to sources of at most1200seconds.')
     voice_manifest, lyric_manifest, loader, model_root, backend = installed_vocal_entry_models()
+    context_mode = job.get('word_context_policy') == 'first_sustained_context_v1'
+    if ('word_context_policy' in job and not context_mode) or context_mode and (backend != 'turbo-int8' or job.get('language') is not None):
+        raise ValueError('Context entry requires unprompted original Turbo and its explicit policy.')
     languages = lyric_manifest.get('semantics', {}).get('language_codes', lyric_manifest.get('language_vocabulary', {}))
     language = job.get('language')
     if language is not None and language not in languages:
@@ -140,7 +143,8 @@ def vocal_entry_work(job):
             offset += len(audio)
             atomic_json(destination/'worker-progress.json', {'processed_seconds': offset/16000,
                                                            'coverage_seconds': coverage_seconds})
-    del model
+    if not context_mode:
+        del model
     gc.collect()
     _verify(dependencies)
     if file_hash(decoded) != decoded_hash or installed_vocal_entry_models()[:2] != (voice_manifest, lyric_manifest):
@@ -166,6 +170,26 @@ def vocal_entry_work(job):
                                                    'prompt': None, 'device': 'cpu', 'compute_type': 'int8'},
                                  'model': lyric_manifest, 'windows': windows,
                                  'coverage_seconds': coverage_seconds, 'language': language})
+    phrase_path = None
+    if context_mode:
+        from .intro_selection import sustained_phrase_groups
+        positive = voice_intervals(voice, info.samplerate, info.frames, coverage_end_frame, retain_short_positive=True)
+        try:
+            grouping = sustained_phrase_groups(positive, info.samplerate, info.frames, coverage_end_frame)
+        except ValueError as error:
+            grouping = {'schema': 'sustained-voice-grouping-v1', 'status': 'unsupported', 'reason': str(error)}
+        canonical_record = {'path': str(decoded), 'sha256': decoded_hash, 'frames': decoded_info.frames,
+                            'sample_rate_hz': 16000, 'channels': 1}
+        try:
+            phrase_report = _phrase_context_report(model, decoded, canonical_record, voice, grouping, info, lyric_manifest, backend, job)
+            phrase_path = destination/'phrase-context-words.json'
+            atomic_json(phrase_path, phrase_report)
+        finally:
+            del model
+            gc.collect()
+        _verify(dependencies)
+        if file_hash(decoded) != decoded_hash or installed_vocal_entry_models()[:2] != (voice_manifest, lyric_manifest):
+            raise ValueError('Context source/model/canonical changed before publication.')
     voice_path = voice_folder/'voice-activity.json'
     from .intro_selection import lexical_word_projection
     lexical_projection = lexical_word_projection(words)
@@ -190,6 +214,10 @@ def vocal_entry_work(job):
                               'Voice threshold.51 and150ms persistence are diagnostic engineering policy, not calibrated probabilities.',
                               'The models can confuse accompaniment, adlibs, samples and lead vocals; no language-wide accuracy claim.',
                               'Transcription alone cannot establish that an instrumental passage has no vocals.']}
+    if context_mode:
+        result = dict(result, word_context_policy='first_sustained_context_v1',
+                      reports=dict(result['reports'], phrase_context={'path': str(phrase_path), 'sha256': file_hash(phrase_path)}),
+                      evidence_exports_sha256=dict(result['evidence_exports_sha256'], **{str(phrase_path): file_hash(phrase_path)}))
     verify_vocal_entry_evidence_publication(result, destination, source)
     atomic_json(destination/'intro.json', result)
     return result
@@ -243,6 +271,39 @@ def work(job):
             # atomic failed-receipt replacement. Audio/log evidence stays put.
             revoke_intro_publication(prepared, error)
         raise
+
+
+
+
+def _phrase_context_report(model, decoded, canonical_record, voice, grouping, info, lyric_manifest, backend, job):
+    """One additional original-source decode with the already loaded model."""
+    from .ct2_lyric_output import collect_segments, language_metadata
+    from .lyrics_worker import inspect_decoded_segments
+    from .intro_selection import phrase_context_window
+    parameters = {'language': None, 'task': 'transcribe', 'word_timestamps': True,
+                  'temperature': 0, 'beam_size': 3, 'condition_on_previous_text': False, 'vad_filter': False}
+    report = {'schema': 'phrase-context-word-timing-v1', 'word_context_policy': 'first_sustained_context_v1',
+        'source_sha256': job['source_sha256'], 'source_timeline': voice['source_timeline'],
+        'time_origin_seconds': 0, 'canonical': canonical_record, 'backend': backend, 'model': lyric_manifest,
+        'decoder_parameters': parameters, 'global_opening_report_replaced': False, 'additional_context_calls': 0,
+        'grid_reference': {'path': str(Path(job['grid_path']).resolve(strict=True)),
+                                                           'sha256': job['grid_sha256']}}
+    if grouping.get('status') == 'unsupported':
+        return dict(report, status='unsupported', reason=grouping['reason'])
+    window = phrase_context_window(grouping, info.samplerate, info.frames, canonical_record['frames'])
+    with sf.SoundFile(decoded) as reader:
+        reader.seek(window['start_sample_16k'])
+        audio = reader.read(window['end_sample_16k']-window['start_sample_16k'], dtype='float32')
+    if len(audio) != window['end_sample_16k']-window['start_sample_16k'] or not np.isfinite(audio).all():
+        raise ValueError('The original contextual sample window is incomplete or nonfinite.')
+    segments, metadata = model.transcribe(audio, **parameters)
+    projected, counts = collect_segments(segments, lambda *args, **kwargs: None)
+    accepted, diagnostics = inspect_decoded_segments(projected, window['start_seconds'], window['end_seconds']-window['start_seconds'])
+    detected, hypotheses, language_diagnostics = language_metadata(metadata)
+    return dict(report, status='complete', window=window, decoded_segments=projected, segments=accepted,
+        diagnostics=diagnostics, detected_language=detected, language_hypotheses=hypotheses,
+        language_diagnostics=language_diagnostics, decoder_output_counts=counts,
+        global_opening_report_replaced=False, additional_context_calls=1)
 
 
 if __name__ == '__main__':

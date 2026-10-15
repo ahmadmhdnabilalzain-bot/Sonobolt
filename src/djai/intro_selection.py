@@ -536,6 +536,8 @@ def _bound_vocal_phrase(evidence, path, frames, rate, minimum_word_score, *,
 
 def _first_vocal_cue(grid, meter, rate, reader, path, evidence, pickup_policy, minimum_word_score, *,
                      vocal_anchor_policy='corroborated_word_timestamp'):
+    if vocal_anchor_policy == 'first_sustained_context_v1':
+        return _first_context_cue(grid, rate, reader, path, evidence, pickup_policy)
     activity = _bound_vocal_phrase(evidence, path, reader.frames, rate, minimum_word_score,
                                    vocal_anchor_policy=vocal_anchor_policy)
     beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
@@ -654,7 +656,7 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
                 or not 0 < minimum_vocal_word_score <= 1):
             raise ValueError('A finite positive bounded first-word engineering score minimum is required.')
         if cue_policy == 'first_sustained_phrase':
-            if vocal_anchor_policy != 'first_sustained_phrase_v1':
+            if vocal_anchor_policy not in ('first_sustained_phrase_v1', 'first_sustained_context_v1'):
                 raise ValueError('Sustained phrase cue requires its own explicit anchor policy.')
         elif (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
                 or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
@@ -759,3 +761,171 @@ def select_intro(stems: dict[str, Path], grid: dict, *, cue_policy='opening', vo
         if vocal_activity_diagnostic is not None:
             result['vocal_activity_diagnostic'] = vocal_activity_diagnostic
         return result
+
+
+
+def phrase_context_window(grouping, rate, frames, decoded_frames):
+    """One fixed original-source context; no words, scores or reference input."""
+    if (type(rate) is not int or not 8000 <= rate <= 192000 or type(frames) is not int or frames <= 0
+            or type(decoded_frames) is not int or decoded_frames <= 0
+            or abs(decoded_frames/16000-frames/rate) > .02):
+        raise ValueError('Context canonical/native geometry differs.')
+    selected = grouping['selected_group_index']; onset = grouping['groups'][selected]['start_frame']
+    first = max(0, round((onset/rate-5)*16000)); last = min(decoded_frames, first+30*16000)
+    if not first < last or not first/16000 <= onset/rate < last/16000:
+        raise ValueError('Selected voice group has no bounded context window.')
+    return {'start_sample_16k': first, 'end_sample_16k': last,
+            'start_seconds': first/16000, 'end_seconds': last/16000,
+            'native_start_frame': round(first/16000*rate), 'native_end_frame': min(frames, round(last/16000*rate)),
+            'sample_rate_hz': 16000, 'channels': 1, 'native_sample_rate_hz': rate,
+            'native_frames': frames, 'native_time_origin_seconds': 0,
+            'selected_group_index': selected, 'selected_group_start_frame': onset,
+            'policy': 'one_original_30s_window_starting_group_minus5s_clipped_to_source'}
+
+
+def _context_bar_geometry(grid, frames, rate, onset, pickup_policy):
+    """Same observed-bar/pickup choices; context additionally needs a real preceding bar."""
+    if pickup_policy not in ('preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'):
+        raise ValueError('Unsupported contextual pickup policy.')
+    windows, meter = _grid_windows(grid, frames, rate)
+    if not windows:
+        raise ValueError('Context entry needs an observed stable donor grid.')
+    beats, downbeats = grid['beat_frames'], grid['downbeat_indices']
+    preceding = [i for i in downbeats if beats[i] <= onset]
+    supported = [downbeats[n:n+5] for n in range(len(downbeats)-4)
+                 if downbeats[n:n+5] == list(range(downbeats[n], downbeats[n]+4*meter+1, meter))]
+    musical = pickup_policy == 'preserve_half_beat_pickup'
+    if not preceding:
+        raise ValueError('Context entry needs an observed preceding bar, not source-zero inference.')
+    index = preceding[-1]
+    support = next((v for v in supported if index in v), None)
+    if support is None or index+meter not in downbeats or not beats[index] <= onset < beats[index+meter]:
+        raise ValueError('No complete observed bar contains the contextual voice onset.')
+    bound = round(float(np.median(np.diff(beats[index:index+meter+1])))/2) if musical else round(rate*.07)
+    following = index+meter
+    next_support = next((v for v in supported if following in v), None)
+    if (pickup_policy in ('preserve_bounded_pickup', 'preserve_half_beat_pickup')
+            and 0 < beats[following]-onset <= bound and next_support is not None and following+meter in downbeats):
+        if musical:
+            next_support = next((v for v in supported if v[0] == following), None)
+            if next_support is None:
+                raise ValueError('Context musical pickup requires five forward observed downbeats.')
+        index, support = following, next_support
+    if index-meter not in downbeats:
+        raise ValueError('Context active cut requires an observed preceding bar.')
+    return {'source_beat_index': index, 'source_frame': beats[index],
+            'supporting_downbeat_indices': support, 'preroll_source_start_frame': beats[index-meter],
+            'body_bar_end_frame': beats[index+meter], 'pickup_bound_frames': bound,
+            'pickup_bound_method': 'half_median_observed_local_beat' if musical else 'fixed_70ms',
+            'active_cut_source_span_frames': [beats[index-meter], max(beats[index], onset)]}
+
+
+def context_phrase_record(context, transcription, phrase, grid, pickup_policy):
+    """Explicit cut-scoped policy; full original opening words remain diagnostic."""
+    rate, frames, end = context['sample_rate_hz'], context['frames'], context['coverage_end_frame']
+    grouping = sustained_phrase_groups(context['all_positive_intervals'], rate, frames, end)
+    if (context.get('schema') != 'validated-raw-voice-context-v1'
+            or context.get('time_origin_seconds') != 0 or context.get('coverage_start_frame') != 0
+            or context.get('short_positive_events_retained') is not True
+            or context.get('threshold') != .51 or context.get('comparison') != 'strictly_greater'
+            or not _same_sustained_record(grouping, context.get('grouping'))
+            or phrase.get('schema') != 'validated-phrase-context-v1' or phrase.get('status') != 'complete'
+            or phrase.get('source_sha256') != context.get('source_sha256')):
+        raise ValueError('Original raw voice and typed contextual evidence required.')
+    if (not isinstance(transcription, dict) or not isinstance(transcription.get('method'), str)
+            or not transcription['method'].strip() or transcription.get('coverage_start_frame') != 0
+            or transcription.get('coverage_end_frame') != end
+            or not isinstance(transcription.get('words'), list) or len(transcription['words']) > 10000
+            or grid.get('source_sha256') != context.get('source_sha256')):
+        raise ValueError('Unchanged global transcription/native grid source is required.')
+    last = -1
+    for word in transcription['words']:
+        if (not isinstance(word, dict) or any(type(word.get(k)) is not int for k in ('start_frame', 'end_frame'))
+                or not 0 <= word['start_frame'] < word['end_frame'] <= end or word['start_frame'] < last
+                or not isinstance(word.get('text'), str) or not word['text'].strip()):
+            raise ValueError('Original global transcription ordering or clock changed.')
+        last = word['start_frame']
+    expected_window = phrase_context_window(grouping, rate, frames, phrase['canonical_frames_16k'])
+    if phrase.get('window') != expected_window:
+        raise ValueError('Context offset/group/window geometry was forged.')
+    selected = grouping['selected_group_index']; group = grouping['groups'][selected]
+    geometry = _context_bar_geometry(grid, frames, rate, group['start_frame'], pickup_policy)
+    if phrase['window']['native_start_frame'] > geometry['active_cut_source_span_frames'][0]:
+        raise ValueError('Context does not cover the observed preceding pickup bar.')
+    global_projection = lexical_word_projection(transcription['words'])
+    local_projection = lexical_word_projection(phrase['words'])
+    if not local_projection['words']:
+        raise ValueError('Empty contextual lexical output cannot grant recovery.')
+    left = expected_window['native_start_frame']
+    if expected_window['start_sample_16k'] > 0 and any(w['start_frame'] <= left+max(1, round(rate/16000)) for w in local_projection['words']):
+        raise ValueError('Left-truncated contextual word cannot define a pickup.')
+    events = grouping['all_positive_intervals']; associations = []
+    span = [group['start_frame'], group['end_frame']]; local_entry = False
+    cut_first, cut_last = geometry['active_cut_source_span_frames']
+    for role, projection in (('global_diagnostic', global_projection), ('context', local_projection)):
+        for i, word in enumerate(projection['words']):
+            a, b = word['start_frame'], word['end_frame']
+            if (type(a) is not int or type(b) is not int or not 0 <= a < b <= frames
+                    or type(word.get('score')) not in (int, float) or not np.isfinite(word['score'])
+                    or not 0 <= word['score'] <= 1):
+                raise ValueError('Context/global original word clock or score is invalid.')
+            hits = [j for j, event in enumerate(events) if a < event['end_frame'] and event['start_frame'] < b]
+            members = [j for j, row in enumerate(grouping['groups']) if any(k in row['event_indices'] for k in hits)]
+            active_cut = a < cut_last and cut_first < b
+            if active_cut and not hits:
+                raise ValueError('Unmatched lexical evidence at the active cut remains a conflict.')
+            if selected in members:
+                span = [min(span[0], a), max(span[1], b)]
+                if role == 'context' and a < group['start_frame']+8*rate:
+                    local_entry = True
+            associations.append({'report_role': role, 'lexical_word_index': i,
+                'raw_event_indices': hits, 'group_indices': members, 'active_cut': active_cut,
+                'diagnostic_outside_active_cut': not active_cut,
+                'retained_omitted_prefix_evidence': any(j < selected for j in members)})
+    if not local_entry:
+        raise ValueError('Context has no observed lexical overlap with the selected entry prefix.')
+    if span[0] < geometry['preroll_source_start_frame']:
+        raise ValueError('Whole lexical pickup precedes the observed preceding bar.')
+    return {'schema': 'first-sustained-context-anchor-v1', 'status': 'estimated',
+        'evidence_kind': 'first_sustained_context_phrase', 'vocal_anchor_policy': 'first_sustained_context_v1',
+        'onset_frame': group['start_frame'], 'onset_basis': 'first_event_of_earliest_qualifying_raw_voice_group',
+        'raw_voice_context': context, 'voice_grouping': grouping, 'original_transcription': transcription,
+        'phrase_context': phrase, 'cut_geometry': geometry, 'pickup_policy': pickup_policy,
+        'lexical_group_associations': associations,
+        'excluded_non_lyrical_annotations': global_projection['excluded'],
+        'caption_projection_policy': global_projection['policy'],
+        'protected_source_span_frames': span, 'protected_span_basis': 'selected_group_union_whole_supported_global_and_context_word_spans',
+        'global_ASR_erased': False, 'outside_cut_global_ASR_is_diagnostic': True,
+        'lead_phrase_established': False, 'first_phonation_qualified': False,
+        'earlier_voice_classified_as_effects': False, 'lexical_prerequisite_applied': True,
+        'limitations': ['Context and group/bar rules are estimates, not lead/FX classification.',
+            'Earlier quiet singing and eight vocal-free bars are not established.',
+            'All original global ASR survives; later unchanged-body discordance is diagnostic.']}
+
+
+def _first_context_cue(grid, rate, reader, path, evidence, pickup_policy):
+    if (not isinstance(evidence, dict) or evidence.get('status') != 'estimated'
+            or evidence.get('evidence_kind') != 'corroborated_vocal_phrase'
+            or evidence.get('frames') != reader.frames or evidence.get('sample_rate_hz') != rate
+            or evidence.get('vocals_sha256') != file_hash(path) or evidence.get('time_origin_seconds') != 0
+            or not isinstance(evidence.get('method'), str) or not evidence['method'].strip()
+            or evidence.get('raw_voice_context', {}).get('source_sha256') != evidence.get('source_sha256')
+            or evidence.get('raw_voice_context', {}).get('frames') != reader.frames
+            or evidence.get('raw_voice_context', {}).get('sample_rate_hz') != rate):
+        raise ValueError('Contextual cue must bind actual source/stem geometry.')
+    activity = context_phrase_record(evidence['raw_voice_context'], evidence['transcription'],
+                                     evidence['phrase_context'], grid, pickup_policy)
+    activity = dict(activity, method=evidence['method'], vocals_sha256=evidence['vocals_sha256'])
+    geometry = activity['cut_geometry']; onset = activity['onset_frame']; start = geometry['source_frame']
+    preroll = max(0, start-activity['protected_source_span_frames'][0]); pickup = max(0, start-onset)
+    return dict(geometry, status='estimated', vocal_onset_frame=onset,
+        onset_within_body_bar_frames=onset-start, estimated_output_vocal_onset_relative_cue_frames=onset-start,
+        vocal_pickup_frames=pickup, pickup_policy=pickup_policy,
+        pickup_bound_kind='engineering_window_not_probability_or_certified_timing_error',
+        instrumental_intro_voice_absence_claimed=False,
+        requires_outgoing_vocals_ended_before_pickup=pickup > 0 or preroll > 0,
+        evidence_kind=activity['evidence_kind'], vocal_activity=activity, onset_basis=activity['onset_basis'],
+        lead_phrase_established=False, vocal_anchor_policy='first_sustained_context_v1',
+        protected_span_preroll_frames=preroll, protected_vocal_source_span_frames=activity['protected_source_span_frames'],
+        method='Observed bar/group with real contextual lexical pickup; full opening ASR remains diagnostic',
+        limitations=activity['limitations'])

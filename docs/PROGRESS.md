@@ -6954,3 +6954,14 @@ evidence remain available. At this source snapshot its 28 new tests, 16 V2
 regressions and 339 legacy cases are prospective; fresh cloud execution and a
 known-song mechanism regression are required. No new musical or merge
 qualification is claimed by this publication.
+
+
+## Source-derived first sustained vocal context: source only, verification pending
+
+The explicit first_sustained_context_v1 route adds one original-source 30-second ASR window positioned five seconds before the earliest qualifying raw voice group. It reuses the loaded decoder and existing evidence deadline, retains the full opening transcription and every positive voice event, and derives the active cut from observed bars before reading words. Whole overlapping words and pickups remain protected. Later transcription disagreements remain diagnostics while the original later body must retain exact identity up to the existing single nonboosting gain.
+
+Independent source review covers seven connected payloads and 28 prospective new controls; a test expectation mismatch was corrected before execution. Complete current-source forwarding retains 121 source files, 134 permanent tests, all 255 epoch rows and historical source bodies. The derived closure contains 734 records. Fresh cloud software verification must cover 28 context, 28 sustained, 16 V2 and 339 legacy cases. No previous pass is inherited.
+
+Limitations: this version requires a real preceding observed bar and original supervised report paths. Immediate vocals at source zero may refuse. It does not establish lead-vocal identity, first phonation, eight vocal-free bars, professional listening quality or full-song stem throughput. The experimental five-head separator remains separate from canonical intro preparation.
+
+Related stem evidence: the corrected 98-control trial completed one native 30-second real-song preview, with ten byte-verified exports and common attenuation meeting the -3 dB peak ceiling. Reference case V08 remained unmeasured after two bounded acquisition failures, so the overall trial is not a quality pass. A separate bass-only probe targets the retained V01/V03/V06 failures; those new measurements are pending. No merge clearance is granted.

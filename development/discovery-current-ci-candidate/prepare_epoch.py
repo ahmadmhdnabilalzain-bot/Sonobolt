@@ -12,7 +12,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MAX_FILE = 16 * 1024 * 1024
-TEMPLATE_SHA256 = "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
+TEMPLATE_SHA256 = "7aa1a4d051a7f72e1cf6ead98d52edc0c9a549ea753990f2a2cae16f5c32f89c"
 def require(value, message):
     if not value:
         raise ValueError(message)
