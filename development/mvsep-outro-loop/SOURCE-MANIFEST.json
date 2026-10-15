@@ -3,30 +3,30 @@
   "canonical_source_parent": "287f1c955b5e90a9e471433eb7562bfa95d7a6df",
   "files": {
     ".github/workflows/mvsep-outro-loop.yml": {
-      "bytes": 15492,
-      "sha256": "d85595ad383b2ce10343d996af8d8fecc5ee5196f02711b4c2297de9312ea9b3"
+      "bytes": 17053,
+      "sha256": "0a359d484416ee5a0fbe435311f3fdee070fba567f09454b3265be16ae5706cc"
     },
     "development/mvsep-outro-loop/README.md": {
-      "bytes": 12771,
-      "sha256": "e242a6b322843eb01412b3f42598e86094d3572b71886088dad955724577ef0f"
+      "bytes": 15765,
+      "sha256": "0e7cd9d2fba3db9d99ceb1d5add906305670e220a618ad9d6f389550f3d71718"
     },
     "development/mvsep-outro-loop/SOURCE.json": {
-      "bytes": 8613,
-      "sha256": "264ab79340a37502082ae53bd20da52f4594149933f2d6354ab1dfdfdbc5f80d"
+      "bytes": 9344,
+      "sha256": "151eae73b38947401947acc56ca9f951ce7ec4ea8c4d84fe9515e1bd37ea6d5a"
     },
     "development/mvsep-outro-loop/runner.py": {
-      "bytes": 23709,
-      "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
+      "bytes": 33936,
+      "sha256": "2f50f6a2997e70d9f5859cde6ca466a1af558c9bafecdbe0593c6f670d6c8c3b"
     },
     "development/mvsep-outro-loop/test_runner.py": {
-      "bytes": 31109,
-      "sha256": "8678e559028fc6e8f95bfc4c6ca7a99ed8dc429f9ace96be037a197d5c82ba38"
+      "bytes": 42532,
+      "sha256": "7ace8b6a44ea257b9c9b3a9c7483970e80bd3f8e2cdc5cac1e37322073786bae"
     },
     "docs/PROGRESS.md": {
-      "bytes": 615990,
-      "sha256": "bf61d68a1c6e7ccd90f9a3a0a9282af37824d9767bfafc33b1c4be14a915f636"
+      "bytes": 617099,
+      "sha256": "4eeeceb8c9c380a9589d459e4bf4f7a0fc487c0b95dee960933a3c624766ddbf"
     }
   },
-  "parent": "434ae7ba284f4e1f121bebbf2f7fcceebde78497",
+  "parent": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
   "schema": "reviewed-seven-path-saved-stem-outro-preview-v1"
 }

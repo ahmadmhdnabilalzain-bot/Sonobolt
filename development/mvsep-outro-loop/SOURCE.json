@@ -79,7 +79,27 @@
     "tail-preview.wav",
     "RESULT.json"
   ],
-  "parent": "434ae7ba284f4e1f121bebbf2f7fcceebde78497",
+  "outro_energy_fill": {
+    "asset": "existing_CC0_whoosh_only",
+    "final_saved_gate_LU": 3.0,
+    "fixed_peak_candidates": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "listening_or_success_not_established": true,
+    "maximum_candidates": 4,
+    "method": "active_400ms_texture_Hann_50percent_overlap_quadratic_rise_final5ms_release",
+    "music_gain_timing_vocal_unity_and_kernel_unchanged": true,
+    "one_final_master_only": true,
+    "raw_margin_LU": 2.5,
+    "retained_attempts": "analysis/CALIBRATION-*.json",
+    "retained_selection": "analysis/FILL-SELECTION.json",
+    "selection": "first_finite_raw_M_and_S_absolute_delta_at_most_2.5LU",
+    "source_grain_identity_and_20ms_components_before_decision": true
+  },
+  "parent": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
   "permanent_test_count": 135,
   "post_master_diagnostics": {
     "before_existing_refusals": true,
@@ -118,10 +138,10 @@
   "private_URL_environment": "DJAI_MVSEP_OUTRO_INPUTS",
   "prospective_tests": {
     "inherited_intro": 17,
-    "new": 26,
+    "new": 34,
     "separate_author": "outro_entry_regressions",
-    "status": "prospective_independent_controls_pending_cloud_execution",
-    "total": 43
+    "status": "prospective_independently_authored_not_executed",
+    "total": 51
   },
   "provider_job_identifiers_committed": false,
   "required_outer_guard": {

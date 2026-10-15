@@ -80,7 +80,7 @@ jobs:
           development/mvsep-intro-loop/test_runner.py development/mvsep-outro-loop/test_runner.py --junitxml=verification/mvsep-outro-tests.xml
       - name: Require all prospective controls and original guard
         env:
-          EXPECTED_CONTROLS: '43'
+          EXPECTED_CONTROLS: '51'
         shell: python
         run: |
           import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
@@ -168,6 +168,19 @@ jobs:
               assert j['outro_contains_intro_pickup'] is False and j['inserted_gap_frames']==0
               assert j['outro_entry_source_frame']==entry and j['edit_start_source_frame']==previous and j['outro_end_source_frame']-entry==862596 and j['effect_source_span_frames']==[previous,entry]
               assert r['source_EOF_fits_outro'] is True and r['one_final_mastering_call'] is True
+              fill=json.loads((work/'analysis'/'FILL-SELECTION.json').read_bytes())
+              assert fill==r['outro_fill_selection'] and fill['status']=='selected_raw_margin_pending_final_master'
+              assert fill['maximum_candidates']==4 and fill['fixed_effect_peaks']==[.05,.10,.20,.40] and fill['raw_margin_LU']==2.5 and fill['final_gate_LU']==3.
+              selected=fill['selected_candidate'];assert type(selected) is int and 1<=selected<=4
+              assert len(fill['attempts'])==selected and fill['cue_and_bed_gain_unchanged'] is True
+              attempts=sorted((work/'analysis').glob('CALIBRATION-*.json'));assert len(attempts)==selected
+              for index,p in enumerate(attempts,1):
+                  c=json.loads(p.read_bytes());assert c['candidate_index']==index and c['raw_mastering_calls']==0
+                  assert c['effect_peak']==[.05,.10,.20,.40][index-1] and c['effect_source_file_identity']==r['inputs']['sweep']
+                  assert c['effect_span_source_frames']==[previous,entry] and c['raw_margin_LU']==2.5
+                  assert c['raw_margin_passed'] is (index==selected)
+              c=json.loads(attempts[-1].read_bytes());assert c['invalid_delta_fields']==[]
+              assert all(type(c['raw_handoff'][k]) in (int,float) and math.isfinite(c['raw_handoff'][k]) and abs(c['raw_handoff'][k])<=2.5 for k in ('momentary_delta_lu','short_term_delta_lu'))
               assert r['original_prefix_before_edit_gain_equivalence'] is True and r['original_body_before_edit_gain_equivalence'] is True and r['prefix_expected_PCM_sha256']==r['prefix_saved_PCM_sha256']
               assert r['output_frames']==j['outro_end_source_frame']-1764
               m=r['mastering'];assert m['status']=='passed_engineering_peak_copy' and m['normalize_peak'] is True and m['method']=='whole_file_constant_peak_normalization'
@@ -220,6 +233,8 @@ jobs:
             ${{ runner.temp }}/mvsep-outro/analysis/TAIL-MEASUREMENTS.json
             ${{ runner.temp }}/mvsep-outro/analysis/TAIL-ANALYSIS.json
             ${{ runner.temp }}/mvsep-outro/analysis/ENGINEERING-MEASUREMENTS-*.json
+            ${{ runner.temp }}/mvsep-outro/analysis/CALIBRATION-*.json
+            ${{ runner.temp }}/mvsep-outro/analysis/FILL-SELECTION.json
             ${{ runner.temp }}/mvsep-outro/export/RESULT.json
             ${{ runner.temp }}/mvsep-outro/FAILED.json
             .runtime/verification/guarded-*/result.json

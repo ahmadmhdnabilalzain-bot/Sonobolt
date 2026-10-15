@@ -7045,3 +7045,20 @@ Terminal AUTO38760176243 at434ae7ba284f4e1f121bebbf2f7fcceebde78497 passed42 con
 The user requires the outro before the original fades away. This narrow correction makes the qualified terminal fade onset itself the counted entry, with the immediately preceding observed bar as transition. For the measured ending that means the preceding energetic bar7560504 to7668108, rather than transitioning inside the quiet bar7668108 to7776594. The entire159732-frame original remaining tail still fits inside the unchanged862596-frame bed. The vocal contribution remains preserved through EOF.
 
 Only selector mapping and its reason metadata, corresponding regression expectations and workflow assertion change. Terminal persistence, explicit EOF evidence, earliest-supported selection and no-fit-driven-later-search remain intact. No gain, effect, loop, rendering kernel, mastering,3LU threshold or resource limit is altered. This corrects the earlier onset-to-transition-start interpretation, which had also been applied to an unqualified early temporary break. A fresh actual render must establish whether the preceding energetic transition solves the saved level discontinuity; success is not assumed. The thirty-song supplied playlist is being inventoried separately and has not yet been processed.
+
+## Bounded physical last-bar energy fill
+
+Actual run38762775443 established the preceding energetic transition bar and
+passed prefix/body identity and final peak checks, but the outro handoff failed:
+momentary delta31.4LU, short-term1.3LU. The outgoing residual and incoming bed
+can both be quiet immediately before the counted entry. The cue and gate remain
+unchanged. This revision reuses the CC0 sweep's strongest400ms texture as a
+deterministic rising last-bar effect with zero endpoints. Four fixed effect
+peaks .05/.10/.20/.40 are the only calibration candidates. Each raw render and
+component measurement is observed before admission at2.5LU; all attempts and
+the first admissible selection persist. Failure causes no mastering. Selection
+permits exactly one final constant-gain master, followed by the unchanged3LU
+saved handoff and -3dB true-peak gates. No music compression, altered body gain,
+new timing, random kick or voice manipulation was added.51 independent controls
+and a fresh actual render remain required. No musical or merge acceptance is
+claimed. Canonical src/tests remain unchanged.

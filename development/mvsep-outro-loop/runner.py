@@ -221,6 +221,119 @@ def assemble_outro(source, vocals, bed, effect, rate, *, entry_frame, previous_b
         'vocal_is_separated_estimate_not_ground_truth':True}
 
 
+
+def rising_whoosh_fill(whoosh, source_rate, rate, frames, *, peak):
+    """Input-only CC0 texture riser; no randomness, foreign hit or music gain."""
+    pcm(whoosh)
+    if (any(type(x) is not int or not 8000 <= x <= 192000 for x in (source_rate,rate))
+            or type(frames) is not int or not 4 <= frames <= rate*30
+            or type(peak) not in (int,float) or not math.isfinite(peak) or not 0 < peak <= .4):
+        raise ValueError('invalid_rising_fill_geometry_or_peak')
+    from scipy.signal import resample_poly
+    divisor = math.gcd(source_rate,rate)
+    converted = (resample_poly(whoosh.astype(np.float64),rate//divisor,source_rate//divisor,axis=0)
+                 if rate != source_rate else whoosh.astype(np.float64)).astype(np.float32)
+    if len(converted) < 4 or not np.isfinite(converted).all():
+        raise ValueError('rising_fill_source_too_short_or_nonfinite')
+    size = min(len(converted),max(4,round(rate*.4)))
+    step = max(1,round(rate*.02))
+    starts = list(range(0,len(converted)-size+1,step))
+    if starts[-1] != len(converted)-size:
+        starts.append(len(converted)-size)
+    energies = [float(np.sum(converted[i:i+size].astype(np.float64)**2)) for i in starts]
+    start = starts[int(np.argmax(energies))]
+    grain = converted[start:start+size].astype(np.float64)
+    if max(energies) <= 1e-16:
+        raise ValueError('rising_fill_source_has_no_active_texture')
+    window = np.hanning(size)
+    hop = max(1,size//2)
+    accumulated = np.zeros((frames,2),np.float64)
+    weights = np.zeros(frames,np.float64)
+    for offset in range(-hop,frames,hop):
+        first,last = max(0,offset),min(frames,offset+size)
+        a,b = first-offset,last-offset
+        accumulated[first:last] += grain[a:b]*window[a:b,None]
+        weights[first:last] += window[a:b]
+    if np.any(weights <= 1e-12):
+        raise ValueError('rising_fill_overlap_not_supported')
+    texture = accumulated/weights[:,None]
+    envelope = np.linspace(0.,1.,frames)**2
+    taper = min(frames,max(2,round(rate*.005)))
+    envelope[-taper:] *= np.cos(np.linspace(0.,np.pi/2,taper))**2
+    envelope[0],envelope[-1] = 0.,0.
+    shaped = texture*envelope[:,None]
+    measured_peak = float(np.max(np.abs(shaped)))
+    if not math.isfinite(measured_peak) or measured_peak <= 1e-12:
+        raise ValueError('rising_fill_shaped_texture_unavailable')
+    # One effect-only constant scale; conservatively account for FLOAT32 rounding.
+    target = float(np.nextafter(np.float32(peak),np.float32(0.)))
+    gain = target/measured_peak
+    effect = (shaped*gain).astype(np.float32)
+    effect[0],effect[-1] = 0.,0.
+    pcm(effect)
+    return effect, {'method':'CC0_active_texture_Hann_overlap_rising_envelope_5ms_release',
+        'source_PCM_sha256':pcm_hash(whoosh),'source_rate_hz':source_rate,'source_frames':len(whoosh),
+        'converted_rate_hz':rate,'converted_PCM_sha256':pcm_hash(converted),
+        'grain_converted_frames':[start,start+size],'grain_PCM_sha256':pcm_hash(grain),
+        'grain_duration_seconds':size/rate,'grain_search_step_seconds':.02,
+        'grain_selection':'earliest_maximum_400ms_energy_or_complete_shorter_source',
+        'overlap_hop_frames':hop,'envelope':'quadratic_rise_then_final_5ms_cosine_squared_release',
+        'release_frames':taper,'requested_peak':peak,'applied_texture_gain':gain,
+        'actual_sample_peak':float(np.max(np.abs(effect))),
+        'output_frames':frames,'output_rate_hz':rate,'endpoints_zero':True,
+        'source_BPM':None,'beatlocked_roll_activated':False,'random_or_synthetic_noise':False,
+        'limitations':['Repeated rope-whoosh texture is an arrangement effect, not an isolated drum or declared-tempo roll.',
+            'Passing loudness does not establish musical taste or an audible sweep without listening.']}
+
+
+def transition_component_levels(source,vocals,bed,effect,rate,*,entry_frame,previous_bar_frame,end_fade_frames=0):
+    """20ms energy observations of the unchanged assembly algebra, not a new meter."""
+    for value in (source,vocals,bed,effect):
+        pcm(value)
+    if (source.shape != vocals.shape or type(rate) is not int or not 8000 <= rate <= 192000
+            or type(entry_frame) is not int or type(previous_bar_frame) is not int
+            or not 0 <= previous_bar_frame < entry_frame < len(source)):
+        raise ValueError('invalid_component_observation_clock')
+    width = entry_frame-previous_bar_frame
+    if (effect.shape != (width,2) or width > len(bed) or type(end_fade_frames) is not int
+            or not 0 <= end_fade_frames < len(bed)):
+        raise ValueError('invalid_component_observation_geometry')
+    # Observe the transition, without attributing the separate ending fade to it.
+    after = min(len(bed)-end_fade_frames,math.ceil(3.12*rate))
+    count = width+after
+    parts = {name:np.zeros((count,2),np.float64) for name in
+        ('outgoing_residual','incoming_bed','preserved_vocal','effect')}
+    phase = np.linspace(0.,np.pi/2,width)
+    out_gain,in_gain = np.cos(phase)**2,np.sin(phase)**2
+    out_gain[0],out_gain[-1],in_gain[0],in_gain[-1] = 1.,0.,0.,1.
+    parts['outgoing_residual'][:width] = (source[previous_bar_frame:entry_frame].astype(np.float64)
+        -vocals[previous_bar_frame:entry_frame].astype(np.float64))*out_gain[:,None]
+    parts['incoming_bed'][:width] = bed[np.arange(-width,0)%len(bed)].astype(np.float64)*in_gain[:,None]
+    parts['incoming_bed'][width:] = bed[:after]
+    vocal_count = min(count,len(source)-previous_bar_frame)
+    parts['preserved_vocal'][:vocal_count] = vocals[previous_bar_frame:previous_bar_frame+vocal_count]
+    parts['effect'][:width] = effect
+    mixed = sum(parts.values()).astype(np.float32)
+    without_effect = (parts['outgoing_residual']+parts['incoming_bed']+parts['preserved_vocal']).astype(np.float32)
+    def levels(first,last):
+        return {name:{'rms':float(np.sqrt(np.mean(value[first:last]**2))),
+                       'sample_peak':float(np.max(np.abs(value[first:last])))}
+            for name,value in {**parts,'without_effect_mix':without_effect.astype(np.float64),
+                               'mix':mixed.astype(np.float64)}.items()}
+    block = max(1,round(rate*.02))
+    rows = [{'start_offset_frames':i,'end_offset_frames':min(i+block,count),
+        'levels':levels(i,min(i+block,count))} for i in range(0,count,block)]
+    previous = max(0,width-round(rate*.4))
+    following = min(count,width+round(rate*.4))
+    return {'schema':'transition-component-energy-20ms-v1','sample_rate_hz':rate,
+        'origin_previous_source_frame':previous_bar_frame,'frames':count,'entry_offset_frames':width,
+        'block_frames':block,'blocks':rows,'ending_fade_excluded':True,
+        'observed_after_entry_frames':after,'last_400ms_before_entry':levels(previous,width),
+        'first_400ms_after_entry':levels(width,following),'mixed_PCM_sha256':pcm_hash(mixed),
+        'RMS_is_not_LUFS':True,'vocal_component_gain':1.,
+        'after_original_EOF_is_new_bed_not_original_source':True}
+
+
 def dependencies():
     spec = json.loads(SPEC.read_text(encoding='utf-8'))
     repo = Path(__file__).resolve().parents[2]
@@ -289,15 +402,60 @@ def run(root,mode,entry_source_frame=None):
     bar_widths = np.diff(bed_offsets)
     if abs((entry-previous)/float(np.median(bar_widths))-1) > .03:
         raise ValueError('observed_outro_bar_incompatible_with_accepted_bed')
-    whoosh_effect,outro_effect_info = old.fit_whoosh(whoosh,sweep_rate,entry-previous,0)
-    outro,outro_junction = assemble_outro(source,vocals,base.copy(),whoosh_effect,RATE,
-        entry_frame=entry,previous_bar_frame=previous,observed_downbeats_frames=spec['tail_downbeat_frames'],
-        bed_bar_offsets_frames=bed_offsets,end_fade_frames=4410)
-    raw = np.concatenate((raw_intro[:len(base)],outro[cue:]))
     delta = len(base)-cue
     edit_output,entry_output = previous+delta,entry+delta
-    if not np.array_equal(raw[:edit_output],raw_intro[:edit_output]):
-        raise ValueError('intro_or_body_before_authorized_ending_edit_changed')
+    selected = None
+    attempts = []
+    for ordinal,peak in enumerate((.05,.10,.20,.40),1):
+        whoosh_effect,outro_effect_info = rising_whoosh_fill(whoosh,sweep_rate,RATE,entry-previous,peak=peak)
+        outro,outro_junction = assemble_outro(source,vocals,base.copy(),whoosh_effect,RATE,
+            entry_frame=entry,previous_bar_frame=previous,observed_downbeats_frames=spec['tail_downbeat_frames'],
+            bed_bar_offsets_frames=bed_offsets,end_fade_frames=4410)
+        raw = np.concatenate((raw_intro[:len(base)],outro[cue:]))
+        if not np.array_equal(raw[:edit_output],raw_intro[:edit_output]):
+            raise ValueError('intro_or_body_before_authorized_ending_edit_changed')
+        components = transition_component_levels(source,vocals,base,whoosh_effect,RATE,
+            entry_frame=entry,previous_bar_frame=previous,end_fade_frames=4410)
+        if pcm_hash(outro[previous:previous+components['frames']]) != components['mixed_PCM_sha256']:
+            raise ValueError('component_observations_do_not_replay_actual_assembly')
+        candidate_path = root/('calibration-%02d.wav'%ordinal)
+        sf.write(candidate_path,raw,RATE,subtype='FLOAT')
+        attempt = {'candidate_index':ordinal,'effect_peak':peak,'effect':outro_effect_info,
+            'effect_source_file_identity':records['sweep'],'components':components,
+            'raw_full_sample_peak':float(np.max(np.abs(raw))),
+            'raw_full_file_identity':identity(candidate_path),'raw_mastering_calls':0,
+            'effect_span_source_frames':[previous,entry],'raw_margin_LU':2.5}
+        try:
+            measured = audit_intro_handoff(candidate_path,entry_output)
+            numbers = [measured.get(key) for key in ('momentary_delta_lu','short_term_delta_lu')]
+            admitted = (measured.get('status')=='passed_engineering_policy'
+                and all(type(value) in (int,float) and math.isfinite(value) and abs(value)<=2.5
+                        for value in numbers))
+            invalid = [key for key,value in zip(('momentary_delta_lu','short_term_delta_lu'),numbers)
+                if type(value) not in (int,float) or not math.isfinite(value)]
+            # A malformed delta must remain a refused, serializable observation.
+            safe_measured = {**measured,**{key:None for key in invalid}}
+            attempt.update(raw_handoff=safe_measured,raw_margin_passed=admitted,
+                invalid_delta_fields=invalid)
+        except Exception as error:
+            attempt.update(raw_handoff=None,raw_margin_passed=False,
+                refusal='raw_meter_failed',exception_type=type(error).__name__)
+            old.write_json(analysis/('CALIBRATION-%02d.json'%ordinal),attempt)
+            old.write_json(analysis/'FILL-SELECTION.json',{'status':'refused_unmeasured',
+                'attempted_candidates':ordinal,'maximum_candidates':4,'selected_candidate':None})
+            raise ValueError('rising_fill_raw_meter_unavailable') from error
+        old.write_json(analysis/('CALIBRATION-%02d.json'%ordinal),attempt)
+        attempts.append({'candidate_index':ordinal,'effect_peak':peak,'raw_margin_passed':admitted})
+        if admitted:
+            selected = ordinal
+            break
+    fill_selection = {'status':'selected_raw_margin_pending_final_master' if selected else 'refused',
+        'selected_candidate':selected,'maximum_candidates':4,'attempts':attempts,
+        'fixed_effect_peaks':[.05,.10,.20,.40],'raw_margin_LU':2.5,'final_gate_LU':3.,
+        'cue_and_bed_gain_unchanged':True,'professional_quality_established':False}
+    old.write_json(analysis/'FILL-SELECTION.json',fill_selection)
+    if selected is None:
+        raise ValueError('no_fixed_last_bar_fill_passes_raw_margin')
     raw_path = root/'unmastered-complete.wav';sf.write(raw_path,raw,RATE,subtype='FLOAT')
     mastering = master_peak_copy(raw_path,root/'master',ceiling_dbfs=-3.,export_mp3=True,normalize_peak=True)
     # Retain owned numeric/PCM/meter evidence, without local paths or exceptions.
@@ -349,7 +507,8 @@ def run(root,mode,entry_source_frame=None):
     result={'schema':'saved-stem-intro-outro-case-v1','status':'rendered_engineering_candidate',
         'inputs':records,'selection':selection,'tail_analysis':tail,'intro_construction':construction,
         'intro_junction':intro_junction,'intro_effect':intro_effect_info,'intro_level_match':levels,
-        'outro_junction':outro_junction,'outro_effect':outro_effect_info,'mastering':mastering,
+        'outro_junction':outro_junction,'outro_effect':outro_effect_info,'outro_fill_selection':fill_selection,
+        'mastering':mastering,
         'handoffs':handoffs,'exports':exports,'sample_rate_hz':RATE,'source_frames':len(source),
         'output_frames':len(saved),'intro_cue_output_frame':len(base),'source_to_output_delta_frames':delta,
         'outro_entry_source_frame':entry,'outro_entry_output_frame':entry_output,

@@ -294,7 +294,7 @@ def controlled_render_seam(tmp_path, monkeypatch):
     def write_json(path, value):
         # Match the reused production writer: snapshots cannot be overwritten.
         with path.open('x', encoding='utf-8') as stream:
-            json.dump(value, stream)
+            json.dump(value, stream, allow_nan=False)
     def sweep_download(url, path, **kwargs):
         sf.write(path, np.full((480, 2), .125, np.float32), 48000, subtype='PCM_24')
         return D.identity(path)
@@ -321,7 +321,8 @@ def controlled_render_seam(tmp_path, monkeypatch):
         return dict(wav_path=str(wav), mp3_path=str(mp3), applied_gain_linear=.5,
                     output_sha256={wav.name:D.identity(wav)['sha256'], mp3.name:D.identity(mp3)['sha256']})
     monkeypatch.setattr(D, 'master_peak_copy', master)
-    monkeypatch.setattr(D, 'audit_intro_handoff', lambda *args: dict(status='passed_engineering_policy', software_seam=True))
+    monkeypatch.setattr(D, 'audit_intro_handoff', lambda *args: dict(status='passed_engineering_policy',
+        software_seam=True, momentary_delta_lu=0., short_term_delta_lu=0.))
     monkeypatch.setattr(D, 'loudness', lambda *args: dict(true_peak_dbfs=-6., software_seam=True))
     actual_info = sf.info
     monkeypatch.setattr(D.sf, 'info', lambda path: SimpleNamespace(duration=1., frames=1, samplerate=44100, channels=2)
@@ -348,6 +349,9 @@ def test_failed_handoff_retains_immutable_numeric_snapshots_without_success_or_d
     root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
     calls = []
     def reject_outro(path, cue):
+        if Path(path).name.startswith('calibration-'):
+            return dict(status='passed_engineering_policy', software_seam=True,
+                        momentary_delta_lu=0., short_term_delta_lu=0.)
         calls.append((Path(path), cue))
         return dict(status='passed_engineering_policy' if len(calls)==1 else 'failed_engineering_policy',
                     software_seam=True, measured_delta_LU=0. if len(calls)==1 else 4.25)
@@ -530,3 +534,186 @@ def test_measured_El_Haraka_terminal_fade_is_entry_and_transition_finishes_befor
     # A later observed anchor would fit159731, but must not override the first onset.
     with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
         D.select_tail_entry(report, 159731)
+
+
+def test_rising_fill_binds_active_texture_identity_preserves_stereo_and_zero_endpoints():
+    whoosh = np.zeros((8000, 2), np.float32)
+    whoosh[1600:4800, 0] = .25
+    whoosh[1600:4800, 1] = -.125
+    original = whoosh.tobytes()
+    effect, report = D.rising_whoosh_fill(whoosh, 8000, 8000, 16000, peak=.1)
+    repeated, second = D.rising_whoosh_fill(whoosh, 8000, 8000, 16000, peak=.1)
+    assert effect.dtype == np.float32 and effect.shape == (16000, 2)
+    assert np.isfinite(effect).all() and not np.any(effect[[0, -1]])
+    assert np.array_equal(effect, repeated) and report == second
+    assert whoosh.tobytes() == original
+    assert report['source_PCM_sha256'] == D.pcm_hash(whoosh)
+    assert report['converted_PCM_sha256'] == D.pcm_hash(whoosh)
+    assert report['grain_converted_frames'] == [1600, 4800]
+    assert report['grain_PCM_sha256'] == D.pcm_hash(whoosh[1600:4800])
+    assert report['release_frames'] == 40 and report['endpoints_zero'] is True
+    assert report['random_or_synthetic_noise'] is False and report['source_BPM'] is None
+    assert report['beatlocked_roll_activated'] is False
+    assert np.array_equal(effect[:, 1], -.5*effect[:, 0])
+    assert .099 <= np.max(np.abs(effect)) <= .1
+    first = np.sqrt(np.mean(effect[:4000].astype(np.float64)**2))
+    later = np.sqrt(np.mean(effect[12000:].astype(np.float64)**2))
+    assert later > 3*first > 0
+
+
+def test_rising_fill_converts_only_effect_texture_to_requested_native_clock():
+    whoosh = np.full((4800, 2), .125, np.float32)
+    original = whoosh.tobytes()
+    effect, report = D.rising_whoosh_fill(whoosh, 48000, 44100, 44100, peak=.2)
+    assert effect.shape == (44100, 2) and effect.dtype == np.float32
+    assert whoosh.tobytes() == original and np.isfinite(effect).all()
+    assert report['source_rate_hz'] == 48000 and report['source_frames'] == 4800
+    assert report['converted_rate_hz'] == report['output_rate_hz'] == 44100
+    assert report['output_frames'] == 44100
+    assert report['grain_converted_frames'] == [0, 4410]
+    assert report['grain_duration_seconds'] == .1
+    assert not np.any(effect[[0, -1]]) and np.max(np.abs(effect)) <= .2
+
+
+def test_rising_fill_refuses_inactive_nonfinite_or_unbounded_geometry_and_peak():
+    active = np.full((800, 2), .125, np.float32)
+    for peak in (True, 0., -.1, .40001, float('nan'), float('inf'), '0.1'):
+        with pytest.raises(ValueError):
+            D.rising_whoosh_fill(active, 8000, 8000, 4000, peak=peak)
+    for change in (dict(source_rate=True), dict(rate=7999), dict(frames=3),
+                   dict(frames=1.5), dict(frames=True), dict(frames=240001)):
+        args = dict(source_rate=8000, rate=8000, frames=4000, peak=.1)
+        args.update(change)
+        with pytest.raises(ValueError):
+            D.rising_whoosh_fill(active, **args)
+    for invalid in (active.astype(np.float64), active[:, :1], np.zeros_like(active),
+                    np.full_like(active, np.nan), np.full_like(active, np.inf)):
+        with pytest.raises(ValueError):
+            D.rising_whoosh_fill(invalid, 8000, 8000, 4000, peak=.1)
+
+
+def test_component_observations_replay_actual_active_fill_and_keep_vocal_unity_and_prefix():
+    source, vocals, bed, effect, kw = fixture()
+    effect[1:-1] = .03125
+    copies = [value.tobytes() for value in (source, vocals, bed, effect)]
+    rendered, _ = assemble(source, vocals, bed, effect, kw)
+    report = D.transition_component_levels(source, vocals, bed, effect, 8000,
+        entry_frame=kw['entry_frame'], previous_bar_frame=kw['previous_bar_frame'])
+    assert report['mixed_PCM_sha256'] == D.pcm_hash(rendered[kw['previous_bar_frame']:])
+    assert report['entry_offset_frames'] == len(effect) and report['vocal_component_gain'] == 1.
+    assert report['RMS_is_not_LUFS'] is True and report['block_frames'] == 160
+    assert report['last_400ms_before_entry']['effect']['rms'] > 0
+    assert report['first_400ms_after_entry']['effect']['rms'] == 0
+    assert np.array_equal(rendered[:kw['previous_bar_frame']], source[:kw['previous_bar_frame']])
+    instrumental = (source.astype(np.float64)-vocals).astype(np.float32)
+    without, _ = assemble(instrumental, np.zeros_like(vocals), bed, effect, kw)
+    expected = np.zeros_like(rendered)
+    expected[:len(source)] = vocals
+    assert np.allclose(rendered.astype(np.float64)-without, expected, atol=2e-7, rtol=0)
+    assert copies == [value.tobytes() for value in (source, vocals, bed, effect)]
+
+
+def test_component_observation_stops_before_separate_ending_fade_without_changing_audio():
+    source, vocals, bed, effect, kw = fixture()
+    plain, _ = assemble(source, vocals, bed, effect, kw)
+    faded, _ = assemble(source, vocals, bed, effect, kw, end_fade_frames=64)
+    report = D.transition_component_levels(source, vocals, bed, effect, 8000,
+        entry_frame=kw['entry_frame'], previous_bar_frame=kw['previous_bar_frame'], end_fade_frames=64)
+    assert report['ending_fade_excluded'] is True
+    assert report['observed_after_entry_frames'] == len(bed)-64
+    assert report['frames'] == len(effect)+len(bed)-64
+    span = slice(kw['previous_bar_frame'], kw['previous_bar_frame']+report['frames'])
+    assert report['mixed_PCM_sha256'] == D.pcm_hash(faded[span])
+    assert np.array_equal(faded[span], plain[span])
+    for invalid in (-1, True, 1.5, len(bed)):
+        with pytest.raises(ValueError):
+            D.transition_component_levels(source, vocals, bed, effect, 8000,
+                entry_frame=kw['entry_frame'], previous_bar_frame=kw['previous_bar_frame'], end_fade_frames=invalid)
+
+
+def test_calibration_admits_first_finite_numeric_margin_only_then_masters_once(tmp_path, monkeypatch):
+    # Numeric meter stubs are explicit; they do not prove real-media loudness.
+    root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
+    meter_calls = []
+    def audit(path, cue):
+        path = Path(path)
+        meter_calls.append((path.name, cue))
+        if path.name.startswith('calibration-'):
+            index = int(path.stem.rsplit('-', 1)[1])
+            value = {1: 3., 2: float('nan'), 3: 2.5}[index]
+            return dict(status='passed_engineering_policy', software_seam=True,
+                        momentary_delta_lu=value, short_term_delta_lu=0.)
+        return dict(status='passed_engineering_policy', software_seam=True,
+                    momentary_delta_lu=0., short_term_delta_lu=0.)
+    monkeypatch.setattr(D, 'audit_intro_handoff', audit)
+    result = D.run(root, 'render', entry_source_frame=48000)
+    assert len(master_calls) == 1
+    assert [name for name, cue in meter_calls] == ['calibration-01.wav', 'calibration-02.wav',
+                                                  'calibration-03.wav', 'full.wav', 'full.wav']
+    selected = json.loads((root/'analysis/FILL-SELECTION.json').read_text(encoding='utf-8'))
+    assert selected['selected_candidate'] == 3 and selected['maximum_candidates'] == 4
+    assert selected['fixed_effect_peaks'] == [.05, .10, .20, .40]
+    assert selected['raw_margin_LU'] == 2.5 and selected['final_gate_LU'] == 3.
+    assert selected['cue_and_bed_gain_unchanged'] is True
+    assert selected['professional_quality_established'] is False
+    assert [row['raw_margin_passed'] for row in selected['attempts']] == [False, False, True]
+    assert result['one_final_mastering_call'] is True
+    assert not (root/'analysis/CALIBRATION-04.json').exists()
+    for index in (1, 2, 3):
+        report = json.loads((root/'analysis'/f'CALIBRATION-{index:02d}.json').read_text(encoding='utf-8'))
+        assert report['raw_mastering_calls'] == 0
+        assert report['effect_span_source_frames'] == [40000, 48000]
+        assert report['effect_peak'] == [.05, .10, .20][index-1]
+        assert report['effect']['actual_sample_peak'] <= report['effect_peak']
+        # Diagnostic JSON itself must remain finite even for rejected nonfinite input.
+        json.dumps(report, allow_nan=False)
+        if index == 2:
+            assert report['raw_handoff']['momentary_delta_lu'] is None
+            assert report['invalid_delta_fields'] == ['momentary_delta_lu']
+
+
+def test_all_four_candidate_failures_remain_bounded_and_never_invoke_master(tmp_path, monkeypatch):
+    root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
+    calls = []
+    def audit(path, cue):
+        index = int(Path(path).stem.rsplit('-', 1)[1])
+        calls.append(index)
+        status = 'failed_engineering_policy' if index==1 else 'passed_engineering_policy'
+        value = {1: 0., 2: 2.500001, 3: True, 4: float('inf')}[index]
+        return dict(status=status, software_seam=True, momentary_delta_lu=value, short_term_delta_lu=0.)
+    monkeypatch.setattr(D, 'audit_intro_handoff', audit)
+    with pytest.raises(ValueError, match='no_fixed_last_bar_fill_passes_raw_margin'):
+        D.run(root, 'render', entry_source_frame=48000)
+    assert calls == [1, 2, 3, 4] and master_calls == []
+    selection = json.loads((root/'analysis/FILL-SELECTION.json').read_text(encoding='utf-8'))
+    assert selection['status'] == 'refused' and selection['selected_candidate'] is None
+    assert selection['maximum_candidates'] == 4 and len(selection['attempts']) == 4
+    assert not any(row['raw_margin_passed'] for row in selection['attempts'])
+    assert len(list((root/'analysis').glob('CALIBRATION-*.json'))) == 4
+    assert not list((root/'analysis').glob('ENGINEERING-MEASUREMENTS-*.json'))
+    assert not (root/'export').exists() and not (root/'master').exists()
+    for path in (root/'analysis').glob('CALIBRATION-*.json'):
+        report = json.loads(path.read_text(encoding='utf-8'))
+        assert report['raw_margin_passed'] is False and report['raw_mastering_calls'] == 0
+        json.dumps(report, allow_nan=False)
+
+
+def test_raw_meter_exception_retains_one_attempt_and_refuses_without_retry_or_master(tmp_path, monkeypatch):
+    root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
+    calls = []
+    def unavailable(path, cue):
+        calls.append(Path(path).name)
+        raise ValueError('synthetic private raw meter payload must not be copied')
+    monkeypatch.setattr(D, 'audit_intro_handoff', unavailable)
+    with pytest.raises(ValueError, match='rising_fill_raw_meter_unavailable'):
+        D.run(root, 'render', entry_source_frame=48000)
+    assert calls == ['calibration-01.wav'] and master_calls == []
+    report = json.loads((root/'analysis/CALIBRATION-01.json').read_text(encoding='utf-8'))
+    assert report['raw_handoff'] is None and report['raw_margin_passed'] is False
+    assert report['refusal'] == 'raw_meter_failed' and report['exception_type'] == 'ValueError'
+    assert 'synthetic private raw meter payload' not in json.dumps(report)
+    selection = json.loads((root/'analysis/FILL-SELECTION.json').read_text(encoding='utf-8'))
+    assert selection == dict(status='refused_unmeasured', attempted_candidates=1,
+                             maximum_candidates=4, selected_candidate=None)
+    assert not (root/'analysis/CALIBRATION-02.json').exists()
+    assert not (root/'export').exists() and not (root/'master').exists()

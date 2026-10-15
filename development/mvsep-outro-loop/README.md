@@ -202,3 +202,48 @@ for the crossfade and the same qualified terminal onset as the counted entry.
 All terminal-persistence, EOF, complete-tail and observed-grid requirements
 remain. The bed, effects, kernel, vocal unity, single master and3LU limit remain
 unchanged. A new actual saved render is required; no successful handoff is assumed.
+
+## Effect-only energy-fill candidate
+
+The preceding measured render preserved the source prefix/body and complete
+vocal tail, but failed momentary handoff with a near-silent pre-cue window.
+The qualified terminal cue, donor, bed gain, original music and complete vocal
+component are unchanged. Only the transition effect in the preceding bar changes.
+
+`rising_whoosh_fill(whoosh,source_rate,rate,frames,*,peak)` is a reusable input-only
+effect kernel. It uses the existing licensed CC0 rope-whoosh bytes, converts only
+that effect to native rate, chooses the earliest strongest400ms source grain
+(or all of a shorter source), and tiles it with50% Hann overlap and normalized
+overlap weights. A quadratic rise sustains active texture toward the boundary;
+only the final5ms taper to exact zero. No random noise, foreign kick, inferred
+roll BPM, compressor, limiter or change to musical stems is used. Grain clock,
+PCM identity and original asset identity remain explicit. The looped texture is
+an effect arrangement, not proof that it sounds good or resembles a particular
+instrument. No user audio was analyzed locally to create this recipe.
+
+Exactly four ascending effect-only peak candidates are declared before runtime:
+0.05,0.10,0.20,0.40. The first with finite raw complete-track M/S handoff deltas
+both within2.5LU is selected. There is no adaptive gain fitting or candidate
+sweep. Each actual candidate's source grain, raw file identity/peak, component
+report and original audit are exclusively saved in analysis/CALIBRATION-XX.json
+before selection. FILL-SELECTION.json records the bounded outcome, including
+all measured failures. Invalid/nonfinite decision deltas remain refused and are
+serialized as null with allowlisted invalid_delta_fields; no raw invalid string
+is retained. A meter exception stops instead of retrying.
+If none qualifies, the run refuses. No candidate is mastered to find a pass.
+The selected raw full arrangement receives exactly one existing final master,
+followed by the unchanged saved3LU handoff and fresh-3dB peak gates. A raw-margin
+pass does not approve the final audio or establish professional listening quality.
+
+`transition_component_levels(source,vocals,bed,effect,rate,*,entry_frame,
+previous_bar_frame,end_fade_frames=0)` reports20ms RMS/peak values for weighted outgoing residual,
+incoming bed, unity vocals, effect, exact without-effect mix and resulting mix
+through3.12s after entry.
+The observation stops before the separate ending fade, including for short
+software-fixture beds. Its mix PCM must replay the actual unchanged assembler
+before calibration.
+Separate last400ms-before and first400ms-after energy observations help distinguish
+filling the measured hole from changing the music. RMS is not K-weighted LUFS;
+the unchanged real EBU handoff meter remains the gate. Original vocal unity,
+pre-edit PCM, eight-bar clock and endfade protection remain independently checked.
+All processing and tests remain prospective guarded cloud work.
