@@ -1,0 +1,632 @@
+{
+  "schema": "one-known-positive-vocal-existing-SW6-source-v1",
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "cases": [
+    "V08"
+  ],
+  "fixed_denominator": 1,
+  "dispatch_authorized_by_source": false,
+  "helper_files": {
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/ft-bass-only/runner.py": {
+      "bytes": 32942,
+      "sha256": "8f19d50c1aeedeaa034694cc47209191157948bc8fdc901d407271719457fefc"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "development/sw-six-bass/SOURCE.json": {
+      "bytes": 20440,
+      "sha256": "1c4497d102a4d4c37a4e3e8e1e05f2e69d267b1a7afa8bf5f9a09bf29af6bb8a"
+    },
+    "development/sw-six-bass/runner.py": {
+      "bytes": 19250,
+      "sha256": "8527a226ec3e260344f29f968ecfb0e0942bdb66ed87e84bb0c2b0616cb42097"
+    }
+  },
+  "design_witness": {
+    "bytes": 19757,
+    "sha256": "9bc648775192943b9a2bddea945790d24ab7999ea87b14f99ed41968071ded6c"
+  },
+  "recovered_member_authority": {
+    "bytes": 2483,
+    "sha256": "13deeb002070c82ce2a02c0fb68faafba01e049dd885b243ddc6c68f9c012988",
+    "scope": "Root independent whole returned archive/member bytes/native header/17controls/2guards; not vocal separation quality."
+  },
+  "recovered_artifact": {
+    "id": 11959709271,
+    "name": "vocadito-member-acquisition-38710294564-1",
+    "bytes": 2695320,
+    "sha256": "392a36c1f522e5f67470cab150182cc06ba75dad50a4b2604c9086455bddd312",
+    "run_id": 38710294564,
+    "head": "806460efe35c4782f0fe7bc7060a738773da0be1",
+    "branch": "codex/vocadito-member-recovery-20261015",
+    "attempt": 1,
+    "members": {
+      "_temp/vocadito-member/ACQUISITION.json": {
+        "bytes": 1848,
+        "sha256": "b1f82383b65b6158a76a32d8bcfbedbe32fdb10223a8d8721ce008324fa606ef"
+      },
+      "_temp/vocadito-member/ATTRIBUTION.txt": {
+        "bytes": 320,
+        "sha256": "899fd3acf74e7e074d82482fab5c780c09ba7328de08c6c7aa64857f7861e140"
+      },
+      "_temp/vocadito-member/publisher-record.json": {
+        "bytes": 4508,
+        "sha256": "95b74332574182c1b9414cd0b093ba6816f20b5036c4c8add34418a0f18646a0"
+      },
+      "_temp/vocadito-member/vocadito_2.wav": {
+        "bytes": 3105390,
+        "sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519"
+      },
+      "djai-engine/djai-engine/.runtime/verification/guarded-967736eaf6a0413c86ffd3f97df4e1e3/result.json": {
+        "bytes": 18188,
+        "sha256": "9e78748f390da2ff7cc68e7d0d53e1e3be0684bafc183504ac3d069e0abab291"
+      },
+      "djai-engine/djai-engine/.runtime/verification/guarded-967736eaf6a0413c86ffd3f97df4e1e3/stderr.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "djai-engine/djai-engine/.runtime/verification/guarded-967736eaf6a0413c86ffd3f97df4e1e3/stdout.txt": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "guard_prefix": "djai-engine/djai-engine/.runtime/verification/guarded-967736eaf6a0413c86ffd3f97df4e1e3"
+  },
+  "member": {
+    "returned_path": "_temp/vocadito-member/vocadito_2.wav",
+    "publisher_member": "Audio/vocadito_2.wav",
+    "bytes": 3105390,
+    "sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+    "md5": "81c978f8c22d8155633417dda7490dc5",
+    "header": {
+      "rate": 44100,
+      "channels": 1,
+      "frames": 1552673,
+      "sample_bytes": 2,
+      "compression": "NONE"
+    }
+  },
+  "original600_limits": {
+    "process_tree_mib": 3072,
+    "available_floor_mib": 256,
+    "deadline_seconds": 600,
+    "minimum_launch_mib": 1536
+  },
+  "required_sources": {
+    "BS": {
+      "id": "BS",
+      "role": "bass",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swagbass/9d10fcae71af1975988ddecd5af1c95d372c7355/notes/a1_f_rr1.wav",
+      "bytes": 746994,
+      "git_blob_sha1": "2e579dd397f50c6714e3b658339f126e63753de6",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swagbass/9d10fcae71af1975988ddecd5af1c95d372c7355/LICENSE",
+      "instrument": "bass"
+    },
+    "HO": {
+      "id": "HO",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitO_rr1_Mid.wav",
+      "bytes": 1026612,
+      "git_blob_sha1": "e55c1c8af186f34aee593b05f621aed9b11915b9",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "hh"
+    },
+    "K3": {
+      "id": "K3",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%203%20-%20Legacy/bdrum_muted_mf_rr1.wav",
+      "bytes": 768484,
+      "git_blob_sha1": "9af68d83e0d8e6ecd83f5d6db0c6b62e521c6991",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "kick"
+    },
+    "P2": {
+      "id": "P2",
+      "role": "other",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Kawai%20-%20Legacy/Sustains/GrandPno_Main_Sus_A2_v1_rr1.wav",
+      "bytes": 2020186,
+      "git_blob_sha1": "8adc5e31c7a6e21fcb4f22ddef6f7b901a8ede56",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "other"
+    },
+    "P4": {
+      "id": "P4",
+      "role": "other",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Kawai%20-%20Legacy/Sustains/GrandPno_Main_Sus_A4_v1_rr1.wav",
+      "bytes": 1520014,
+      "git_blob_sha1": "770dfeb0522be0941baad717c3b50ec76fa56091",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "other"
+    },
+    "S2": {
+      "id": "S2",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_HitSN_v3_rr1_Mid.wav",
+      "bytes": 167176,
+      "git_blob_sha1": "0f326f49fc106ab1aeb2ffee84ded5f4b6aa254f",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "snare"
+    },
+    "V2": {
+      "id": "V2",
+      "role": "vocals",
+      "member": "Audio/vocadito_2.wav",
+      "md5": "81c978f8c22d8155633417dda7490dc5",
+      "license": "CC-BY-4.0",
+      "bytes": 3105390,
+      "sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+      "native": {
+        "rate": 44100,
+        "channels": 1,
+        "frames": 1552673
+      },
+      "additional_pin_origin": "Verified complete original archive member from pre-model acquisition, not generated audio."
+    }
+  },
+  "original_recipe": {
+    "id": "V08",
+    "recipe_holdout": true,
+    "events": [
+      {
+        "source": "V2",
+        "starts_seconds": [
+          0
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "P2",
+        "starts_seconds": [
+          0,
+          12
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "P4",
+        "starts_seconds": [
+          6,
+          18
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "K3",
+        "starts_seconds": [
+          2,
+          8,
+          14,
+          20
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "S2",
+        "starts_seconds": [
+          3,
+          9,
+          15,
+          21
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "HO",
+        "starts_seconds": [
+          6,
+          18
+        ],
+        "gain": 0.125
+      },
+      {
+        "source": "BS",
+        "starts_seconds": [
+          0,
+          12
+        ],
+        "gain": 0.125
+      }
+    ],
+    "duration_seconds": 40
+  },
+  "expected_native": {
+    "V2": {
+      "rate": 44100,
+      "channels": 1,
+      "frames": 1552673
+    },
+    "P2": {
+      "rate": 44100,
+      "channels": 2,
+      "frames": 505035
+    },
+    "P4": {
+      "rate": 44100,
+      "channels": 2,
+      "frames": 379992
+    },
+    "K3": {
+      "rate": 44100,
+      "channels": 2,
+      "frames": 128073
+    },
+    "S2": {
+      "rate": 44100,
+      "channels": 2,
+      "frames": 41783
+    },
+    "HO": {
+      "rate": 44100,
+      "channels": 2,
+      "frames": 256627
+    },
+    "BS": {
+      "rate": 44100,
+      "channels": 1,
+      "frames": 248064
+    }
+  },
+  "prior_native_PCM_contract": {
+    "input": {
+      "decoded_pcm_sha256": "9ba17eeb07580704031a2e8c0d4ecb58a548545504f0ecca9f33dade8f98ddee",
+      "frames": 1764000,
+      "channels": 2,
+      "sample_rate_hz": 44100,
+      "energy": 870.7433424978801
+    },
+    "groups": {
+      "vocals": {
+        "decoded_pcm_sha256": "a8dad905b9090c666c0c80d1da7a43ca46d1e2136211d4a1a088c4850fc24c3a",
+        "frames": 1764000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 758.4489442940394
+      },
+      "melodic": {
+        "decoded_pcm_sha256": "3935013ca005b02137fb6da12d7bbd0be247ac0607099b7a717b64655795a7b9",
+        "frames": 1764000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 101.23303184154793
+      },
+      "bass": {
+        "decoded_pcm_sha256": "d5635a1c5343b215db6625c30ea604da13ba87e131c66c3eecacb7ccefb0d7fe",
+        "frames": 1764000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 2.2497836300892198
+      },
+      "kick": {
+        "decoded_pcm_sha256": "f7b8efdb2cc26dc724b1374affe0290fa6c1ba455b4d5ef1c75075466c392736",
+        "frames": 1764000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 5.161818273699772
+      },
+      "nonkick_percussion": {
+        "decoded_pcm_sha256": "37f55740c66d7f441e04c439905bc4da61a3b7cfefd220e9958f2aea39c973ac",
+        "frames": 1764000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 3.9853509473614395
+      }
+    },
+    "group_support": {
+      "vocals": [
+        [
+          0,
+          1552673
+        ]
+      ],
+      "melodic": [
+        [
+          0,
+          505035
+        ],
+        [
+          264600,
+          644592
+        ],
+        [
+          529200,
+          1034235
+        ],
+        [
+          793800,
+          1173792
+        ]
+      ],
+      "bass": [
+        [
+          0,
+          248064
+        ],
+        [
+          529200,
+          777264
+        ]
+      ],
+      "kick": [
+        [
+          88200,
+          216273
+        ],
+        [
+          352800,
+          480873
+        ],
+        [
+          617400,
+          745473
+        ],
+        [
+          882000,
+          1010073
+        ]
+      ],
+      "nonkick_percussion": [
+        [
+          132300,
+          174083
+        ],
+        [
+          264600,
+          521227
+        ],
+        [
+          396900,
+          438683
+        ],
+        [
+          661500,
+          703283
+        ],
+        [
+          793800,
+          1050427
+        ],
+        [
+          926100,
+          967883
+        ]
+      ]
+    },
+    "native_frame_mapping": {
+      "V2": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": true,
+        "frames_after_explicit_resampling": 1552673,
+        "source_sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "P2": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": false,
+        "frames_after_explicit_resampling": 505035,
+        "source_sha256": "dd86bee6908c8550560b8c6f50c34eb9373455d24165dc6b624f33f329f72359",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "P4": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": false,
+        "frames_after_explicit_resampling": 379992,
+        "source_sha256": "aa029d46969323712de3b609509a305e9c78fa5f11f8baece9809de82b49293d",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "K3": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": false,
+        "frames_after_explicit_resampling": 128073,
+        "source_sha256": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "S2": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": false,
+        "frames_after_explicit_resampling": 41783,
+        "source_sha256": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "HO": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": false,
+        "frames_after_explicit_resampling": 256627,
+        "source_sha256": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      },
+      "BS": {
+        "native_rate": 44100,
+        "target_rate": 44100,
+        "resample_up": 1,
+        "resample_down": 1,
+        "mono_duplicated": true,
+        "frames_after_explicit_resampling": 248064,
+        "source_sha256": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+        "gain": 0.125,
+        "source_offset_frames": 0
+      }
+    },
+    "source_inventory_before": {
+      "K3": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+      "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+      "HO": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+      "BS": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+      "P2": "dd86bee6908c8550560b8c6f50c34eb9373455d24165dc6b624f33f329f72359",
+      "P4": "aa029d46969323712de3b609509a305e9c78fa5f11f8baece9809de82b49293d",
+      "V2": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519"
+    },
+    "source_inventory_after": {
+      "K3": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+      "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+      "HO": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+      "BS": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+      "P2": "dd86bee6908c8550560b8c6f50c34eb9373455d24165dc6b624f33f329f72359",
+      "P4": "aa029d46969323712de3b609509a305e9c78fa5f11f8baece9809de82b49293d",
+      "V2": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519"
+    },
+    "group_source_membership": {
+      "vocals": [
+        "V2"
+      ],
+      "melodic": [
+        "P2",
+        "P4"
+      ],
+      "bass": [
+        "BS"
+      ],
+      "kick": [
+        "K3"
+      ],
+      "nonkick_percussion": [
+        "S2",
+        "HO"
+      ]
+    },
+    "input_mix_energy": 870.7433424978801
+  },
+  "prior_original_fixture_authority": {
+    "run": 38669349747,
+    "head": "4b7b3523050db95e6aa74ec6dd34dc2d99bdb99c",
+    "attempt": 2,
+    "review": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\fixture-recovery-independent\\actual-38669349747-v08-manual-attempt2\\INDEPENDENT-V08-REVIEW.json",
+      "bytes": 28684,
+      "sha256": "c91c54b9f68a9b68df0aba839ef42827972fbdbd74f6792ee46fc98ce673bed9"
+    },
+    "freeze": {
+      "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\fixture-recovery-independent\\actual-38669349747-v08-manual-attempt2\\extracted\\fixture-recovery-measurement-V08-38669349747-2\\_temp\\variety-case\\cases\\V08\\FIXTURE-FREEZE.json",
+      "bytes": 18670,
+      "sha256": "83ca76699ca2f561b68dbcb233df2cef2ba093b4ebb23aa2b3334fd90d4a9544"
+    },
+    "status": "Original BSR-plus-old6 V08 measured13PASS after one explicit acquisition-job recovery; full original run still failed V04.",
+    "later_new5_V08_failed_acquisitions_remain_unmeasured": true
+  },
+  "original_criteria": {
+    "schema": "fixed-five-group-variety-screen-v1",
+    "before_first_measurement": true,
+    "positive_group_raw_snr_db_min": 10,
+    "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+    "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+    "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+    "kick_improvement_vs_current_broad_drums_db_min": 3,
+    "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+    "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+    "groups": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "fitting_EQ_per_group_normalization": false,
+    "perceptual_or_universal_acceptance": false
+  },
+  "profile": {
+    "name": "positive-vocal-V08-existing-SW6-900s4096-v1",
+    "deadline_seconds": 900,
+    "process_tree_mib": 4096,
+    "CPU_threads": 2,
+    "available_floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "acquisition_source_assets_original600_3072": true
+  },
+  "model_inference_calls": {
+    "sw_six_bs_roformer": 1,
+    "old_bsr": 0,
+    "htdemucs_ft": 0,
+    "hdemucs": 0,
+    "drumsep": 0,
+    "scnet": 0
+  },
+  "limitations": [
+    "Known exposed V08, not unseen singer or genre proof.",
+    "Original recorded vocal includes device/room noise; full-file support is not phonation/lead/lyric/bar truth.",
+    "No MDX/FT/old BSR/SCNet calls, five-group/kick quality or cue claim.",
+    "All prior four-case SW and old V08 BSR-old6 outcomes remain separate.",
+    "No gain/EQ/delay/normalization/head selection or commercial weight eligibility claim.",
+    "900/4096 resource fit remains unverified until actual guarded execution."
+  ],
+  "public_native_return": {
+    "optional_root_workflow_retention": true,
+    "exact_roles": [
+      "canonical_input",
+      "GT_vocals",
+      "SW_bass",
+      "SW_drums",
+      "SW_other",
+      "SW_vocals",
+      "SW_guitar",
+      "SW_piano"
+    ],
+    "count": 8,
+    "native_FLOAT_WAV": true,
+    "frames_each": 1764000,
+    "channels": 2,
+    "sample_rate_hz": 44100,
+    "aggregate_bytes_cap": 157286400,
+    "retention_days": 14,
+    "only_after_all_six_raw_sealed_and_fresh_file_PCM_owner_reproof": true,
+    "licensing": "Only original public CC0 instrument recordings plus attributed CC-BY-4.0 Vocadito member/unchanged derivatives. Checkpoint commercial rights remain unknown.",
+    "original_raw_units_no_mastering": true,
+    "root_workflow_rechecks_header_file_data_PCM_and_rights_before_upload": true,
+    "local_return_scope": "Compact headers/rights/manifests only; do not download eight WAV bodies to laptop.",
+    "not_clean_isolation_audition_or_cue_acceptance": true
+  }
+}

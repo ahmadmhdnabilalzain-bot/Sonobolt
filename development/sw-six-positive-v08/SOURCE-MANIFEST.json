@@ -1,0 +1,27 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/sw-six-positive-v08.yml": {
+      "bytes": 21401,
+      "sha256": "10e8344290e769c8396c8afd29391c3d68794d30a210622fb02fbbbe73c6e827"
+    },
+    "development/sw-six-positive-v08/README.md": {
+      "bytes": 7655,
+      "sha256": "9f8bd892db533e8c84802a320d1ffce0faff06f9abf6a3bc42339f3967b238ef"
+    },
+    "development/sw-six-positive-v08/SOURCE.json": {
+      "bytes": 21496,
+      "sha256": "7438b02ead8c92d5bda93be2ed49eadf3bcf857118b5421dd412a11878c1d344"
+    },
+    "development/sw-six-positive-v08/runner.py": {
+      "bytes": 22794,
+      "sha256": "83b383d06ce998ed17510b6ead7c22bfaa8da95b0580321476712cfba9c9f041"
+    },
+    "development/sw-six-positive-v08/test_runner.py": {
+      "bytes": 18640,
+      "sha256": "3c32dc115d85ed2b5088301eee8524a0b1c3e49f56493d3c3e7eff3119ba3590"
+    }
+  },
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "schema": "reviewed-six-path-auxiliary-source-manifest-v1"
+}
