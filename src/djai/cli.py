@@ -55,15 +55,15 @@ def main(argv: list[str] | None = None) -> int:
     intro_parser.add_argument('--export-mp3', action='store_true',
                               help='Also publish a separately peak-verified MP3 under the final peak policy')
     intro_parser.add_argument('--vocal-anchor-policy',
-                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'],
+                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2', 'first_sustained_phrase_v1'],
                               default='corroborated_word_timestamp',
-                              help='V1 retains its first-word span; V2 uses earliest supported sustained voice without a lexical prerequisite; neither establishes first phonation')
+                              help='V1 protects the first word; V2 selects earliest voice. first_sustained_phrase_v1 requires its separate cue policy and audits omitted prefix voice; none certifies lead or first phonation')
     intro_parser.add_argument('--vocal-pickup-policy',
                               choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
                               default='preserve_bounded_pickup',
                               help='Explicit optional half-local-beat pickup remains an experimental arrangement policy')
-    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening'], default='first_vocal',
-                              help='First vocal entry by default; opening is a diagnostic rendering policy')
+    intro_parser.add_argument('--cue-policy', choices=['first_vocal', 'opening', 'first_sustained_phrase'], default='first_vocal',
+                              help='First vocal by default; first_sustained_phrase is an explicit 3s/8s grouping arrangement hypothesis, not first phonation')
     intro_parser.add_argument('--output', type=Path, default=ROOT/'outputs')
     voice_parser = commands.add_parser('voice-activity', help='Experimental dedicated voice scores; not verified instrument/voice labels')
     voice_parser.add_argument('audio', type=Path)

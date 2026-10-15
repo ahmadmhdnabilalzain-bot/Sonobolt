@@ -1,16 +1,16 @@
 {
   "adjacent_current_shape": {
     "code_files_count": 336,
-    "current_closure_count": 681,
+    "current_closure_count": 707,
     "literal_metadata_count": 22,
     "permanent_test_count": 134,
     "production_count": 121,
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 387565,
+    "bytes": 401589,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "10b35f64f9148475dd60e6bd9e24776e1be6f7ad68205154c96367657b5082fb"
+    "sha256": "266a74cd93e19f537dd9793211cba6c49fc89471dc65b162862fc5b0a1d7c8cb"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/134 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -251,7 +251,7 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "066a89f60409abfce426e4ea38356d8ce575e0d4e136e32175cce3c66929691b"
+        "sha256": "702ff84c8c68235378ab8f0124c6b262ed2e9798a9bd207cee00649f6c2987ef"
       },
       {
         "bytes": 2457,
@@ -269,9 +269,9 @@
         "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
       },
       {
-        "bytes": 50984,
+        "bytes": 50985,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "7b25a4f36895cc78a3f87ade0cf62faf448f9d0052849263fb8e7537fd1c4dc4"
+        "sha256": "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
       },
       {
         "bytes": 9498,
@@ -293,9 +293,9 @@
     "skip_exclusions": {},
     "status": "reviewed_exact_current_source",
     "template_reference": {
-      "bytes": 50984,
+      "bytes": 50985,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "7b25a4f36895cc78a3f87ade0cf62faf448f9d0052849263fb8e7537fd1c4dc4"
+      "sha256": "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
     }
   },
   "base_excluded_skips": {
@@ -897,9 +897,9 @@
     "scope": "synthetic_current_CI_metadata_software_only_not_live_run_qualification",
     "skip_exclusions": {},
     "source_origin_reference": {
-      "bytes": 52503,
+      "bytes": 52504,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "d61ca4cd502f1fdfae41b2d4bdcb673f96c4618f05c2cfa721f391dd6b6e0720"
+      "sha256": "f540561fd6996cf95a582e14f531ef219ad178d0f630822c05c38750c20d32ef"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
@@ -916,9 +916,9 @@
   "current_fixture_source_admissions": {
     "references": [
       {
-        "bytes": 58001,
+        "bytes": 58002,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "6f677f399b2228e59a766098a4e0b8517bdad417a52a781e206a8acbef519d22"
+        "sha256": "c3a38c8a44c3bc1a17f6134e95756307299c012595d5ca804bfcd46aa94773ae"
       },
       {
         "bytes": 1366,
@@ -926,9 +926,9 @@
         "sha256": "27aabf13bb5aae331ba4a58f977af2b6804c0abc2e6d45db5081881b890822d8"
       },
       {
-        "bytes": 78281,
+        "bytes": 78282,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "78eed3cf7f45850ef3e5fbbb502d023e195365e2a468f156f0030ede25f355ea"
+        "sha256": "adbd6bef0ab0118e126b962422b1b4c29788e93e0057441f3a65176c96b5f967"
       },
       {
         "bytes": 2690,
@@ -951,9 +951,9 @@
         "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
       },
       {
-        "bytes": 49264,
+        "bytes": 49265,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "83a1c134477fa99be41648c78f5627d36bf194f7f88c7dc195fc52a508f8eaec"
+        "sha256": "4db9b358a08402a883d967b9e653491f583f85ac22f58eab34e5c5f8476c57a8"
       },
       {
         "bytes": 2680,
@@ -1012,17 +1012,17 @@
       "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
     ],
     "current_source_association_reference": {
-      "bytes": 43427,
+      "bytes": 43428,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "321f8f17201ecfcb607de21091f589eab394b2f2cec33954d2ab8ab745f42ecb"
+      "sha256": "401a2f17f1f6d8bdf252bfbb39398167798404d9d6bb80b8eb939f22781de65f"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
     "scope": "exact_recurrence_connection_and_installed_implementation_closure_software_only",
     "setup_current_source_association_reference": {
-      "bytes": 136092,
+      "bytes": 136093,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "699d2e860a261dab104affc59df7533eda45a5d500b09beffb5eb549bc0e87ab"
+      "sha256": "68ee7a7a7c51a3ba77aa52014e15437f682b39454219d5784d36333230af0b4b"
     },
     "skip_exclusions": {},
     "source_origin_reference": {

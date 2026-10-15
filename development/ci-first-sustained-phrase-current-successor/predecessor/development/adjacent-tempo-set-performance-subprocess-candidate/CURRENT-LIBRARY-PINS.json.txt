@@ -1,0 +1,533 @@
+{
+  "files": [
+    {
+      "bytes": 3124,
+      "path": "development/adjacent-tempo-set-performance-candidate/README.md",
+      "sha256": "b7f0062162dc842fbc76df1fa2fd6cca089b55257be5be583b79a32a2c897c80"
+    },
+    {
+      "bytes": 1229,
+      "path": "development/adjacent-tempo-set-performance-candidate/REUSE-PINS.json",
+      "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+    },
+    {
+      "bytes": 13921,
+      "path": "development/adjacent-tempo-set-performance-candidate/SNAPSHOT-REPAIR-SELECTION.json",
+      "sha256": "a187c07a6ba73047f7d9366caaeeebc22886ac16f3dac848a93812727dc6581b"
+    },
+    {
+      "bytes": 1763,
+      "path": "development/adjacent-tempo-set-performance-candidate/SNAPSHOT-REPAIR.md",
+      "sha256": "3a889373fa47843294991d52fdd07c6726853eaec9b1594fe762c46179ba9d15"
+    },
+    {
+      "bytes": 42688,
+      "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-ORIGIN.json",
+      "sha256": "1776d12a16c05724dcbf7218e4cf5793d986165d1222eaaa1a569941f88fcfc3"
+    },
+    {
+      "bytes": 35506,
+      "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-PROPOSAL.json",
+      "sha256": "408fe01e2075c73fa5f0ea9db2a30938b7e65b0663b74145ea571740858daa4f"
+    },
+    {
+      "bytes": 58161,
+      "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+      "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18"
+    },
+    {
+      "bytes": 41057,
+      "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-WIRE-SUCCESSOR-FREEZE.json",
+      "sha256": "97c3f45d832a0916c01c5ec35ffd8ffa22b2967a2ff603513fb2a800aad747c9"
+    },
+    {
+      "bytes": 537,
+      "path": "development/adjacent-tempo-set-performance-candidate/TEST-REUSE-PINS.json",
+      "sha256": "8d9bc6b22ae2fa0f26239ef597ffc3e89c1ac691736ff97f19773c2c5723a707"
+    },
+    {
+      "bytes": 13935,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/ORIGINAL-SELECTION.json",
+      "sha256": "88c5217706b08a43f68abdc8eb6f2ad24e6c7e7040facfa2be359c86b753776c"
+    },
+    {
+      "bytes": 3424,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/REVIEW.json",
+      "sha256": "8defa04e4ed67824197285b2007f82d8d159cab32d3ad7c37ef3479bdd5a23df"
+    },
+    {
+      "bytes": 1218,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/WORKER-ERRORS.json",
+      "sha256": "f7180da084b9a2af386d0a69c99557b1e9544bee099fae37cf0447306b61df02"
+    },
+    {
+      "bytes": 17227,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/result.json",
+      "sha256": "d08766c55e1840e25ec95888bc0ce873bd2772f2a8123a2738e4f18deb6567be"
+    },
+    {
+      "bytes": 0,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/state.tmp",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 79,
+      "path": "development/adjacent-tempo-set-performance-candidate/actual-failed212/stdout.txt",
+      "sha256": "bd8f9e65034f757ff9a02c8d9b40233f62226089f9fd41b9041e2a46126157a2"
+    },
+    {
+      "bytes": 3124,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/README.md",
+      "sha256": "b7f0062162dc842fbc76df1fa2fd6cca089b55257be5be583b79a32a2c897c80"
+    },
+    {
+      "bytes": 1229,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/REUSE-PINS.json",
+      "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+    },
+    {
+      "bytes": 42600,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/SOURCE-ORIGIN.json",
+      "sha256": "65f6086e6cbf122ec3ab5ec8a76ef2a35dc417ca0f53d300e75f3449a8b9cb38"
+    },
+    {
+      "bytes": 35506,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/SOURCE-PROPOSAL.json",
+      "sha256": "408fe01e2075c73fa5f0ea9db2a30938b7e65b0663b74145ea571740858daa4f"
+    },
+    {
+      "bytes": 41057,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/SOURCE-WIRE-SUCCESSOR-FREEZE.json",
+      "sha256": "97c3f45d832a0916c01c5ec35ffd8ffa22b2967a2ff603513fb2a800aad747c9"
+    },
+    {
+      "bytes": 537,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/TEST-REUSE-PINS.json",
+      "sha256": "8d9bc6b22ae2fa0f26239ef597ffc3e89c1ac691736ff97f19773c2c5723a707"
+    },
+    {
+      "bytes": 2637,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/README.md",
+      "sha256": "cd45a942976ff3916d4c1f5bde7a9252ca686c6d10fcd3fc637a1f5335654b7f"
+    },
+    {
+      "bytes": 1229,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/REUSE-PINS.json",
+      "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+    },
+    {
+      "bytes": 37443,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/SOURCE-ORIGIN.json",
+      "sha256": "ca264b61550c946b4c2cca70ce33a161817f4e2f46bc12a598650fa1e9bb7eb0"
+    },
+    {
+      "bytes": 35506,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/SOURCE-PROPOSAL.json",
+      "sha256": "408fe01e2075c73fa5f0ea9db2a30938b7e65b0663b74145ea571740858daa4f"
+    },
+    {
+      "bytes": 537,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/TEST-REUSE-PINS.json",
+      "sha256": "8d9bc6b22ae2fa0f26239ef597ffc3e89c1ac691736ff97f19773c2c5723a707"
+    },
+    {
+      "bytes": 21696,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/next_engine/component_deck.py",
+      "sha256": "c416f8ab2d551f2824fbf45b2739802e6dbca1e46fd015a706a9dee6a36dac45"
+    },
+    {
+      "bytes": 2617,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/next_engine/decision_authority.py",
+      "sha256": "43fb0f31fe38ea90c369def9dc20b49c0e53d4ff320c4e19aa2412984c7962c3"
+    },
+    {
+      "bytes": 10887,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/next_engine/render_set.py",
+      "sha256": "b53792c94c84efba91a1ff303fcb6c429ffd8354ef5f0ebbb0cae7fcfe12d94f"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/next_engine/set_clock.py",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 31420,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/SOURCE-RESERVATION-FREEZE.json",
+      "sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656"
+    },
+    {
+      "bytes": 21066,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/next_engine-component_deck.py.txt",
+      "sha256": "e36c3b476881aa145ab0b3cde4044b17f8c4c3a0b283f1727e4dc25edeb37a1d"
+    },
+    {
+      "bytes": 10178,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/next_engine-render_set.py.txt",
+      "sha256": "58d4bb510c4999d29eb793b88b28f1bdbf73b7d1bbeba06826475a5c65b783dd"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/next_engine-set_clock.py.txt",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 14702,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/pipeline.py.txt",
+      "sha256": "61f95d9302c7b5680795dd544713369ec93b40451d299c4fb3ac7a55a5b695f3"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/reuse.py.txt",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/test_set_connection.py.txt",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/originals/word_clock.py.txt",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 15071,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/pipeline.py",
+      "sha256": "36d29e25019693c3a70219f6a1799cd5f90926997900c6cfb5fc0b01642c2731"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/reuse.py",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 2412,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/test_decision_authority.py",
+      "sha256": "6a9ff1c1c5ae22bdcce5b31a513c6d6696aa2e3de4414cc710a7b3f04b92f1e9"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/test_set_connection.py",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/frozen-unexecuted190/word_clock.py",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 21696,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/next_engine/component_deck.py",
+      "sha256": "c416f8ab2d551f2824fbf45b2739802e6dbca1e46fd015a706a9dee6a36dac45"
+    },
+    {
+      "bytes": 3145,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/next_engine/decision_authority.py",
+      "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+    },
+    {
+      "bytes": 10887,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/next_engine/render_set.py",
+      "sha256": "b53792c94c84efba91a1ff303fcb6c429ffd8354ef5f0ebbb0cae7fcfe12d94f"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/next_engine/set_clock.py",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 31420,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/SOURCE-RESERVATION-FREEZE.json",
+      "sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656"
+    },
+    {
+      "bytes": 21066,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/next_engine-component_deck.py.txt",
+      "sha256": "e36c3b476881aa145ab0b3cde4044b17f8c4c3a0b283f1727e4dc25edeb37a1d"
+    },
+    {
+      "bytes": 10178,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/next_engine-render_set.py.txt",
+      "sha256": "58d4bb510c4999d29eb793b88b28f1bdbf73b7d1bbeba06826475a5c65b783dd"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/next_engine-set_clock.py.txt",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 14702,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/pipeline.py.txt",
+      "sha256": "61f95d9302c7b5680795dd544713369ec93b40451d299c4fb3ac7a55a5b695f3"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/reuse.py.txt",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/test_set_connection.py.txt",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/originals/word_clock.py.txt",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 15071,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/pipeline.py",
+      "sha256": "36d29e25019693c3a70219f6a1799cd5f90926997900c6cfb5fc0b01642c2731"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/reuse.py",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 2412,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/test_decision_authority.py",
+      "sha256": "6a9ff1c1c5ae22bdcce5b31a513c6d6696aa2e3de4414cc710a7b3f04b92f1e9"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/test_set_connection.py",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-attempt212/word_clock.py",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 2637,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/README.md",
+      "sha256": "cd45a942976ff3916d4c1f5bde7a9252ca686c6d10fcd3fc637a1f5335654b7f"
+    },
+    {
+      "bytes": 1229,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/REUSE-PINS.json",
+      "sha256": "7925d0038851a6dc77bf02aba6b1ea5089df761ab45027eaa111a4d972ac691c"
+    },
+    {
+      "bytes": 37443,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/SOURCE-ORIGIN.json",
+      "sha256": "ca264b61550c946b4c2cca70ce33a161817f4e2f46bc12a598650fa1e9bb7eb0"
+    },
+    {
+      "bytes": 35506,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/SOURCE-PROPOSAL.json",
+      "sha256": "408fe01e2075c73fa5f0ea9db2a30938b7e65b0663b74145ea571740858daa4f"
+    },
+    {
+      "bytes": 537,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/TEST-REUSE-PINS.json",
+      "sha256": "8d9bc6b22ae2fa0f26239ef597ffc3e89c1ac691736ff97f19773c2c5723a707"
+    },
+    {
+      "bytes": 21696,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/next_engine/component_deck.py",
+      "sha256": "c416f8ab2d551f2824fbf45b2739802e6dbca1e46fd015a706a9dee6a36dac45"
+    },
+    {
+      "bytes": 2617,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/next_engine/decision_authority.py",
+      "sha256": "43fb0f31fe38ea90c369def9dc20b49c0e53d4ff320c4e19aa2412984c7962c3"
+    },
+    {
+      "bytes": 10887,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/next_engine/render_set.py",
+      "sha256": "b53792c94c84efba91a1ff303fcb6c429ffd8354ef5f0ebbb0cae7fcfe12d94f"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/next_engine/set_clock.py",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 31420,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/SOURCE-RESERVATION-FREEZE.json",
+      "sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656"
+    },
+    {
+      "bytes": 21066,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/next_engine-component_deck.py.txt",
+      "sha256": "e36c3b476881aa145ab0b3cde4044b17f8c4c3a0b283f1727e4dc25edeb37a1d"
+    },
+    {
+      "bytes": 10178,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/next_engine-render_set.py.txt",
+      "sha256": "58d4bb510c4999d29eb793b88b28f1bdbf73b7d1bbeba06826475a5c65b783dd"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/next_engine-set_clock.py.txt",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 14702,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/pipeline.py.txt",
+      "sha256": "61f95d9302c7b5680795dd544713369ec93b40451d299c4fb3ac7a55a5b695f3"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/reuse.py.txt",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/test_set_connection.py.txt",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/originals/word_clock.py.txt",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 15071,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/pipeline.py",
+      "sha256": "36d29e25019693c3a70219f6a1799cd5f90926997900c6cfb5fc0b01642c2731"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/reuse.py",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 2412,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/test_decision_authority.py",
+      "sha256": "6a9ff1c1c5ae22bdcce5b31a513c6d6696aa2e3de4414cc710a7b3f04b92f1e9"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/test_set_connection.py",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/frozen-unexecuted190/word_clock.py",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 21696,
+      "path": "development/adjacent-tempo-set-performance-candidate/next_engine/component_deck.py",
+      "sha256": "c416f8ab2d551f2824fbf45b2739802e6dbca1e46fd015a706a9dee6a36dac45"
+    },
+    {
+      "bytes": 3145,
+      "path": "development/adjacent-tempo-set-performance-candidate/next_engine/decision_authority.py",
+      "sha256": "6f7863533e3ec1949ccc6b0d681ccbf4a9820ca84a0c5a8cd705bcc3fa1c3a7e"
+    },
+    {
+      "bytes": 10939,
+      "path": "development/adjacent-tempo-set-performance-candidate/next_engine/render_set.py",
+      "sha256": "2f1e41ae0e7ff38089f7f1506cd3edc69a9bccd9d878439b94ca64c17ac1b46b"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/next_engine/set_clock.py",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 31420,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/SOURCE-RESERVATION-FREEZE.json",
+      "sha256": "5b05386e18b08041d68271986d73235e2fe031a57dfc614e8afbb9da091e4656"
+    },
+    {
+      "bytes": 21066,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/next_engine-component_deck.py.txt",
+      "sha256": "e36c3b476881aa145ab0b3cde4044b17f8c4c3a0b283f1727e4dc25edeb37a1d"
+    },
+    {
+      "bytes": 10178,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/next_engine-render_set.py.txt",
+      "sha256": "58d4bb510c4999d29eb793b88b28f1bdbf73b7d1bbeba06826475a5c65b783dd"
+    },
+    {
+      "bytes": 15653,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/next_engine-set_clock.py.txt",
+      "sha256": "33e427adbbca0accb51d880bbfa57326cb6a0e4fc8a7df885725d8464df5bdd5"
+    },
+    {
+      "bytes": 14702,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/pipeline.py.txt",
+      "sha256": "61f95d9302c7b5680795dd544713369ec93b40451d299c4fb3ac7a55a5b695f3"
+    },
+    {
+      "bytes": 3294,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/reuse.py.txt",
+      "sha256": "826939cc09b0e5a76c2e3c1dc2eac2a1c55b1d26ba26341a52702e13123c3dd1"
+    },
+    {
+      "bytes": 22943,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/test_set_connection.py.txt",
+      "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/originals/word_clock.py.txt",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    },
+    {
+      "bytes": 15071,
+      "path": "development/adjacent-tempo-set-performance-candidate/pipeline.py",
+      "sha256": "36d29e25019693c3a70219f6a1799cd5f90926997900c6cfb5fc0b01642c2731"
+    },
+    {
+      "bytes": 4594,
+      "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
+      "sha256": "abaa9d8e68e4c4dff88fa834aaed28114453d80d90ca1304cee400bf6c5a877c"
+    },
+    {
+      "bytes": 2412,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_decision_authority.py",
+      "sha256": "6a9ff1c1c5ae22bdcce5b31a513c6d6696aa2e3de4414cc710a7b3f04b92f1e9"
+    },
+    {
+      "bytes": 25586,
+      "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+    },
+    {
+      "bytes": 4545,
+      "path": "development/adjacent-tempo-set-performance-candidate/word_clock.py",
+      "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
+    }
+  ],
+  "historical_refs": {
+    "immutable_originals": [
+      {
+        "bytes": 22943,
+        "path": "development/pyin-adjacent-current-epoch-candidate/originals/test_set_connection.py.txt",
+        "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+      }
+    ],
+    "meaning": "Original source_freeze and qualification fields are historical; no current outcome or original-host physical continuity is inherited.",
+    "original_library_pins": {
+      "bytes": 23535,
+      "path": "development/adjacent-tempo-set-performance-subprocess-candidate/LIBRARY-PINS.json",
+      "sha256": "5c674a29a338482ed196de22293d87316a2be60bcd9166a686559a707e8ad569"
+    },
+    "replaced_rows": [
+      {
+        "bytes": 22943,
+        "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
+        "sha256": "044056e2fbb8a4c3195264bc646d0d7702a63850481293731a2647df581041c5"
+      }
+    ]
+  },
+  "schema": "adjacent-set-library-pins-v1",
+  "scope": "Exact complete current268 family tree, including preserved provenance; actual17 composite is the prerequisite only.",
+  "source_freeze": {
+    "bytes": 58161,
+    "path": "development/adjacent-tempo-set-performance-candidate/SOURCE-SNAPSHOT-REPAIR-FREEZE.json",
+    "sha256": "1262ff33f6e86dcefda64ef70948ffe75651032747d06caf6b11cf61d25e4a18"
+  }
+}

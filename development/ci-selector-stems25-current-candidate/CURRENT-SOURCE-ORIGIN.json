@@ -94,8 +94,8 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     "src/djai/cli.py": {
-      "bytes": 41341,
-      "sha256": "8dc0e665cc00bbdb628f954107617def2101aef80ecd25721eba7f777b066234"
+      "bytes": 41489,
+      "sha256": "8c68e91c8a7bd3011ab59880a373066ec34967245e6a6b5503a0a4c8b79ffa93"
     },
     "src/djai/contracts.py": {
       "bytes": 13080,
@@ -198,16 +198,16 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     "src/djai/intro_preparation.py": {
-      "bytes": 99175,
-      "sha256": "5c22ff5f9955235d99570336c1c09b797e381f6283c05dadbb6eb158cc57da52"
+      "bytes": 111129,
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
     },
     "src/djai/intro_rhythm_worker.py": {
       "bytes": 15802,
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     "src/djai/intro_selection.py": {
-      "bytes": 40942,
-      "sha256": "c38e900697de59bfc46f7eec3f69610eb872e23476da513178981d2c013043ce"
+      "bytes": 51847,
+      "sha256": "23f3c64e75b28b1a6852fa6167222dde1b11852fb2411801c9c22b7d33f3b573"
     },
     "src/djai/intro_worker.py": {
       "bytes": 15753,

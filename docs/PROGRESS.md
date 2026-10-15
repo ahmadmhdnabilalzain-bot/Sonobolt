@@ -6908,3 +6908,49 @@ Music.ai access handoff is pending; no new vendor processing has been performed.
 The accepted private examples and known engineering renders do not establish
 support for every track or genre. No recording, weight or credential is stored
 in committed source.
+
+## 15 October 2026 - Stem comparison and wordless cue software evidence
+
+This note supersedes the earlier Music.ai handoff status: the user cancelled
+that option. These results use GitHub source and Ubicloud processing. The
+foundation remains the separately verified PR19 merge; the following research
+branches do not activate a replacement stem backend in the application.
+
+The original eight-case BSR variety experiment and its separately recorded
+recovery attempts now cover eight distinct constructed recipes. Their latest
+results are four passes and four failures. They are mixtures of recorded source
+samples, not eight natural songs or genres. The original failed acquisition and
+full-tail attempts remain recorded. V08 passed all 13 original five-group
+engineering checks; a separate native 30-second Rxbyn excerpt produced ten
+verified WAV exports. Neither result qualifies full-song isolation or clean
+separation across arbitrary music.
+
+[Paired drum-component run 38680178062](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38680178062),
+head `0435a6a261a0a33a0963534b112bf0fbe6128357`, passed 140 software
+controls and reproduced all seven old-baseline checks in both fixed cases.
+Both models consumed identical once-saved FT-drums PCM. The five-head model
+improved V03 kick/non-kick raw SNR to 12.76/17.83 dB and V04 to 20.06/18.29 dB.
+V04 passed all six component checks. V03 still failed its non-kick off-support
+limit (1.106% against 1%) and kick improvement requirement (1.653 dB against
+3 dB). The overall workflow correctly failed. No threshold was changed.
+These are component measurements, not a bass, natural-song, full five-group,
+commercial-weight-rights or professional-quality qualification.
+
+[Wordless V2 verification 38679058751](https://github.com/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38679058751),
+head `83b727598a8963592bc2c5cd41615cb103466047`, passed 16 new and
+339 existing software cases under the original guards. The normal Linux and
+Windows base checks also passed; six conditional scopes were skipped. This
+is not a fresh full nine-job qualification. V2 supports an explicit acoustic
+voice anchor without requiring recognized lyrics, preserves the existing
+routes and retains the real ASR reports. Its 150-ms persistence does not
+establish a sustained lead phrase, first phonation, any-language accuracy or
+natural-song cue correctness.
+
+The proposed first-sustained-phrase policy is a separate opt-in arrangement
+estimate with its own evidence and span receipt. Its 3-second voiced context,
+1-second rest, 8-second prefix and 5-second isolation rules do not classify
+short earlier voice as an effect. All earlier events and original lexical
+evidence remain available. At this source snapshot its 28 new tests, 16 V2
+regressions and 339 legacy cases are prospective; fresh cloud execution and a
+known-song mechanism regression are required. No new musical or merge
+qualification is claimed by this publication.
