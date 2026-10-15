@@ -10,6 +10,7 @@ import importlib.metadata
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 import sys
 import pytest
@@ -77,7 +78,7 @@ def setup_case(tmp_path,monkeypatch,*,fault=None):
     def git_run(argv,**kw):
         assert argv==['git','-C',str(repo),'show','HEAD:development/playlist24-engine/DEMIXED-RENDER-EVIDENCE.json']
         return SimpleNamespace(stdout=state['committed_authority'])
-    monkeypatch.setattr(C,'subprocess',SimpleNamespace(run=git_run))
+    monkeypatch.setattr(C,'subprocess',SimpleNamespace(run=git_run,PIPE=subprocess.PIPE,DEVNULL=subprocess.DEVNULL))
     monkeypatch.setattr(C,'time',SimpleNamespace(monotonic=lambda:state['clock']))
     monkeypatch.setattr(C,'shutil',SimpleNamespace(disk_usage=lambda p:SimpleNamespace(free=8*1024**3)))
     monkeypatch.setattr(importlib.metadata,'version',lambda name:'fixture-v1')

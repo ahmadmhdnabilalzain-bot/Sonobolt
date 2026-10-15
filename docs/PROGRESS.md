@@ -7828,3 +7828,15 @@ Fresh controls precede private artifacts. Any cue/donor/ending/render refusal
 fails the attempt and prevents audio publication. No musical/full30 or merge
 acceptance is inferred from a diagnostic, software qualification or file presence.
 The exact composed head still needs fresh full selected software qualification.
+
+## Retained-render control fixture correction before private admission
+
+The first connected pilot38818450710 stopped before either private artifact
+admission:175 controls passed and7 failed. All seven failures share one test
+double omission: its subprocess namespace lacked PIPE/DEVNULL, which the real
+committed-authority check legitimately uses. The fixture now supplies those
+standard-library constants. Production code, assertions and182-case membership
+are unchanged. The bounded source-bound12 render is retried only after all182
+controls pass. Existing refusal, source, resource and audio gates remain intact.
+No real-song output was created by the failed occurrence, and no merge or
+musical/full30 acceptance is granted by this source correction.
