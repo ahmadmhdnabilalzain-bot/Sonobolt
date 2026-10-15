@@ -1,0 +1,27 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/dtt-bass-specialist.yml": {
+      "bytes": 13619,
+      "sha256": "1bcd296fc88c6b50b6cf0230342707fc6702d668ad4d4bf195e2cf80ad931278"
+    },
+    "development/dtt-bass-specialist/README.md": {
+      "bytes": 7994,
+      "sha256": "41c647757fab8197fc053fcb2786d8388f8c82efc295a99192bd8a6f4853e3dc"
+    },
+    "development/dtt-bass-specialist/SOURCE.json": {
+      "bytes": 54233,
+      "sha256": "1e05f96d5f95dfd413a21cbcaa4cce080577c6ced01fff8affb131e08cf8dddd"
+    },
+    "development/dtt-bass-specialist/runner.py": {
+      "bytes": 20826,
+      "sha256": "ca3040271a58f1c4f5d21cd4bdb02db61641c8e09ad114ad621412581a2969ac"
+    },
+    "development/dtt-bass-specialist/test_runner.py": {
+      "bytes": 17555,
+      "sha256": "c17ba0e8e738b417de559881e0e38ac4a2511aeb23a5c02322b5ea511bff1d5b"
+    }
+  },
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "schema": "reviewed-six-path-auxiliary-source-manifest-v1"
+}

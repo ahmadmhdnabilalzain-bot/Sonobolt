@@ -1,0 +1,1446 @@
+{
+  "schema": "fixed-six-DTT-bass-specialist-source-v1",
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "cases": [
+    "V01",
+    "V03",
+    "V04",
+    "V06",
+    "ORION",
+    "WEB_CRAWLER"
+  ],
+  "helper_files": {
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/coherent-bass-comparison/SOURCE.json": {
+      "bytes": 22884,
+      "sha256": "675ece8587935000bdd4ed0d315cdb6f28e5afdddaea43f9a057de60ac0964ff"
+    },
+    "development/coherent-bass-comparison/runner.py": {
+      "bytes": 19692,
+      "sha256": "6958b1c202d443c4d6b6501275cea0811d44ae7ffd98adffec94bbcefa7a596f"
+    },
+    "development/coherent-cc0-preview-candidate/SOURCES.json": {
+      "bytes": 11345,
+      "sha256": "f3783d240e6d4b44cde3d631c02a2f6576a120c6c775320f307f01c8ea794653"
+    },
+    "development/coherent-cc0-preview-candidate/fixture.py": {
+      "bytes": 19820,
+      "sha256": "a1c171beada88b19d0ba17ccab7bc371a40230e3611c0b021f83fa26f20f4905"
+    },
+    "development/ft-bass-only/runner.py": {
+      "bytes": 32942,
+      "sha256": "8f19d50c1aeedeaa034694cc47209191157948bc8fdc901d407271719457fefc"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "development/sw-six-bass/SOURCE.json": {
+      "bytes": 20440,
+      "sha256": "1c4497d102a4d4c37a4e3e8e1e05f2e69d267b1a7afa8bf5f9a09bf29af6bb8a"
+    },
+    "development/sw-six-bass/runner.py": {
+      "bytes": 19250,
+      "sha256": "8527a226ec3e260344f29f968ecfb0e0942bdb66ed87e84bb0c2b0616cb42097"
+    }
+  },
+  "upstream": {
+    "repository": "https://github.com/ZFTurbo/Music-Source-Separation-Training.git",
+    "revision": "5a3e16d1f7e6ac489bddbeb25069595527e170ce",
+    "checkout": ".runtime/dtt-upstream",
+    "model": "models.DTTNet.DPTDFNet",
+    "kernel": "utils.model_utils.demix",
+    "model_type": "dttnet",
+    "author_code_license": "Apache-2.0",
+    "MSST_code_license": "MIT",
+    "checkpoint_license": null
+  },
+  "primary_source_witnesses": {
+    "models/DTTNet.py": {
+      "bytes": 17678,
+      "sha256": "078bd9600aaae9e155967132d9ac18f48c9b0e00f404572a3446702233c6353a"
+    },
+    "utils/model_utils.py": {
+      "bytes": 39406,
+      "sha256": "27d87727cf23a8a091417535c748f9b4692c7b3ddb3de405db5ccde22a5512d1"
+    },
+    "utils/settings.py": {
+      "bytes": 32962,
+      "sha256": "eafcec0edf8e624103efa2efe572a45c308ca1e8cb621291f31b7ea89316ea81"
+    },
+    "LICENSE": {
+      "bytes": 1081,
+      "sha256": "3282dc057695ef5b9a64909a7092ca40b2c292c232580fc6ace6e5d665cc0207"
+    },
+    "inference.py": {
+      "bytes": 8366,
+      "sha256": "77401006b5eaebf2ce3e0770a5fdb4bfabbce8def17e40ba2c36a592e71522c7"
+    },
+    "utils/audio_utils.py": {
+      "bytes": 12758,
+      "sha256": "70721f4fc26467ecec21557c842333747ed4c765d0a842f9ae22799280f5970a"
+    }
+  },
+  "assets": {
+    "checkpoint": {
+      "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.22/dttnet_bassg32_ep2935_fix.ckpt",
+      "filename": "dttnet_bassg32_ep2935_fix.ckpt",
+      "bytes": 16906251,
+      "sha256": "962f69c09a7eaae92a2aa2c85430ac0f38d3765a240de6fe80b2994a9d9d4c09",
+      "expected_digest_origin": "Publisher GitHub release v1.0.22 asset SHA256; actual downloaded bytes must match before tensor-only load"
+    },
+    "config": {
+      "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.22/config_DTTNet_bass.yaml",
+      "filename": "config_DTTNet_bass.yaml",
+      "bytes": 1330,
+      "sha256": "894aaab1822b52095b273156f25afb6aed19af93392f1154263a18e22fa4cfd9",
+      "expected_digest_origin": "Publisher GitHub release v1.0.22 asset SHA256; actual downloaded bytes must match before tensor-only load"
+    }
+  },
+  "published_config": {
+    "audio": {
+      "chunk_size": 261120,
+      "dim_f": 864,
+      "dim_t": 256,
+      "hop_length": 1024,
+      "n_fft": 6144,
+      "num_channels": 2,
+      "sample_rate": 44100,
+      "min_mean_abs": 0.0
+    },
+    "model": {
+      "norm": "BatchNorm",
+      "act": "relu",
+      "num_blocks": 5,
+      "g": 32,
+      "l": 3,
+      "k": 3,
+      "bn": 2,
+      "bias": false,
+      "block_type": "TFC_TDF_Res2",
+      "bandsequence": {
+        "rnn_type": "LSTM",
+        "bidirectional": true,
+        "num_layers": 4,
+        "n_heads": 2
+      }
+    },
+    "training": {
+      "batch_size": 2,
+      "gradient_accumulation_steps": 1,
+      "grad_clip": 0.0,
+      "instruments": [
+        "bass",
+        "other"
+      ],
+      "lr": 0.0001,
+      "patience": 8,
+      "reduce_factor": 0.9,
+      "target_instrument": "bass",
+      "num_epochs": 1000,
+      "num_steps": 1000,
+      "q": 0.95,
+      "coarse_loss_clip": false,
+      "ema_momentum": 0.999,
+      "optimizer": "adamw",
+      "read_metadata_procs": 8,
+      "other_fix": false,
+      "use_amp": true
+    },
+    "augmentations": {
+      "enable": true,
+      "loudness": true,
+      "loudness_min": 0.5,
+      "loudness_max": 2.0,
+      "all": {
+        "channel_shuffle": 0.5,
+        "random_polarity": 0.5
+      },
+      "vocals": {
+        "seven_band_parametric_eq": 0.25,
+        "seven_band_parametric_eq_min_gain_db": -3,
+        "seven_band_parametric_eq_max_gain_db": 3,
+        "tanh_distortion": 0.1,
+        "tanh_distortion_min": 0.1,
+        "tanh_distortion_max": 0.4
+      }
+    },
+    "inference": {
+      "batch_size": 8,
+      "chunk_size": 261120,
+      "num_overlap": 4
+    }
+  },
+  "CPU_overrides": {
+    "training.use_amp": false,
+    "device": "cpu",
+    "dtype": "float32",
+    "threads": 2
+  },
+  "published_recipe_preserved": {
+    "chunk_size": 261120,
+    "batch_size": 8,
+    "overlap": 4,
+    "step_frames": 65280,
+    "fade_frames": 26112,
+    "outer_border_frames": 195840,
+    "normalize_key": "ABSENT_EFFECTIVELY_DISABLED",
+    "STFT": {
+      "n_fft": 6144,
+      "hop_length": 1024,
+      "dim_f": 864,
+      "center": true,
+      "default_reflect_padding": true
+    },
+    "OLA": "Exact pinned author demix; no rewritten kernel, normalization, gain, delay, EQ, residual, shifts or TTA."
+  },
+  "profile": {
+    "name": "DTT_BASS_ORIGINAL600",
+    "timeout_seconds": 600,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "CPU_threads": 2
+  },
+  "model_inference_calls": {
+    "dttnet_bass": 1,
+    "FT": 0,
+    "SW6": 0,
+    "BSR": 0,
+    "MDX": 0
+  },
+  "original_criteria": {
+    "schema": "fixed-five-group-variety-screen-v1",
+    "before_first_measurement": true,
+    "positive_group_raw_snr_db_min": 10,
+    "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+    "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+    "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+    "kick_improvement_vs_current_broad_drums_db_min": 3,
+    "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+    "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+    "groups": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "fitting_EQ_per_group_normalization": false,
+    "perceptual_or_universal_acceptance": false
+  },
+  "fixed_fixture_identity": {
+    "V01": {
+      "bass_reference": {
+        "channels": 2,
+        "decoded_pcm_sha256": "04c70ed0b47b56cdc2263435922022fcfbecd5f240861a83e675abc6c0971669",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "bass_support": [],
+      "group_source_membership": {
+        "bass": [],
+        "kick": [
+          "K2"
+        ],
+        "melodic": [],
+        "nonkick_percussion": [],
+        "vocals": []
+      },
+      "input": {
+        "channels": 2,
+        "decoded_pcm_sha256": "bbe5d7151d97521fa50b77322ba34fe1c5300fcf376ad7a3b3981dba2d696b38",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "input_mix_energy": 12.575902884098468,
+      "native_frame_mapping": {
+        "K2": {
+          "frames_after_explicit_resampling": 483389,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+          "target_rate": 44100
+        }
+      },
+      "source_inventory_after": {
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439"
+      },
+      "source_inventory_before": {
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439"
+      }
+    },
+    "V03": {
+      "bass_reference": {
+        "channels": 2,
+        "decoded_pcm_sha256": "3975cdd29b527d7ee0bd16b78a8544480a4c6517d50c4730e05f39c49b194bcd",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "bass_support": [
+        [
+          0,
+          264602
+        ],
+        [
+          529200,
+          793802
+        ]
+      ],
+      "group_source_membership": {
+        "bass": [
+          "BG"
+        ],
+        "kick": [
+          "K2"
+        ],
+        "melodic": [],
+        "nonkick_percussion": [
+          "S2"
+        ],
+        "vocals": []
+      },
+      "input": {
+        "channels": 2,
+        "decoded_pcm_sha256": "60f9b88af5eaf4e1a9e816a556e562723fea9f6c68496d9a6ffe10018be22320",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "input_mix_energy": 23.151665435130795,
+      "native_frame_mapping": {
+        "BG": {
+          "frames_after_explicit_resampling": 264602,
+          "gain": 0.125,
+          "mono_duplicated": true,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+          "target_rate": 44100
+        },
+        "K2": {
+          "frames_after_explicit_resampling": 483389,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+          "target_rate": 44100
+        },
+        "S2": {
+          "frames_after_explicit_resampling": 41783,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+          "target_rate": 44100
+        }
+      },
+      "source_inventory_after": {
+        "BG": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      },
+      "source_inventory_before": {
+        "BG": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      }
+    },
+    "V04": {
+      "input": {
+        "decoded_pcm_sha256": "8c4597f6eb873e00b9d6f4beda9213368a22b6668dd3861b27f48fa28f7b1629",
+        "frames": 1323000,
+        "channels": 2,
+        "sample_rate_hz": 44100
+      },
+      "bass_reference": {
+        "decoded_pcm_sha256": "536ca2c782796963fdcb9356428d700f999db3667a9c187ab84aa98187021028",
+        "frames": 1323000,
+        "channels": 2,
+        "sample_rate_hz": 44100
+      },
+      "bass_support": [
+        [
+          0,
+          248064
+        ],
+        [
+          529200,
+          777264
+        ]
+      ],
+      "source_inventory_before": {
+        "BS": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+        "K3": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      },
+      "source_inventory_after": {
+        "BS": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+        "K3": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      },
+      "native_frame_mapping": {
+        "BS": {
+          "frames_after_explicit_resampling": 248064,
+          "gain": 0.125,
+          "mono_duplicated": true,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+          "target_rate": 44100
+        },
+        "K3": {
+          "frames_after_explicit_resampling": 128073,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+          "target_rate": 44100
+        },
+        "S2": {
+          "frames_after_explicit_resampling": 41783,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+          "target_rate": 44100
+        }
+      },
+      "group_source_membership": {
+        "bass": [
+          "BS"
+        ],
+        "kick": [
+          "K3"
+        ],
+        "melodic": [],
+        "nonkick_percussion": [
+          "S2"
+        ],
+        "vocals": []
+      },
+      "input_mix_energy": 7.892516412029753
+    },
+    "V06": {
+      "bass_reference": {
+        "channels": 2,
+        "decoded_pcm_sha256": "3975cdd29b527d7ee0bd16b78a8544480a4c6517d50c4730e05f39c49b194bcd",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "bass_support": [
+        [
+          0,
+          264602
+        ],
+        [
+          529200,
+          793802
+        ]
+      ],
+      "group_source_membership": {
+        "bass": [
+          "BG"
+        ],
+        "kick": [
+          "K2"
+        ],
+        "melodic": [],
+        "nonkick_percussion": [
+          "S2",
+          "HC",
+          "CL"
+        ],
+        "vocals": []
+      },
+      "input": {
+        "channels": 2,
+        "decoded_pcm_sha256": "1bc2e6c1135aaad07ac46971944b1629d338cfd6614c74a713234d8124992bed",
+        "frames": 1323000,
+        "sample_rate_hz": 44100
+      },
+      "input_mix_energy": 29.119097337566107,
+      "native_frame_mapping": {
+        "BG": {
+          "frames_after_explicit_resampling": 264602,
+          "gain": 0.125,
+          "mono_duplicated": true,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+          "target_rate": 44100
+        },
+        "CL": {
+          "frames_after_explicit_resampling": 32600,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 48000,
+          "resample_down": 160,
+          "resample_up": 147,
+          "source_offset_frames": 0,
+          "source_sha256": "4c9f3fe4a34733b9be6ed9ce5e5aad48b19c1029ae9c6dd1b96294a847539e3f",
+          "target_rate": 44100
+        },
+        "HC": {
+          "frames_after_explicit_resampling": 52651,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "88447fa285b9592cfb7ff2b333977b032e667215f3db0f84d6ff0f4953e39980",
+          "target_rate": 44100
+        },
+        "K2": {
+          "frames_after_explicit_resampling": 483389,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+          "target_rate": 44100
+        },
+        "S2": {
+          "frames_after_explicit_resampling": 41783,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+          "target_rate": 44100
+        }
+      },
+      "source_inventory_after": {
+        "BG": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+        "CL": "4c9f3fe4a34733b9be6ed9ce5e5aad48b19c1029ae9c6dd1b96294a847539e3f",
+        "HC": "88447fa285b9592cfb7ff2b333977b032e667215f3db0f84d6ff0f4953e39980",
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      },
+      "source_inventory_before": {
+        "BG": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+        "CL": "4c9f3fe4a34733b9be6ed9ce5e5aad48b19c1029ae9c6dd1b96294a847539e3f",
+        "HC": "88447fa285b9592cfb7ff2b333977b032e667215f3db0f84d6ff0f4953e39980",
+        "K2": "e2f909d4986e2502b0653858c47bd10b0914c5893da770eae3034a9431e31439",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726"
+      }
+    },
+    "ORION": {
+      "case": "ORION",
+      "sources_json_sha256": "f3783d240e6d4b44cde3d631c02a2f6576a120c6c775320f307f01c8ea794653",
+      "raw_media": {
+        "kick": {
+          "sound_id": 623303,
+          "url": "https://cdn.freesound.org/previews/623/623303_11532701-hq.mp3",
+          "bytes": 366756,
+          "sha256": "56abf66bb6b60d452d8a0ec03016634ee030524d215d07c60bb1d7163a54c597"
+        },
+        "bass": {
+          "sound_id": 623300,
+          "url": "https://cdn.freesound.org/previews/623/623300_11532701-hq.mp3",
+          "bytes": 379961,
+          "sha256": "a24e104bdb50a91c59d9008b501c36b50e4506c5834cfa1c8c513ffb50f6b710"
+        },
+        "snare": {
+          "sound_id": 623306,
+          "url": "https://cdn.freesound.org/previews/623/623306_11532701-hq.mp3",
+          "bytes": 376207,
+          "sha256": "e6f31f3fdfcc1b47b5325ef85b303dfd2566540473c6b46a5849e0f4cde6a77d"
+        },
+        "percussion": {
+          "sound_id": 623301,
+          "url": "https://cdn.freesound.org/previews/623/623301_11532701-hq.mp3",
+          "bytes": 889643,
+          "sha256": "453849ce25835604d55b9a97c6ff3ca9f9a264b64027e6f761ffb70dd7df911a"
+        },
+        "main_synth": {
+          "sound_id": 623302,
+          "url": "https://cdn.freesound.org/previews/623/623302_11532701-hq.mp3",
+          "bytes": 1211665,
+          "sha256": "f416ed52b0de66f6d7f6477984b3e2d0c07f5be776fecd8fa21bba711c58b1eb"
+        }
+      },
+      "full_native": {
+        "bass": {
+          "source_sha256": "a24e104bdb50a91c59d9008b501c36b50e4506c5834cfa1c8c513ffb50f6b710",
+          "decoded_pcm_sha256": "4ea3f585d287be0a1bdc93de5b11207a000e787e262470f1828bc0b751cce280",
+          "frames": 2646000,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "kick": {
+          "source_sha256": "56abf66bb6b60d452d8a0ec03016634ee030524d215d07c60bb1d7163a54c597",
+          "decoded_pcm_sha256": "bcd2ed22c4dfd34e3358be1d3691df7298524b29c2703c526793286df8e3189d",
+          "frames": 2646000,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "main_synth": {
+          "source_sha256": "f416ed52b0de66f6d7f6477984b3e2d0c07f5be776fecd8fa21bba711c58b1eb",
+          "decoded_pcm_sha256": "4bb9b60a83bf841186fc8b22815abefa3ae9b220a41221fdf531b93510ed010b",
+          "frames": 2646000,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "percussion": {
+          "source_sha256": "453849ce25835604d55b9a97c6ff3ca9f9a264b64027e6f761ffb70dd7df911a",
+          "decoded_pcm_sha256": "a145442840b53831c3521ad79c263206612057fbabcbb0098159fbcd293b408f",
+          "frames": 2646000,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "snare": {
+          "source_sha256": "e6f31f3fdfcc1b47b5325ef85b303dfd2566540473c6b46a5849e0f4cde6a77d",
+          "decoded_pcm_sha256": "e3a64bab9378ec678518e1428d9a938a9c621962dbbcb42e4214471ddb4d37ee",
+          "frames": 2646000,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        }
+      },
+      "native_slice": {
+        "channels": 2,
+        "common_actual_full_coverage_frames": 2646000,
+        "max_seconds": 30,
+        "sample_rate_hz": 44100,
+        "source_end_frame": 1323000,
+        "source_start_frame": 0
+      },
+      "gains": {
+        "bass": 1.0,
+        "kick": 1.0,
+        "main_synth": 1.0,
+        "percussion": 1.0,
+        "snare": 1.0
+      },
+      "original": {
+        "decoded_pcm_sha256": "d851832b6fa7b89b3d7d399fee3955c8249fdddba12ec686bb501341ed8689f4",
+        "frames": 1323000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 42415.77799375832
+      },
+      "group_references": {
+        "bass": {
+          "decoded_pcm_sha256": "f8f69f1d6d5331adadd91409a37aaeb292b28cc81068fc389dce6075d8fde152",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 12732.339902804857
+        },
+        "kick": {
+          "decoded_pcm_sha256": "09ce3e456cc2bdee3746fc76c9d62fa3163361c4bb3422f0cb2dc998d9ccca00",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 21050.423028601424
+        },
+        "melodic": {
+          "decoded_pcm_sha256": "703b7d889c82258069f1180a2c34aa04219d5a67a4125d3fa99c1e1142a6a401",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 5841.615023875589
+        },
+        "nonkick_percussion": {
+          "decoded_pcm_sha256": "2dd0244f49474027367e0ae5184febc5d9464692c1175412b514a864247485ca",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 1873.0365454850257
+        },
+        "vocals": {
+          "decoded_pcm_sha256": "04c70ed0b47b56cdc2263435922022fcfbecd5f240861a83e675abc6c0971669",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 0.0
+        }
+      },
+      "group_support": {
+        "bass": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "kick": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "melodic": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "nonkick_percussion": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "vocals": []
+      },
+      "input_mix_energy": 42415.77799375832,
+      "roundoff": {
+        "conservative_float32_roundoff_bound": 4.76837158203125e-07,
+        "measured_max_absolute_group_sum_error": 5.587935447692871e-08,
+        "no_near_zero_ULP_claim": true
+      }
+    },
+    "WEB_CRAWLER": {
+      "case": "WEB_CRAWLER",
+      "sources_json_sha256": "f3783d240e6d4b44cde3d631c02a2f6576a120c6c775320f307f01c8ea794653",
+      "raw_media": {
+        "kick": {
+          "sound_id": 623186,
+          "url": "https://cdn.freesound.org/previews/623/623186_11532701-hq.mp3",
+          "bytes": 382869,
+          "sha256": "33d474bffcd9819c42f738126fe5b0eb63bb1035cd83fcae27226db0d538d51d"
+        },
+        "bass": {
+          "sound_id": 623189,
+          "url": "https://cdn.freesound.org/previews/623/623189_11532701-hq.mp3",
+          "bytes": 1017130,
+          "sha256": "955d9727a3b7d39aad8e5b1654cb29f7bdf31a6873c58434f1e290ec56cdecfe"
+        },
+        "snare": {
+          "sound_id": 623191,
+          "url": "https://cdn.freesound.org/previews/623/623191_11532701-hq.mp3",
+          "bytes": 503085,
+          "sha256": "e848675bbf1663d63259aa54fc8405afefc6cb6dd43aaddfc25245eb5e819ab6"
+        },
+        "percussion": {
+          "sound_id": 623192,
+          "url": "https://cdn.freesound.org/previews/623/623192_11532701-hq.mp3",
+          "bytes": 762783,
+          "sha256": "066808e074b86e639e43a63ac8d8accb30e7eabd849fac154214ac627db1f185"
+        },
+        "main_synth": {
+          "sound_id": 623193,
+          "url": "https://cdn.freesound.org/previews/623/623193_11532701-hq.mp3",
+          "bytes": 677755,
+          "sha256": "a82f8328434dfd191410172c675d814c5e36cec75a4cd59e3c56dd9147c57f4f"
+        }
+      },
+      "full_native": {
+        "bass": {
+          "source_sha256": "955d9727a3b7d39aad8e5b1654cb29f7bdf31a6873c58434f1e290ec56cdecfe",
+          "decoded_pcm_sha256": "2b659f46f04810019698d930c8c9db45a73dd2639de8979a5e7df4540b9c8006",
+          "frames": 1824828,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "kick": {
+          "source_sha256": "33d474bffcd9819c42f738126fe5b0eb63bb1035cd83fcae27226db0d538d51d",
+          "decoded_pcm_sha256": "189d998073d5805b51252d7c143812ec0e65db3a51f25801883578bc1c6a83d0",
+          "frames": 1824828,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "main_synth": {
+          "source_sha256": "a82f8328434dfd191410172c675d814c5e36cec75a4cd59e3c56dd9147c57f4f",
+          "decoded_pcm_sha256": "b9018cb1fa5e4e4790f7aa61f0a6ca9531944af408e44722d2e22716fc39c522",
+          "frames": 1824828,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "percussion": {
+          "source_sha256": "066808e074b86e639e43a63ac8d8accb30e7eabd849fac154214ac627db1f185",
+          "decoded_pcm_sha256": "ed88b9340ea25fad9abef353f0cf8dc3487a3210846c1ff85c7dce59d4c6e9a8",
+          "frames": 1824828,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        },
+        "snare": {
+          "source_sha256": "e848675bbf1663d63259aa54fc8405afefc6cb6dd43aaddfc25245eb5e819ab6",
+          "decoded_pcm_sha256": "9ad914b69229f6f8d5012354de529939e9ba12ac69fa77a3d390ccb0e1474daa",
+          "frames": 1824828,
+          "sample_rate_hz": 44100,
+          "channels": 2
+        }
+      },
+      "native_slice": {
+        "channels": 2,
+        "common_actual_full_coverage_frames": 1824828,
+        "max_seconds": 30,
+        "sample_rate_hz": 44100,
+        "source_end_frame": 1323000,
+        "source_start_frame": 0
+      },
+      "gains": {
+        "bass": 1.0,
+        "kick": 1.0,
+        "main_synth": 1.0,
+        "percussion": 1.0,
+        "snare": 1.0
+      },
+      "original": {
+        "decoded_pcm_sha256": "ad6a91144b3ca908bd2ea8c08f74585e782bf9fe5b71ae5c770a2699a385db79",
+        "frames": 1323000,
+        "channels": 2,
+        "sample_rate_hz": 44100,
+        "energy": 43988.153175116735
+      },
+      "group_references": {
+        "bass": {
+          "decoded_pcm_sha256": "29cef6054585ca1079657e12b5717c36c257fdc55a42fc6624b003b6bb85d5b2",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 14552.15798046409
+        },
+        "kick": {
+          "decoded_pcm_sha256": "65d55a7157a6403a4dd33f87ca2239c040a31073dfd49bd88f23ca9c87559fac",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 25907.46667118681
+        },
+        "melodic": {
+          "decoded_pcm_sha256": "89de78ab03ec44c7ea0902189ade69a80e93569271954361fedc902b531508b8",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 14.20829940003675
+        },
+        "nonkick_percussion": {
+          "decoded_pcm_sha256": "5bb994fac6646e46a92b582d122f5afd578323e7c783b171455b972519d25966",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 3295.1764824966035
+        },
+        "vocals": {
+          "decoded_pcm_sha256": "04c70ed0b47b56cdc2263435922022fcfbecd5f240861a83e675abc6c0971669",
+          "frames": 1323000,
+          "channels": 2,
+          "sample_rate_hz": 44100,
+          "energy": 0.0
+        }
+      },
+      "group_support": {
+        "bass": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "kick": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "melodic": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "nonkick_percussion": [
+          [
+            0,
+            1323000
+          ]
+        ],
+        "vocals": []
+      },
+      "input_mix_energy": 43988.153175116735,
+      "roundoff": {
+        "conservative_float32_roundoff_bound": 4.76837158203125e-07,
+        "measured_max_absolute_group_sum_error": 5.4656993597745895e-08,
+        "no_near_zero_ULP_claim": true
+      }
+    }
+  },
+  "retained_previous_outcomes": {
+    "V01": {
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 2.9296767890447577e-06,
+          "error_energy": 2.2710634213950638e-05,
+          "events": [],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 0.0,
+          "sample_rate_hz": 44100,
+          "snr_db": null,
+          "snr_status": "zero_reference_energy",
+          "target_absent_energy": 2.2710634213950638e-05,
+          "target_absent_frames": 1323000
+        },
+        "assessment": {
+          "bass_engineering_screen_pass": true,
+          "checks": {
+            "bass_zero_reference_allocation": true
+          },
+          "full_five_group_screen_evaluated": false,
+          "professional_or_general_music_quality_accepted": false,
+          "scope": "Bass allocation alone against unchanged1%mixture limit; other absent groups not measured"
+        },
+        "receipt": {
+          "bytes": 69145,
+          "sha256": "d3ea40c834306fc9899b300c0fafc999e4d5f97d165e00f014fbc5512818c6a3"
+        },
+        "run_id": 38698195791
+      },
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.0008999133867229513,
+          "error_energy": 2.142847618866633,
+          "events": [],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 0.0,
+          "sample_rate_hz": 44100,
+          "snr_db": null,
+          "snr_status": "zero_reference_energy",
+          "target_absent_energy": 2.142847618866633,
+          "target_absent_frames": 1323000
+        },
+        "original_bass_screen_pass": false,
+        "prior_result": {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\ft-bass-only-actual-independent\\actual-38690776669\\extracted\\ft-bass-measurement-V01-38690776669-1\\_temp\\ft-bass-case\\FT-BASS-RESULT.json",
+          "bytes": 25440,
+          "sha256": "dc0f8eb9222fa42632857b4cd48b641d62802625b167d027954a4ca584748d07"
+        },
+        "run_id": 38690776669
+      },
+      "not_used_for_raw_inference_or_provider_selection": true
+    },
+    "V03": {
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.0006183556623681241,
+          "error_energy": 4.163144703273958,
+          "events": [
+            {
+              "attack_delay_frames": 6,
+              "attack_delay_seconds": 0.00013605442176870748,
+              "estimate_attack_crossing_frame": 43,
+              "reference_attack_crossing_frame": 37,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 264602,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 4.787778208046841e-05,
+              "tail_estimate_energy": 0.0002539203603884591,
+              "tail_reference_energy": 0.00016564183282508083
+            },
+            {
+              "attack_delay_frames": 5,
+              "attack_delay_seconds": 0.00011337868480725624,
+              "estimate_attack_crossing_frame": 529242,
+              "reference_attack_crossing_frame": 529237,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 793802,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 6.8780001051292605e-06,
+              "tail_estimate_energy": 0.00020593026247515874,
+              "tail_reference_energy": 0.00016564183282508083
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 10.683291631142326,
+          "sample_rate_hz": 44100,
+          "snr_db": 4.092835774427668,
+          "snr_status": "finite",
+          "target_absent_energy": 8.494524698319413e-05,
+          "target_absent_frames": 793796
+        },
+        "assessment": {
+          "bass_engineering_screen_pass": false,
+          "checks": {
+            "bass_outside_support": true,
+            "bass_snr": false
+          },
+          "full_five_group_screen_evaluated": false,
+          "professional_or_general_music_quality_accepted": false,
+          "scope": "Only original positive bass SNR and outside-support criteria"
+        },
+        "receipt": {
+          "bytes": 69145,
+          "sha256": "d3ea40c834306fc9899b300c0fafc999e4d5f97d165e00f014fbc5512818c6a3"
+        },
+        "run_id": 38698195791
+      },
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00023252971387878734,
+          "error_energy": 0.6876637625202572,
+          "events": [
+            {
+              "attack_delay_frames": 5,
+              "attack_delay_seconds": 0.00011337868480725624,
+              "estimate_attack_crossing_frame": 42,
+              "reference_attack_crossing_frame": 37,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 264602,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 2.849615704777543e-05,
+              "tail_estimate_energy": 0.0002564037665128629,
+              "tail_reference_energy": 0.00016564183282508083
+            },
+            {
+              "attack_delay_frames": -2,
+              "attack_delay_seconds": -4.5351473922902495e-05,
+              "estimate_attack_crossing_frame": 529235,
+              "reference_attack_crossing_frame": 529237,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 793802,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 2.439737689641897e-05,
+              "tail_estimate_energy": 0.00021891237495837534,
+              "tail_reference_energy": 0.00016564183282508083
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 10.683291631142326,
+          "sample_rate_hz": 44100,
+          "snr_db": 11.913289447296423,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0006641147900044662,
+          "target_absent_frames": 793796
+        },
+        "original_bass_screen_pass": true,
+        "prior_result": {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\ft-bass-only-actual-independent\\actual-38690776669\\extracted\\ft-bass-measurement-V03-38690776669-1\\_temp\\ft-bass-case\\FT-BASS-RESULT.json",
+          "bytes": 28087,
+          "sha256": "469191d82eb5777f935770f95e369ee453bfa8d1bdc9a0c6f08bfaf5d92aaf10"
+        },
+        "run_id": 38690776669
+      },
+      "not_used_for_raw_inference_or_provider_selection": true
+    },
+    "V04": {
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 2.2187188687693863e-05,
+          "error_energy": 0.003186702352236346,
+          "events": [
+            {
+              "attack_delay_frames": 0,
+              "attack_delay_seconds": 0.0,
+              "estimate_attack_crossing_frame": 114,
+              "reference_attack_crossing_frame": 114,
+              "reference_threshold": 0.004250742495059967,
+              "source_event_end_frame": 248064,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 1.3914723862233905e-08,
+              "tail_estimate_energy": 0.00021010613268246042,
+              "tail_reference_energy": 0.00021076486284155038
+            },
+            {
+              "attack_delay_frames": 0,
+              "attack_delay_seconds": 0.0,
+              "estimate_attack_crossing_frame": 529314,
+              "reference_attack_crossing_frame": 529314,
+              "reference_threshold": 0.004250742495059967,
+              "source_event_end_frame": 777264,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 1.5338083169295113e-08,
+              "tail_estimate_energy": 0.00021012693690276667,
+              "tail_reference_energy": 0.00021076486284155038
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 2.2497836300892198,
+          "sample_rate_hz": 44100,
+          "snr_db": 28.487992515000265,
+          "snr_status": "finite",
+          "target_absent_energy": 1.6866634785670765e-05,
+          "target_absent_frames": 826872
+        },
+        "assessment": {
+          "bass_engineering_screen_pass": true,
+          "checks": {
+            "bass_outside_support": true,
+            "bass_snr": true
+          },
+          "full_five_group_screen_evaluated": false,
+          "professional_or_general_music_quality_accepted": false,
+          "scope": "Only original positive bass SNR and outside-support criteria"
+        },
+        "receipt": {
+          "bytes": 69145,
+          "sha256": "d3ea40c834306fc9899b300c0fafc999e4d5f97d165e00f014fbc5512818c6a3"
+        },
+        "run_id": 38698195791
+      },
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00026251501692907197,
+          "error_energy": 0.29007835838914015,
+          "events": [
+            {
+              "attack_delay_frames": -15,
+              "attack_delay_seconds": -0.0003401360544217687,
+              "estimate_attack_crossing_frame": 99,
+              "reference_attack_crossing_frame": 114,
+              "reference_threshold": 0.004250742495059967,
+              "source_event_end_frame": 248064,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 1.7111873686742657e-07,
+              "tail_estimate_energy": 0.00021343541752516182,
+              "tail_reference_energy": 0.00021076486284155038
+            },
+            {
+              "attack_delay_frames": 0,
+              "attack_delay_seconds": 0.0,
+              "estimate_attack_crossing_frame": 529314,
+              "reference_attack_crossing_frame": 529314,
+              "reference_threshold": 0.004250742495059967,
+              "source_event_end_frame": 777264,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 2.3565132501245436e-07,
+              "tail_estimate_energy": 0.00021672440811899165,
+              "tail_reference_energy": 0.00021076486284155038
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 2.2497836300892198,
+          "sample_rate_hz": 44100,
+          "snr_db": 8.89625423432855,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0005479119986657546,
+          "target_absent_frames": 826872
+        },
+        "original_bass_screen_pass": false,
+        "prior_result": {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\htdemucs-ft-compatibility-independent\\actual-38677486986\\extracted\\ft-compat-measurement-V04-38677486986-1\\_temp\\ft-case\\FT-CASCADE-RESULT.json",
+          "bytes": 95360,
+          "sha256": "e98bb1886589864729a7df9f36ce8e8447ca20e97f5a3f6a4a4c752a2048a0a1"
+        },
+        "run_id": 38677486986
+      },
+      "not_used_for_raw_inference_or_provider_selection": true
+    },
+    "V06": {
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.0006171825275457093,
+          "error_energy": 4.137042401470175,
+          "events": [
+            {
+              "attack_delay_frames": 6,
+              "attack_delay_seconds": 0.00013605442176870748,
+              "estimate_attack_crossing_frame": 43,
+              "reference_attack_crossing_frame": 37,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 264602,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 4.6851924919979706e-05,
+              "tail_estimate_energy": 0.0002547093901188849,
+              "tail_reference_energy": 0.00016564183282508083
+            },
+            {
+              "attack_delay_frames": 5,
+              "attack_delay_seconds": 0.00011337868480725624,
+              "estimate_attack_crossing_frame": 529242,
+              "reference_attack_crossing_frame": 529237,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 793802,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 6.475495471902172e-06,
+              "tail_estimate_energy": 0.0002103363345928043,
+              "tail_reference_energy": 0.00016564183282508083
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 10.683291631142326,
+          "sample_rate_hz": 44100,
+          "snr_db": 4.12015111772192,
+          "snr_status": "finite",
+          "target_absent_energy": 8.421405321138615e-05,
+          "target_absent_frames": 793796
+        },
+        "assessment": {
+          "bass_engineering_screen_pass": false,
+          "checks": {
+            "bass_outside_support": true,
+            "bass_snr": false
+          },
+          "full_five_group_screen_evaluated": false,
+          "professional_or_general_music_quality_accepted": false,
+          "scope": "Only original positive bass SNR and outside-support criteria"
+        },
+        "receipt": {
+          "bytes": 69145,
+          "sha256": "d3ea40c834306fc9899b300c0fafc999e4d5f97d165e00f014fbc5512818c6a3"
+        },
+        "run_id": 38698195791
+      },
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00025482550990447913,
+          "error_energy": 0.7875421738421748,
+          "events": [
+            {
+              "attack_delay_frames": 5,
+              "attack_delay_seconds": 0.00011337868480725624,
+              "estimate_attack_crossing_frame": 42,
+              "reference_attack_crossing_frame": 37,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 264602,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 4.1857069166901017e-05,
+              "tail_estimate_energy": 0.0002868288749068039,
+              "tail_reference_energy": 0.00016564183282508083
+            },
+            {
+              "attack_delay_frames": -2,
+              "attack_delay_seconds": -4.5351473922902495e-05,
+              "estimate_attack_crossing_frame": 529235,
+              "reference_attack_crossing_frame": 529237,
+              "reference_threshold": 0.008544194698333741,
+              "source_event_end_frame": 793802,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 3.6469052271608116e-05,
+              "tail_estimate_energy": 0.0002699937801338807,
+              "tail_reference_energy": 0.00016564183282508083
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 10.683291631142326,
+          "sample_rate_hz": 44100,
+          "snr_db": 11.32431263788909,
+          "snr_status": "finite",
+          "target_absent_energy": 0.015750201234526053,
+          "target_absent_frames": 793796
+        },
+        "original_bass_screen_pass": true,
+        "prior_result": {
+          "path": "C:\\Users\\Opera\\Projects\\DJAI\\.runtime\\ft-bass-only-actual-independent\\actual-38690776669\\extracted\\ft-bass-measurement-V06-38690776669-1\\_temp\\ft-bass-case\\FT-BASS-RESULT.json",
+          "bytes": 28751,
+          "sha256": "f048cd6af68dbac0b09d093533741a3908a3bb9185f9c96bd86959b3daa22537"
+        },
+        "run_id": 38690776669
+      },
+      "not_used_for_raw_inference_or_provider_selection": true
+    },
+    "ORION": {
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.011490301691122234,
+          "error_energy": 422.2136852094231,
+          "events": [
+            {
+              "attack_delay_frames": -26,
+              "attack_delay_seconds": -0.0005895691609977325,
+              "estimate_attack_crossing_frame": 380,
+              "reference_attack_crossing_frame": 406,
+              "reference_threshold": 0.02106129825115204,
+              "source_event_end_frame": 1323000,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 9.82329770739622e-06,
+              "tail_estimate_energy": 9.82329770739622e-06,
+              "tail_reference_energy": 0.0
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 12732.339902804857,
+          "sample_rate_hz": 44100,
+          "snr_db": 14.793759180540558,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0,
+          "target_absent_frames": 0
+        },
+        "screen": {
+          "applicable": true,
+          "passed": true,
+          "scope": "Positive-bass unfitted reconstruction SNR only",
+          "threshold_db": 10
+        }
+      },
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.006423126279705147,
+          "error_energy": 164.1413742706598,
+          "events": [
+            {
+              "attack_delay_frames": 657,
+              "attack_delay_seconds": 0.01489795918367347,
+              "estimate_attack_crossing_frame": 1063,
+              "reference_attack_crossing_frame": 406,
+              "reference_threshold": 0.02106129825115204,
+              "source_event_end_frame": 1323000,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 1.362591491016495e-10,
+              "tail_estimate_energy": 1.362591491016495e-10,
+              "tail_reference_energy": 0.0
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 12732.339902804857,
+          "sample_rate_hz": 44100,
+          "snr_db": 18.896901588129698,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0,
+          "target_absent_frames": 0
+        },
+        "screen": {
+          "applicable": true,
+          "passed": true,
+          "scope": "Positive-bass unfitted reconstruction SNR only",
+          "threshold_db": 10
+        }
+      },
+      "receipt": {
+        "bytes": 75498,
+        "sha256": "67055ac6dfae34d0c71a46f68e1120dbbeb9ee2e448d31c5baa642a731117785"
+      },
+      "run_id": 38703723144,
+      "not_used_for_raw_inference_or_provider_selection": true
+    },
+    "WEB_CRAWLER": {
+      "FT": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.04052490693431357,
+          "error_energy": 6612.0878406329075,
+          "events": [
+            {
+              "attack_delay_frames": 4,
+              "attack_delay_seconds": 9.070294784580499e-05,
+              "estimate_attack_crossing_frame": 31,
+              "reference_attack_crossing_frame": 27,
+              "reference_threshold": 0.016751106139443098,
+              "source_event_end_frame": 1323000,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 11.854273049468821,
+              "tail_estimate_energy": 127.27929866287957,
+              "tail_reference_energy": 104.04922433626831
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 14552.15798046409,
+          "sample_rate_hz": 44100,
+          "snr_db": 3.425887863714157,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0,
+          "target_absent_frames": 0
+        },
+        "screen": {
+          "applicable": true,
+          "passed": false,
+          "scope": "Positive-bass unfitted reconstruction SNR only",
+          "threshold_db": 10
+        }
+      },
+      "SW": {
+        "metric": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.03687195645351184,
+          "error_energy": 6656.573993373551,
+          "events": [
+            {
+              "attack_delay_frames": -15,
+              "attack_delay_seconds": -0.0003401360544217687,
+              "estimate_attack_crossing_frame": 12,
+              "reference_attack_crossing_frame": 27,
+              "reference_threshold": 0.016751106139443098,
+              "source_event_end_frame": 1323000,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 15.886466332844101,
+              "tail_estimate_energy": 91.13793036606874,
+              "tail_reference_energy": 104.04922433626831
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 14552.15798046409,
+          "sample_rate_hz": 44100,
+          "snr_db": 3.396766369339894,
+          "snr_status": "finite",
+          "target_absent_energy": 0.0,
+          "target_absent_frames": 0
+        },
+        "screen": {
+          "applicable": true,
+          "passed": false,
+          "scope": "Positive-bass unfitted reconstruction SNR only",
+          "threshold_db": 10
+        }
+      },
+      "receipt": {
+        "bytes": 75498,
+        "sha256": "67055ac6dfae34d0c71a46f68e1120dbbeb9ee2e448d31c5baa642a731117785"
+      },
+      "run_id": 38703723144,
+      "not_used_for_raw_inference_or_provider_selection": true
+    }
+  },
+  "safe_load_contract": "ZIP container +torch.load CPU weights_only=True mmap=True; documented raw/state_dict/model_state_dict Tensor mapping; exact model namespace/shape/dtype/finite; strict assign load; no unsafe/custom-global/prefix-remap fallback",
+  "raw_API": "run_inference(original,*,input_record,input_proof,admitted,work_root,started) -> bass outputs/records/raw_seal/provenance/proofs/memory_check; no gold/case/support/grade inputs; variable nonzero frame count",
+  "rights": "Public recorded source licenses retained by unchanged acquisition/fixture helpers. Checkpoint commercial license/trainer data unestablished; no rights/quality acceptance.",
+  "prior_metadata_report": {
+    "bytes": 6544,
+    "sha256": "51c624df6401361cb39aff72c1e8dc7383237e0539a315aa936882c31d02b598"
+  },
+  "decision_scope": "Exactly one candidate justified by measured broad bass/drums allocation failures, not metadata evidence of superiority. No per-case selection/adaptive recipe/new shopping.",
+  "architecture_limit": "Published STFT retains864 of3073 frequency bins and zero-pads the inverse above about6.2kHz. Retained without modification; do not claim full-band harmonic recovery.",
+  "source_only": true,
+  "resource_fit_or_quality_claimed": false,
+  "canonical_default_changed": false,
+  "full_five_group_quality_claimed": false,
+  "new_control_count": 20,
+  "software_scope": "20 new plain prospective controls; inherited teacher17+variety15+coherent15 may run alongside, 67 total. Root may select broader unchanged controls separately. No local target execution."
+}
