@@ -16,6 +16,7 @@ import zipfile
 SOURCE_FILE = Path(__file__).with_name("SOURCES.json")
 GROUPS = ("drums", "bass", "other", "vocals")
 FIVE_GROUPS = ("vocals", "melodic", "bass", "kick", "nonkick_percussion")
+CC0_LICENSE_SHA256 = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
 
 
 def digest(data):
@@ -45,38 +46,58 @@ def require_identity(data, row):
         raise ValueError("source SHA256 differs")
 
 
-def fetch(url, destination, cap, *, total_deadline):
+def fetch(url, destination, cap, *, total_deadline, request_seconds):
     """One bounded HTTPS GET; no retries or permission-bypass mirrors."""
     allowed = {"raw.githubusercontent.com", "zenodo.org"}
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname not in allowed:
         raise ValueError("URL outside fixed publishers")
-    deadline = min(total_deadline, time.monotonic() + 120)
+    if type(request_seconds) is not int or not 0 < request_seconds <= 240:
+        raise ValueError("invalid explicit request budget")
+    started = time.monotonic()
+    deadline = min(total_deadline, started + request_seconds)
     partial = destination.with_name(destination.name + ".partial")
     if destination.exists() or partial.exists():
         raise FileExistsError("refuse overwriting acquisition history")
     request = urllib.request.Request(url, headers={"User-Agent": "DJAI-fixed-stem-fixture/1"})
     received = 0
-    with urllib.request.urlopen(request, timeout=10) as response, partial.open("xb") as handle:
-        final = urllib.parse.urlsplit(response.geturl())
-        if response.status != 200 or final.scheme != "https" or final.hostname not in allowed:
-            raise ValueError("unexpected HTTP origin/status")
-        length = response.headers.get("Content-Length")
-        expected = int(length) if length is not None else None
-        if expected is not None and not 0 <= expected <= cap:
-            raise ValueError("HTTP size outside bound")
-        while True:
-            if time.monotonic() >= deadline:
-                raise TimeoutError("fixed acquisition deadline")
-            block = response.read1(min(65536, cap + 1 - received))
-            if not block:
-                break
-            received += len(block)
-            if received > cap:
-                raise ValueError("HTTP body outside bound")
-            handle.write(block)
-        if expected is not None and received != expected:
-            raise ValueError("truncated HTTP body")
+    try:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("fixed acquisition deadline before request")
+        with urllib.request.urlopen(request, timeout=10) as response, partial.open("xb") as handle:
+            final = urllib.parse.urlsplit(response.geturl())
+            if response.status != 200 or final.scheme != "https" or final.hostname not in allowed:
+                raise ValueError("unexpected HTTP origin/status")
+            length = response.headers.get("Content-Length")
+            expected = int(length) if length is not None else None
+            if expected is not None and not 0 <= expected <= cap:
+                raise ValueError("HTTP size outside bound")
+            while True:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("fixed acquisition deadline")
+                block = response.read1(min(65536, cap + 1 - received))
+                if not block:
+                    break
+                received += len(block)
+                if received > cap:
+                    raise ValueError("HTTP body outside bound")
+                handle.write(block)
+            if expected is not None and received != expected:
+                raise ValueError("truncated HTTP body")
+    except BaseException as error:
+        # Keep the original exception and partial bytes. This bounded sidecar
+        # is download progress, never an admission or permission to retry.
+        try:
+            record(destination.with_name(destination.name + ".FETCH-FAILURE.json"), {
+                "status": "failed_download_not_admitted", "url": url,
+                "error_type": type(error).__name__, "received_bytes": received,
+                "partial_file_bytes": partial.stat().st_size if partial.exists() else 0,
+                "elapsed_seconds": time.monotonic() - started,
+                "request_budget_seconds": request_seconds, "byte_cap": cap,
+                "retry_count": 0})
+        except Exception:
+            pass  # Failure to write diagnostics never turns download failure into success.
+        raise
     os.replace(partial, destination)
     return destination.read_bytes()
 
@@ -128,62 +149,144 @@ def native_header(path):
             "frames": header.frames, "format": header.format, "subtype": header.subtype}
 
 
-def acquire(destination):
+def catalog_assets(sources):
+    rows = sources["assets"] + sources["vocal_archive"]["members"]
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("source catalog has duplicate identifiers")
+    return {row["id"]: row for row in rows}
+
+
+def case_recipe(sources, case_id):
+    rows = [row for row in sources["cases"] if row["id"] == case_id]
+    if len(rows) != 1 or "events" not in rows[0]:
+        raise ValueError("external baseline or unknown fixed case")
+    return rows[0]
+
+
+def required_source_ids(sources, case_id):
+    assets = catalog_assets(sources)
+    required = set(assets) if case_id is None else {event["source"] for event in case_recipe(sources, case_id)["events"]}
+    if not required or not required <= set(assets):
+        raise ValueError("fixed recipe references unknown or empty sources")
+    return sorted(required)
+
+
+def case_duration(sources, case_id):
+    duration = case_recipe(sources, case_id).get("duration_seconds", sources["duration_seconds"])
+    maximum = sources.get("maximum_fixture_duration_seconds", sources["duration_seconds"])
+    if type(duration) is not int or not 0 < duration <= maximum:
+        raise ValueError("invalid declared case duration")
+    return duration
+
+
+def admitted_assets(sources, frozen, acquisition_path, case_id):
+    """Exact caller/case/source-label closure, before any source decoding."""
+    if "selected_case_id" not in frozen or "required_source_ids" not in frozen:
+        raise ValueError("acquisition lacks its declared case scope")
+    scope = frozen["selected_case_id"]
+    if scope is not None and scope != case_id:
+        raise ValueError("acquisition case scope differs from requested case")
+    required = required_source_ids(sources, scope)
+    if frozen["required_source_ids"] != required:
+        raise ValueError("acquisition declared required source IDs differ")
+    expected_assets = catalog_assets(sources)
+    rows = frozen["assets"]
+    if len(rows) != len(required) or {row["id"] for row in rows} != set(required):
+        raise ValueError("acquired source membership differs")
+    for row in rows:
+        expected = expected_assets[row["id"]]
+        path = acquisition_path.parent / "raw" / (row["id"] + ".wav")
+        if (Path(row["path"]).resolve() != path.resolve() or row["role"] != expected["role"] or
+                row.get("instrument") != expected.get("instrument")):
+            raise ValueError("acquired source owner/group/instrument differs")
+        data = path.read_bytes()
+        require_identity(data, {**expected, "bytes": expected.get("bytes", row["bytes"])})
+        if "native" in expected and any(row["native"].get(k) != v for k, v in expected["native"].items()):
+            raise ValueError("acquired source native clock differs from frozen source metadata")
+    return rows
+
+
+def acquire(destination, case_id=None):
     sources = json.loads(SOURCE_FILE.read_text(encoding="utf-8"))
     destination.mkdir(parents=True, exist_ok=False)
     limits = sources["limits"]
+    required = required_source_ids(sources, case_id)
+    selected_assets = [row for row in sources["assets"] if row["id"] in required]
+    selected_voice = [row for row in sources["vocal_archive"]["members"] if row["id"] in required]
     deadline = time.monotonic() + limits["acquisition_total_seconds"]
     raw = destination / "raw"
     raw.mkdir()
     witnesses = []
     # One exact CC0 declaration per repository; retain literal license bytes.
-    for number, url in enumerate(sorted({row["license_url"] for row in sources["assets"]})):
+    for number, url in enumerate(sorted({row["license_url"] for row in selected_assets})):
         path = destination / ("cc0-license-%02d.txt" % number)
-        data = fetch(url, path, 65536, total_deadline=deadline)
-        if digest(data) != "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499":
+        data = fetch(url, path, 65536, total_deadline=deadline, request_seconds=limits["request_seconds"])
+        if digest(data) != CC0_LICENSE_SHA256:
             raise ValueError("CC0 declaration differs")
         witnesses.append({"url": url, "path": str(path), "sha256": digest(data)})
+    admitted = []
+    for row in selected_assets:
+        path = raw / (row["id"] + ".wav")
+        data = fetch(row["url"], path, limits["sample_bytes"], total_deadline=deadline,
+                     request_seconds=limits["request_seconds"])
+        require_identity(data, row)
+        admitted.append({**row, "path": str(path.resolve()), "sha256": digest(data), "native": native_header(path)})
+    archive_sha256 = None
+    author_record_sha256 = None
+    if selected_voice:
+        archive_sha256, author_record_sha256, voice_rows = acquire_voice(sources, selected_voice, destination, raw, deadline)
+        admitted.extend(voice_rows)
+    frozen = {"schema": "native-recorded-source-freeze-before-derivatives-v2",
+              "sources_json_sha256": digest(SOURCE_FILE.read_bytes()), "assets": admitted,
+              "selected_case_id": case_id, "required_source_ids": required,
+              "archive_sha256": archive_sha256,
+              "archive_md5": sources["vocal_archive"]["md5"] if selected_voice else None,
+              "rights_witnesses": witnesses, "vocadito_author_record_sha256": author_record_sha256,
+              "attribution": sources["vocal_archive"]["attribution"] if selected_voice else None,
+              "model_inference_performed": False}
+    record(destination / "ACQUISITION.json", frozen)
+    return frozen
+
+
+def acquire_voice(sources, selected_voice, destination, raw, deadline):
+    limits = sources["limits"]
     voice = sources["vocal_archive"]
     meta_path = destination / "vocadito-author-record.json"
-    meta_bytes = fetch(voice["publisher_record"], meta_path, 4194304, total_deadline=deadline)
+    meta_bytes = fetch(voice["publisher_record"], meta_path, 4194304, total_deadline=deadline,
+                       request_seconds=limits["request_seconds"])
     meta = json.loads(meta_bytes)
     if meta["metadata"]["license"]["id"] != "cc-by-4.0" or meta["metadata"]["access_right"] != "open":
         raise ValueError("Vocadito rights declaration differs")
     files = [row for row in meta["files"] if row["key"] == "vocadito.zip"]
     if len(files) != 1 or files[0]["size"] != voice["bytes"] or files[0]["checksum"] != "md5:" + voice["md5"]:
         raise ValueError("Vocadito author archive identity differs")
-    index_bytes = fetch(voice["index_url"], destination / "vocadito-index.json", 4194304, total_deadline=deadline)
+    index_bytes = fetch(voice["index_url"], destination / "vocadito-index.json", 4194304, total_deadline=deadline,
+                        request_seconds=limits["request_seconds"])
     if digest(index_bytes) != voice["index_sha256"] or hashlib.md5(index_bytes).hexdigest() != voice["index_md5"]:
         raise ValueError("Vocadito producer index differs")
     index = json.loads(index_bytes)
-    for row in voice["members"]:
+    for row in selected_voice:
         key = row["id"][1:]
         if index["tracks"][key]["audio"] != [row["member"], row["md5"]]:
             raise ValueError("Vocadito audio index binding differs")
-    admitted = []
-    for row in sources["assets"]:
-        path = raw / (row["id"] + ".wav")
-        data = fetch(row["url"], path, limits["sample_bytes"], total_deadline=deadline)
-        require_identity(data, row)
-        admitted.append({**row, "path": str(path.resolve()), "sha256": digest(data), "native": native_header(path)})
     archive_path = destination / "vocadito.zip"
-    archive = fetch(voice["url"], archive_path, limits["archive_bytes"], total_deadline=deadline)
+    archive = fetch(voice["url"], archive_path, limits["archive_bytes"], total_deadline=deadline,
+                    request_seconds=limits["archive_request_seconds"])
     require_identity(archive, voice)
-    selected_members = zip_members(archive_path, voice["members"], limits)
-    for row in voice["members"]:
+    selected_members = zip_members(archive_path, selected_voice, limits)
+    admitted = []
+    for row in selected_voice:
         data, member = selected_members[row["id"]]
         path = raw / (row["id"] + ".wav")
         with path.open("xb") as handle:
             handle.write(data)
+        require_identity(data, row)
+        native = native_header(path)
+        if any(native.get(k) != v for k, v in row["native"].items()):
+            raise ValueError("pinned original singing native geometry differs")
         admitted.append({**row, "path": str(path.resolve()), "sha256": digest(data), "bytes": len(data),
-                         "actual_archive_member": member, "native": native_header(path)})
-    frozen = {"schema": "native-recorded-source-freeze-before-derivatives-v1",
-              "sources_json_sha256": digest(SOURCE_FILE.read_bytes()), "assets": admitted,
-              "archive_sha256": digest(archive), "archive_md5": voice["md5"],
-              "rights_witnesses": witnesses, "vocadito_author_record_sha256": digest(meta_bytes),
-              "attribution": voice["attribution"], "model_inference_performed": False}
-    record(destination / "ACQUISITION.json", frozen)
-    return frozen
+                         "actual_archive_member": member, "native": native})
+    return digest(archive), digest(meta_bytes), admitted
 
 
 def sample_at_target(path, native, rate):
@@ -297,18 +400,7 @@ def build(acquisition_path, case_id, destination):
     frozen = json.loads(acquisition_bytes)
     if frozen["sources_json_sha256"] != digest(SOURCE_FILE.read_bytes()):
         raise ValueError("source/recipe freeze differs")
-    rows = frozen["assets"]
-    expected_assets = {row["id"]: row for row in sources["assets"] + sources["vocal_archive"]["members"]}
-    if len(rows) != len(expected_assets) or {row["id"] for row in rows} != set(expected_assets):
-        raise ValueError("acquired source membership differs")
-    for row in rows:
-        expected = expected_assets[row["id"]]
-        required_path = acquisition_path.parent / "raw" / (row["id"] + ".wav")
-        if (Path(row["path"]).resolve() != required_path.resolve() or row["role"] != expected["role"] or
-                row.get("instrument") != expected.get("instrument")):
-            raise ValueError("acquired source owner/group/instrument differs")
-        data = required_path.read_bytes()
-        require_identity(data, {**expected, "bytes": expected.get("bytes", row["bytes"])})
+    rows = admitted_assets(sources, frozen, acquisition_path, case_id)
     before = {row["id"]: digest(Path(row["path"]).read_bytes()) for row in rows}
     if len(before) != len(rows) or any(before[row["id"]] != row["sha256"] for row in rows):
         raise ValueError("raw source inventory changed")
@@ -317,7 +409,8 @@ def build(acquisition_path, case_id, destination):
         raise ValueError("external baseline or unknown case; retain original baseline helper")
     destination.mkdir(parents=True, exist_ok=False)
     rate = sources["rate"]
-    frames = rate * sources["duration_seconds"]
+    duration = case_duration(sources, case_id)
+    frames = rate * duration
     asset_map = {row["id"]: row for row in rows}
     broad = {name: np.zeros((frames, 2), dtype="float64") for name in GROUPS}
     placed = {}
@@ -351,6 +444,7 @@ def build(acquisition_path, case_id, destination):
     if before != after or digest(acquisition_path.read_bytes()) != digest(acquisition_bytes):
         raise ValueError("raw source/acquisition inventory changed during construction")
     result = {"schema": "fixed-recorded-stem-fixture-before-inference-v1", "case": cases[0],
+              "duration_seconds": duration, "acquisition_case_scope": frozen["selected_case_id"],
               "sources_json_sha256": digest(SOURCE_FILE.read_bytes()), "acquisition_sha256": digest(acquisition_bytes),
               "source_inventory_before": before, "source_inventory_after": after,
               "original": mix_record, "references": references, "placed_source_references": placed,
@@ -421,7 +515,7 @@ def main():
     parser.add_argument("--case")
     args = parser.parse_args()
     if args.mode == "acquire":
-        acquire(args.output)
+        acquire(args.output, args.case)
     else:
         if args.acquisition is None or args.case is None:
             parser.error("build requires --acquisition and --case")

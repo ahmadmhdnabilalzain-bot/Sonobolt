@@ -1,5 +1,5 @@
 {
-  "schema": "fixed-stem-variety-source-and-recipe-v1",
+  "schema": "fixed-stem-variety-source-and-recipe-v2",
   "status": "SOURCE_ONLY_UNEXECUTED",
   "rate": 44100,
   "channels": 2,
@@ -119,14 +119,30 @@
         "role": "vocals",
         "member": "Audio/vocadito_1.wav",
         "md5": "4df70945fd1765eae8c70d252f06c13a",
-        "license": "CC-BY-4.0"
+        "license": "CC-BY-4.0",
+        "bytes": 2929364,
+        "sha256": "b509768315efad8120183b48e01d6090f1649d5bcc691241940dc7a100274ab8",
+        "native": {
+          "rate": 44100,
+          "channels": 1,
+          "frames": 1464660
+        },
+        "additional_pin_origin": "Verified complete original archive member from pre-model acquisition, not generated audio."
       },
       {
         "id": "V2",
         "role": "vocals",
         "member": "Audio/vocadito_2.wav",
         "md5": "81c978f8c22d8155633417dda7490dc5",
-        "license": "CC-BY-4.0"
+        "license": "CC-BY-4.0",
+        "bytes": 3105390,
+        "sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+        "native": {
+          "rate": 44100,
+          "channels": 1,
+          "frames": 1552673
+        },
+        "additional_pin_origin": "Verified complete original archive member from pre-model acquisition, not generated audio."
       }
     ],
     "index_url": "https://zenodo.org/records/14024397/files/vocadito_index_1.0.json?download=1",
@@ -348,7 +364,8 @@
           ],
           "gain": 0.125
         }
-      ]
+      ],
+      "duration_seconds": 40
     },
     {
       "id": "V08",
@@ -413,7 +430,8 @@
           ],
           "gain": 0.125
         }
-      ]
+      ],
+      "duration_seconds": 40
     }
   ],
   "limits": {
@@ -423,12 +441,13 @@
     "archive_members": 512,
     "zip_ratio": 100,
     "request_seconds": 120,
-    "acquisition_total_seconds": 300
+    "acquisition_total_seconds": 300,
+    "archive_request_seconds": 240
   },
   "limitations": [
     "V00 remains original separate baseline; eight new fixtures, not nine new recordings.",
     "Vocadito solo recorded singing can contain device/room noise; not studio-clean or first-phonation truth.",
-    "All native headers, actual SHA256s and complete-tail fits unverified until Ubicloud acquisition; refuse cases exceeding fixed30s.",
+    "Two original singing member byte/SHA/native pins are known from pre-model acquisition; other native headers and all current source ownership/tail fits must be frozen anew. V01-V06 remain30s, V07-V08 use declared40s; no sample cropped.",
     "Recipe-heldout means no outcome-based recipe tuning, not model-unseen or artist-disjoint.",
     "Clap has broad-drums GT but no separate clap model head.",
     "Nine fixture diagnostic is not genre qualification or professional purity.",
@@ -461,5 +480,19 @@
     "latency_or_gain_fit": false,
     "execution_success_does_not_imply_engineering_screen_pass": true,
     "scope": "Nine source-variety diagnostics including external V00, not genre qualification or professional purity."
+  },
+  "maximum_fixture_duration_seconds": 40,
+  "recovery_scope": {
+    "parent": "f815cd2ab9caad39714c1fc13ffd6befdeebee56",
+    "selected_retry_cases": [
+      "V04",
+      "V05",
+      "V07",
+      "V08"
+    ],
+    "reason": "Instrument-only cases must not request unrelated vocal archive; preserve full original singing files longer than30seconds using declared40-second fixtures. Earlier acquisition failures/refusals and original9-case denominator remain separate. No prior model output or SNR was used to change source, event/gain, model or quality thresholds.",
+    "default_acquisition": "case_id=None requires all12 original source IDs",
+    "scoped_acquisition": "Case ID binds exact frozen recipe required IDs; archive and its rights/index fetched only if a requested voice member is required. Cross-case/missing/extra/relabelled sources refuse.",
+    "request_limits": "Every nonarchive request120s; only archive240s; globalacquisition300s and externalsetup600s unchanged; one request/no automaticretry; bounded failure sidecar retains received/partial bytes."
   }
 }
