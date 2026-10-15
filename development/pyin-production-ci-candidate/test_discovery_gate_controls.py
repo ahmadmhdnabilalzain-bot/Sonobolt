@@ -39,10 +39,10 @@ def subject():
     assert stamp(origin_path) == origin_stamp
     origin = json.loads(origin_raw)
     assert origin['schema'] == 'pyin-production-ci-control-source-origin-v1'
-    assert len(origin['production_source_members']) == 121
-    assert len(origin['permanent_test_members']) == 134
-    assert len(set(origin['production_source_members'])) == 121
-    assert len(set(origin['permanent_test_members'])) == 134
+    assert len(origin['production_source_members']) == 124
+    assert len(origin['permanent_test_members']) == 135
+    assert len(set(origin['production_source_members'])) == 124
+    assert len(set(origin['permanent_test_members'])) == 135
     rows = origin['files']
     assert isinstance(rows, list) and len({row['path'] for row in rows}) == len(rows)
     indexed = {row['path']: row for row in rows}
@@ -80,12 +80,12 @@ def discovery_fixture(module, monkeypatch, tmp_path):
     expected = ['mock.discovery::test_case_' + str(i) for i in range(10)]
     suffix = ['-B', '-m', 'pytest', '-q', '--import-mode=importlib', '--rootdir=.',
               '--junitxml=verification/discovery-retention-tests.xml', 'mock/test_discovery.py']
-    sources = {'src/djai/mock_' + str(i) + '.py': str(i % 10) * 64 for i in range(121)}
+    sources = {'src/djai/mock_' + str(i) + '.py': str(i % 10) * 64 for i in range(124)}
     rows = [{'path': path, 'bytes': 0, 'sha256': sha} for path, sha in sorted(sources.items())]
-    tests = ['tests/mock_' + str(i) + '.py' for i in range(134)]
+    tests = ['tests/mock_' + str(i) + '.py' for i in range(135)]
     rows += [{'path': path, 'bytes': 0, 'sha256': 'a' * 64} for path in tests]
     epoch = {'schema': 'discovery-retention-current-canonical-epoch-v1',
-             'status': 'retained_current_canonical_epoch', 'row_count': 255,
+             'status': 'retained_current_canonical_epoch', 'row_count': 259,
              'rows': rows, 'production_source_members': sorted(sources), 'permanent_test_members': tests}
     body = encoded(epoch)
     (tmp_path/'template.json').write_bytes(body)
