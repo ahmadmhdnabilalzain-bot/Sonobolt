@@ -1,0 +1,249 @@
+name: Bounded public AudioShake combined rhythm comparison
+on:
+  push:
+    branches: [codex/audioshake-combined-rhythm-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed six-path pilot commit
+        required: true
+        type: string
+      confirmed_credits:
+        description: Root-confirmed account balance; this pilot reserves at most four credits
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: audioshake-combined-rhythm-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Admit exact auxiliary source and unchanged124/135 canonical trees
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a])
+          head=os.environ['GITHUB_SHA'];parent='5edda3ee3be500c25f90038ef6a70705eedabeff';prefix='development/audioshake-public-pilot/'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/audioshake-combined-rhythm-20261015'
+          mp=prefix+'SOURCE-MANIFEST.json';m=json.loads(pathlib.Path(mp).read_bytes());s=json.loads(pathlib.Path(prefix+'SOURCE.json').read_bytes())
+          assert m['parent']==s.get('parent',s.get('candidate_parent'))==parent and m['canonical_source_changed'] is False
+          expected={prefix+n for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}|{'.github/workflows/audioshake-public-pilot.yml'}
+          assert set(m['files'])==expected and set(git('diff','--name-only',parent,head).decode().splitlines())==expected|{mp}
+          for n,r in m['files'].items():
+              b=pathlib.Path(n).read_bytes();assert b==git('show',head+':'+n) and len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256']
+              if n.endswith('.py'):ast.parse(b)
+          for field in ('helpers','helper_files'):
+              for n,r in s.get(field,{}).items():
+                  b=pathlib.Path(n).read_bytes();assert b==git('show',parent+':'+n) and len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256']
+          for scope,count in [('src',124),('tests',135)]:
+              assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+              assert sum(n.endswith('.py') for n in git('ls-tree','-r','--name-only',head,'--',scope).decode().splitlines())==count
+          old='development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json';assert git('show',head+':'+old)==git('show',parent+':'+old)
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Minimal software-only test dependencies; no learned models
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+      - name: Relevant adapter controls without API credentials or network
+        env:
+          PYTHONPATH: src
+        run: >-
+          env -u AUDIOSHAKE_PILOT_API_KEY python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/audioshake-public-pilot/test_runner.py --junitxml=verification/audioshake-source-tests.xml
+      - name: Require17 controls and original source guard
+        shell: python
+        run: |
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/audioshake-source-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==17 and len({(c.get('classname'),c.get('name')) for c in cases})==17
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          files=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(files)==1
+          p=files[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536} and len(g['source_hashes_at_launch'])==124
+          for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: audioshake-combined-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/audioshake-source-tests.xml
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+  pilot:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha && github.run_attempt == 1 }}
+    needs: source
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Minimal native-WAV and scalar-metric dependencies; no torch or model installation
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+      - name: Require exact manual head, first attempt and explicit four-credit availability
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+          CONFIRMED_AVAILABLE_CREDITS: ${{ inputs.confirmed_credits }}
+        shell: python
+        run: |
+          import math,os,pathlib,shutil,subprocess
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['APPROVED_SHA']==os.environ['GITHUB_SHA']
+          assert subprocess.check_output(['git','rev-parse','HEAD']).decode().strip()==os.environ['GITHUB_SHA']
+          v=float(os.environ['CONFIRMED_AVAILABLE_CREDITS']);assert math.isfinite(v) and v>=4
+          assert shutil.disk_usage(pathlib.Path(os.environ['RUNNER_TEMP'])).free>=2*1024**3
+      - name: Create the single fixed four-credit ledger before any POST
+        env:
+          AUDIOSHAKE_PILOT_API_KEY: ${{ secrets.AUDIOSHAKE_PILOT_API_KEY }}
+          CONFIRMED_AVAILABLE_CREDITS: ${{ inputs.confirmed_credits }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/audioshake-public-pilot/runner.py --mode preflight
+          --work-root "${{ runner.temp }}/audioshake-combined/ledger" --confirmed-credits "$CONFIRMED_AVAILABLE_CREDITS"
+      - name: Admit original two public CC0 raw13 archives on cloud only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -c '
+          import hashlib,json,os,pathlib,stat,subprocess,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"audioshake-combined";source=json.loads(pathlib.Path("development/coherent-five-group/SOURCE.json").read_bytes());rows={}
+          for case in ("ORION","WEB_CRAWLER"):
+              r=source["actual_raw13"][case];assert r["head"]=="e3ad740899c5987492bc5fea11d72851dbda5a17" and r["run_id"]==38703723144 and r["run_attempt"]==1
+              endpoint="repos/ahmadmhdnabilalzain-bot/djai-engine/actions/artifacts/"+str(r["id"])
+              a=json.loads(subprocess.check_output(["gh","api",endpoint]));assert a["id"]==r["id"] and a["name"]==r["name"] and a["size_in_bytes"]==r["bytes"] and a["digest"]=="sha256:"+r["sha256"] and a["expired"] is False
+              assert a["workflow_run"]["id"]==r["run_id"] and a["workflow_run"]["head_sha"]==r["head"]
+              archive=root/(case+".zip");archive.parent.mkdir(parents=True,exist_ok=True)
+              assert not archive.exists();b=subprocess.check_output(["gh","api",endpoint+"/zip"]);assert len(b)==r["bytes"] and hashlib.sha256(b).hexdigest()==r["sha256"];archive.write_bytes(b);del b
+              dest=root/"raw13"/case;dest.mkdir(parents=True,exist_ok=False)
+              with zipfile.ZipFile(archive) as z:
+                  entries=z.infolist();assert len(entries)==len(set(z.namelist())) and sum(i.file_size for i in entries)<=150*1024**2 and len(entries)<=128 and z.testzip() is None
+                  assert z.getinfo("RAW13-RETURN-MANIFEST.json").file_size<=4*1024**2
+                  m=json.loads(z.read("RAW13-RETURN-MANIFEST.json"));assert m["head"]==r["head"] and m["case"]==case and m["audio_files"]==13
+                  allowed={"RAW13-RETURN-MANIFEST.json"}|{v["path"] for v in m["rows"].values()}|{v["path"] for v in m["metadata"]};assert set(z.namelist())==allowed
+                  for i in entries:
+                      p=pathlib.PurePosixPath(i.filename);assert not p.is_absolute() and ".." not in p.parts and not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) and "\\" not in i.filename and ":" not in i.filename and i.file_size<=16*1024**2
+                      target=dest.joinpath(*p.parts);target.parent.mkdir(parents=True,exist_ok=True)
+                      with target.open("xb") as f:f.write(z.read(i))
+              rows[case]={"id":r["id"],"name":r["name"],"bytes":r["bytes"],"sha256":r["sha256"],"head":r["head"],"run_id":r["run_id"],"run_attempt":1,"returned_locally":False}
+          (root/"ORIGINAL-RAW13-IDENTITIES.json").write_text(json.dumps(rows,indent=2,sort_keys=True)+"\n")
+          '
+      - name: ORION fixed bass and drums combined rhythm task; no retry
+        env:
+          AUDIOSHAKE_PILOT_API_KEY: ${{ secrets.AUDIOSHAKE_PILOT_API_KEY }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/audioshake-public-pilot/runner.py --mode case --case ORION
+          --extracted-root "${{ runner.temp }}/audioshake-combined/raw13/ORION" --original-zip "${{ runner.temp }}/audioshake-combined/ORION.zip"
+          --ledger "${{ runner.temp }}/audioshake-combined/ledger" --work-root "${{ runner.temp }}/audioshake-combined/predictions/ORION"
+      - name: WEB fixed bass and drums combined rhythm task; same ledger, no retry
+        env:
+          AUDIOSHAKE_PILOT_API_KEY: ${{ secrets.AUDIOSHAKE_PILOT_API_KEY }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/audioshake-public-pilot/runner.py --mode case --case WEB_CRAWLER
+          --extracted-root "${{ runner.temp }}/audioshake-combined/raw13/WEB_CRAWLER" --original-zip "${{ runner.temp }}/audioshake-combined/WEB_CRAWLER.zip"
+          --ledger "${{ runner.temp }}/audioshake-combined/ledger" --work-root "${{ runner.temp }}/audioshake-combined/predictions/WEB_CRAWLER"
+      - name: ORION scalar comparison only after both output seals; no API secret
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/audioshake-public-pilot/runner.py --mode score --case ORION
+          --extracted-root "${{ runner.temp }}/audioshake-combined/raw13/ORION" --original-zip "${{ runner.temp }}/audioshake-combined/ORION.zip"
+          --both-case-work "${{ runner.temp }}/audioshake-combined/predictions" --work-root "${{ runner.temp }}/audioshake-combined/scores/ORION"
+      - name: WEB scalar comparison only after both output seals; no API secret
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/audioshake-public-pilot/runner.py --mode score --case WEB_CRAWLER
+          --extracted-root "${{ runner.temp }}/audioshake-combined/raw13/WEB_CRAWLER" --original-zip "${{ runner.temp }}/audioshake-combined/WEB_CRAWLER.zip"
+          --both-case-work "${{ runner.temp }}/audioshake-combined/predictions" --work-root "${{ runner.temp }}/audioshake-combined/scores/WEB_CRAWLER"
+      - name: Require both measured results, unchanged resource guards and four-credit cap
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'audioshake-combined';ledger=root/'ledger';reservation=json.loads((ledger/'RESERVATION.json').read_bytes())
+          assert reservation['cases']==['ORION','WEB_CRAWLER'] and reservation['reserved_credits']==4 and reservation['case_max_credits']==2
+          cost=0;quality=[]
+          for case in reservation['cases']:
+              pred=root/'predictions'/case;sealed=json.loads((pred/'OUTPUTS-SEALED.json').read_bytes());terminal=json.loads((ledger/case/'TERMINAL.json').read_bytes())
+              assert sealed['case']==case and sealed['status']=='all_three_outputs_sealed_before_gold' and len(sealed['outputs'])==3 and sealed['GT_numerical_loading_before_seal'] is False
+              assert sealed['model_calls']=={'bass':1,'drums':1} and terminal['seal_sha256']==hashlib.sha256((pred/'OUTPUTS-SEALED.json').read_bytes()).hexdigest()
+              assert len(list((ledger/case).glob('*-POST-ATTEMPT.json')))==2 and len(list((ledger/case).glob('*-POST-ACCEPTED.json')))==2
+              for stage in ('broad',):
+                  value=json.loads((pred/(stage+'-TERMINAL.json')).read_bytes())['task_cost'];assert type(value) in (int,float) and 0<=value<=2;cost+=value
+              result=json.loads((root/'scores'/case/'AUDIOSHAKE-PILOT-RESULT.json').read_bytes())
+              assert result['status']=='measured' and result['case']==case and result['fixed_denominator']==2 and result['full_original_screen_evaluated'] is False and result['professional_quality_accepted'] is False
+              assert set(result['metrics'])=={'combined_rhythm','bass_diagnostic','drums_diagnostic'} and set(result['checks'])=={'combined_rhythm_snr'}
+              assert result['source_output_seal_sha256']==terminal['seal_sha256'];quality.append(result['applicable_screen_passed'] is True)
+          assert cost<=4
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==6
+          for p in guards:
+              g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+              assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536} and len(g['source_hashes_at_launch'])==124
+              for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+              for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+          assert all(quality), 'Measured AudioShake comparison failed one or both original applicable screens; retain both results'
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: audioshake-combined-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/audioshake-combined/ledger/**/*.json
+            ${{ runner.temp }}/audioshake-combined/predictions/*/*.json
+            ${{ runner.temp }}/audioshake-combined/scores/*/*.json
+            ${{ runner.temp }}/audioshake-combined/ORIGINAL-RAW13-IDENTITIES.json
+            ${{ runner.temp }}/audioshake-combined/raw13/ORION/RAW13-RETURN-MANIFEST.json
+            ${{ runner.temp }}/audioshake-combined/raw13/WEB_CRAWLER/RAW13-RETURN-MANIFEST.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Retain unchanged public bass, drums and combined WAVs on Actions only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: audioshake-combined-provider-WAVs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/audioshake-combined/predictions/ORION/bass.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/ORION/drums.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/ORION/combined-rhythm.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/ORION/OUTPUTS-SEALED.json
+            ${{ runner.temp }}/audioshake-combined/predictions/WEB_CRAWLER/bass.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/WEB_CRAWLER/drums.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/WEB_CRAWLER/combined-rhythm.wav
+            ${{ runner.temp }}/audioshake-combined/predictions/WEB_CRAWLER/OUTPUTS-SEALED.json
+          retention-days: 14
+          if-no-files-found: warn
