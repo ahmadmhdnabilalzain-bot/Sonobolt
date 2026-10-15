@@ -1,10 +1,38 @@
 {
+  "beat_this_final0_source_epoch_successor": {
+    "delta": {
+      "bytes": 5396,
+      "path": "development/beat-this-final0-source-epoch-successor/EPOCH-DELTA.json",
+      "sha256": "fec0c502b4387e97accfb43c499366fa7654ac8d246d1ebc1bc88351b8f5f7e0"
+    },
+    "predecessor": {
+      "bytes": 137522,
+      "path": "development/beat-this-final0-source-epoch-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "c05642f1a3d76593458e32eb58810d40b5a99dbe004365fe2441999d51a72993"
+    },
+    "scope": "Same whole124/135 membership; exactly two independently reviewed additive final0 module bodies. Historical private origin/epochs and all controls remain literal; new execution required."
+  },
   "before_epoch": {
     "bytes": 50936,
     "path": ".runtime/natural-analysis-queue-preparation/canonical-integration-proposal/BEFORE-EPOCH.json",
     "sha256": "15845fa38e8f18e247fd66fcb3892eaf60f324aa74d95ca3e6bcbdc88b6d3e7c"
   },
   "files": {
+    "development/beat-this-final0-source-epoch-successor/EPOCH-DELTA.json": {
+      "bytes": 5396,
+      "path": "development/beat-this-final0-source-epoch-successor/EPOCH-DELTA.json",
+      "sha256": "fec0c502b4387e97accfb43c499366fa7654ac8d246d1ebc1bc88351b8f5f7e0"
+    },
+    "development/beat-this-final0-source-epoch-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt": {
+      "bytes": 51806,
+      "path": "development/beat-this-final0-source-epoch-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt",
+      "sha256": "eb2b601a0f375667ebf1e67df40bd2e5a9b762ba8881903cebf0075efbb63ae7"
+    },
+    "development/beat-this-final0-source-epoch-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt": {
+      "bytes": 137522,
+      "path": "development/beat-this-final0-source-epoch-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "c05642f1a3d76593458e32eb58810d40b5a99dbe004365fe2441999d51a72993"
+    },
     "development/pyin-production-integration-candidate/ARCHITECTURE-DELTA.json": {
       "bytes": 17224,
       "path": "development/pyin-production-integration-candidate/ARCHITECTURE-DELTA.json",
@@ -2679,9 +2707,9 @@
           "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
         },
         "src/djai/intro_rhythm_worker.py": {
-          "bytes": 15802,
+          "bytes": 17393,
           "path": "src/djai/intro_rhythm_worker.py",
-          "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
+          "sha256": "84b17308f8c1eab78b472942ab32678d93c4bcdf2dcb18f243b3a3cd847d90f6"
         },
         "src/djai/intro_selection.py": {
           "bytes": 51847,
@@ -2769,9 +2797,9 @@
           "sha256": "3f67d62685169c9ec4f8201a7813a417a4143fbc084ac23bd70c15b71ce35376"
         },
         "src/djai/models.py": {
-          "bytes": 5324,
+          "bytes": 8418,
           "path": "src/djai/models.py",
-          "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+          "sha256": "8822dd1c298c470a52dbb185c9ebf64b7a31b22892c8a487912b83aee1ab306f"
         },
         "src/djai/music_reference.py": {
           "bytes": 5316,

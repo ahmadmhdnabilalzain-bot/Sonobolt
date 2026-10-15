@@ -2,44 +2,44 @@
   "files": {
     ".github/workflows/playlist24-ending-pulse.yml": {
       "bytes": 9069,
-      "sha256": "777c4a021f4c30db3a3cc12ba6b1a9ffc477348c159d87c056813ef90d1525fa"
+      "sha256": "51b477fbe5d023771dcbb888bdf0606f870fb6be2899afbead1776daf92c2f9f"
     },
-    "development/playlist24-engine/ENDING-PULSE.md": {
-      "bytes": 5682,
-      "sha256": "a664a990f15baf6d2475811f97187404522921444e486b0f08b82f0f05de526a"
+    "development/beat-this-final0-source-epoch-successor/EPOCH-DELTA.json": {
+      "bytes": 5396,
+      "sha256": "fec0c502b4387e97accfb43c499366fa7654ac8d246d1ebc1bc88351b8f5f7e0"
     },
-    "development/playlist24-engine/ENDING-VERIFICATION.md": {
-      "bytes": 4094,
-      "sha256": "7d34848d7709d367e2d804c491838dbcc6ef61f85a6e683b84a551122cbd0894"
+    "development/beat-this-final0-source-epoch-successor/README.md": {
+      "bytes": 4717,
+      "sha256": "6ebb1325c58f28aec1ccea2c17291d4888bbbe5212a04817d5770618b06766ac"
     },
-    "development/playlist24-engine/SOURCE.json": {
-      "bytes": 3425,
-      "sha256": "fd31fc1c6e23ea07f8d88daf188ce8b2dc052c91dd2ac34cb2f5410b71cfc424"
+    "development/beat-this-final0-source-epoch-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt": {
+      "bytes": 51806,
+      "sha256": "eb2b601a0f375667ebf1e67df40bd2e5a9b762ba8881903cebf0075efbb63ae7"
     },
-    "development/playlist24-engine/batch_render.py": {
-      "bytes": 11304,
-      "sha256": "aac60323233d323e1c94069f4628c02572ec7d23fabd896bcad414f76956f5d3"
+    "development/beat-this-final0-source-epoch-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt": {
+      "bytes": 137522,
+      "sha256": "c05642f1a3d76593458e32eb58810d40b5a99dbe004365fe2441999d51a72993"
     },
-    "development/playlist24-engine/ending_pulse.py": {
-      "bytes": 10506,
-      "sha256": "6e427f62abbe859269ad273a8daf5aec787e4e7e7321d9e857b779fa00bcca67"
+    "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json": {
+      "bytes": 51806,
+      "sha256": "764abdeeaeb26bbd2fdd4ca7d36a10f14b7ca516cb079b039a93adaf9449ed8a"
     },
-    "development/playlist24-engine/runner.py": {
-      "bytes": 32147,
-      "sha256": "2a73c1de83b917ec3187fd1e0d61a3a70e547317de913c3dc3b8699689900645"
-    },
-    "development/playlist24-engine/test_ending_integration.py": {
-      "bytes": 12707,
-      "sha256": "ae7fb3b3e6fbd96b938585fb3c20165c15c40c3c17aa700c957199a3dee471d4"
+    "development/discovery-current-ci-candidate/prepare_epoch.py": {
+      "bytes": 12935,
+      "sha256": "ff66e6e3bd97ebcce5b4771e8d2ee218c1a15bd248fba408ee0c92aafb863b6e"
     },
     "development/playlist24-engine/test_ending_pulse.py": {
-      "bytes": 659906,
-      "sha256": "75c739a1b442dff089cab08e9f7302ca794588f174f10ae40053002c1f06766f"
+      "bytes": 662443,
+      "sha256": "7da4ff28ca0831f8d5b2ea63bb246511f679bf74defda9803575be481798f05c"
+    },
+    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
+      "bytes": 139422,
+      "sha256": "f7713303964cfe0260f97004e361fa1ff167a3e6d3a3d4f7040e5b0e087eff08"
     },
     "docs/PROGRESS.md": {
-      "bytes": 642654,
-      "sha256": "f3f912aaa9af7a9ef687ee856ee26676fe332e47681e6eeef69c83b7b63d0439"
+      "bytes": 644125,
+      "sha256": "3b5561d2e961a6e76707310d48b18eff4f47cb1ddabb4fc2cf10fa9419cef064"
     }
   },
-  "parent": "ae6edc8255a512b550618ffb61ec9548d90f250b"
+  "parent": "97cd0ebc573ed691cbebc9116a5c254208b8024f"
 }

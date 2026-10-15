@@ -5757,6 +5757,45 @@ def test_connected_existing_assembler_reference_and_vocal_unity_remain_intact(tm
     review=R.review_outro(source,vocals,bed,output,effect,rate,**kwargs)
     assert review['accepted'] is True and review['musical_acceptance'] is False
     pulse=np.zeros_like(source);pulse[25000:25100]=np.float32(1/64)
-    changed,_=D.assemble_outro(source+pulse,vocals+pulse,bed,effect,rate,**kwargs)
-    assert np.array_equal(changed[25000:25100]-output[25000:25100],pulse[25000:25100])
+    # S and V receive the same exactly representable dyadic pulse, so S-V
+    # remains identical. The joined calculation is float64, then each output is
+    # rounded independently to float32: subtracting two saved float32 values
+    # need not reproduce the pulse bit-for-bit. Bound those two final roundings
+    # by half the larger adjacent float32 step, plus the five float64 multiply/
+    # add operations (gamma_5 times the sum of absolute input terms).
+    region=slice(25000,25100);reference=output[region]
+    expected=pulse[region].astype(np.float64)
+    eps=np.finfo(np.float64).eps;gamma5=5*eps/(1-5*eps)
+    def half_float32_step(value):
+        center=value.astype(np.float64)
+        up=np.nextafter(value,np.float32(np.inf)).astype(np.float64)
+        down=np.nextafter(value,np.float32(-np.inf)).astype(np.float64)
+        return .5*np.maximum(up-center,center-down)
+    outgoing=source[region].astype(np.float64)-vocals[region].astype(np.float64)
+    incoming=bed[-4000:][1000:1100].astype(np.float64)
+    original_terms=np.abs(outgoing)+np.abs(incoming)+np.abs(vocals[region].astype(np.float64))
+    decisions=[]
+    for coefficient in (0.,.5,1.,2.):
+        shifted_source=source+np.float32(coefficient)*pulse
+        shifted_vocals=vocals+np.float32(coefficient)*pulse
+        assert np.array_equal(shifted_source.astype(np.float64)-shifted_vocals.astype(np.float64),
+            source.astype(np.float64)-vocals.astype(np.float64))
+        assert np.array_equal(shifted_vocals[region].astype(np.float64)-vocals[region].astype(np.float64),
+            coefficient*expected)
+        changed,_=D.assemble_outro(shifted_source,shifted_vocals,bed,effect,rate,**kwargs)
+        candidate=changed[region]
+        delta=candidate.astype(np.float64)-reference.astype(np.float64)
+        shifted_terms=np.abs(outgoing)+np.abs(incoming)+np.abs(shifted_vocals[region].astype(np.float64))
+        # Both positive saved values are within a factor of two; their float64
+        # subtraction is exact (Sterbenz), so it contributes no extra tolerance.
+        assert np.all(reference>0) and np.all(candidate>0)
+        assert np.all(candidate.astype(np.float64)<=2*reference.astype(np.float64))
+        assert np.all(reference.astype(np.float64)<=2*candidate.astype(np.float64))
+        bound=half_float32_step(reference)+half_float32_step(candidate)+gamma5*(original_terms+shifted_terms)
+        error=np.abs(delta-expected)
+        decisions.append(bool(np.all(error<=bound)))
+        # The derived rounding allowance is far below even a half-pulse defect.
+        assert np.all(bound<expected/4)
+        if coefficient!=1.:assert np.all(error>bound)
+    assert decisions==[False,False,True,False]
     assert len(output)==60000 and len(output)-selected['end_fade_frames']>=frames

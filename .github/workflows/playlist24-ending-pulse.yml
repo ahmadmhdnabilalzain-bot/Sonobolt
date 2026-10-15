@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='ae6edc8255a512b550618ffb61ec9548d90f250b'
+          parent='97cd0ebc573ed691cbebc9116a5c254208b8024f'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/ENDING-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()

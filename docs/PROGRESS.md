@@ -7482,3 +7482,26 @@ Passing controls/source checks do not prove musical phase, professional taste
 or universal track coverage. Fresh cloud rendering, exact-head CI and an
 independent actual report review remain pending. No merge is cleared; main's
 stale121/134integration source epoch still needs its reviewed successor.
+
+## Fresh ending controls and reviewed source associations (2026-10-16)
+
+The first selected-six run38800074154 stopped before media/model work with136
+passing controls and one failed FLOAT32 pulse-difference assertion. The control
+now accounts only for derived arithmetic roundoff and tests rejection of absent,
+half and doubled pulse gain; production assembly and audio tolerances are
+unchanged. Existing137controls must freshly pass before the six renders.
+
+This same child also includes the bounded reviewed source-epoch successor,
+retaining literal predecessors and the exact two-source259-row delta. Canonical
+source/test trees and all admission predicates remain unchanged. The normal
+Linux and Windows source checks freshly exercise the actual pYIN and discovery
+closures, including all28 existing pYIN controls on each operating system.
+Combining these two diagnosed repairs avoids another duplicate audio run.
+
+The selectedsix renders remain06/14/15/20/21/30 on defaultsmall0, with complete
+original source/vocalEOF, existing reference handoff, uniform gain and savedpeak
+checks. Separately, actual final0 comparison38798214420 completed122controls
+and four source/drums pairs: source01/08 passed the unchanged grid gate;
+source12/27 and allfour drums inputs still refused. No final0 renderer activation,
+full30 acceptance, professional musical judgment or merge clearance follows.
+The old121/134 manual integration qualifier remains a separate unresolved gate.
