@@ -147,12 +147,14 @@ def test_terminal_untrusted_strings_never_enter_metadata(tmp_path):
         value = task(status, cost=secret)
         for target in value["targets"]:
             target.update(cost=secret, duration=secret, error={"code": secret, "message": secret})
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="provider_target_error_no_retry" if status == "error" else "provider_cost_or_duration_outside_reserved_budget"):
             D.wait_task(FakeClient(value), "task-id", "asset-id", ("bass", "drums"), tmp_path, str(index), time.monotonic())
         raw = (tmp_path / (str(index) + "-TERMINAL.json")).read_bytes()
         assert b"DO_NOT_PERSIST" not in raw and b"https://" not in raw
         public = json.loads(raw)
-        assert public["task_cost"] is None and public["completed_numeric_fields_valid"] is False
+        assert public["task_cost"] is None and public["completed_numeric_fields_valid"] is (status == "error")
+        if status == "error":
+            assert public["effective_cost"] is None and public["effective_cost_source"] == "unavailable"
         assert all(t["cost"] is None and t["duration"] is None and t["error_code"] is None for t in public["targets"])
     assert D.own_refusal(ValueError(secret)) is None
     assert D.own_refusal(RuntimeError("native_WAV_clock_or_encoding_differs")) is None

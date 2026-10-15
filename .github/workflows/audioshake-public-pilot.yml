@@ -46,11 +46,12 @@ jobs:
           git=lambda *a:subprocess.check_output(['git',*a])
           head=os.environ['GITHUB_SHA'];parent='5edda3ee3be500c25f90038ef6a70705eedabeff';prefix='development/audioshake-public-pilot/'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
-          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent
+          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()=='366173bef94a3570d733c524a4ae281f5f0b3a11'
           if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
           else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/audioshake-combined-recovery-20261015'
           mp=prefix+'SOURCE-MANIFEST.json';m=json.loads(pathlib.Path(mp).read_bytes());s=json.loads(pathlib.Path(prefix+'SOURCE.json').read_bytes())
           assert m['parent']==s.get('parent',s.get('candidate_parent'))==parent and m['canonical_source_changed'] is False
+          assert m['direct_parent']=='366173bef94a3570d733c524a4ae281f5f0b3a11'  # parent above remains the canonical source-profile ancestor
           expected={prefix+n for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}|{'.github/workflows/audioshake-public-pilot.yml'}
           assert set(m['files'])==expected and set(git('diff','--name-only',parent,head).decode().splitlines())==expected|{mp}
           for n,r in m['files'].items():
