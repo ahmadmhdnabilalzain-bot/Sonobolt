@@ -33,7 +33,7 @@ jobs:
           assert os.environ['GITHUB_REF']=='refs/heads/codex/playlist24-batch-20261015'
           name='development/playlist24-batch/SOURCE-MANIFEST.json'
           m=json.loads(pathlib.Path(name).read_bytes())
-          assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert m['parent']==git('rev-parse','HEAD^').decode().strip() and m['baseline']==parent
           assert m['controls']==21 and m['canonical_source_changed'] is False
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
           for path,row in m['files'].items():

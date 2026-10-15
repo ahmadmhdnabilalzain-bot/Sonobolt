@@ -214,8 +214,10 @@ def main(argv=None):
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--existing-result',action='store_true')
     args=parser.parse_args(argv)
+    raw_key=os.environ.get('MVSEP_API_KEY','')
+    key=raw_key.strip()
     try:
-        result=run_probe(os.environ.get('MVSEP_API_KEY'),
+        result=run_probe(key,
             private_inputs=os.environ.get('MVSEP_OUTRO_INPUTS') if args.existing_result else None)
         code=0 if result['endpoints']['user'].get('HTTP_status')==200 and result['endpoints']['user'].get('api_success') is True else 2
     except Exception as error:
@@ -223,6 +225,8 @@ def main(argv=None):
             'reason':'key_missing_or_invalid' if type(error) is ValueError and error.args==('key_missing_or_invalid',) else 'local_preflight_failure',
             'separation_POST_count':0,'audio_uploads':0,'billing_or_account_mutations':0}
         code=2
+    result['credential_input']={'present':bool(raw_key),
+        'outer_whitespace_removed':raw_key!=key}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with args.output.open('x',encoding='utf-8',newline='\n') as stream:
         json.dump(result,stream,sort_keys=True,indent=2,allow_nan=False);stream.write('\n')

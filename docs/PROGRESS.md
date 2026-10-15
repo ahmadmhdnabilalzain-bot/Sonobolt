@@ -7059,3 +7059,13 @@ POST, 30-track processing, musical acceptance or completed transfer is claimed
 by source publication. Free quota and native response schemas require the
 actual read-only preflight. No Premium activation or paid fallback is present.
 Canonical src and tests trees are unchanged. No merge clearance is granted.
+
+### Credential clipboard padding correction
+
+Cloud run38765628417 passed all21 controls but refused before any provider HTTP
+request because the environment key failed input validation. The probe now trims
+only surrounding clipboard whitespace before the same strict validation. It
+records credential presence and whether outer padding was removed as booleans,
+never content, length, prefix or raw errors. Internal whitespace remains invalid.
+The actual GET response and the batch are still unverified. No POST or paid
+fallback was added.
