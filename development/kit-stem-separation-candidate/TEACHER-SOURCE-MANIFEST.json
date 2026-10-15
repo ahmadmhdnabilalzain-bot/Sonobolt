@@ -1,0 +1,24 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/kit-stem-teacher.yml": {
+      "bytes": 8682,
+      "sha256": "a8b9a6501fcd675d4a2848c90b17c1688c4d2c0ea24ad3ea874e4110d2d5f0d4"
+    },
+    "development/kit-stem-separation-candidate/TEACHER-README.md": {
+      "bytes": 2375,
+      "sha256": "56f56bf973f45fbb1185c9a3ccb2f06b00eeefed4594ab03e7aab23737b8b3ef"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 19720,
+      "sha256": "614c1695000daadaaab57dc0848fad92add7ed48c5830c1481ea4f3772e6a20c"
+    },
+    "development/kit-stem-separation-candidate/test_teacher.py": {
+      "bytes": 4994,
+      "sha256": "90c30fba087a0b404f8b395bd4a41c8b8146512be9763c34c7295b688d2f223c"
+    }
+  },
+  "parent": "9e3716aa11f11278ca046ffe6825312c04f19f15",
+  "schema": "kit-recorded-reference-source-manifest-v1",
+  "scope": "One fixed recorded-source reference study; same two trained models; no vocal cue or isolation acceptance"
+}
