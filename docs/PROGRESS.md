@@ -7861,3 +7861,21 @@ full source/vocal EOF, reference construction, uniform gain and minus3dB peak
 gates stay mandatory. Source review is not musical acceptance. Fresh exact-head
 CI, selected checks, legitimate integration and actual output evidence remain
 required; no full30 readiness or merge clearance is claimed.
+
+## Generic reuse of complete retained Beat This observations
+
+The separate-clock12 pilot38822030185 completed successfully at4cf, with190
+controls and no provider or inference calls. Independent audio-evidence and
+exact-head software verification remain distinct gates. The next saved-grid
+pilot reuses the source-role final0 observations for an intro and the same
+recording's small0 observations for an ending. Both original failed batch runs,
+their exact compact archives, original124-file guarded source contexts and
+seven-role normalization/PCM evidence remain explicitly identified.
+
+This is a generic authority-driven adapter alongside the Demixed adapter; it
+does not invent Demixed posteriors or claim a currently installed estimator.
+Current normalization and the unchanged renderer decide cue, donor, ending,
+full source/vocal EOF, reference, one uniform master and saved minus3dB peaks.
+Eight independent controls join190 inherited controls before one bounded08
+render using already acquired stems. No event splicing, provider submission,
+model installation, threshold waiver, full30 readiness or merge clearance.

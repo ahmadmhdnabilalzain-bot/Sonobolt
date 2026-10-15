@@ -1,0 +1,33 @@
+{
+  "files": {
+    ".github/workflows/playlist24-retained-beatthis-render.yml": {
+      "bytes": 11079,
+      "sha256": "27116ff27f89a65c84f586bdd2e1cbe54764eea69f6218bed43645caed188b47"
+    },
+    "development/playlist24-engine/RETAINED-BEATTHIS-AUTHORITY.json": {
+      "bytes": 5143,
+      "sha256": "7d61b5a60859be6c8d072af4ee4b6012e2e9b4fedaf855bee863cbc9d2696bfe"
+    },
+    "development/playlist24-engine/RETAINED-BEATTHIS.md": {
+      "bytes": 6663,
+      "sha256": "19753f4c2244344ffcb75bf4e9d9bbfd3faa8ad7526e1186e27e0ec5942e706e"
+    },
+    "development/playlist24-engine/admit_retained_beatthis_metadata.py": {
+      "bytes": 8120,
+      "sha256": "b0fe36d4e0bd5c15683fdf83c5a61684613994984a68e2aa0b3fe3065104bc90"
+    },
+    "development/playlist24-engine/render_retained_beatthis.py": {
+      "bytes": 24700,
+      "sha256": "7f8124afac451f6cf920686be864d45a88d6d2313a22655e3dfcd52b8144c0cb"
+    },
+    "development/playlist24-engine/test_retained_beatthis.py": {
+      "bytes": 20474,
+      "sha256": "5486d5fcef00b00b1855ae54bbc1bf265b187e337936de3c53de773311fc32d8"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 668099,
+      "sha256": "cd42bbed126ea58c7c0418d41d8124ef4d4973e1dc9af1d46f8d22e64cea78c6"
+    }
+  },
+  "parent": "4cf0db2854a7b6c42100613be092d119a7d51012"
+}
