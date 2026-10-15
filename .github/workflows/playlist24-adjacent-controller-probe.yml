@@ -1,0 +1,130 @@
+name: Probe four current adjacent controller paths
+on:
+  push:
+    branches: [codex/playlist24-adjacent-controller-recovery-20261016]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+  DO_NOT_TRACK: '1'
+jobs:
+  adjacent_sets:
+    name: Recovery proof (${{ matrix.scope }})
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [library_sixteen, library_twenty, process_six, process_twenty]
+    env:
+      ADJACENT_SCOPE: ${{ matrix.scope }}
+      ADJACENT_MANIFEST_SHA: 00a6bb4ba8a2437a3a3fc25253d0f3dd6262407361eb26270ce6a3bf04bc113e
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact reviewed recovery source before the original scope
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='ec54d92d53c9b86179d18a1a6288abd25c42c84a'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          name='development/ci-adjacent-controller124135-successor/RECOVERY-MANIFEST.json'
+          m=json.loads(pathlib.Path(name).read_bytes())
+          assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              raw=pathlib.Path(p).read_bytes()
+              assert {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}==row
+              if p.endswith('.py'):ast.parse(raw)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Capture selected verification input authority
+        env:
+          SELECTED_INPUTS_JSON: ${{ toJSON(inputs) }}
+        shell: python
+        run: |
+          import json, os, pathlib
+          payload = {
+              'schema': 'selected-verification-input-authority-v1',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'run_id': int(os.environ['GITHUB_RUN_ID']),
+              'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'head_sha': os.environ['GITHUB_SHA'],
+              'inputs': json.loads(os.environ['SELECTED_INPUTS_JSON']),
+          }
+          folder = pathlib.Path('verification'); folder.mkdir(exist_ok=True)
+          with (folder/'selected-inputs.json').open('x', encoding='utf-8') as stream:
+              json.dump(payload, stream, indent=2, allow_nan=False)
+              stream.write('\n')
+      - name: Build proposed Debian12 native environment
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 \
+          --file development/adjacent-set-ci-admission-candidate/Dockerfile \
+          --tag djai-adjacent-native:ci development/adjacent-set-ci-admission-candidate
+          docker image inspect djai-adjacent-native:ci > verification/adjacent-image.json
+      - name: Start one continuous native proof namespace
+        shell: bash
+        run: |
+          docker create --platform linux/amd64 --name "djai-adjacent-$ADJACENT_SCOPE" \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp/djai-ci-home \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspaces/djai-engine" \
+            -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_REPOSITORY \
+            -e GITHUB_EVENT_NAME djai-adjacent-native:ci sleep infinity
+          docker start "djai-adjacent-$ADJACENT_SCOPE"
+          docker inspect "djai-adjacent-$ADJACENT_SCOPE" > verification/adjacent-container.json
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" mkdir /tmp/djai-ci-home
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" git config --global --add safe.directory /workspaces/djai-engine
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" python3 -m venv .venv
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip install --disable-pip-version-check -e '.[dev]'
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -m pip freeze > verification/adjacent-installed.txt
+      - name: Admit exact adjacent scope and native backend
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/prepare_current_ci.py \
+            --manifest-sha256 "$ADJACENT_MANIFEST_SHA" prepare \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" \
+            --output "verification/adjacent-$ADJACENT_SCOPE-admission.json"
+      - name: Execute admitted adjacent scope under original guard
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE"
+      - name: Associate actual adjacent guard and exact cases
+        shell: bash
+        run: |
+          docker exec "djai-adjacent-$ADJACENT_SCOPE" .venv/bin/python -I -B \
+            development/pyin-production-ci-candidate/run_scope.py \
+            --expected-sha "$GITHUB_SHA" --scope "$ADJACENT_SCOPE" --associate
+      - name: Stop original native proof namespace
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force "djai-adjacent-$ADJACENT_SCOPE"
+      - name: Preserve adjacent exact-scope metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adjacent-set-${{ matrix.scope }}
+          path: |
+            verification/
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error

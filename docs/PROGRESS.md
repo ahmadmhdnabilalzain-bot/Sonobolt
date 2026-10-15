@@ -7759,3 +7759,72 @@ case bounds and no-render/no-default-activation contract remain unchanged.
 No new separation request or service/audio destination is introduced. The
 actual real-feature model output, first-vocal estimates and musical phase
 remain unverified until this occurrence completes and is independently audited.
+
+## Current adjacent controller count recovery (2026-10-16)
+
+The selected run38811677602 atb82cc23 passed both current base jobs, repair,
+connected and CPU jobs. Both bases executed1984 cases with1975passes and the
+original9 permitted skips; the three guarded effects ran. Four adjacent scopes
+failed stale source admission, so that run was not qualified.
+
+The identity successor ec54d92 allowed those fixtures to admit current124/135
+source, but the subsequent selected run38813292574 reached a second stale
+boundary: the subprocess controller exited before its test handshake. Its
+stderr was not retained, so the underlying exception is a source-derived
+diagnosis rather than a quoted observed traceback. At import controller.py
+calls authority.verify_origin, which still demands121source/134test members.
+The direct library reuse and emitted-controller-result checks contain the
+same current-epoch assumption. Dynamic worker inventories already count the
+actual current source and remain unchanged.
+
+This successor changes exactly five current cardinality constants in those
+three runtime modules and rebinds their necessary current metadata dependents.
+Historical source epochs, tempo121 values, fixtures, signal/PCM assertions,
+physical checks, case IDs, resource bounds and qualification rules are
+unchanged. Four-scope independent call-graph inspection identified the three
+sites before freezing this combined repair. Literal predecessor bodies and
+current changes are retained, with no inherited success or hidden relabeling.
+
+A separate recovery probe executes the original four adjacent scopes, their
+Docker continuous namespace, prepare/run/associate steps and original guards.
+It records truthful empty inputs and has distinct recovery job names. Its
+success cannot satisfy protected Verified integration: fresh original selected
+verify.yml with all nine required successes and two exclusions is still needed
+at the exact same head, followed by the real qualification workflow. The probe
+checks this narrower failure before repeating the whole selected run.
+
+The demixed audio diagnostic remains separate at12bcdbb/run38813096336; it
+passed171 controls and started its two full-source comparisons. No cue or
+musical outcome is inferred here. Full30 audio acceptance, default activation,
+professional listening and merge clearance remain unverified.
+
+## Source union of demixed diagnostics and current integration repairs
+
+This development successor joins the exact current integration repair payloads
+from7f6bd9f with the demixed diagnostic/ordered-checkpoint branch224c6d8.
+Their only changed-path intersection is this progress document; both histories
+are preserved here. Canonical source and tests are unchanged between the heads.
+The88 repair payloads are copied exactly. No model, cue, donor, tail, native
+resource, qualification or default-activation predicate is changed by the union.
+
+The current selected integration closure is explicitly scoped and does not
+contain any of the model branch's24 changed paths. This source composition is
+not fresh execution evidence. The resulting published head still requires its
+own full selected integration and legitimate input-free qualification before
+software qualification can be claimed. Neither earlier green source checks nor
+the model's synthetic loader check establish real-song or full30 acceptance.
+No merge clearance, provider request or musical acceptance is granted here.
+
+## One retained demixed local cue connected to the unchanged renderer
+
+The actual diagnostic38815972828 completed and was independently audited. Only
+case12 returned an admitted local cue;17 remains refused and is not authorized.
+This explicit bounded development workflow reuses retained inference for12,
+with no model acquisition, inference, separation request or default activation.
+The committed case authority binds actual artifact/guard/raw/native identities.
+The new adapter reproduces the local hypothesis/grid/cue then invokes unchanged
+renderer rules once. Existing single-gain, full-EOF,8-bar and -3dB checks remain.
+Fresh controls precede private artifacts. Any cue/donor/ending/render refusal
+fails the attempt and prevents audio publication. No musical/full30 or merge
+acceptance is inferred from a diagnostic, software qualification or file presence.
+The exact composed head still needs fresh full selected software qualification.

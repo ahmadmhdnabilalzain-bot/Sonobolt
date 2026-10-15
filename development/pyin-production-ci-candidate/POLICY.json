@@ -1,18 +1,18 @@
 {
   "adjacent_current_shape": {
-    "code_files_count": 336,
-    "current_closure_count": 707,
+    "code_files_count": 339,
+    "current_closure_count": 770,
     "literal_metadata_count": 22,
-    "permanent_test_count": 134,
-    "production_count": 121,
+    "permanent_test_count": 135,
+    "production_count": 124,
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 401589,
+    "bytes": 433346,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "266a74cd93e19f537dd9793211cba6c49fc89471dc65b162862fc5b0a1d7c8cb"
+    "sha256": "00a6bb4ba8a2437a3a3fc25253d0f3dd6262407361eb26270ce6a3bf04bc113e"
   },
-  "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current121/134 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
+  "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current124/135 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
     "library_sixteen": {
       "case_ids": [
@@ -198,7 +198,7 @@
       {
         "bytes": 11087,
         "path": "development/pyin-production-ci-candidate/test_discovery_gate_controls.py",
-        "sha256": "d0dae2f50aad06328020ae0a857adea709233243aaf28a68524c8f9bc983c961"
+        "sha256": "70b25a997b4ff3d972c803c52ce7947e5b28020b38c3de4920987b56ffb829a7"
       }
     ]
   },
@@ -227,9 +227,9 @@
     ],
     "expected_count": 10,
     "freeze_reference": {
-      "bytes": 2457,
+      "bytes": 2483,
       "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
-      "sha256": "545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532"
+      "sha256": "2f35c02d02a75007e23afb6716f0cae24be0c0569bb8db148ecc015665754d86"
     },
     "historical_replay": {
       "bytes": 9498,
@@ -241,7 +241,7 @@
       {
         "bytes": 17297,
         "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
-        "sha256": "12f7ee672802e8061979f95188100512acfab4e9c8e64ed5f672c9c222191447"
+        "sha256": "84ece087f415ad0ed6733166da014822f14f649c914f21806a19cb0338d9799e"
       },
       {
         "bytes": 77008,
@@ -251,12 +251,12 @@
       {
         "bytes": 12935,
         "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-        "sha256": "702ff84c8c68235378ab8f0124c6b262ed2e9798a9bd207cee00649f6c2987ef"
+        "sha256": "ff66e6e3bd97ebcce5b4771e8d2ee218c1a15bd248fba408ee0c92aafb863b6e"
       },
       {
-        "bytes": 2457,
+        "bytes": 2483,
         "path": "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json",
-        "sha256": "545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532"
+        "sha256": "2f35c02d02a75007e23afb6716f0cae24be0c0569bb8db148ecc015665754d86"
       },
       {
         "bytes": 4999,
@@ -269,9 +269,9 @@
         "sha256": "a81a200a165c8f55742694a236330e411c1429a6278dfdd2a9322b2d64b3745b"
       },
       {
-        "bytes": 50985,
+        "bytes": 51806,
         "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-        "sha256": "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
+        "sha256": "764abdeeaeb26bbd2fdd4ca7d36a10f14b7ca516cb079b039a93adaf9449ed8a"
       },
       {
         "bytes": 9498,
@@ -293,9 +293,9 @@
     "skip_exclusions": {},
     "status": "reviewed_exact_current_source",
     "template_reference": {
-      "bytes": 50985,
+      "bytes": 51806,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
+      "sha256": "764abdeeaeb26bbd2fdd4ca7d36a10f14b7ca516cb079b039a93adaf9449ed8a"
     }
   },
   "base_excluded_skips": {
@@ -345,7 +345,7 @@
     ]
   },
   "case_counts": {
-    "base": 1958,
+    "base": 1984,
     "candidates": 1464,
     "connected": 128,
     "cpu": 41,
@@ -865,7 +865,7 @@
       "name": "test_child_no_mutation_control_retains_genuine_two_render_completion"
     }
   ],
-  "count_provenance": "Actual published 1b88d491f793d724d274d87ee3283e19712d85fa Base direct-pytest XML contains1958 cases:1946passed/12skips/0errors/0failures; run38563001639 attempt1, XML SHA256 323c9d8dbd7fc26a075db1b10e636d0f80190cab6fb1e99b914530c66dd2c21d. Exact logged Base command preserves four ignored modules and two deselections; all existing1950 case identities plus the eight feature cases are retained. Execution XML includes module-level collection skips. No separate collect-only command was executed. The whole job failed stale canonical pYIN admission and is not claimed qualified. Original1950 policy bytes are preserved under development/ci-intro-final-peak-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt. All exclusions/scopes/guards are unchanged; fresh resulting-head CI and qualification remain required; no musical approval.",
+  "count_provenance": "Actual successful Ubuntu Base software run38802532551 at ad489b46e825d0baebffc8a7e26176ffa6761702 retained1984case XML (1972pass,12skip,0failure,0error), SHA2566a197672b542c1bb448c22073490f33bd5fc775dcf616b69bd4fe48bc6cc6070. The26 new drum-refinement identities explain the preserved predecessor1958 count. Exact src/djai and tests Git trees equal this successor base47c064c3ee5ede3aacf008f7143af40dcb12950c and c621c9b038b20c5f0e65c990c2cfa68e69dfd348. Literal XML and count/source evidence are published in development/ci-current124135-qualifier-successor/. This historical push occurrence skipped three guarded FX tests; fresh selected exact-head verification must execute them and every original required job. No skipped asset, native/provider/music result or old pass is inherited. All exclusions,11job semantics,28pYIN/10discovery,128connected,41CPU,16direct and16/1/6/1adjacent scopes remain unchanged.",
   "cpu_excluded_skips": {
     "test_installed_original_checkpoint_loads_restricted_cpu": [
       "Explicitly installed original checkpoint unavailable"
@@ -897,16 +897,16 @@
     "scope": "synthetic_current_CI_metadata_software_only_not_live_run_qualification",
     "skip_exclusions": {},
     "source_origin_reference": {
-      "bytes": 52504,
+      "bytes": 53324,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "f540561fd6996cf95a582e14f531ef219ad178d0f630822c05c38750c20d32ef"
+      "sha256": "658037538a60d11871302600f0ccd9ae2352ff48e23f63c61b2e33c2c061e3a3"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [
       {
         "bytes": 12726,
         "path": "development/pyin-production-ci-candidate/test_current_gate_controls.py",
-        "sha256": "53e0555b6066b0f7ce570a29d939c0854a6aa3aacdd878a8a3fed75149f6480e"
+        "sha256": "584396e6e0cf9380ddc51339f5e8f0fa2fb8e5c33dcd1860cfc3bb82afc8b9a7"
       }
     ],
     "test_paths": [
@@ -916,19 +916,19 @@
   "current_fixture_source_admissions": {
     "references": [
       {
-        "bytes": 58002,
+        "bytes": 58766,
         "path": "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "c3a38c8a44c3bc1a17f6134e95756307299c012595d5ca804bfcd46aa94773ae"
+        "sha256": "d322566a20844db26c6bf14332eafa0b549080321f7ae30f2c23656d08373fbc"
       },
       {
         "bytes": 1366,
         "path": "development/ci-arabic-stems25-current-candidate/conftest.py",
-        "sha256": "27aabf13bb5aae331ba4a58f977af2b6804c0abc2e6d45db5081881b890822d8"
+        "sha256": "d6a0a9afecfb17e6f338c5756af6ef1d0c209a3680280d0cd7210ff6834b16ca"
       },
       {
-        "bytes": 78282,
+        "bytes": 79046,
         "path": "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "adbd6bef0ab0118e126b962422b1b4c29788e93e0057441f3a65176c96b5f967"
+        "sha256": "94bb3d77c9cc834346dfbeed66f7619442172284b9f38e7b47d5ee7a1fa1898d"
       },
       {
         "bytes": 2690,
@@ -943,22 +943,22 @@
       {
         "bytes": 3212,
         "path": "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json",
-        "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+        "sha256": "8db9bfae2408771d29350ae79b124081f3554e5386b82a5b0fd272a74b4f28f8"
       },
       {
         "bytes": 3212,
         "path": "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json",
-        "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+        "sha256": "8db9bfae2408771d29350ae79b124081f3554e5386b82a5b0fd272a74b4f28f8"
       },
       {
-        "bytes": 49265,
+        "bytes": 50029,
         "path": "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json",
-        "sha256": "4db9b358a08402a883d967b9e653491f583f85ac22f58eab34e5c5f8476c57a8"
+        "sha256": "4b20b0c9403385e175058eac27c3e79583aab3c18654cfb60c6b6a764c324550"
       },
       {
         "bytes": 2680,
         "path": "development/ci-selector-stems25-current-candidate/conftest.py",
-        "sha256": "6c242d866900d9c9a848a2437749059aa2b4a8ff277d12105f57628bff54394a"
+        "sha256": "653639e3c09deb6a83ed4c585da06d87bb66a7ed4de912373b682cbe1f8eb265"
       }
     ],
     "status": "reviewed_exact_current_source"
@@ -968,7 +968,7 @@
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
     "sha256": "204175ba381ddcb8799fc83f76765823d84d9e038dcb0e6ffaf759e14490c907"
   },
-  "permanent_test_count": 134,
+  "permanent_test_count": 135,
   "pyin_production": {
     "case_ids": [
       "tests.test_exact_viterbi::test_c1_ordinary_explicit_path_and_score",
@@ -1012,17 +1012,17 @@
       "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py"
     ],
     "current_source_association_reference": {
-      "bytes": 43428,
+      "bytes": 44094,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "401a2f17f1f6d8bdf252bfbb39398167798404d9d6bb80b8eb939f22781de65f"
+      "sha256": "f16cd695df7aaecc02098f037e4ac94803723a4de5bcefe09d5cfabafa36f337"
     },
     "expected_count": 28,
     "mode": "DJAI_PYIN_CANONICAL=1",
     "scope": "exact_recurrence_connection_and_installed_implementation_closure_software_only",
     "setup_current_source_association_reference": {
-      "bytes": 136093,
+      "bytes": 139422,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "68ee7a7a7c51a3ba77aa52014e15437f682b39454219d5784d36333230af0b4b"
+      "sha256": "f7713303964cfe0260f97004e361fa1ff167a3e6d3a3d4f7040e5b0e087eff08"
     },
     "skip_exclusions": {},
     "source_origin_reference": {
@@ -1035,7 +1035,7 @@
       {
         "bytes": 7244,
         "path": "development/pyin-production-integration-candidate/tests/conftest.py",
-        "sha256": "5e39f2959eac99c78342d88b2203bc53b44b81b6bf990e37126a82232229b6cf"
+        "sha256": "2144d6185518d396b6a2c4384ef9ab9aaf34b49666a61fc5a1ac11961e719dc6"
       },
       {
         "bytes": 8917,
@@ -1050,7 +1050,7 @@
       {
         "bytes": 23354,
         "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
-        "sha256": "c077217fceffcd4386d0f2a1f7ca9721225398f4e810a5c3ed5c3eed3ef8970b"
+        "sha256": "c0fd4d347fe40ec733024481a435557772c586be9b5551ef8e802b238b29e053"
       }
     ],
     "test_paths": [
@@ -1061,5 +1061,5 @@
   },
   "schema": "pyin-production-selected-software-policy-v1",
   "skip_semantics": "These exact unavailable optional-model/reference cases are excluded, never PASS or qualified. Relocated CPU software and source parity must PASS. No required native/public/effects/connected execution may skip.",
-  "source_count": 121
+  "source_count": 124
 }

@@ -1,0 +1,389 @@
+{
+  "files": {
+    ".github/workflows/playlist24-adjacent-controller-probe.yml": {
+      "bytes": 6457,
+      "sha256": "a5a2093b9d25337deddc3592a7dcae8fcfa80efa742f82c75c3ed16350f1ec14"
+    },
+    ".github/workflows/playlist24-retained-demixed-render.yml": {
+      "bytes": 10945,
+      "sha256": "2080f8411f80fc043052f5d79b09a23b60622b1eedce7dd3821c8a4db9979890"
+    },
+    ".github/workflows/verify.yml": {
+      "bytes": 39722,
+      "sha256": "439e7400dcda78a9a7424143c86b216f3cd257b9884a1ecb7ec2392196393946"
+    },
+    "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 72731,
+      "sha256": "c6ad81d2c2b3a89486b777595de0d637c3e57cdac22b79ccf73ca8bdd2c32943"
+    },
+    "development/adjacent-tempo-set-performance-candidate/reuse.py": {
+      "bytes": 4594,
+      "sha256": "a9705987fc1291749eaae8ab3b9557b2031697f86e7a259f8b014ef292e1c47a"
+    },
+    "development/adjacent-tempo-set-performance-candidate/test_set_connection.py": {
+      "bytes": 25586,
+      "sha256": "5a9dcf41a9f06475ad1237bb1e7ab4ddeaf26e54e213ee67a68c40485d6f9a9e"
+    },
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json": {
+      "bytes": 24473,
+      "sha256": "ec4c90986c35d49a1ba17e67697951719cd2180701bf0264560b7bb64b10245c"
+    },
+    "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 100495,
+      "sha256": "8ff66d224a45b93986bf8e043ef416692da3816db8b0ffcd763f453ed3c76cc5"
+    },
+    "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py": {
+      "bytes": 11217,
+      "sha256": "466748a40aba75f0a88ff9f548546699c51de6af0d5f8a20504b7a8720269a2a"
+    },
+    "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py": {
+      "bytes": 28952,
+      "sha256": "d8261ef22d1246e61ae012c478813afb12529937a36dc299ea3ca327a12997a8"
+    },
+    "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py": {
+      "bytes": 15333,
+      "sha256": "900b0b8007c0318cc7811995302e9d419e435949fc645702b1e9c8df8bb07604"
+    },
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json": {
+      "bytes": 2188,
+      "sha256": "b489a15bbfbea97938f2dfb6df6d507628c56aae499b0061f817ebb2386e7be3"
+    },
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 103722,
+      "sha256": "4e950bfe77139b0baf905a18de3f613254119ead04d01782272318225b30aa1a"
+    },
+    "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py": {
+      "bytes": 13537,
+      "sha256": "cea26cfac5a5a71c0c1fb1f6602b036cd6fd9eebcea58d9222971a6e2891775a"
+    },
+    "development/ci-adjacent-controller124135-successor/RECOVERY-MANIFEST.json": {
+      "bytes": 7597,
+      "sha256": "1cfbbd579cd3b5c7fc40cef8cd6f72401c4ca0385131c7f409f078819b2cda13"
+    },
+    "development/ci-adjacent124135-controller-source-successor/EPOCH-DELTA.json": {
+      "bytes": 59622,
+      "sha256": "532f6c05d51c6477ca2374bda128d644ff73cc769c869575b8da4057cf5a7939"
+    },
+    "development/ci-adjacent124135-controller-source-successor/OBSERVED-FAILURES.json": {
+      "bytes": 1269,
+      "sha256": "1eae3892632538c6864300c07ee3a61d84c9b244edbb45ab72ef01bc78b8539a"
+    },
+    "development/ci-adjacent124135-controller-source-successor/PREDECESSOR-MANIFEST.json": {
+      "bytes": 5593,
+      "sha256": "97f6c7fe36050073bdbae915dbed399e05af0dd0ff628ca8162873dde2162a68"
+    },
+    "development/ci-adjacent124135-controller-source-successor/README.md": {
+      "bytes": 1893,
+      "sha256": "8f894a952f1fc9b60eb276fa77e738353fed5d01df7f7dcc5a3845e533a5fcd2"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/.github/workflows/verify.yml.txt": {
+      "bytes": 39722,
+      "sha256": "aa0eed307c29801082fcda05ab8bf717e1d3e6640fee93d5d9720cab398a50e8"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 72720,
+      "sha256": "c2e33318a6c27b4398fe2858afde5112b234000fa5d62db9ddad04aa1b41ba8d"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/reuse.py.txt": {
+      "bytes": 4594,
+      "sha256": "abaa9d8e68e4c4dff88fa834aaed28114453d80d90ca1304cee400bf6c5a877c"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt": {
+      "bytes": 24473,
+      "sha256": "5d145a7532dcf8084febf844243c23c9c05eb305a08859dc044a384c6da8b046"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 100484,
+      "sha256": "93eccaaf451ce8aebd8e4f1cc7dec5071c69d917868b8b71e7e644555e9892f4"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/authority.py.txt": {
+      "bytes": 11217,
+      "sha256": "675417ca5a2192900fb36c6e1b3f21bcc54124ff6a86faaa905806713558b499"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/controller.py.txt": {
+      "bytes": 28952,
+      "sha256": "81348d5a4f347d871c1fd1dbceac60f76e2e7e4aef2ed389a65dad4edda305fe"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt": {
+      "bytes": 2188,
+      "sha256": "110fb32e2faa4ffd76bef74e1e81ca8cd7c0bd554cf8f17a76880740f262525b"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 103711,
+      "sha256": "b07c3742ec39ab4d593e842df77d012d3628380038382e7fa26a74e2ec6e4d0b"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt": {
+      "bytes": 53324,
+      "sha256": "8c8707a98a9a01ed1df833c7d621d0aa394addbd77f1cd9cd1813d4466a18f52"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt": {
+      "bytes": 65491,
+      "sha256": "2d69237028bdda5e3b6df507aa18dd3db3ae5198d894cc5a58b8dec5829089e5"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt": {
+      "bytes": 423814,
+      "sha256": "86f408621d447cdf43635a8fc22803e9d893f55ebbe89a759f55fe73419e3de7"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt": {
+      "bytes": 10780,
+      "sha256": "d0fb949842c368804e7056fb786d01d51fbdc763603cfb35671e29a0ef2f2ae6"
+    },
+    "development/ci-adjacent124135-controller-source-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt": {
+      "bytes": 27026,
+      "sha256": "4188c0b455d67a7d80ebaf5803c1fed2cd376f623fc7980ecf1308448a3b8bdf"
+    },
+    "development/ci-adjacent124135-source-successor/EPOCH-DELTA.json": {
+      "bytes": 71000,
+      "sha256": "7e3f21149128c32cf2e7bfc05112d3a40a3aac78de198458eadb3d307ebcd069"
+    },
+    "development/ci-adjacent124135-source-successor/OBSERVED-FAILURES.json": {
+      "bytes": 3250,
+      "sha256": "538f10ebd02164fbbb1f08d3595a408dc57781321d7964120567f95dd1878ecd"
+    },
+    "development/ci-adjacent124135-source-successor/PREDECESSOR-MANIFEST.json": {
+      "bytes": 5501,
+      "sha256": "9d6e7863ddd0e39d46033a6ce5f627711becea053c9a8f6258469ccfc5bfed6f"
+    },
+    "development/ci-adjacent124135-source-successor/README.md": {
+      "bytes": 1801,
+      "sha256": "ddfe8121a75e7ca152147c8f908be389db809e3f05fa3ac241c5201fd89a94e2"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/.github/workflows/verify.yml.txt": {
+      "bytes": 39722,
+      "sha256": "991328c2d543b1b57a308894c3002998f849e510a265003d222bb5439d9e2ff0"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 71884,
+      "sha256": "0a673852ab098a83827cdb42334ad09940ea50007df6e315ea538746b70e0cf4"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/test_set_connection.py.txt": {
+      "bytes": 25586,
+      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt": {
+      "bytes": 24473,
+      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 99648,
+      "sha256": "6d781e7b32e6825ef23a7c7476ac44036e6c96521ec79ff8426c23bb2dec44f7"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py.txt": {
+      "bytes": 15333,
+      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt": {
+      "bytes": 2188,
+      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 102874,
+      "sha256": "e7f68ab85462606fc7b18b1609c4d94bce3742b66fd957df109498120bd6cf2c"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py.txt": {
+      "bytes": 13538,
+      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt": {
+      "bytes": 53324,
+      "sha256": "353ad7acfcf6ebb2d4d2fcf428ccb93982f36da169115b7f4697928ab96c74c0"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt": {
+      "bytes": 65491,
+      "sha256": "a97737ba51439f2793bf445cd32ed751cc65e39f2dbf70999a1d959ea9396853"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt": {
+      "bytes": 414614,
+      "sha256": "e17fd3e81539292767a11870fbeceede51eda300bea9e1ebbc600f619ed57d00"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt": {
+      "bytes": 10780,
+      "sha256": "4c6eecc75afc1f27f33a1d2a6e84ae73084855916bc7a3151a87d61012c1e59d"
+    },
+    "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt": {
+      "bytes": 27026,
+      "sha256": "f7cf677fbc10393673943baf25785a76ff62b5aff168d3057c7e20321743094b"
+    },
+    "development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 58766,
+      "sha256": "d322566a20844db26c6bf14332eafa0b549080321f7ae30f2c23656d08373fbc"
+    },
+    "development/ci-arabic-stems25-current-candidate/conftest.py": {
+      "bytes": 1366,
+      "sha256": "d6a0a9afecfb17e6f338c5756af6ef1d0c209a3680280d0cd7210ff6834b16ca"
+    },
+    "development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 79046,
+      "sha256": "94bb3d77c9cc834346dfbeed66f7619442172284b9f38e7b47d5ee7a1fa1898d"
+    },
+    "development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json": {
+      "bytes": 3212,
+      "sha256": "8db9bfae2408771d29350ae79b124081f3554e5386b82a5b0fd272a74b4f28f8"
+    },
+    "development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json": {
+      "bytes": 3212,
+      "sha256": "8db9bfae2408771d29350ae79b124081f3554e5386b82a5b0fd272a74b4f28f8"
+    },
+    "development/ci-current124135-qualifier-successor/BASE-COUNT-EVIDENCE.json": {
+      "bytes": 3628,
+      "sha256": "809d765ed9463117ab6eb7a28a8b0d56290da2e7a728164d66b7b2db808c373c"
+    },
+    "development/ci-current124135-qualifier-successor/EPOCH-DELTA.json": {
+      "bytes": 88225,
+      "sha256": "c0b3681b6ee3290af3197e6230df7ccb5f4f8269778604b351e2fe3143485018"
+    },
+    "development/ci-current124135-qualifier-successor/PREDECESSOR-MANIFEST.json": {
+      "bytes": 6506,
+      "sha256": "6339eb869777d69de7eeedf63984a1e6c639847e2d73269d62093cb46dff25e2"
+    },
+    "development/ci-current124135-qualifier-successor/README.md": {
+      "bytes": 5034,
+      "sha256": "565c3eba9158afb8a3bfe42a0b33cd361fb3b57cb426eb54570a8f23d2824c3d"
+    },
+    "development/ci-current124135-qualifier-successor/literal-base-tests-38802532551.xml": {
+      "bytes": 300062,
+      "sha256": "6a197672b542c1bb448c22073490f33bd5fc775dcf616b69bd4fe48bc6cc6070"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/.github/workflows/verify.yml.txt": {
+      "bytes": 39722,
+      "sha256": "390d8dd174293ab89aacc1730c5d86ba77ebc9606ddd01a93a8218280b5f2143"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 58002,
+      "sha256": "c3a38c8a44c3bc1a17f6134e95756307299c012595d5ca804bfcd46aa94773ae"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-arabic-stems25-current-candidate/conftest.py.txt": {
+      "bytes": 1366,
+      "sha256": "27aabf13bb5aae331ba4a58f977af2b6804c0abc2e6d45db5081881b890822d8"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 78282,
+      "sha256": "adbd6bef0ab0118e126b962422b1b4c29788e93e0057441f3a65176c96b5f967"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json.txt": {
+      "bytes": 3212,
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json.txt": {
+      "bytes": 3212,
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt": {
+      "bytes": 49265,
+      "sha256": "4db9b358a08402a883d967b9e653491f583f85ac22f58eab34e5c5f8476c57a8"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/ci-selector-stems25-current-candidate/conftest.py.txt": {
+      "bytes": 2680,
+      "sha256": "6c242d866900d9c9a848a2437749059aa2b4a8ff277d12105f57628bff54394a"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt": {
+      "bytes": 52504,
+      "sha256": "f540561fd6996cf95a582e14f531ef219ad178d0f630822c05c38750c20d32ef"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt": {
+      "bytes": 43428,
+      "sha256": "401a2f17f1f6d8bdf252bfbb39398167798404d9d6bb80b8eb939f22781de65f"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt": {
+      "bytes": 65448,
+      "sha256": "c2fe899787fbb6be0082f86042512081fe998d51a9e50d24b003b69d9c57d9d5"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt": {
+      "bytes": 401589,
+      "sha256": "266a74cd93e19f537dd9793211cba6c49fc89471dc65b162862fc5b0a1d7c8cb"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt": {
+      "bytes": 10780,
+      "sha256": "485eea0fc614395181e8bf62a3bdd3297536cc1ebae2c4930805d85749ba5b12"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt": {
+      "bytes": 27026,
+      "sha256": "1f2e82a7680f787e18e2b8c4ae693134cc00ea89952f44651530e27c7d3e483c"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/qualify.py.txt": {
+      "bytes": 65123,
+      "sha256": "313a055610297043dcf7917dd02b9c31340bc4ad10c4469ce9b650c68eca9f2e"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/test_current_gate_controls.py.txt": {
+      "bytes": 12726,
+      "sha256": "53e0555b6066b0f7ce570a29d939c0854a6aa3aacdd878a8a3fed75149f6480e"
+    },
+    "development/ci-current124135-qualifier-successor/predecessor/development/pyin-production-ci-candidate/test_discovery_gate_controls.py.txt": {
+      "bytes": 11087,
+      "sha256": "d0dae2f50aad06328020ae0a857adea709233243aaf28a68524c8f9bc983c961"
+    },
+    "development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json": {
+      "bytes": 50029,
+      "sha256": "4b20b0c9403385e175058eac27c3e79583aab3c18654cfb60c6b6a764c324550"
+    },
+    "development/ci-selector-stems25-current-candidate/conftest.py": {
+      "bytes": 2680,
+      "sha256": "653639e3c09deb6a83ed4c585da06d87bb66a7ed4de912373b682cbe1f8eb265"
+    },
+    "development/playlist24-engine/DEMIXED-RENDER-EVIDENCE.json": {
+      "bytes": 3714,
+      "sha256": "4a334fb193c7d000701e349d3b765669aec0eda576e8c611a50c092715822dc1"
+    },
+    "development/playlist24-engine/RETAINED-DEMIXED-RENDER.md": {
+      "bytes": 11339,
+      "sha256": "4d487d3f12f255e0b26e8de9e7802b4883bddf50e82c1cb2f3617d5184ebd2e8"
+    },
+    "development/playlist24-engine/admit_demixed_render_artifact.py": {
+      "bytes": 6864,
+      "sha256": "bd6b533516b3885585a61597beacad2a56018c6455c7d88dae07e67fec79e552"
+    },
+    "development/playlist24-engine/render_demixed_retained.py": {
+      "bytes": 29048,
+      "sha256": "7c81b09fbf38567e5635d5553397d57bf049eb1033c1fc791f306864447915ca"
+    },
+    "development/playlist24-engine/test_admit_demixed_render_artifact.py": {
+      "bytes": 6969,
+      "sha256": "b867dc0f9d512e3f87c28778628500d2d8ebad99b312df557deadcc60e24305f"
+    },
+    "development/playlist24-engine/test_retained_demixed_render.py": {
+      "bytes": 20802,
+      "sha256": "1f7920bfd2b5edd7fbbd7d5a96c166787f9bd53baaaf1b91a2d8ad25a703d581"
+    },
+    "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json": {
+      "bytes": 53324,
+      "sha256": "658037538a60d11871302600f0ccd9ae2352ff48e23f63c61b2e33c2c061e3a3"
+    },
+    "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
+      "bytes": 44094,
+      "sha256": "f16cd695df7aaecc02098f037e4ac94803723a4de5bcefe09d5cfabafa36f337"
+    },
+    "development/pyin-production-ci-candidate/POLICY.json": {
+      "bytes": 65491,
+      "sha256": "0fd28369497571ca5e39ff5451d3aad61a26dc1be9ce57a2bf904f335b5ae70b"
+    },
+    "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json": {
+      "bytes": 433346,
+      "sha256": "00a6bb4ba8a2437a3a3fc25253d0f3dd6262407361eb26270ce6a3bf04bc113e"
+    },
+    "development/pyin-production-ci-candidate/discover_and_qualify.py": {
+      "bytes": 10780,
+      "sha256": "b4d60c1d381525f57d1b4f7ec214b1bc6fa7bfe5e58ff61057181aaa197ad865"
+    },
+    "development/pyin-production-ci-candidate/prepare_current_ci.py": {
+      "bytes": 27026,
+      "sha256": "0a8a88ddba17115fca3b00e1854f3cff678df6000f9b0a7915e9857f23b6eafe"
+    },
+    "development/pyin-production-ci-candidate/qualify.py": {
+      "bytes": 65123,
+      "sha256": "199ea20449f644cdc1d2ce97a2a243bd0286c7ae05fc6a6ec70f5933e9f66beb"
+    },
+    "development/pyin-production-ci-candidate/test_current_gate_controls.py": {
+      "bytes": 12726,
+      "sha256": "584396e6e0cf9380ddc51339f5e8f0fa2fb8e5c33dcd1860cfc3bb82afc8b9a7"
+    },
+    "development/pyin-production-ci-candidate/test_discovery_gate_controls.py": {
+      "bytes": 11087,
+      "sha256": "70b25a997b4ff3d972c803c52ce7947e5b28020b38c3de4920987b56ffb829a7"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 664865,
+      "sha256": "697238ed7927499352bc1afe659678132ae271ae979322b48c201d32fc0f04db"
+    }
+  },
+  "parent": "224c6d80858a43709d45676eeaa8505aed268517"
+}

@@ -132,7 +132,7 @@ class IntroController(base.MixController):
             if execution[key]!=launch['execution'][key]:raise ValueError('Worker reset original controller grant.')
         if (execution['supervisor_pid']!=os.getpid() or execution['worker_pid']!=self._process.pid
                 or execution['worker_birth']!=self._root_birth or execution['worker_pid']==execution['supervisor_pid']
-                or execution['production_source_count']!=121):
+                or execution['production_source_count']!=124):
             raise ValueError('Worker/controller process identities or full source inventory differ.')
         if execution['launch_reference']['sha256']!=self._state['worker_launch_sha256']:
             raise ValueError('Worker lost its original launch reference.')

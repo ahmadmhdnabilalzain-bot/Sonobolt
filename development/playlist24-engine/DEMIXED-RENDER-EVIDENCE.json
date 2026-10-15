@@ -1,0 +1,82 @@
+{
+  "actual": {
+    "artifact_bytes": 475926,
+    "artifact_id": 12011945544,
+    "artifact_name": "playlist24-demixed-metadata-38815972828-1",
+    "artifact_sha256": "9e003eb30526bcf54718b0e98d454d53c65c3565bb5dae2c2aa4213ef66ac8c2",
+    "head_sha": "224c6d80858a43709d45676eeaa8505aed268517",
+    "run_attempt": 1,
+    "run_conclusion": "success",
+    "run_id": 38815972828,
+    "run_status": "completed"
+  },
+  "cases": {
+    "12": {
+      "authorized_grid_policy": "local_observed",
+      "directory": "_temp/demixed-comparisons/12",
+      "files": {
+        "_temp/demixed-comparisons/12/CUE-COMPARISON.json": {
+          "bytes": 737,
+          "sha256": "9174510e2322ee81a8b102387f72f67818990a76d96b7284509a3f45ec085125"
+        },
+        "_temp/demixed-comparisons/12/DEMIXED-RESULT.json": {
+          "bytes": 2822,
+          "sha256": "381e230f46b2bcbf1c5fdc4915f6f3182a84b366395ede9baec041586e7ecefe"
+        },
+        "_temp/demixed-comparisons/12/DEMIXED-local_observed-CUE.json": {
+          "bytes": 115715,
+          "sha256": "061cc2857fa6b2fa30fdf913311c173eb6684c1ef5175487937ecc9c56720b62"
+        },
+        "_temp/demixed-comparisons/12/FEATURES.json": {
+          "bytes": 1184,
+          "sha256": "b924cced6d7149d21e79bdfec851f2635a8119d72e8f58794906a64524c5bf8b"
+        },
+        "_temp/demixed-comparisons/12/INPUTS.json": {
+          "bytes": 3099,
+          "sha256": "1614c12362f3a4de5a860d316883619bde74f4afc6220f599fc9a2ec42db3096"
+        },
+        "_temp/demixed-comparisons/12/PEAK-HYPOTHESIS.json": {
+          "bytes": 26848,
+          "sha256": "436e56addbb82f8dc9bf37bed5326d1830fbe02b6c6c365181baaa0bbb39f3cc"
+        },
+        "_temp/demixed-comparisons/12/POSTERIOR.json": {
+          "bytes": 4152,
+          "sha256": "368294a4cdad9b43d48752e335fe5ca7f28bdd4d35a30d078179ab75961dd70e"
+        },
+        "_temp/demixed-comparisons/12/PROBABILITIES.npy": {
+          "bytes": 74192,
+          "sha256": "0dd208f7799e97d60336a86202c29866d76a835667d4ba684bcdf6510840de9b"
+        },
+        "_temp/demixed-comparisons/12/RAW-LOGITS.npy": {
+          "bytes": 74192,
+          "sha256": "bdf78314e5cd6f383aaac9f261557c56e2b0991767e14391649e1489a7003abb"
+        },
+        "_temp/demixed-comparisons/12/analysis/common/NORMALIZATION-RESULT.json": {
+          "bytes": 10475,
+          "sha256": "0a55420982f6d33624bc5d8808d3bf8bc50cab5a6e964adf0d2d3f9ff0a81d3b"
+        },
+        "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/result.json": {
+          "bytes": 19058,
+          "sha256": "553cedc5bde4326262230c9683af9a83e4b9b71fd8c7840fda586ca7ab87025d"
+        },
+        "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stderr.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stdout.txt": {
+          "bytes": 55,
+          "sha256": "53a034fca7b61dac91f020abadf496ab2c22ad7f923a740bb13f1e7bea8c02cb"
+        }
+      },
+      "guard": {
+        "result": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/result.json",
+        "stderr": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stderr.txt",
+        "stdout": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stdout.txt"
+      }
+    }
+  },
+  "musical_acceptance": false,
+  "professional_audio_review_passed": false,
+  "schema": "playlist24-retained-demixed-render-evidence-v1",
+  "status": "independently_reviewed_actual_diagnostic"
+}
