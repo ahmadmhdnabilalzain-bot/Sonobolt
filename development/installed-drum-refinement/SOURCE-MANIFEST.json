@@ -1042,10 +1042,16 @@
     }
   },
   "canonical_source_changed": true,
+  "changed_from_parent": [
+    ".github/workflows/installed-drum-refinement.yml",
+    "development/installed-drum-refinement/SOURCE-MANIFEST.json",
+    "pyproject.toml"
+  ],
+  "epoch_base": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
   "files": {
     ".github/workflows/installed-drum-refinement.yml": {
-      "bytes": 16748,
-      "sha256": "33aec5383932691af698366b769b51a5fc371df0dbace41bcc5cd77f10da2366"
+      "bytes": 17039,
+      "sha256": "877627756c5c9b001923d5659ec6d32ce49a9aba3a3fefcb0ef18f71cc1d0115"
     },
     "development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json": {
       "bytes": 2483,
@@ -1120,8 +1126,8 @@
       "sha256": "86fbde7c9b1780dd92f7476af8658f93746656560b6660745244cb003f8dcc54"
     },
     "pyproject.toml": {
-      "bytes": 1117,
-      "sha256": "677cdfa69f1cc933da8040edb55b4a1c68e716f9e7a4b8aa7d44483b85b302a0"
+      "bytes": 1134,
+      "sha256": "1b499a0e91c60836a3657e664dbc5314b31020ea8682196211ea85e03f9c8e72"
     },
     "src/djai/cli.py": {
       "bytes": 43040,
@@ -1165,6 +1171,6 @@
     }
   },
   "old707_is_historical_not_current_qualification": true,
-  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "parent": "884fdfa4a136928a24abd9df8bb84999883cead0",
   "schema": "reviewed-installed-refinement-current-source-manifest-v1"
 }

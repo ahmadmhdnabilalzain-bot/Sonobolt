@@ -38,13 +38,14 @@ jobs:
         shell: python
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
-          root=pathlib.Path.cwd();head=os.environ['GITHUB_SHA'];parent='0e00f66bbe4535a97b37802ef5295d48ffaf69f3'
+          root=pathlib.Path.cwd();head=os.environ['GITHUB_SHA'];parent='884fdfa4a136928a24abd9df8bb84999883cead0';epoch='0e00f66bbe4535a97b37802ef5295d48ffaf69f3'
           def git(*a):return subprocess.check_output(['git',*a])
           assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent
           if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
           else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/installed-drum-refinement-20261015'
           mp='development/installed-drum-refinement/SOURCE-MANIFEST.json';m=json.loads((root/mp).read_bytes());assert m['parent']==parent and m['canonical_source_changed'] is True
-          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{mp}
+          assert m['epoch_base']==epoch and set(git('diff','--name-only',epoch,head).decode().splitlines())==set(m['files'])|{mp}
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['changed_from_parent'])
           for name,row in m['files'].items():
               b=(root/name).read_bytes();assert b==git('show',head+':'+name) and len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
               if name.endswith('.py'):ast.parse(b)
@@ -155,7 +156,8 @@ jobs:
           # Reuse the exact prior admission only in this qualification setup. The installed API has no benchmark dependency.
           import subprocess
           admission="import importlib.util,json,pathlib,sys,time; p=pathlib.Path('development/coherent-five-group/provider.py'); s=importlib.util.spec_from_file_location('_saved_original_admission',p); P=importlib.util.module_from_spec(s); s.loader.exec_module(P); K,F,R,T,C,M=P.dependencies(); d=P.admit_raw(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]),'ORION',F,K,time.monotonic()); print(json.dumps(d['rows']))"
-          rows=json.loads(subprocess.check_output([str(temp/'installed-venv/bin/python'),'-I','-B','-c',admission,str(dest),str(zp)]))
+          qualification_env=dict(os.environ,PYTHONPATH=str(pathlib.Path.cwd()/'src'))
+          rows=json.loads(subprocess.check_output([str(temp/'installed-venv/bin/python'),'-B','-c',admission,str(dest),str(zp)],env=qualification_env))
           canonical=dest/rows['constructed_input']['path'];raw=temp/'portable-six';raw.mkdir(exist_ok=False)
           import shutil
           for name in ('bass','drums','other','vocals','guitar','piano'):shutil.copyfile(dest/rows['raw_SW_'+name]['path'],raw/(name+'.wav'))
