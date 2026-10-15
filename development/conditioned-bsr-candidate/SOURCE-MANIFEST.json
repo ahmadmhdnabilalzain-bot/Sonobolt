@@ -1,0 +1,36 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/conditioned-bsr.yml": {
+      "bytes": 10057,
+      "sha256": "53527ab5998a89ae3f5cb5bbb5f1216e83538ba92a0630217fd382af13459758"
+    },
+    "development/conditioned-bsr-candidate/README.md": {
+      "bytes": 6458,
+      "sha256": "0735c48be1ba74baaa95eef96adbd2140066accb2449b531cdd1487319f62d2d"
+    },
+    "development/conditioned-bsr-candidate/SOURCE.json": {
+      "bytes": 5015,
+      "sha256": "7971977582d13e5555f94c11f44354ea790c6b0ed4803e1925423a7c781b5d6d"
+    },
+    "development/conditioned-bsr-candidate/conditioned_front.py": {
+      "bytes": 11803,
+      "sha256": "69938a6aad93bc1e2fecb92d5a11da300c3f7d1023471d1027b51ba0ef3aaa3b"
+    },
+    "development/conditioned-bsr-candidate/conditioned_runner.py": {
+      "bytes": 6231,
+      "sha256": "8d1827f305f142ab8828cbcd913d6616dac872b6f24429d03eb7c9553ec61f41"
+    },
+    "development/conditioned-bsr-candidate/test_conditioned_front.py": {
+      "bytes": 9065,
+      "sha256": "e50dfdf3963c7c48728fd0e8b79276aaa927ad8c90c966744047a8ac79c45f9f"
+    },
+    "development/conditioned-bsr-candidate/test_conditioned_runner.py": {
+      "bytes": 5048,
+      "sha256": "cde961fb1d1609ce88bc0104e53791b4364321e4b70c5b63e48180cb126cf226"
+    }
+  },
+  "parent": "7394bfaf4dc115061fdb682987a1f563112a7ccb",
+  "schema": "conditioned-bsr-front-source-manifest-v1",
+  "scope": "Two fixed reference cases, one input-only BSR conditioning policy, original-unit MDX and unchanged quality criteria"
+}
