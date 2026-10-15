@@ -1,0 +1,60 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/stem-variety.yml": {
+      "bytes": 9859,
+      "sha256": "dd7d3e4e5f2a37f57fed51b331345ea6f2f9efe4403e8a946e146b90acdd0ccd"
+    },
+    "development/bsr-reusable-candidate/README.md": {
+      "bytes": 4468,
+      "sha256": "d1e12b1eb37d825158055298a143657fdb67cd94be424f8b4df499fccab152b0"
+    },
+    "development/bsr-reusable-candidate/SOURCE.json": {
+      "bytes": 1895,
+      "sha256": "aff9c4aceb02b0215b50f347dcb196897cebc23676c50318bd4fad00050d29a9"
+    },
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/bsr-reusable-candidate/test_reusable_inference.py": {
+      "bytes": 7410,
+      "sha256": "545ba4540fd51541917a62f80e79f89c7e1ff75c16e58e2d7ad8e7a9ff157d4e"
+    },
+    "development/stem-variety-candidate/README.md": {
+      "bytes": 5575,
+      "sha256": "aca1fcfeadee0f51080456038d5f5e460b15b85e785527dfc5dd5d161529def9"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 13604,
+      "sha256": "4714155bd652eb81036f3d41db97041f95dcbc807ea89e946c5e8d2c78db0182"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 23272,
+      "sha256": "095ec9dafd446d5a83d687ccdec8d20b84405bbf159026fd6fbb9721fd80225f"
+    },
+    "development/stem-variety-candidate/test_fixture.py": {
+      "bytes": 7263,
+      "sha256": "bcbbbe9ecae8fee8f73a67ce6303bf211671e9b90b3c55a56af415c4ed848be8"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "development/stem-variety-runner-candidate/README.md": {
+      "bytes": 4343,
+      "sha256": "40ac752bdb06df030f5caab4895cb7d6db14cd9ec1cdf3974a4203826b47c712"
+    },
+    "development/stem-variety-runner-candidate/test_variety_runner.py": {
+      "bytes": 3526,
+      "sha256": "6885502a5e139fed9460d0240e1caf8f60c97ad17cea54d4bdc73983f93ccb58"
+    },
+    "development/stem-variety-runner-candidate/variety_runner.py": {
+      "bytes": 9213,
+      "sha256": "a5c630e4d8d65254e933a5408630853929aaebf98c5212bd540831ec7155a0e4"
+    }
+  },
+  "parent": "2bf5b4010e0c9f86c16f8cc383f6167eb7170c80",
+  "schema": "recorded-five-group-variety-source-manifest-v1",
+  "scope": "Eight fixed additional recorded-reference cases with positive five-group truth; no professional or universal qualification"
+}

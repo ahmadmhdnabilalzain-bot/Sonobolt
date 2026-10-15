@@ -1,0 +1,465 @@
+{
+  "schema": "fixed-stem-variety-source-and-recipe-v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "rate": 44100,
+  "channels": 2,
+  "duration_seconds": 30,
+  "assets": [
+    {
+      "id": "K2",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%202/bassdrum_hit_f.wav",
+      "bytes": 1933602,
+      "git_blob_sha1": "5f6b56f8c90ea38c32b54b510931c1fe6d5aa79a",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "kick"
+    },
+    {
+      "id": "K3",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%203%20-%20Legacy/bdrum_muted_mf_rr1.wav",
+      "bytes": 768484,
+      "git_blob_sha1": "9af68d83e0d8e6ecd83f5d6db0c6b62e521c6991",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "kick"
+    },
+    {
+      "id": "S2",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%202/Snare3M_HitSN_v3_rr1_Mid.wav",
+      "bytes": 167176,
+      "git_blob_sha1": "0f326f49fc106ab1aeb2ffee84ded5f4b6aa254f",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "snare"
+    },
+    {
+      "id": "HC",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitC_v1_rr1_Mid.wav",
+      "bytes": 210708,
+      "git_blob_sha1": "3e4a102b031a342c58f59e9985ee6111e31b4077",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "hh"
+    },
+    {
+      "id": "HO",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Hi-Hat%20Cymbal/HiHat_HitO_rr1_Mid.wav",
+      "bytes": 1026612,
+      "git_blob_sha1": "e55c1c8af186f34aee593b05f621aed9b11915b9",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "hh"
+    },
+    {
+      "id": "CL",
+      "role": "drums",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Claps/Clap_rr1.wav",
+      "bytes": 141974,
+      "git_blob_sha1": "e033dc2c58e13d3edcb7a61bd6f1bc90310562ae",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "clap"
+    },
+    {
+      "id": "BG",
+      "role": "bass",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a2_f_rr1.wav",
+      "bytes": 796606,
+      "git_blob_sha1": "a5e573691aa06ac30c21544374a46037c4ef28a4",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/LICENSE",
+      "instrument": "bass"
+    },
+    {
+      "id": "BS",
+      "role": "bass",
+      "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swagbass/9d10fcae71af1975988ddecd5af1c95d372c7355/notes/a1_f_rr1.wav",
+      "bytes": 746994,
+      "git_blob_sha1": "2e579dd397f50c6714e3b658339f126e63753de6",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swagbass/9d10fcae71af1975988ddecd5af1c95d372c7355/LICENSE",
+      "instrument": "bass"
+    },
+    {
+      "id": "P2",
+      "role": "other",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Kawai%20-%20Legacy/Sustains/GrandPno_Main_Sus_A2_v1_rr1.wav",
+      "bytes": 2020186,
+      "git_blob_sha1": "8adc5e31c7a6e21fcb4f22ddef6f7b901a8ede56",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "other"
+    },
+    {
+      "id": "P4",
+      "role": "other",
+      "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Grand%20Piano%2C%20Kawai%20-%20Legacy/Sustains/GrandPno_Main_Sus_A4_v1_rr1.wav",
+      "bytes": 1520014,
+      "git_blob_sha1": "770dfeb0522be0941baad717c3b50ec76fa56091",
+      "license": "CC0-1.0",
+      "license_url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
+      "instrument": "other"
+    }
+  ],
+  "vocal_archive": {
+    "url": "https://zenodo.org/api/records/5578807/files/vocadito.zip/content",
+    "bytes": 58492257,
+    "md5": "dea40fd18f14d899643c4ba221b33a46",
+    "license": "CC-BY-4.0",
+    "publisher_record": "https://zenodo.org/api/records/5578807",
+    "attribution": "Rachel M. Bittner, Katherine Pasalo, Juan Jose Bosch, Gabriel Meseguer Brocal, David Rubinstein (2021), vocadito, doi:10.5281/zenodo.5578807; constructed derivative mixtures; audio unchanged except declared resampling/mono duplication/gain/placement.",
+    "members": [
+      {
+        "id": "V1",
+        "role": "vocals",
+        "member": "Audio/vocadito_1.wav",
+        "md5": "4df70945fd1765eae8c70d252f06c13a",
+        "license": "CC-BY-4.0"
+      },
+      {
+        "id": "V2",
+        "role": "vocals",
+        "member": "Audio/vocadito_2.wav",
+        "md5": "81c978f8c22d8155633417dda7490dc5",
+        "license": "CC-BY-4.0"
+      }
+    ],
+    "index_url": "https://zenodo.org/records/14024397/files/vocadito_index_1.0.json?download=1",
+    "index_md5": "ff83648dc2311c0c11fe8f304bbb62d4",
+    "index_sha256": "5b296ad41ebad63d649a397e2720569b2aa271fcd38de0f887dd5147eaeff278"
+  },
+  "cases": [
+    {
+      "id": "V00",
+      "status": "EXTERNAL_UNCHANGED_BASELINE",
+      "builder": "existing committed teacher.py build_fixture",
+      "baseline_note": "Retain original four-source recipe and original receipts separately; this new constructor does not clone its identity."
+    },
+    {
+      "id": "V01",
+      "events": [
+        {
+          "source": "K2",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V02",
+      "events": [
+        {
+          "source": "BG",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V03",
+      "events": [
+        {
+          "source": "K2",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "S2",
+          "starts_seconds": [
+            3,
+            9,
+            15
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "BG",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V04",
+      "recipe_holdout": true,
+      "events": [
+        {
+          "source": "K3",
+          "starts_seconds": [
+            2,
+            8,
+            14,
+            20
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "S2",
+          "starts_seconds": [
+            3,
+            9,
+            15,
+            21
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "BS",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V05",
+      "events": [
+        {
+          "source": "HC",
+          "starts_seconds": [
+            4,
+            4.5,
+            5,
+            5.5,
+            16,
+            16.5,
+            17,
+            17.5
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "HO",
+          "starts_seconds": [
+            6,
+            18
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "CL",
+          "starts_seconds": [
+            3,
+            9,
+            15,
+            21
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V06",
+      "events": [
+        {
+          "source": "K2",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "S2",
+          "starts_seconds": [
+            3,
+            9,
+            15,
+            21
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "HC",
+          "starts_seconds": [
+            4,
+            4.5,
+            5,
+            5.5,
+            16,
+            16.5,
+            17,
+            17.5
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "CL",
+          "starts_seconds": [
+            3,
+            9,
+            15,
+            21
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "BG",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V07",
+      "events": [
+        {
+          "source": "V1",
+          "starts_seconds": [
+            0
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "P2",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "P4",
+          "starts_seconds": [
+            6,
+            18
+          ],
+          "gain": 0.125
+        }
+      ]
+    },
+    {
+      "id": "V08",
+      "recipe_holdout": true,
+      "events": [
+        {
+          "source": "V2",
+          "starts_seconds": [
+            0
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "P2",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "P4",
+          "starts_seconds": [
+            6,
+            18
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "K3",
+          "starts_seconds": [
+            2,
+            8,
+            14,
+            20
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "S2",
+          "starts_seconds": [
+            3,
+            9,
+            15,
+            21
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "HO",
+          "starts_seconds": [
+            6,
+            18
+          ],
+          "gain": 0.125
+        },
+        {
+          "source": "BS",
+          "starts_seconds": [
+            0,
+            12
+          ],
+          "gain": 0.125
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "sample_bytes": 16777216,
+    "archive_bytes": 67108864,
+    "archive_uncompressed_bytes": 209715200,
+    "archive_members": 512,
+    "zip_ratio": 100,
+    "request_seconds": 120,
+    "acquisition_total_seconds": 300
+  },
+  "limitations": [
+    "V00 remains original separate baseline; eight new fixtures, not nine new recordings.",
+    "Vocadito solo recorded singing can contain device/room noise; not studio-clean or first-phonation truth.",
+    "All native headers, actual SHA256s and complete-tail fits unverified until Ubicloud acquisition; refuse cases exceeding fixed30s.",
+    "Recipe-heldout means no outcome-based recipe tuning, not model-unseen or artist-disjoint.",
+    "Clap has broad-drums GT but no separate clap model head.",
+    "Nine fixture diagnostic is not genre qualification or professional purity.",
+    "No MUSDB acquisition: commercial-project evaluation rights not established."
+  ],
+  "five_group_ground_truth": {
+    "keys": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "reuse_broad_refs": {
+      "vocals": "vocals",
+      "melodic": "other",
+      "bass": "bass"
+    },
+    "kick_partition": "saved placed source lanes whose instrument equals kick",
+    "nonkick_partition": "all other saved placed source lanes whose role equals drums",
+    "model_output_or_residual_used_as_reference": false,
+    "rounding": "Broad targets and kick/nonkick source sums independently round float64 sums of saved float32 source lanes. Preserve original mixture. Report actual delta and valid per-sample absolute rounding bound, no relative-one-ULP claim near zero."
+  },
+  "predeclared_engineering_screen": {
+    "present_group_snr_db_min": 10,
+    "present_group_target_absent_energy_fraction_of_reference_max": 0.01,
+    "combined_absent_groups_energy_fraction_of_actual_saved_mix_max": 0.01,
+    "present_kick_attack_delay_seconds_max_abs": 0.01,
+    "kick_improvement_db_min_vs_prekit_broad_drums_if_both_kick_and_nonkick_present": 3,
+    "latency_or_gain_fit": false,
+    "execution_success_does_not_imply_engineering_screen_pass": true,
+    "scope": "Nine source-variety diagnostics including external V00, not genre qualification or professional purity."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "fixed-five-group-variety-screen-v1",
+  "before_first_measurement": true,
+  "positive_group_raw_snr_db_min": 10,
+  "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+  "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+  "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+  "kick_improvement_vs_current_broad_drums_db_min": 3,
+  "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+  "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+  "groups": ["vocals", "melodic", "bass", "kick", "nonkick_percussion"],
+  "fitting_EQ_per_group_normalization": false,
+  "perceptual_or_universal_acceptance": false
+}
