@@ -71,8 +71,10 @@ def event_metrics(report,frames,rate):
         'time_signature_or_accuracy_established':False}
 
 
-def compare_case(artifact_root,expected_path,case,*,order):
+def compare_case(artifact_root,expected_path,case,*,order,checkpoint_profile='small0'):
     """Caller must also use existing3072MiB/600s outer process-tree guard."""
+    if checkpoint_profile not in ('small0','final0'):
+        raise ValueError('Unsupported beat checkpoint profile.')
     started=time.monotonic();case=Path(case).absolute()
     if any(os.environ.get(k) for k in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('comparison_credentials_must_not_be_injected')
@@ -88,7 +90,7 @@ def compare_case(artifact_root,expected_path,case,*,order):
     original={k:rows[order-1][k] for k in ('bytes','sha256')}
     from djai.models import installed_model
     from djai.jobs import run_worker
-    installed=installed_model()
+    installed=installed_model() if checkpoint_profile=='small0' else installed_model(profile=checkpoint_profile)
     if installed is None:raise ValueError('comparison_local_checkpoint_required')
     checkpoint=identity(installed[0])
     L,N,D,B=(local(name) for name in ('launch','normalize','runner','batch_render'))
@@ -125,7 +127,8 @@ def compare_case(artifact_root,expected_path,case,*,order):
             phase='rhythm_'+role
             path=Path(files[role]['path']);input_identity=before[role]
             report=run_worker(path,case/('rhythm-'+role),module='djai.intro_rhythm_worker',
-                result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
+                result_name='intro-rhythm.json',parameters=({'backend':'beat_this'} if checkpoint_profile=='small0'
+                    else {'backend':'beat_this','checkpoint_profile':checkpoint_profile}),
                 timeout_seconds=min(480,remaining()),memory_mib=3072)
             remaining()
             timeline=report.get('source_timeline',{})
@@ -134,6 +137,11 @@ def compare_case(artifact_root,expected_path,case,*,order):
                         for k,v in (('frames',frames),('sample_rate_hz',rate),('channels',2)))
                     or timeline.get('method')!='native_decoded_frame_count'
                     or report.get('analysis',{}).get('rhythm',{}).get('checkpoint_sha256')!=checkpoint['sha256']):
+                raise ValueError('comparison_worker_source_or_clock_mismatch')
+            if checkpoint_profile=='final0' and (report.get('checkpoint_profile')!=checkpoint_profile
+                    or report.get('model')!=installed[1]
+                    or report.get('analysis',{}).get('rhythm',{}).get('checkpoint_profile')!=checkpoint_profile
+                    or report.get('checkpoint_identity')!=checkpoint):
                 raise ValueError('comparison_worker_source_or_clock_mismatch')
             if report.get('supervision',{}).get('cleanup_complete') is not True:
                 raise ValueError('comparison_worker_cleanup_not_verified')
@@ -144,6 +152,9 @@ def compare_case(artifact_root,expected_path,case,*,order):
             if (saved.get('status')!='complete' or saved.get('source_sha256')!=input_identity['sha256']
                     or saved.get('source_timeline')!=report.get('source_timeline')
                     or saved.get('analysis')!=report.get('analysis')):
+                raise ValueError('comparison_worker_publication_mismatch')
+            if checkpoint_profile=='final0' and any(saved.get(key)!=report.get(key) for key in
+                    ('model','checkpoint_profile','checkpoint_identity','checkpoint_manifest_identity')):
                 raise ValueError('comparison_worker_publication_mismatch')
             reason=None;grid=None
             try:
@@ -161,9 +172,11 @@ def compare_case(artifact_root,expected_path,case,*,order):
                 'event_diagnostics':event_metrics(saved,frames,rate),'checkpoint_identity':checkpoint,
                 'native_clock_equal_verified':True,'sample_alignment_established':False,
                 'grid_applied_to_renderer':False,'musical_acceptance':False})
+            if checkpoint_profile=='final0':observations[-1]['checkpoint_profile']=checkpoint_profile
             save(case/('OBSERVATION-'+role+'.json'),observations[-1])
         phase='final_identity'
-        if installed_model()!=installed:raise ValueError('comparison_checkpoint_identity_changed')
+        current=installed_model() if checkpoint_profile=='small0' else installed_model(profile=checkpoint_profile)
+        if current!=installed:raise ValueError('comparison_checkpoint_identity_changed')
         if any(identity(files[role]['path'])!=pin for role,pin in before.items()) or any(
                 identity(row['path'])!={k:row[k] for k in ('bytes','sha256')} for row in native.values()):
             raise ValueError('comparison_input_identity_changed')
@@ -195,6 +208,7 @@ def compare_case(artifact_root,expected_path,case,*,order):
             'order':order,'failed_phase':'shared_deadline','reason_code':'comparison_shared_allowance_exhausted',
             'private_exception_content_copied':False,'musical_acceptance':False,'professional_qualified':False}
     result=result if failure is None else failure
+    if checkpoint_profile=='final0':result['checkpoint_profile']=checkpoint_profile
     result.update(removed_replayable_intermediates=removed,total_elapsed_seconds=time.monotonic()-started)
     save(case/'COMPARISON-RESULT.json',result)
     return result
@@ -206,9 +220,14 @@ def main():
     parser.add_argument('--expected-sources',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--order',type=int,choices=ORDERS,required=True)
+    parser.add_argument('--checkpoint-profile',choices=('small0','final0'),default='small0')
     args=parser.parse_args()
     try:
-        result=compare_case(args.artifact_root,args.expected_sources,args.work_root,order=args.order)
+        if args.checkpoint_profile=='small0':
+            result=compare_case(args.artifact_root,args.expected_sources,args.work_root,order=args.order)
+        else:
+            result=compare_case(args.artifact_root,args.expected_sources,args.work_root,order=args.order,
+                checkpoint_profile=args.checkpoint_profile)
         print(json.dumps({'order':args.order,'status':result['status']}))
         return 0 if result['status']=='paired_comparison_complete' else 2
     except Exception:

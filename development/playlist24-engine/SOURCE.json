@@ -6,7 +6,8 @@
     "Fresh cloud controls and an actual one-song reference-policy pilot remain required.",
     "Thirty-song outputs and musical acceptance are not established.",
     "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified.",
-    "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required."
+    "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required.",
+    "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -44,16 +45,16 @@
       "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
     },
     "src/djai/intro_rhythm_worker.py": {
-      "bytes": 15802,
-      "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
+      "bytes": 17393,
+      "sha256": "84b17308f8c1eab78b472942ab32678d93c4bcdf2dcb18f243b3a3cd847d90f6"
     },
     "src/djai/jobs.py": {
       "bytes": 30319,
       "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
     },
     "src/djai/models.py": {
-      "bytes": 5324,
-      "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+      "bytes": 8418,
+      "sha256": "8822dd1c298c470a52dbb185c9ebf64b7a31b22892c8a487912b83aee1ab306f"
     },
     "src/djai/quality.py": {
       "bytes": 22008,

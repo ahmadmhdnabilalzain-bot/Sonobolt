@@ -1,0 +1,41 @@
+{
+  "files": {
+    ".github/workflows/playlist24-final0-profile.yml": {
+      "bytes": 7902,
+      "sha256": "cdc07a44aa5973ae1384f79be52fcb3ac8bb862375e1b9d69aed44b19122bf96"
+    },
+    "development/playlist24-engine/FINAL0-OBSERVED.json": {
+      "bytes": 517,
+      "sha256": "8682399aabc95f08db241385f16d99d8db96cedabbf3e488cea09dc30cea8a19"
+    },
+    "development/playlist24-engine/FINAL0-PROFILE.md": {
+      "bytes": 3933,
+      "sha256": "aabef43350ba957ff344017171fbf9f90f2d6022d47343f4864575cd19ee5f29"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 2893,
+      "sha256": "ca1983f4a2c12103d06ef9504fde4f5a7449919b5e1e345e5e21f0fd5186101d"
+    },
+    "development/playlist24-engine/compare_drums_rhythm.py": {
+      "bytes": 14766,
+      "sha256": "343271527cb8fbe38c1243fccecdd4e529f9c80ce39bff78f85a1d9a8f89f356"
+    },
+    "development/playlist24-engine/test_final0_profile.py": {
+      "bytes": 17404,
+      "sha256": "ff17ff52fde7de07064053e263e191b6f0bf1354570c1a4c2665511c2fadf9ee"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 638492,
+      "sha256": "199e50d37f57415bde78b9e237edea1fc2da97d6d8305e0cd5f72f834cb9fe75"
+    },
+    "src/djai/intro_rhythm_worker.py": {
+      "bytes": 17393,
+      "sha256": "84b17308f8c1eab78b472942ab32678d93c4bcdf2dcb18f243b3a3cd847d90f6"
+    },
+    "src/djai/models.py": {
+      "bytes": 8418,
+      "sha256": "8822dd1c298c470a52dbb185c9ebf64b7a31b22892c8a487912b83aee1ab306f"
+    }
+  },
+  "parent": "87143178820b71a05fc9389a0b9ac65fa009a873"
+}
