@@ -51,7 +51,8 @@ jobs:
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{mf}
           required={'development/mvsep-intro-loop/'+n for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}|{'.github/workflows/mvsep-intro-loop.yml'}
           required|={'third_party/CC0-TRANSITION-ASSETS.md','docs/PROGRESS.md'}|changed
-          assert set(m['files'])==required and len(required)==9
+          required|={'development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json','development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json','development/discovery-current-ci-candidate/prepare_epoch.py'}
+          assert set(m['files'])==required and len(required)==12
           for n,r in m['files'].items():
               b=pathlib.Path(n).read_bytes();assert b==git('show',head+':'+n) and len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256']
               if n.endswith('.py'):ast.parse(b)

@@ -502,9 +502,9 @@
       "sha256": "df36d914f31cb3ec72aa76e3a0a0e8e69502f09792dd693b7a70e6ff744acf52"
     },
     {
-      "bytes": 18154,
+      "bytes": 18302,
       "path": "src/djai/intro_audio.py",
-      "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
     },
     {
       "bytes": 111129,
@@ -682,9 +682,9 @@
       "sha256": "ee7c255137fd7b874d718d3200b458fd08082e0eaea68bb459c9b9cd4e1923e9"
     },
     {
-      "bytes": 21174,
+      "bytes": 22008,
       "path": "src/djai/quality.py",
-      "sha256": "f7c78d6cce2293f7ebde7bfbaf7e20ea67309906e8a91511a689da74d65abd7d"
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
     },
     {
       "bytes": 6716,
