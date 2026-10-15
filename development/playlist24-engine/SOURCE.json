@@ -8,7 +8,8 @@
     "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified.",
     "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required.",
     "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged.",
-    "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification."
+    "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification.",
+    "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -21,9 +22,25 @@
       "bytes": 23709,
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
     },
+    "development/playlist24-engine/batch_render.py": {
+      "bytes": 16521,
+      "sha256": "8721093e2db2ec2b7c48a870f7cc2eff1d4d6406cc6837c4da012a17823c97c4"
+    },
+    "development/playlist24-engine/diagnose_dbn.py": {
+      "bytes": 22190,
+      "sha256": "c82a0b1030604235326b7642346ce13fba183930e9ee8488ea399e9887984c24"
+    },
     "development/playlist24-engine/ending_pulse.py": {
       "bytes": 10506,
       "sha256": "6e427f62abbe859269ad273a8daf5aec787e4e7e7321d9e857b779fa00bcca67"
+    },
+    "development/playlist24-engine/launch.py": {
+      "bytes": 16511,
+      "sha256": "59aee110a7f9a3ff202b845b1b3ad1aeb0879e27cda2206e1aa07e23bae22af4"
+    },
+    "development/playlist24-engine/normalize.py": {
+      "bytes": 12029,
+      "sha256": "e592f1b2d94653540d208a491ad3fde5fce26a2823d2cec6a372f665e6f56e8d"
     },
     "development/playlist24-engine/reference_handoff.py": {
       "bytes": 13061,

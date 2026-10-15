@@ -7545,3 +7545,28 @@ remain unchanged. Fresh exact-head143controls, actual16-case results, sourceCI
 and independent saved-report review are pending. This is neither full30 musical
 acceptance nor professional-audio parity, and no merge is cleared. The broader
 manual integration qualifier remains a separate required verification scope.
+
+## Bounded same-posterior decoder comparison (2026-10-16)
+
+The larger final0 comparison38798214420 still refused source12/27 under the
+unchanged grid predicate. The explicit sixteen-case render38803512366 is a
+separate current-head trial. This diagnostic acquires no new neural model and
+changes no canonical module, default, renderer or grid admission policy.
+
+The code-only pinned madmom-infer DBN dependency consumes the SAME newly saved
+final0 posterior as the existing minimal decoder. Each whole-source case12/27
+has one inference, a shared600-second/3072-MiB guard and native/source/checkpoint
+bindings. Raw float32 logits are retained and read back before decoding. Reports
+keep constrained3/4 meter, uncalibrated support, drum-attack timing and decoder
+disagreement distinct from musical accuracy. Case27's3/6 ambiguity is not
+resolved by forcing3/4. No decoded grid is activated for rendering here.
+
+Eight independent controls join143 inherited controls. The45-minute Ubicloud
+workflow requires151 unskipped passes before saved media/model work, verifies
+six installed source identities and the exact Git dependency commit, then runs
+the two diagnostics and two explicit post-exit cleanup guards. All six original
+guards must complete successfully for the diagnostic job to pass. Only named
+posterior/metadata files and normalization geometries are retained; original
+recordings, private manifests, keys and weights stay out of Git and the compact
+artifact. Fresh cloud outcomes and independent actual review remain pending.
+This is no musical acceptance, complete playlist result or merge clearance.
