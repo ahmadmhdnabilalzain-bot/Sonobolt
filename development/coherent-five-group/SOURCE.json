@@ -1,0 +1,278 @@
+{
+  "schema": "coherent-saved-SW6-five-group-source-v1",
+  "parent": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+  "cases": [
+    "ORION",
+    "WEB_CRAWLER"
+  ],
+  "dispatchable": true,
+  "raw_run_id": 38703723144,
+  "actual_raw13": {
+    "ORION": {
+      "id": 11957648188,
+      "name": "coherent-bass-comparison-raw13-ORION-38703723144-1",
+      "bytes": 99896780,
+      "sha256": "77784b506a2b584157b7da2195c9a0cd32a426c36e1daec201e7f1672290a1fd",
+      "head": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+      "run_id": 38703723144,
+      "run_attempt": 1
+    },
+    "WEB_CRAWLER": {
+      "id": 11958012611,
+      "name": "coherent-bass-comparison-raw13-WEB_CRAWLER-38703723144-1",
+      "bytes": 107059782,
+      "sha256": "ff9c5d731a9d70262534732236647ba4591bb54b3b4d58c5152064a79fef6803",
+      "head": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+      "run_id": 38703723144,
+      "run_attempt": 1
+    }
+  },
+  "actual_raw13_review": {
+    "path": ".runtime/coherent-bass-comparison-actual-independent/actual-38703723144/INDEPENDENT-METADATA-REVIEW.json",
+    "bytes": 75498,
+    "sha256": "67055ac6dfae34d0c71a46f68e1120dbbeb9ee2e448d31c5baa642a731117785",
+    "scope": "Actual96 controls/11guards/rawseals/source/model/producer records and official raw13 metadata; not laptop waveform body admission.",
+    "returned_WAV_body_replay": "PENDING_ACTIVE_ONCE_ONLY_TRANSFER",
+    "future_consumer_must_reprove_original_ZIP_and_all13_bodies_before_model": true,
+    "parent_candidate_quality_passes": 1,
+    "parent_candidate_quality_failures": 1,
+    "professional_quality_accepted": false
+  },
+  "helpers": {
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/coherent-bass-comparison/SOURCE.json": {
+      "bytes": 22884,
+      "sha256": "675ece8587935000bdd4ed0d315cdb6f28e5afdddaea43f9a057de60ac0964ff"
+    },
+    "development/coherent-bass-comparison/runner.py": {
+      "bytes": 19692,
+      "sha256": "6958b1c202d443c4d6b6501275cea0811d44ae7ffd98adffec94bbcefa7a596f"
+    },
+    "development/coherent-cc0-preview-candidate/README.md": {
+      "bytes": 7984,
+      "sha256": "72648404b335d7038419d5b9ee10e0e70a67d68f7f88e78f37881ee434f2df44"
+    },
+    "development/coherent-cc0-preview-candidate/SOURCE-MANIFEST.json": {
+      "bytes": 1273,
+      "sha256": "5b11613c3177076ca66265a98ff6764deac139f1f85562329c7290531bf5c20f"
+    },
+    "development/coherent-cc0-preview-candidate/SOURCES.json": {
+      "bytes": 11345,
+      "sha256": "f3783d240e6d4b44cde3d631c02a2f6576a120c6c775320f307f01c8ea794653"
+    },
+    "development/coherent-cc0-preview-candidate/fixture.py": {
+      "bytes": 19820,
+      "sha256": "a1c171beada88b19d0ba17ccab7bc371a40230e3611c0b021f83fa26f20f4905"
+    },
+    "development/coherent-cc0-preview-candidate/test_fixture.py": {
+      "bytes": 14406,
+      "sha256": "f5cd2b9d2d7d531248ee4427eb080970b7ad743314ea2bb18fb10cb2a89584c1"
+    },
+    "development/ft-bass-only/SOURCE.json": {
+      "bytes": 25630,
+      "sha256": "d1ed0f319e641eee9fdcfa45df9716ec69cccb4e6aedb8857305670b41aaaba4"
+    },
+    "development/ft-bass-only/runner.py": {
+      "bytes": 32942,
+      "sha256": "8f19d50c1aeedeaa034694cc47209191157948bc8fdc901d407271719457fefc"
+    },
+    "development/kit-stem-separation-candidate/adapter.py": {
+      "bytes": 5928,
+      "sha256": "a30d3554ecf8c101682285c31f2347f1ccf8b07ea736123bbb4ddff42197c1a4"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "development/sw-six-bass/SOURCE.json": {
+      "bytes": 20440,
+      "sha256": "1c4497d102a4d4c37a4e3e8e1e05f2e69d267b1a7afa8bf5f9a09bf29af6bb8a"
+    },
+    "development/sw-six-bass/runner.py": {
+      "bytes": 19250,
+      "sha256": "8527a226ec3e260344f29f968ecfb0e0942bdb66ed87e84bb0c2b0616cb42097"
+    },
+    "scripts/run_guarded_check.py": {
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  },
+  "transplants": {
+    "source_commit": "6b48a70eabf7b8d6e6dd379768ae14c80a1de2a4",
+    "files": {
+      "development/five-head-reusable-candidate/provider.py": {
+        "bytes": 21186,
+        "sha256": "4b2f336b98f384b2f9ba39a7c2521ff9ea368832304f8860ad90883f969e8a09"
+      },
+      "development/five-head-reusable-candidate/SOURCE.json": {
+        "bytes": 9122,
+        "sha256": "1cd7095a079b64ea81cdc2261d0563674d200b954537f7acfe516efe80f70bd9"
+      }
+    },
+    "only_called_functions": [
+      "five_config",
+      "tensor_state",
+      "infer_five"
+    ],
+    "full_provider_assets_helpers_or_broad_forward_called": false
+  },
+  "five_assets": {
+    "checkpoint": {
+      "bytes": 437648758,
+      "filename": "drumsep_5stems_mdx23c_jarredou.ckpt",
+      "sha256": "1f8e636fb674b88a52c8399fde9a4ebe2b72b065ca07eed4e03ab1c9f0bfb2e0",
+      "url": "https://huggingface.co/xavriley/source_separation_mirror/resolve/da6dc5af5458a296e04cbf52b97babced90eb908/drumsep_5stems_mdx23c_jarredou.ckpt"
+    },
+    "config": {
+      "bytes": 1284,
+      "filename": "config_mdx23c_drumsep2025.yaml",
+      "sha256": "d2962f43d6682e8ea84e77fb50a2680e4641ba1749ee95f8ea6e96bba3278944",
+      "url": "https://huggingface.co/xavriley/source_separation_mirror/resolve/da6dc5af5458a296e04cbf52b97babced90eb908/config_mdx23c_drumsep2025.yaml"
+    }
+  },
+  "five_config": {
+    "audio": {
+      "chunk_size": 523776,
+      "dim_f": 1024,
+      "dim_t": 1024,
+      "hop_length": 512,
+      "min_mean_abs": 0.0,
+      "n_fft": 2048,
+      "num_channels": 2,
+      "sample_rate": 44100
+    },
+    "inference": {
+      "batch_size": 2,
+      "dim_t": 512,
+      "extension": "flac",
+      "normalize": false,
+      "num_overlap": 4
+    },
+    "instruments": [
+      "kick",
+      "snare",
+      "toms",
+      "hh",
+      "cymbals"
+    ],
+    "model": {
+      "act": "gelu",
+      "bottleneck_factor": 4,
+      "growth": 128,
+      "norm": "InstanceNorm",
+      "num_blocks_per_scale": 2,
+      "num_channels": 128,
+      "num_scales": 5,
+      "num_subbands": 4,
+      "scale": [
+        2,
+        2
+      ]
+    }
+  },
+  "mdx_source_revision": "cb4779eedeca4f55ba498df8e234e2b5f4b90aaf",
+  "mdx_repository": "https://github.com/openmirlab/mdxnet-infer.git",
+  "installed_inventory": "Reuse exact C.upstream_inventory from pinned parent: every tracked Git byte and all14 installed .py/.toml package leaves must match checkout, before and after forward.",
+  "raw_roles": {
+    "constructed_input": "fixture/original-constructed-first30.wav",
+    "GT_vocals": "fixture/reference-vocals.wav",
+    "GT_melodic": "fixture/reference-melodic.wav",
+    "GT_bass": "fixture/reference-bass.wav",
+    "GT_kick": "fixture/reference-kick.wav",
+    "GT_nonkick_percussion": "fixture/reference-nonkick_percussion.wav",
+    "raw_FT_bass": "predictions/ft-child/ft-bass-raw/bass.wav",
+    "raw_SW_bass": "predictions/sw-six-raw/bass.wav",
+    "raw_SW_drums": "predictions/sw-six-raw/drums.wav",
+    "raw_SW_other": "predictions/sw-six-raw/other.wav",
+    "raw_SW_vocals": "predictions/sw-six-raw/vocals.wav",
+    "raw_SW_guitar": "predictions/sw-six-raw/guitar.wav",
+    "raw_SW_piano": "predictions/sw-six-raw/piano.wav"
+  },
+  "profile": {
+    "name": "original-downstream-MDX600",
+    "timeout_seconds": 600,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "CPU_threads": 2
+  },
+  "criteria": {
+    "schema": "fixed-five-group-variety-screen-v1",
+    "before_first_measurement": true,
+    "positive_group_raw_snr_db_min": 10,
+    "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+    "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+    "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+    "kick_improvement_vs_current_broad_drums_db_min": 3,
+    "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+    "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+    "groups": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "fitting_EQ_per_group_normalization": false,
+    "perceptual_or_universal_acceptance": false
+  },
+  "geometry": {
+    "frames": 1323000,
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "canonical_origin_frame": 0
+  },
+  "model_calls_per_case": {
+    "new_five_mdx": 1,
+    "SW6": 0,
+    "FT": 0,
+    "old_six": 0
+  },
+  "group_map": {
+    "vocals": [
+      "raw_SW_vocals"
+    ],
+    "bass": [
+      "raw_SW_bass"
+    ],
+    "melodic": [
+      "raw_SW_other",
+      "raw_SW_guitar",
+      "raw_SW_piano"
+    ],
+    "kick": [
+      "new_kick"
+    ],
+    "nonkick_percussion": [
+      "new_snare",
+      "new_toms",
+      "new_hh",
+      "new_cymbals"
+    ]
+  },
+  "gain_delay_EQ_normalization_or_residual_choice": false,
+  "original_shared_bass_failures_retained": true,
+  "no_model_quality_or_commercial_weight_rights_established": true,
+  "full_original_screen_evaluated": false,
+  "canonical_default_changed": false,
+  "prospective_controls": 22,
+  "inherited_comparison_controls": 96,
+  "prospective_total": 118,
+  "actual_new_controls_or_models_executed": false,
+  "dispatchable_semantics": "Ready for guarded exact-original body admission, not raw13 local body replay or musical acceptance. Every future modelcall remains behind ZIP/header/all13 PCM/container/source/case checks."
+}
