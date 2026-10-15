@@ -10,7 +10,8 @@
     "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged.",
     "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification.",
     "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation.",
-    "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open."
+    "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open.",
+    "Read-only handoff probes require exact historical bed and full-WAV reconstruction, phase-matched dry cycles and saved-MP3 clock evidence; measurements never erase advisory failures or establish musical acceptance."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -22,6 +23,14 @@
     "development/mvsep-outro-loop/runner.py": {
       "bytes": 23709,
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
+    },
+    "development/playlist24-engine/admit_artifact.py": {
+      "bytes": 11945,
+      "sha256": "0f641929c759cf0ab27db71a89c2e042d3b34edd1262f2788871a5c5533c3887"
+    },
+    "development/playlist24-engine/admit_handoff_artifact.py": {
+      "bytes": 5021,
+      "sha256": "b903179328706bd1fad4b26e68d0e9d5ba96a8ae03f2f4db2853d7e3215c1f1e"
     },
     "development/playlist24-engine/batch_render.py": {
       "bytes": 18756,
@@ -46,6 +55,10 @@
     "development/playlist24-engine/normalize.py": {
       "bytes": 12029,
       "sha256": "e592f1b2d94653540d208a491ad3fde5fce26a2823d2cec6a372f665e6f56e8d"
+    },
+    "development/playlist24-engine/probe_handoff.py": {
+      "bytes": 23738,
+      "sha256": "61b312b0c6491bd954ec65c75e07f0e3ddf6935aae2cae115d85ea1391663674"
     },
     "development/playlist24-engine/reference_handoff.py": {
       "bytes": 13061,

@@ -7609,3 +7609,37 @@ level change; existing body/gain/peak proof does not clear that concern. No
 musical acceptance, professional reviewer, production activation or merge
 clearance is claimed. Full30 at one generic integrated head and fresh genuine
 required integration qualification remain mandatory.
+
+## Matched saved-handoff level diagnostic (2026-10-16)
+
+The old saved-WAV M/S advisory flags remain open; peak/body/reference proofs
+cannot clear an audibly abrupt level change. A large momentary rise could
+also be the original kick/rest pattern, so flattening dynamics is not a valid
+automatic repair. The local-phrase trial at628820b is separate ongoing work.
+
+This read-only two-case diagnostic reuses exact successful ending-run38802527073
+reports/media for15 and20 and the original acquired stems. It requires exact
+normalized input identities, recorded cue/donor/level/effect reconstruction,
+matched bed PCM and whole saved-WAV equality under its recorded uniform gain.
+The saved MP3 has a separate native frame-clock check. No file is remastered.
+
+The reference contains two unchanged bed cycles, with less than100ms of explicit
+leading zero clock context to match the actual saved boundary meter phase.
+Continuous saved WAV/MP3, original source and dry-bed M/S windows and whole-bar
+RMS/integrated loudness are retained with separate vocal/effect contributions.
+Only the dry-bed reference is phase-matched. These are descriptive comparisons,
+not an independent artistic reference or pass/fail reclassification. Old
+advisory statuses are retained; original source dynamics and recordings remain
+unchanged. No audio is added to Git or returned as a new user edit.
+
+Eight focused independent controls gate fixed artifact admission and probe
+behavior before private media work. Existing strict GitHub/Azure range transfer
+is reused, with exact successful-run/head/ID/name/size/digest bindings, full ZIP
+CRC/path checks and extraction of only15/20 audio pairs. Sanitized failure
+projection never publishes arbitrary exception text or signed URLs. The actual
+two probes plus post-exit cleanup retain the existing600-second/3072-MiB guard.
+No neural checkpoint, model inference or provider request is involved.
+
+Fresh cloud outcomes and independent actual interpretation are pending. Neither
+this diagnostic nor the separate local-phrase work establishes full30 musical
+acceptance, professional hearing, customer activation or merge clearance.
