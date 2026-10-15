@@ -7840,3 +7840,15 @@ are unchanged. The bounded source-bound12 render is retried only after all182
 controls pass. Existing refusal, source, resource and audio gates remain intact.
 No real-song output was created by the failed occurrence, and no merge or
 musical/full30 acceptance is granted by this source correction.
+
+## Bounded retained-posterior threshold sensitivity diagnostic
+
+The independent17 diagnosis found sparse early model peaks at the unchanged.5
+threshold. This separate metadata-only diagnostic compares frozen.1/.2/.3/.4/.5
+peak hypotheses using the already reviewed compact12/17, exact retained voice
+activity masks and unchanged local-grid/cue/earlier-voice continuation. The.5
+baseline must reproduce original events and decisions before completion. All ten
+outcomes remain visible. No recording, model, inference, render, default threshold
+or activation changes. Lower-probability events are unaccepted observations,
+never evidence that a desired musical phase or first vocal cue is correct.
+The independent supported12 render continues on its own unchanged branch head.

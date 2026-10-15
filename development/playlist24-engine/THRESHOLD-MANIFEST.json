@@ -1,0 +1,29 @@
+{
+  "files": {
+    ".github/workflows/playlist24-threshold-sensitivity.yml": {
+      "bytes": 6949,
+      "sha256": "93b47bd35dff1890765ada5452768ce60ae7b8d3ae4d71c055bc28033e75b057"
+    },
+    "development/playlist24-engine/THRESHOLD-DIAGNOSTIC.md": {
+      "bytes": 5328,
+      "sha256": "41396f4907dc5686cff7ea20b7521a4ccd7c02f8fdff9ce129a7c346e8f7354d"
+    },
+    "development/playlist24-engine/THRESHOLD-SOURCE.json": {
+      "bytes": 1320,
+      "sha256": "d5569c57bfe85484b4c3bc0664ceaf13abf4680c9a4c69f86e53e69ac74d2a86"
+    },
+    "development/playlist24-engine/diagnose_demixed_threshold.py": {
+      "bytes": 13660,
+      "sha256": "1fc07acbf4e589b17a7bde6de3eec4017f96b3031f7d2323f6c24d580b638bc1"
+    },
+    "development/playlist24-engine/test_demixed_threshold.py": {
+      "bytes": 13821,
+      "sha256": "1e2a3e2dd0118da02bd5dc50366864d6e9b85f8dc1292a21d5e8c865d9e5984d"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 666395,
+      "sha256": "96ba93a8eee55ad1f6584ff178e625791cf7e29930eb1fd858464e0d7d3a5378"
+    }
+  },
+  "parent": "60ef0f5ebc054bf5bb608d4139989107b225832b"
+}
