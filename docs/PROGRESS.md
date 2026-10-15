@@ -7122,3 +7122,16 @@ provider/download command retains the existing resource guard. No purchases,
 Premium activation, source/media Git mutation, intro/outro generation or musical
 acceptance is claimed by this source. Successful acquisition would still require
 the separate generic analysis/render stage and actual engineering review.
+
+### Read-only dispatch history access and proven pre-submission recovery
+
+Actual manual run38771067092 passed67 controls and all30 cloud intake checks,
+then failed its Actions-history GET with403 because the ephemeral token lacked
+actions:read. Its provider step was skipped; no separation POST or acquisition
+ledger was created. This revision adds only Actions read permission. Any previous
+manual trial still blocks a new empty ledger unless complete GitHub job metadata
+positively shows exactly one provider step with conclusion skipped. Active,
+started, cancelled, successful, failed, missing or uncertain provider-step states
+continue to refuse and require the saved ledger. This is recovery from an
+observed pre-submission refusal, not a retry of a possibly submitted recording.
+No provider/client/downloader/driver logic, spend boundary or source audio changed.

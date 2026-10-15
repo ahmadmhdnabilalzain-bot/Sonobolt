@@ -28,6 +28,7 @@ jobs:
     # Explicit token env is limited to GET-only intake; pinned checkout does not persist it.
     permissions:
       contents: write
+      actions: read
     runs-on: ubicloud-standard-2
     timeout-minutes: 180
     steps:
@@ -136,7 +137,13 @@ jobs:
           current=int(os.environ['GITHUB_RUN_ID'])
           same=[x for x in r['workflow_runs'] if x['head_branch']=='codex/playlist24-batch-20261015']
           assert any(x['id']==current for x in same)
-          assert not any(x['id']!=current for x in same),'Previous trial exists: restore/audit its private ledger before continuation'
+          for prior in [x for x in same if x['id']!=current]:
+              assert prior['status']=='completed','Prior trial is still active: do not start a fresh ledger'
+              assert prior['run_attempt']==1,'Prior run was retried: all-attempt ledger reconciliation required'
+              jobs=json.loads(subprocess.check_output(['gh','api','repos/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/'+str(prior['id'])+'/jobs?per_page=100']))
+              assert jobs['total_count']<=len(jobs['jobs'])
+              steps=[s for j in jobs['jobs'] for s in j['steps'] if s['name']=='Bounded serial acquisition using existing credits']
+              assert len(steps)==1 and steps[0]['conclusion']=='skipped','Previous provider step ran or is uncertain: restore/audit its private ledger before continuation'
       - name: Bounded serial acquisition using existing credits
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha && github.run_attempt == 1 }}
         env:

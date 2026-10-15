@@ -9,8 +9,8 @@ fit the existing per-song0.10USD ceiling before the provider call. No purchase,
 account toggle, transcode, audio analysis or musical acceptance is performed.
 
 Only an exact-head, first-attempt manual workflow can start this trial. Pushes
-never call the provider POST. The workflow refuses a fresh run after any previous
-manual dispatch for this batch. A continuation must first restore and audit the
+never call the provider POST. A previous manual trial blocks a fresh root unless
+complete GitHub metadata positively proves its provider step was skipped. A continuation must first restore and audit the
 same private ledger; this source deliberately does not implement a fresh-root
 retry or pretend a workflow restart is a resume. The filesystem ledger and
 always-retained private artifact protect handled errors and guard refusals, but

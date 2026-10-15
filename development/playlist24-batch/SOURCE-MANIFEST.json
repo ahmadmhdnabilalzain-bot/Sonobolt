@@ -5,12 +5,12 @@
   "controls": 67,
   "files": {
     ".github/workflows/playlist24-preflight.yml": {
-      "bytes": 10816,
-      "sha256": "2b683a16f615ae49878a1ef814f44f6ea9a8736fde90bcf6829a0c289d148a54"
+      "bytes": 11514,
+      "sha256": "529a454c529ce441319cf5624d120ba7e69fd560bfee473ff50a30f031178b53"
     },
     "development/playlist24-batch/DRIVER.md": {
-      "bytes": 1465,
-      "sha256": "c50b06fab5ff24a30954fc98b220b99e714a58fb40a00aa0e1bf883550bbbf32"
+      "bytes": 1506,
+      "sha256": "580e5b97641ae0160bcd8d71355878d60fd29c564a9d03976f0fe64f2825727e"
     },
     "development/playlist24-batch/INTAKE.md": {
       "bytes": 4716,
@@ -73,10 +73,10 @@
       "sha256": "c6516bbfa8ddfe66c7122f4b18d168a92ba35d9d497bd7dbe0eb67e87fc5df3b"
     },
     "docs/PROGRESS.md": {
-      "bytes": 620901,
-      "sha256": "01f8bb320f8f6302576e474c79aafe1b161b458de58b2e4b6caaac02ab4f80d7"
+      "bytes": 621771,
+      "sha256": "a27da7f5ba7c26d0ff3d6a8324087bfbe555ac05856e4e0a4319fce8f1a71f33"
     }
   },
-  "parent": "a3895ddca0e97778ccf429e523510205b49eefc7",
+  "parent": "ec054ea8c830d1965c4c1405945891d4356a73e8",
   "schema": "playlist24-private-intake-source-v1"
 }
