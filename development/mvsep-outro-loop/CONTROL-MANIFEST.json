@@ -1,0 +1,27 @@
+{
+  "controls": 54,
+  "files": {
+    ".github/workflows/mvsep-outro-control.yml": {
+      "bytes": 5310,
+      "sha256": "151a64bb78ee46ba0a5a825853b499521059477cca654632af6e81d0bd3852c3"
+    },
+    "development/mvsep-outro-loop/CONTROL.md": {
+      "bytes": 4239,
+      "sha256": "1e10ee54a7b020be723e8c62bbd17761f2b11e68d3da82a573461ea4a6466583"
+    },
+    "development/mvsep-outro-loop/control.py": {
+      "bytes": 9854,
+      "sha256": "e2a6e3e9d5bf8d4496f03a2acd9f6eac7d44ade2846591f68bff2bef138913e8"
+    },
+    "development/mvsep-outro-loop/test_control.py": {
+      "bytes": 2638,
+      "sha256": "5f06b01585ac2cdc284e8e75cc3e855c36698f9d60cb72cb84002b0104c4e291"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 617866,
+      "sha256": "d1e3bd7f61b88651686015cf998eade5147197c2f70e4760924601f79deaaa2f"
+    }
+  },
+  "parent": "75a79f691b46c196667dc8ed9e33260582851edf",
+  "schema": "additive-outro-control-source-v1"
+}

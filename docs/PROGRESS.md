@@ -7062,3 +7062,15 @@ saved handoff and -3dB true-peak gates. No music compression, altered body gain,
 new timing, random kick or voice manipulation was added.51 independent controls
 and a fresh actual render remain required. No musical or merge acceptance is
 claimed. Canonical src/tests remain unchanged.
+
+## Diagnostic musical controls for the held outro
+
+Actual38767210882 passed51 contracts but all four fixed fills failed their raw
+2.5LU margin, with final momentary5.1LU. No master or accepted result was made.
+This separate additive diagnostic compares the unchanged.40 candidate with the
+accepted bed's periodic wrap at the exact same absolute cue, the accepted intro
+four-to-five-bar repeat, four unedited ending downbeats and the same source cue
+on its native clock. All eight use the existing meter and thresholds. Compact
+observations retain fixed timestamps and hashes; no favorable tick is selected,
+no production gate/audio changes, and no mastering occurs. This is evidence for
+diagnosis, not a new acceptance rule or permission to deliver the failed edit.
