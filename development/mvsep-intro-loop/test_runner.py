@@ -185,3 +185,47 @@ def test_real_WAV_and_encoded_MP3_peak_copy_meet_minus3_without_dynamics(tmp_pat
     assert saved_rate == rate
     expected = (original.astype(np.float64)*result['applied_gain_linear']).astype(np.float32)
     assert np.array_equal(saved, expected)
+
+
+def test_opt_in_quiet_peak_normalization_boosts_WAV_MP3_and_preserves_every_body_frame(tmp_path):
+    from djai.quality import peak_copy_gain, audit_peak_copy_pcm
+    rate = 44100
+    t = np.arange(rate*4)/rate
+    original = np.column_stack((.01*np.sin(2*np.pi*997*t),
+                                .007*np.sin(2*np.pi*997*t))).astype(np.float32)
+    path = tmp_path/'quiet.wav'; sf.write(path, original, rate, subtype='FLOAT')
+    before = path.read_bytes()
+    assert peak_copy_gain(-40.)['gain_linear'] == 1.
+    assert peak_copy_gain(-40., normalize_peak=True)['gain_linear'] > 1
+    with pytest.raises(ValueError):
+        D.apply_uniform_output_gain(original, 2.)
+    with pytest.raises(ValueError):
+        audit_peak_copy_pcm(path, path, 2.)
+    for bad in (1, 0, None, 'yes'):
+        with pytest.raises(ValueError):
+            peak_copy_gain(-40., normalize_peak=bad)
+        with pytest.raises(ValueError):
+            D.apply_uniform_output_gain(original, 2., allow_boost=bad)
+        with pytest.raises(ValueError):
+            audit_peak_copy_pcm(path, path, 2., allow_boost=bad)
+        with pytest.raises(ValueError):
+            D.master_peak_copy(path, tmp_path/'invalid-flag', normalize_peak=bad)
+    for invalid in (0., -1., float('inf'), float('nan'), True):
+        with pytest.raises(ValueError):
+            D.apply_uniform_output_gain(original, invalid, allow_boost=True)
+    result = D.master_peak_copy(path, tmp_path/'normalized', normalize_peak=True)
+    gain = result['applied_gain_linear']
+    assert result['normalize_peak'] is True and gain > 1
+    assert result['method'] == 'whole_file_constant_peak_normalization'
+    assert result['lufs_normalization'] is False and result['limiting_or_compression'] is False
+    for key in ('wav_levels', 'mp3_levels'):
+        assert -3.5 <= result[key]['true_peak_dbfs'] <= -3.
+    assert result['mp3_decoded_sample_peak']['sample_peak_linear'] <= 10**(-3/20)
+    saved, actual_rate = sf.read(result['wav_path'], dtype='float32', always_2d=True)
+    expected = (original.astype(np.float64)*gain).astype(np.float32)
+    assert actual_rate == rate and np.array_equal(saved, expected)
+    assert result['pcm_audit']['uniform_gain_equivalence']
+    assert not result['pcm_audit']['source_float32_pcm_identity']
+    audit = D.verify_release(original, saved, 0, 0, gain)
+    assert audit['every_body_frame_verified'] and audit['body_gain_linear'] > 1
+    assert path.read_bytes() == before

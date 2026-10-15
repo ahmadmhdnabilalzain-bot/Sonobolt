@@ -10,22 +10,27 @@ from .cache import file_hash
 MAX_METER_SECONDS = 2700
 
 
-def peak_copy_gain(true_peak_dbfs, *, ceiling_dbfs=-3., meter_guard_db=.1):
-    """A ceiling is a bound, never a command to boost a quieter recording."""
+def peak_copy_gain(true_peak_dbfs, *, ceiling_dbfs=-3., meter_guard_db=.1, normalize_peak=False):
+    """Default bounds only; explicit normalization also raises a quieter source."""
+    if type(normalize_peak) is not bool:
+        raise ValueError('normalize_peak must be an explicit boolean.')
     for value in (true_peak_dbfs, ceiling_dbfs, meter_guard_db):
         if type(value) not in (int, float) or not math.isfinite(value):
             raise ValueError('Peak-copy levels must be finite numbers, not booleans.')
     if (not -300 <= true_peak_dbfs <= 120 or not -60 <= ceiling_dbfs <= -1
             or not .05 <= meter_guard_db <= .5):
         raise ValueError('Unsupported peak ceiling or meter guard.')
-    gain_db = min(0., ceiling_dbfs-meter_guard_db-true_peak_dbfs)
+    requested = ceiling_dbfs-meter_guard_db-true_peak_dbfs
+    gain_db = requested if normalize_peak else min(0., requested)
     return {'gain_db': gain_db, 'gain_linear': float(10**(gain_db/20)),
+            'normalize_peak': normalize_peak,
             'true_peak_ceiling_dbfs': ceiling_dbfs, 'meter_guard_db': meter_guard_db,
-            'method': 'whole_file_constant_nonboosting_gain',
+            'method': ('whole_file_constant_peak_normalization' if normalize_peak
+                       else 'whole_file_constant_nonboosting_gain'),
             'lufs_normalization': False, 'limiting_or_compression': False}
 
 
-def audit_peak_copy_pcm(source, output, gain):
+def audit_peak_copy_pcm(source, output, gain, *, allow_boost=False):
     """Independently compare every saved frame against source FLOAT32 * gain.
 
     The expected transform deliberately does not call the production gain helper.
@@ -34,8 +39,11 @@ def audit_peak_copy_pcm(source, output, gain):
     import hashlib
     import numpy as np
     import soundfile as sf
-    if type(gain) not in (int, float) or not math.isfinite(gain) or not 0 < gain <= 1:
-        raise ValueError('PCM audit requires a finite nonboosting constant gain.')
+    if type(allow_boost) is not bool:
+        raise ValueError('allow_boost must be an explicit boolean.')
+    if (type(gain) not in (int, float) or not math.isfinite(gain) or gain <= 0
+            or (gain > 1 and not allow_boost)):
+        raise ValueError('PCM audit requires a finite permitted constant gain.')
     source, output = Path(source).resolve(strict=True), Path(output).resolve(strict=True)
     before = {str(p): file_hash(p) for p in (source, output)}
     hashes = [hashlib.sha256() for _ in range(3)]
@@ -113,8 +121,9 @@ def _decoded_sample_peak(path):
             'method': 'complete_native_soundfile_float32_decode_sample_peak'}
 
 
-def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., export_mp3=True):
-    """Create separately verified WAV/MP3 copies with one whole-file attenuation.
+def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., export_mp3=True,
+                     normalize_peak=False):
+    """Create verified WAV/MP3 with one gain; normalization is explicit opt-in.
 
     No song arrangement, local dynamics, EQ, timing, limiter or compressor changes.
     Up to three encoding attempts compensate measured lossy-codec overshoot using
@@ -128,7 +137,7 @@ def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., 
     if type(export_mp3) is not bool:
         raise ValueError('export_mp3 must be a boolean.')
     # Validate the policy before any new file or FFmpeg operation.
-    peak_copy_gain(-3., ceiling_dbfs=ceiling_dbfs)
+    peak_copy_gain(-3., ceiling_dbfs=ceiling_dbfs, normalize_peak=normalize_peak)
     source = Path(source).resolve(strict=True)
     directory = Path(output_directory).resolve()
     if directory.exists() or directory == source or source.is_relative_to(directory):
@@ -140,7 +149,7 @@ def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., 
     source_hash = file_hash(source)
     input_levels = loudness(source, info.duration)
     source_peak = _peak_measurement(input_levels)
-    plan = peak_copy_gain(source_peak, ceiling_dbfs=ceiling_dbfs)
+    plan = peak_copy_gain(source_peak, ceiling_dbfs=ceiling_dbfs, normalize_peak=normalize_peak)
     gain_db, guard = plan['gain_db'], plan['meter_guard_db']
     directory.mkdir(parents=True, exist_ok=False)
     published = []
@@ -158,8 +167,8 @@ def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., 
                 with sf.SoundFile(source) as reader, sf.SoundFile(
                         wav, 'w', samplerate=info.samplerate, channels=2, format='WAV', subtype='FLOAT') as writer:
                     for block in reader.blocks(blocksize=16384, dtype='float32', always_2d=True):
-                        writer.write(apply_uniform_output_gain(block, gain))
-                pcm = audit_peak_copy_pcm(source, wav, gain)
+                        writer.write(apply_uniform_output_gain(block, gain, allow_boost=normalize_peak))
+                pcm = audit_peak_copy_pcm(source, wav, gain, allow_boost=normalize_peak)
                 wav_levels = loudness(wav, info.duration)
                 wav_peak = _peak_measurement(wav_levels)
                 encoded_levels = None
@@ -204,7 +213,7 @@ def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., 
             if file_hash(source) != source_hash:
                 raise ValueError('Original source changed during mastering.')
             # Verify the exact final files again before publication, rather than only the gain arithmetic.
-            pcm = audit_peak_copy_pcm(source, wav, gain)
+            pcm = audit_peak_copy_pcm(source, wav, gain, allow_boost=normalize_peak)
             if file_hash(wav) != attempts[-1]['wav_sha256'] or export_mp3 and file_hash(mp3) != encoded_hash:
                 raise ValueError('Verified derivative changed before publication.')
             result = {'status': 'passed_engineering_peak_copy', 'source_path': str(source),
@@ -212,13 +221,15 @@ def master_peak_copy(source: Path, output_directory: Path, *, ceiling_dbfs=-3., 
                       'output_directory': str(directory), 'wav_path': str(directory/'mastered.wav'),
                       'mp3_path': str(directory/'mastered.mp3') if export_mp3 else None,
                       'true_peak_ceiling_dbfs': ceiling_dbfs, 'meter_guard_db': guard,
+                      'normalize_peak': normalize_peak,
                       'applied_gain_db': gain_db, 'applied_gain_linear': gain,
                       'input_levels': input_levels, 'wav_levels': wav_levels, 'mp3_levels': encoded_levels,
                       'pcm_audit': pcm, 'export': export, 'attempts': attempts,
                       'mp3_decoded_sample_peak': encoded_samples,
                       'output_sha256': {'mastered.wav': file_hash(wav),
                                         **({'mastered.mp3': encoded_hash} if export_mp3 else {})},
-                      'method': 'whole_file_constant_nonboosting_gain',
+                      'method': ('whole_file_constant_peak_normalization' if normalize_peak
+                       else 'whole_file_constant_nonboosting_gain'),
                       'lufs_normalization': False, 'limiting_or_compression': False,
                       'professional_qualified': False,
                       'limitations': ['Peak compliance does not equal perceived loudness or musical acceptance.',

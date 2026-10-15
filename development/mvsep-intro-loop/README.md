@@ -76,8 +76,9 @@ its BPM is unknown and no beatlocked roll is activated.
 
 ## Complete output and limits
 
-`master_peak_copy(..., ceiling_dbfs=-3, export_mp3=True)` produces WAV and320k
-MP3 with one common, nonboosting constant gain. Its bounded encoding attempts
+`master_peak_copy(..., ceiling_dbfs=-3, export_mp3=True, normalize_peak=True)`
+produces WAV and320k MP3 with one common constant gain. Quiet sources are raised
+and hot sources attenuated toward the measured peak ceiling; dynamics remain intact. Its bounded encoding attempts
 may reduce that same whole-file gain to address measured codec overshoot; they
 are not new arrangement/model attempts. The existing complete-frame PCM audit,
 native sample peaks and freshly encoded true peaks are retained. The adapter
@@ -93,7 +94,7 @@ Outputs in `export/`: `full.wav`, `full.mp3`, `intro.wav`, `preview.wav`,
 `RESULT.json`. Success is `status=rendered_engineering_candidate`, not professional
 quality acceptance. `FAILED.json` at the work root preserves a safe exception
 type and HTTP status, never raw error text. Failed audio is evidence, not an
-accepted publication. Exactly16 plain prospective cloud tests
+accepted publication. Exactly17 plain prospective cloud tests
 cover repeat/copy/fallback, geometry/nonfinite refusal, midband cap, final-bar
 effect, pickup/body identity, URL role relationships, real EBU matching/handoff,
 and real WAV/encoded MP3 peak-copy behavior. None ran locally.
@@ -106,3 +107,18 @@ the workflow's license notice. The supplied song/stems remain private user audio
 their submission and distribution need the user's content rights. No separation
 purity, first-vocal truth, smooth musical taste or generalized song capability is
 claimed by peak compliance, a supplied clock, or software tests.
+
+## Explicit peak normalization opt-in
+
+Only this standalone adapter requests `normalize_peak=True`. Existing canonical
+callers retain the default attenuation-only behavior. The gain planner and
+master copy take that explicit boolean; low-level gain application and the
+independent PCM audit require `allow_boost=True` for a gain above unity. Invalid
+nonboolean flags, nonfinite/zero/negative gains, and default positive-gain calls
+refuse. Silence still requires a real finite peak and is not assigned an
+invented normalization gain. No arbitrary gain cap, limiter, compressor,
+per-section adjustment or LUFS target was added. Fresh encoded peaks can reduce
+the one gain within the original three-attempt bound. A controlled quiet WAV
+and MP3 cloud test must show positive gain, peaks near the minus3 ceiling,
+source bytes preserved and every body sample equal to the same constant-gain
+transform. No target tests or audio ran locally.

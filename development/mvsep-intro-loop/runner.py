@@ -214,7 +214,7 @@ def source_check():
 
 def verify_release(source, saved, intro_frames, cue, gain):
     pcm(saved)
-    expected = apply_uniform_output_gain(source[cue:], gain)
+    expected = apply_uniform_output_gain(source[cue:], gain, allow_boost=True)
     body = saved[intro_frames:]
     if not np.array_equal(expected, body):
         raise ValueError('released_original_body_gain_equivalence_failed')
@@ -261,7 +261,8 @@ def render(root, effect_name):
     raw, junction = join_pair(base, effect, source, other, cue, final_bar, 26901)
     raw_path = root/'unmastered.wav'
     sf.write(raw_path, raw, RATE, subtype='FLOAT')
-    mastering = master_peak_copy(raw_path, root/'master', ceiling_dbfs=-3., export_mp3=True)
+    mastering = master_peak_copy(raw_path, root/'master', ceiling_dbfs=-3., export_mp3=True,
+                                 normalize_peak=True)
     shutil.copyfile(mastering['wav_path'], export/'full.wav')
     shutil.copyfile(mastering['mp3_path'], export/'full.mp3')
     saved, saved_rate = sf.read(export/'full.wav', dtype='float32', always_2d=True)

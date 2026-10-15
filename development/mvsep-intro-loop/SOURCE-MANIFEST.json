@@ -1,36 +1,48 @@
 {
-  "canonical_source_changed": false,
+  "canonical_changed_paths": [
+    "src/djai/intro_audio.py",
+    "src/djai/quality.py"
+  ],
+  "canonical_source_changed": true,
   "canonical_source_parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
   "files": {
     ".github/workflows/mvsep-intro-loop.yml": {
-      "bytes": 11761,
-      "sha256": "3809ef8263769d06628f5d10c884a49548800efd74a08e27408bbc02a8d1c8e7"
+      "bytes": 12457,
+      "sha256": "26e37b8e2fb0a9bbd3691a3262de2b249861f484ea118f2d41739bec278a4af9"
     },
     "development/mvsep-intro-loop/README.md": {
-      "bytes": 6404,
-      "sha256": "be1d35914d18cd3337b382f2ae1ddfb39c46e708a25858bdffa136e1b25060f1"
+      "bytes": 7458,
+      "sha256": "616384fb0674fe6260705a5decd6827dc0db3ff6dd1683dd3062574a4433256b"
     },
     "development/mvsep-intro-loop/SOURCE.json": {
-      "bytes": 3695,
-      "sha256": "de0e95203e69dad0fefd4ee6b735b21981dd0cb21410257da5019d88846aa748"
+      "bytes": 4137,
+      "sha256": "65003bc510db033c3673ff2cb58ac60c426488a093062108866c78a074c78c78"
     },
     "development/mvsep-intro-loop/runner.py": {
-      "bytes": 17041,
-      "sha256": "3d5fd632e7bf1b92ade697dd5a044d06ca7bf624ef68f95e18b5f634830639eb"
+      "bytes": 17113,
+      "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
     },
     "development/mvsep-intro-loop/test_runner.py": {
-      "bytes": 8573,
-      "sha256": "a98a02b0fec3c7ff59ea816a93270397a3309760c6269d2595080b3928819f24"
+      "bytes": 11035,
+      "sha256": "58f33e3bc72b67904f11ad522db8972a3ee3f98a6cc96cdbc12a75d1056afbe9"
     },
     "docs/PROGRESS.md": {
-      "bytes": 600625,
-      "sha256": "6da099331af0f30f18022af01f7614715288204b5015158c1405aa499159deb4"
+      "bytes": 603771,
+      "sha256": "4013da1cd4c17ab9b8c3f4fbda81bb5d0e94e48352e5d12bccdb83c4c20cf47d"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
     },
     "third_party/CC0-TRANSITION-ASSETS.md": {
       "bytes": 2168,
       "sha256": "93fbdae2fce7fa168f4833186c684036f32885568ddf3298366359addf3c245a"
     }
   },
-  "parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
-  "schema": "reviewed-eight-path-saved-stem-preview-v1"
+  "parent": "cefc75faf5338144d4576b3bb1f0d3fbd8bac091",
+  "schema": "reviewed-saved-stem-peak-normalization-v2"
 }
