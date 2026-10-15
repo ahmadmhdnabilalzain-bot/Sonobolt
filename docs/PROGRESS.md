@@ -7643,3 +7643,41 @@ No neural checkpoint, model inference or provider request is involved.
 Fresh cloud outcomes and independent actual interpretation are pending. Neither
 this diagnostic nor the separate local-phrase work establishes full30 musical
 acceptance, professional hearing, customer activation or merge clearance.
+
+## Current adjacent controller count recovery (2026-10-16)
+
+The selected run38811677602 atb82cc23 passed both current base jobs, repair,
+connected and CPU jobs. Both bases executed1984 cases with1975passes and the
+original9 permitted skips; the three guarded effects ran. Four adjacent scopes
+failed stale source admission, so that run was not qualified.
+
+The identity successor ec54d92 allowed those fixtures to admit current124/135
+source, but the subsequent selected run38813292574 reached a second stale
+boundary: the subprocess controller exited before its test handshake. Its
+stderr was not retained, so the underlying exception is a source-derived
+diagnosis rather than a quoted observed traceback. At import controller.py
+calls authority.verify_origin, which still demands121source/134test members.
+The direct library reuse and emitted-controller-result checks contain the
+same current-epoch assumption. Dynamic worker inventories already count the
+actual current source and remain unchanged.
+
+This successor changes exactly five current cardinality constants in those
+three runtime modules and rebinds their necessary current metadata dependents.
+Historical source epochs, tempo121 values, fixtures, signal/PCM assertions,
+physical checks, case IDs, resource bounds and qualification rules are
+unchanged. Four-scope independent call-graph inspection identified the three
+sites before freezing this combined repair. Literal predecessor bodies and
+current changes are retained, with no inherited success or hidden relabeling.
+
+A separate recovery probe executes the original four adjacent scopes, their
+Docker continuous namespace, prepare/run/associate steps and original guards.
+It records truthful empty inputs and has distinct recovery job names. Its
+success cannot satisfy protected Verified integration: fresh original selected
+verify.yml with all nine required successes and two exclusions is still needed
+at the exact same head, followed by the real qualification workflow. The probe
+checks this narrower failure before repeating the whole selected run.
+
+The demixed audio diagnostic remains separate at12bcdbb/run38813096336; it
+passed171 controls and started its two full-source comparisons. No cue or
+musical outcome is inferred here. Full30 audio acceptance, default activation,
+professional listening and merge clearance remain unverified.

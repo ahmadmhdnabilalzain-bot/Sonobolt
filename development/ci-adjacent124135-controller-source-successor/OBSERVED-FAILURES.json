@@ -1,0 +1,37 @@
+{
+  "actual_child_traceback_available": false,
+  "actual_head": "ec54d92d53c9b86179d18a1a6288abd25c42c84a",
+  "actual_run": 38813292574,
+  "child_stderr_retained": false,
+  "observed_cases": 6,
+  "observed_failed_cases": 6,
+  "observed_symptoms": [
+    "Controller exited1 before awaited boundary.",
+    "First two controls attempted to parse empty controller stdoutJSON."
+  ],
+  "original_artifact": {
+    "CRC_verified": true,
+    "artifact": 12008734618,
+    "bytes": 78281,
+    "metadata_only": true,
+    "sha256": "64bb5d972104280d88e84c5ca5fecd7c33708a56c424a7ac2ad25e89568b5e3d"
+  },
+  "qualification_or_audio_pass_inherited": false,
+  "schema": "adjacent124135-controller-observation-v1",
+  "scope": "process_six",
+  "source_derived_deterministic_failure": {
+    "entry": "controller module calls verify_origin before main or JSON publication",
+    "function": "verify_origin",
+    "owned_reason": "Current full source/test membership differs.",
+    "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
+    "source": {
+      "actual_members": 124,
+      "required_by_parent": 121
+    },
+    "tests": {
+      "actual_members": 135,
+      "required_by_parent": 134
+    }
+  },
+  "source_not_quoted_as_observed_traceback": true
+}

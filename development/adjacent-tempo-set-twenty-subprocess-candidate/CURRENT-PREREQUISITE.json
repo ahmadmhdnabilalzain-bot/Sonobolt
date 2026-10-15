@@ -17,7 +17,7 @@
   "controller_source": {
     "bytes": 28952,
     "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
-    "sha256": "81348d5a4f347d871c1fd1dbceac60f76e2e7e4aef2ed389a65dad4edda305fe"
+    "sha256": "d8261ef22d1246e61ae012c478813afb12529937a36dc299ea3ca327a12997a8"
   },
   "helper_sources": {
     "bridge": {

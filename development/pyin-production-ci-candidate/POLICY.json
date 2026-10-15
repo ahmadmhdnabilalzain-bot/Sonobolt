@@ -1,16 +1,16 @@
 {
   "adjacent_current_shape": {
     "code_files_count": 339,
-    "current_closure_count": 752,
+    "current_closure_count": 770,
     "literal_metadata_count": 22,
     "permanent_test_count": 135,
     "production_count": 124,
     "schema": "pyin-current-source-adjacent-ci-publication-v1"
   },
   "adjacent_publication_manifest": {
-    "bytes": 423814,
+    "bytes": 433346,
     "path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
-    "sha256": "86f408621d447cdf43635a8fc22803e9d893f55ebbe89a759f55fe73419e3de7"
+    "sha256": "00a6bb4ba8a2437a3a3fc25253d0f3dd6262407361eb26270ce6a3bf04bc113e"
   },
   "adjacent_scope_semantics": "Same four separate fresh exact-SHA original600 guards16/1/6/1 on exact current124/135 byte admission. Original341 historical closure and114-source receipts remain literal; no old result inheritance.",
   "adjacent_scopes": {
@@ -899,7 +899,7 @@
     "source_origin_reference": {
       "bytes": 53324,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "8c8707a98a9a01ed1df833c7d621d0aa394addbd77f1cd9cd1813d4466a18f52"
+      "sha256": "658037538a60d11871302600f0ccd9ae2352ff48e23f63c61b2e33c2c061e3a3"
     },
     "status": "reviewed_exact_current_source",
     "test_files": [

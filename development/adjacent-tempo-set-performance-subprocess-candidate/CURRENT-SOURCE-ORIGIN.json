@@ -286,9 +286,9 @@
       "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
     },
     {
-      "bytes": 72720,
+      "bytes": 72731,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "c2e33318a6c27b4398fe2858afde5112b234000fa5d62db9ddad04aa1b41ba8d"
+      "sha256": "c6ad81d2c2b3a89486b777595de0d637c3e57cdac22b79ccf73ca8bdd2c32943"
     },
     {
       "bytes": 3124,
@@ -773,7 +773,7 @@
     {
       "bytes": 4594,
       "path": "development/adjacent-tempo-set-performance-candidate/reuse.py",
-      "sha256": "abaa9d8e68e4c4dff88fa834aaed28114453d80d90ca1304cee400bf6c5a877c"
+      "sha256": "a9705987fc1291749eaae8ab3b9557b2031697f86e7a259f8b014ef292e1c47a"
     },
     {
       "bytes": 2412,
@@ -793,7 +793,7 @@
     {
       "bytes": 24473,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
-      "sha256": "5d145a7532dcf8084febf844243c23c9c05eb305a08859dc044a384c6da8b046"
+      "sha256": "ec4c90986c35d49a1ba17e67697951719cd2180701bf0264560b7bb64b10245c"
     },
     {
       "bytes": 23535,
@@ -843,7 +843,7 @@
     {
       "bytes": 11217,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/authority.py",
-      "sha256": "675417ca5a2192900fb36c6e1b3f21bcc54124ff6a86faaa905806713558b499"
+      "sha256": "466748a40aba75f0a88ff9f548546699c51de6af0d5f8a20504b7a8720269a2a"
     },
     {
       "bytes": 2657,
@@ -858,7 +858,7 @@
     {
       "bytes": 28952,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/controller.py",
-      "sha256": "81348d5a4f347d871c1fd1dbceac60f76e2e7e4aef2ed389a65dad4edda305fe"
+      "sha256": "d8261ef22d1246e61ae012c478813afb12529937a36dc299ea3ca327a12997a8"
     },
     {
       "bytes": 10359,
@@ -2514,9 +2514,9 @@
     "tests/test_worker_lifecycle.py"
   ],
   "predecessor_reference": {
-    "bytes": 5501,
-    "path": "development/ci-adjacent124135-source-successor/PREDECESSOR-MANIFEST.json",
-    "sha256": "9d6e7863ddd0e39d46033a6ce5f627711becea053c9a8f6258469ccfc5bfed6f"
+    "bytes": 5593,
+    "path": "development/ci-adjacent124135-controller-source-successor/PREDECESSOR-MANIFEST.json",
+    "sha256": "97f6c7fe36050073bdbae915dbed399e05af0dd0ff628ca8162873dde2162a68"
   },
   "production_activation": false,
   "production_source_members": [
