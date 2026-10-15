@@ -383,7 +383,9 @@ def verify_intro_publication(result, owned_root, source_path):
     anchor_policy = result.get('vocal_anchor_policy', 'corroborated_word_timestamp')
     cue_selection = result.get('selection', {}).get('cue_selection', {})
     activity = cue_selection.get('vocal_activity', {})
-    if anchor_policy == 'first_sustained_phrase_v1':
+    if anchor_policy == 'first_sustained_context_v1':
+        _verify_context_anchor(result)
+    elif anchor_policy == 'first_sustained_phrase_v1':
         _verify_sustained_anchor(result)
     elif anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'):
         raise ValueError('Unknown published vocal anchor policy.')
@@ -429,6 +431,8 @@ def verify_intro_publication(result, owned_root, source_path):
     if anchor_policy != 'first_sustained_phrase_v1' and (activity.get('evidence_kind') == 'first_sustained_voice_phrase'
             or 'sustained_phrase_preservation_v1' in result):
         raise ValueError('Sustained phrase evidence cannot be relabeled as an older policy.')
+    if anchor_policy != 'first_sustained_context_v1' and (activity.get('evidence_kind') == 'first_sustained_context_phrase' or 'sustained_context_preservation_v1' in result):
+        raise ValueError('Context entry cannot be relabeled as an older policy.')
     for name, basename in [('full', 'prepared-song.wav'), ('intro', 'intro.wav'), ('preview', 'preview.wav')]:
         path = Path(result['audio'][name]).absolute()
         expected = owned_root/basename
@@ -1051,7 +1055,15 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies, *,
             or evidence.get('sample_rate_hz') != info.samplerate or evidence.get('frames') != info.frames):
         raise ValueError('Vocal-entry evidence belongs to another source or timeline.')
     root = Path(evidence.get('result_path', str(origin_path))).absolute().parent
-    if vocal_anchor_policy == 'first_sustained_phrase_v1':
+    if vocal_anchor_policy == 'first_sustained_context_v1':
+        if request.get('word_context_policy') != vocal_anchor_policy or request.get('language') is not None or mapping:
+            raise ValueError('Context report must originate from its explicit original supervised request.')
+        exports, context, phrase = _context_vocal_projection(evidence, root, source)
+        report = _read(phrase['report_path'])
+        if report['grid_reference'] != {'path': request['grid_path'], 'sha256': request['grid_sha256']}:
+            raise ValueError('Context observed grid differs from the original supervised request.')
+        evidence = dict(evidence, raw_voice_context=context, phrase_context=phrase)
+    elif vocal_anchor_policy == 'first_sustained_phrase_v1':
         exports, context = _vocal_report_projection(evidence, root, source, include_sustained_context=True)
         evidence = dict(evidence, raw_voice_context=context)
     elif vocal_anchor_policy in ('acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'):
@@ -1069,6 +1081,9 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies, *,
 
 def verify_vocal_entry_evidence_publication(result, owned_root, source_path):
     """Closure before/after supervisor decoration; production reuse checks status."""
+    if result.get('word_context_policy') == 'first_sustained_context_v1':
+        _context_vocal_projection(result, owned_root, source_path)
+        return
     _vocal_report_projection(result, owned_root, source_path)
 
 def _uniform_headroom(prefix, canonical, reference, info):
@@ -1338,6 +1353,8 @@ def _verify_voice_anchor_v2(result):
 def _word_span_preroll(selection, cue, width):
     """Retain uncertainty from an acoustic anchor without trimming a word span."""
     activity = selection.get('cue_selection', {}).get('vocal_activity', {})
+    if activity.get('evidence_kind') == 'first_sustained_context_phrase':
+        return _context_span(selection, cue, width)[1]
     if activity.get('evidence_kind') == 'first_sustained_voice_phrase':
         return _sustained_span(selection, cue, width)[1]
     if activity.get('evidence_kind') == 'acoustic_voice_anchor_v2':
@@ -1366,7 +1383,7 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
     """Prepare and verify saved WAVs from bound existing analysis evidence."""
     destination = Path(destination).absolute()
     if cue_policy == 'first_sustained_phrase':
-        if vocal_anchor_policy != 'first_sustained_phrase_v1':
+        if vocal_anchor_policy not in ('first_sustained_phrase_v1', 'first_sustained_context_v1'):
             raise ValueError('Sustained phrase cue requires its separate explicit anchor policy.')
     elif (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
             or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
@@ -1468,6 +1485,23 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
         grouping = selection['cue_selection']['vocal_activity']['voice_grouping']
         result['sustained_phrase_preservation_v1'] = {
             'schema': 'sustained-phrase-span-preservation-v1', 'policy': vocal_anchor_policy,
+            'protected_source_span_frames': span,
+            'protected_output_span_frames': [len(prefix)+span[0]-cue, len(prefix)+span[1]-cue],
+            'selected_group_index': grouping['selected_group_index'],
+            'omitted_prefix_group_indices': grouping['omitted_prefix_group_indices'],
+            'acoustic_onset_source_frame': selection['cue_selection']['vocal_onset_frame'],
+            'bar_cue_source_frame': cue, 'protected_span_preroll_frames': protected_frames,
+            'source_preroll_start_frame': preroll_source_start,
+            'source_pickup_head_fade_frames': junction['source_pickup_head_fade_frames'],
+            'protected_tail_frames': melody_entry.get('protected_tail_frames', 0),
+            'protected_span_trimmed_or_shifted': False, 'earlier_voice_classified_as_effects': False,
+            'first_phonation_or_lead_vocal_qualified': False}
+
+    if vocal_anchor_policy == 'first_sustained_context_v1':
+        span, protected_frames = _context_span(selection, cue, width)
+        grouping = selection['cue_selection']['vocal_activity']['voice_grouping']
+        result['sustained_context_preservation_v1'] = {
+            'schema': 'sustained-context-span-preservation-v1', 'policy': vocal_anchor_policy,
             'protected_source_span_frames': span,
             'protected_output_span_frames': [len(prefix)+span[0]-cue, len(prefix)+span[1]-cue],
             'selected_group_index': grouping['selected_group_index'],
@@ -1622,7 +1656,7 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
     from .jobs import run_worker
     source, output_root = Path(source).resolve(strict=True), Path(output_root).absolute()
     if cue_policy == 'first_sustained_phrase':
-        if vocal_anchor_policy != 'first_sustained_phrase_v1':
+        if vocal_anchor_policy not in ('first_sustained_phrase_v1', 'first_sustained_context_v1'):
             raise ValueError('Sustained phrase cue requires its separate explicit anchor policy.')
     elif (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
             or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
@@ -1670,6 +1704,7 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
         evidence = run_worker(source, output_root/'analysis', module='djai.intro_worker',
                               result_name='intro.json', parameters={
                                   'mode': 'vocal_evidence', 'language': language,
+                                   **({'word_context_policy': vocal_anchor_policy} if vocal_anchor_policy == 'first_sustained_context_v1' else {}),
                                   'separation_path': str(Path(separation_path).resolve(strict=True)),
                                   'grid_path': str(Path(grid_path).resolve(strict=True)),
                                   'separation_sha256': file_hash(Path(separation_path)),
@@ -1691,3 +1726,209 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
                           vocal_evidence_sha256=file_hash(Path(vocal_evidence_path)))
     return run_worker(source, output_root, module='djai.intro_worker', result_name='intro.json',
                       parameters=parameters, timeout_seconds=remaining(600), memory_mib=512)
+
+
+
+def _context_report_projection(report, context, canonical):
+    """Replay the additional raw decoder; never trust saved accepted/context words."""
+    from .intro_selection import phrase_context_window
+    from .lyrics_worker import inspect_decoded_segments
+    if (report.get('schema') != 'phrase-context-word-timing-v1'
+            or report.get('word_context_policy') != 'first_sustained_context_v1'
+            or report.get('source_sha256') != context['source_sha256']
+            or report.get('source_timeline') != context['native_source_timeline']
+            or report.get('model') != context['word_model'] or report.get('backend') != 'turbo-int8'
+            or report.get('canonical') != canonical or report.get('time_origin_seconds') != 0
+            or report.get('global_opening_report_replaced') is not False
+            or report.get('decoder_parameters') != {'language': None, 'task': 'transcribe',
+                'word_timestamps': True, 'temperature': 0, 'beam_size': 3,
+                'condition_on_previous_text': False, 'vad_filter': False}):
+        raise ValueError('Context decoder/source/model/canonical association differs.')
+    if context['grouping'].get('status') == 'unsupported':
+        if (report.get('status') != 'unsupported' or report.get('reason') != context['grouping']['reason']
+                or report.get('additional_context_calls') != 0):
+            raise ValueError('Unsupported context grouping was relabeled.')
+        return {'schema': 'validated-phrase-context-v1', 'status': 'unsupported', 'reason': report['reason']}
+    geometry = phrase_context_window(context['grouping'], context['sample_rate_hz'], context['frames'], canonical['frames'])
+    window = report.get('window')
+    if report.get('status') != 'complete' or report.get('additional_context_calls') != 1 or window != geometry or not isinstance(report.get('decoded_segments'), list) or len(report['decoded_segments']) > 1024:
+        raise ValueError('Context raw window offset/group/native geometry differs.')
+    accepted, _ = inspect_decoded_segments(report['decoded_segments'], geometry['start_seconds'], geometry['end_seconds']-geometry['start_seconds'])
+    if accepted != report.get('segments'):
+        raise ValueError('Context accepted words differ from the raw decoder.')
+    detected = report.get('detected_language')
+    if not isinstance(detected, dict) or not isinstance(detected.get('code'), (str, type(None))):
+        raise ValueError('Context language provenance is missing.')
+    rate = context['sample_rate_hz']; words = []
+    for segment in accepted:
+        for word in segment['words']:
+            first, last = round(word['start_seconds']*rate), round(word['end_seconds']*rate)
+            if not 0 <= first < last <= context['frames'] or not word['text'].strip():
+                raise ValueError('Context raw word lies outside the native source.')
+            words.append({'start_frame': first, 'end_frame': last, 'text': word['text'],
+                'score': word['score'], 'language': detected['code'], 'segment_text': segment['text']})
+    return {'schema': 'validated-phrase-context-v1', 'status': 'complete',
+        'source_sha256': context['source_sha256'], 'canonical_frames_16k': canonical['frames'],
+        'window': geometry, 'words': words, 'grid_reference': report['grid_reference']}
+
+
+def _context_vocal_projection(result, root, source):
+    """Validate original complete reports first, then the genuinely additional report."""
+    if result.get('_report_path_rebindings'):
+        raise ValueError('Context policy currently requires original owned evidence, not rebound context paths.')
+    if (result.get('word_context_policy') != 'first_sustained_context_v1'
+            or set(result.get('reports', {})) != {'voice', 'words', 'phrase_context'}):
+        raise ValueError('Additional context report is missing or another policy was supplied.')
+    record = result['reports']['phrase_context']; exports = result['evidence_exports_sha256']
+    if not isinstance(record, dict) or set(record) != {'path', 'sha256'}:
+        raise ValueError('Typed context report reference differs.')
+    path = Path(record['path']).absolute()
+    if (Path(root) not in path.parents or path.resolve(strict=True) != path
+            or exports.get(str(path)) != record['sha256'] or file_hash(path) != record['sha256']):
+        raise ValueError('Additional context report changed or escaped its original owner.')
+    base = dict(result, reports={k: result['reports'][k] for k in ('voice', 'words')},
+                evidence_exports_sha256={k: v for k, v in exports.items() if k != str(path)})
+    original_exports, context = _vocal_report_projection(base, root, source, include_sustained_context=True)
+    report = _read(path); words = _read(result['reports']['words']['path'])
+    if words.get('language') is not None:
+        raise ValueError('Context policy cannot inherit a global decoder language hint.')
+    phrase = _context_report_projection(report, context, words['canonical'])
+    grid_record = report.get('grid_reference')
+    if not isinstance(grid_record, dict) or set(grid_record) != {'path', 'sha256'}:
+        raise ValueError('Context needs its original observed grid proof.')
+    grid_path = Path(grid_record['path']).absolute()
+    if (grid_path.resolve(strict=True) != grid_path
+            or result['dependencies_sha256'].get(str(grid_path)) != grid_record['sha256']
+            or file_hash(grid_path) != grid_record['sha256'] or _read(grid_path).get('source_sha256') != result['source_sha256']):
+        raise ValueError('Context observed grid belongs to another original source or owner.')
+    if set(exports) != set(original_exports)|{str(path)}:
+        raise ValueError('Exactly the old four exports plus one real context report are required.')
+    phrase.update(report_path=str(path), report_sha256=record['sha256'])
+    _verify(exports)
+    _verify(result['dependencies_sha256'])
+    return exports, context, phrase
+
+def _replay_context_activity(activity):
+    """Bind group replay to the original validated report, never saved labels."""
+    from .intro_worker import voice_intervals
+    from .intro_selection import sustained_phrase_groups, context_phrase_record, _same_sustained_record
+    if (activity.get('schema') != 'first-sustained-context-anchor-v1'
+            or activity.get('evidence_kind') != 'first_sustained_context_phrase'
+            or activity.get('vocal_anchor_policy') != 'first_sustained_context_v1'):
+        raise ValueError('Sustained phrase evidence needs its own unmodified schema and policy.')
+    context = activity.get('raw_voice_context', {})
+    path = Path(context.get('voice_report_path', '')).absolute()
+    if path.resolve(strict=True) != path or file_hash(path) != context.get('voice_report_sha256'):
+        raise ValueError('Sustained phrase raw voice report changed or became an alias.')
+    voice = _read(path)
+    rate, frames, end = context.get('sample_rate_hz'), context.get('frames'), context.get('coverage_end_frame')
+    if (voice.get('source_sha256') != context.get('source_sha256')
+            or voice.get('model') != context.get('model')
+            or voice.get('source_timeline') != context.get('native_source_timeline')
+            or voice.get('configuration', {}).get('diagnostic_threshold') != .51
+            or voice.get('configuration', {}).get('comparison') != 'strictly_greater'):
+        raise ValueError('Sustained phrase report/source/model configuration association differs.')
+    events = voice_intervals(voice, rate, frames, end, retain_short_positive=True)
+    if (not _same_sustained_record(events, context.get('all_positive_intervals'))
+            or not _same_sustained_record(sustained_phrase_groups(events, rate, frames, end), context.get('grouping'))):
+        raise ValueError('Sustained phrase events or group membership differ from the actual raw report.')
+    word_path = Path(context.get('words_report_path', '')).absolute()
+    if word_path.resolve(strict=True) != word_path or file_hash(word_path) != context.get('words_report_sha256'):
+        raise ValueError('Sustained phrase original ASR report changed.')
+    words = _read(word_path)
+    if (words.get('source_sha256') != context.get('source_sha256')
+            or words.get('model') != context.get('word_model')
+            or words.get('source_timeline') != voice.get('source_timeline')
+            or words.get('time_origin_seconds') != 0):
+        raise ValueError('Sustained phrase ASR/report source-clock association changed.')
+    from .lyrics_worker import inspect_decoded_segments
+    projected, offset = [], 0.
+    for window in words.get('windows', []):
+        finish = min(offset+30., end/rate)
+        if window.get('start_seconds') != offset or abs(window.get('end_seconds', -1)-finish) > 1/16000:
+            raise ValueError('Sustained phrase original ASR coverage has a gap or changed boundary.')
+        accepted, _ = inspect_decoded_segments(window.get('decoded_segments'), offset, finish-offset)
+        if accepted != window.get('segments'):
+            raise ValueError('Sustained phrase ASR accepted words differ from the raw decoder.')
+        for segment in accepted:
+            for word in segment['words']:
+                first, last = round(word['start_seconds']*rate), round(word['end_seconds']*rate)
+                if 0 <= first < last <= end and word['text'].strip():
+                    projected.append({'start_frame': first, 'end_frame': last, 'text': word['text'],
+                        'score': word['score'], 'language': window['detected_language']['code'], 'segment_text': segment['text']})
+        offset = finish
+    transcript = activity.get('original_transcription', {})
+    if abs(offset-end/rate) > 1/16000 or transcript.get('words') != projected:
+        raise ValueError('Sustained phrase original transcription was erased or changed.')
+    supplied = activity.get('phrase_context', {})
+    report_path = Path(supplied.get('report_path', '')).absolute()
+    if report_path.resolve(strict=True) != report_path or file_hash(report_path) != supplied.get('report_sha256'):
+        raise ValueError('Original context report changed.')
+    report = _read(report_path)
+    phrase = _context_report_projection(report, context, words['canonical'])
+    phrase.update(report_path=str(report_path), report_sha256=supplied['report_sha256'])
+    if not _same_sustained_record(phrase, supplied):
+        raise ValueError('Context word projection or source/window association changed.')
+    grid_record = report['grid_reference']; grid_path = Path(grid_record['path']).absolute()
+    if grid_path.resolve(strict=True) != grid_path or file_hash(grid_path) != grid_record['sha256']:
+        raise ValueError('Original context grid changed.')
+    replay = context_phrase_record(context, transcript, phrase, _read(grid_path), activity.get('pickup_policy'))
+    if not _same_sustained_record(activity, dict(replay, method=activity.get('method'), vocals_sha256=activity.get('vocals_sha256'))):
+        raise ValueError('Context entry group, active cut, original words or protected span changed.')
+    if file_hash(report_path) != supplied['report_sha256'] or file_hash(grid_path) != grid_record['sha256']:
+        raise ValueError('Original context report/grid changed during replay.')
+    return replay
+
+def _context_span(selection, cue, width):
+    entry = selection.get('cue_selection', {}); activity = entry.get('vocal_activity', {})
+    replay = _replay_context_activity(activity)
+    span, onset = replay['protected_source_span_frames'], replay['onset_frame']
+    if (selection.get('cue_policy') != 'first_sustained_phrase'
+            or any(type(x) is not int for x in [*span, onset, cue, width])
+            or not 0 <= span[0] <= onset < span[1] or width <= 0):
+        raise ValueError('A separate sustained phrase cue and native protected span are required.')
+    preroll = max(0, cue-span[0]); start = max(0, cue-width)
+    head = min(128, cue-start) if cue-start > 1 else 0
+    if (preroll and span[0] < start+head
+            or entry.get('protected_span_preroll_frames') != preroll
+            or entry.get('protected_vocal_source_span_frames') != span):
+        raise ValueError('Selected sustained phrase or original lexical pickup cannot be trimmed or head-faded.')
+    return span, preroll
+
+def _verify_context_anchor(result):
+    cue, output = result.get('cue_source_frame'), result.get('cue_output_frame')
+    final_bar = result.get('construction', {}).get('final_bar_start_frame')
+    if any(type(v) is not int for v in (cue, output, final_bar)):
+        raise ValueError('Sustained phrase publication lacks native integer cue geometry.')
+    selection = result.get('selection', {}); entry = selection.get('cue_selection', {})
+    activity = entry.get('vocal_activity', {}); context = activity.get('raw_voice_context', {})
+    span, preroll = _context_span(selection, cue, output-final_bar)
+    proof = result.get('sustained_context_preservation_v1', {}); junction = result['junction']
+    onset = activity['onset_frame']
+    if (proof.get('schema') != 'sustained-context-span-preservation-v1'
+            or proof.get('policy') != 'first_sustained_context_v1'
+            or 'acoustic_anchor_preservation' in result or 'acoustic_voice_anchor_preservation_v2' in result
+            or context.get('source_sha256') != result.get('source_sha256')
+            or result.get('dependencies_sha256', {}).get(context.get('voice_report_path')) != context.get('voice_report_sha256')
+            or result.get('dependencies_sha256', {}).get(context.get('words_report_path')) != context.get('words_report_sha256')
+            or not result.get('verification', {}).get('body_uniform_gain_equivalence')
+            or 'sustained_phrase_preservation_v1' in result
+            or result.get('dependencies_sha256', {}).get(activity['phrase_context']['report_path']) != activity['phrase_context']['report_sha256']
+            or result.get('dependencies_sha256', {}).get(activity['phrase_context']['grid_reference']['path']) != activity['phrase_context']['grid_reference']['sha256']
+            or entry.get('vocal_onset_frame') != onset or entry.get('source_frame') != cue
+            or selection.get('cue_source_frame') != cue
+            or proof.get('protected_source_span_frames') != span
+            or proof.get('protected_output_span_frames') != [output+span[0]-cue, output+span[1]-cue]
+            or proof.get('selected_group_index') != activity['voice_grouping']['selected_group_index']
+            or proof.get('omitted_prefix_group_indices') != activity['voice_grouping']['omitted_prefix_group_indices']
+            or proof.get('acoustic_onset_source_frame') != onset or proof.get('bar_cue_source_frame') != cue
+            or proof.get('protected_span_preroll_frames') != preroll
+            or proof.get('source_preroll_start_frame') != max(0, cue-(output-final_bar))
+            or junction.get('source_preroll_start_frame') != proof.get('source_preroll_start_frame')
+            or proof.get('source_pickup_head_fade_frames') != junction.get('source_pickup_head_fade_frames')
+            or proof.get('protected_tail_frames') != junction.get('melody_entry', {}).get('protected_tail_frames', 0)
+            or proof.get('protected_tail_frames', 0) < preroll or junction.get('trimmed_preroll_frames') != 0
+            or proof.get('protected_span_trimmed_or_shifted') is not False
+            or proof.get('earlier_voice_classified_as_effects') is not False
+            or proof.get('first_phonation_or_lead_vocal_qualified') is not False):
+        raise ValueError('Sustained phrase publication or permitted-prefix mapping is inconsistent.')

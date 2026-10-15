@@ -1,0 +1,181 @@
+name: Installed contextual vocal cue integration
+on:
+  push:
+    branches: [codex/installed-context-cue-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed installed context commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: installed-context-cue-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact installed source successor and all259 current Python bodies
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a])
+          head=os.environ['GITHUB_SHA'];parent='5edda3ee3be500c25f90038ef6a70705eedabeff';mp='development/installed-context-cue/SOURCE-MANIFEST.json'
+          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/installed-context-cue-20261015'
+          m=json.loads(pathlib.Path(mp).read_bytes());assert m['parent']==parent and m['canonical_source_changed'] is True
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{mp}
+          expected={'src/djai/'+n+'.py' for n in ('cli','intro_selection','intro_preparation','intro_worker')}
+          assert set(git('diff','--name-only',parent,head,'--','src','tests').decode().splitlines())==expected
+          for name,row in m['files'].items():
+              b=pathlib.Path(name).read_bytes();assert b==git('show',head+':'+name) and len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              if name.endswith('.py'):ast.parse(b)
+          assert m['canonical_counts']=={'src':124,'tests':135} and len(m['canonical_python'])==259
+          for scope,count in m['canonical_counts'].items():
+              names=[n for n in git('ls-tree','-r','--name-only',head,'--',scope).decode().splitlines() if n.endswith('.py')]
+              assert len(names)==count and set(names)=={n for n in m['canonical_python'] if n.startswith(scope+'/')}
+          for name,row in m['canonical_python'].items():
+              b=pathlib.Path(name).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+          for name in ('src/djai/jobs.py','src/djai/drum_refinement.py','src/djai/drum_refinement_model.py','src/djai/drum_refinement_worker.py','tests/test_drum_refinement.py','tests/test_analysis_obligation_queue.py','tests/fixtures/queue-source-population-v4.json','development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json'):
+              assert git('show',head+':'+name)==git('show',parent+':'+name)
+          assert m['old707_is_historical_not_current_qualification'] is True
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Fixed software dependencies
+        run: python -m pip install -e '.[dev]' PyYAML==6.0.2
+      - name: Context, sustained, V2, original legacy and refinement controls
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/installed-context-cue/test_installed_context.py
+          development/first-sustained-phrase/test_first_sustained_phrase.py
+          development/acoustic-voice-anchor-v2/test_acoustic_voice_v2.py
+          tests/test_intro_selection.py tests/test_intro_preparation.py tests/test_intro_audio.py tests/test_intro_worker.py
+          development/acoustic-phrase-anchor-red/test_acoustic_phrase_anchor_red.py
+          development/acoustic-phrase-anchor-production/test_acoustic_anchor_integration.py
+          development/vocal-path-rebinding-red/test_vocal_path_rebinding.py
+          tests/test_drum_refinement.py --junitxml=verification/installed-context-focused.xml
+      - name: Require437 unique controls and original6003072 guard
+        shell: python
+        run: |
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/installed-context-focused.xml').getroot().iter('testcase'))
+          assert len(cases)==437 and len({(c.get('classname'),c.get('name')) for c in cases})==437
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert sum(c.get('classname')=='development.installed-context-cue.test_installed_context' for c in cases)==28
+          assert sum(c.get('classname')=='tests.test_drum_refinement' for c in cases)==26
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
+          p=guards[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True and len(g['source_hashes_at_launch'])==124
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+          for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installed-context-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/**
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+  installed:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Build actual wheel and isolated independent installation
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip wheel --no-deps . --wheel-dir "$RUNNER_TEMP/context-wheel"
+          python -m venv "$RUNNER_TEMP/context-venv"
+          "$RUNNER_TEMP/context-venv/bin/python" -m pip install "$RUNNER_TEMP"/context-wheel/*.whl pytest==8.4.2 PyYAML==6.0.2
+          "$RUNNER_TEMP/context-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/context-packages.txt"
+          mkdir "$RUNNER_TEMP/context-outside-checkout"
+          cp development/installed-drum-refinement/test_installed_wheel.py "$RUNNER_TEMP/context-outside-checkout/test_installed_wheel.py"
+          printf '[pytest]\n' > "$RUNNER_TEMP/context-outside-checkout/pytest.ini"
+          python -c 'import os,pathlib,shutil; assert shutil.disk_usage(pathlib.Path(os.environ["RUNNER_TEMP"])).free>=2*1024**3'
+      - name: Reused28 contextual integration and3 refinement controls through actual installed modules
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/context-outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/context-venv/bin/python" -I -B "$GITHUB_WORKSPACE/scripts/run_guarded_check.py" --minimum-launch-mib 1536 -- "$RUNNER_TEMP/context-venv/bin/python" -I -B -c '
+          import hashlib,json,os,pathlib,sysconfig,pytest
+          os.chdir(pathlib.Path(os.environ["RUNNER_TEMP"])/"context-outside-checkout")
+          from djai import cli,intro_selection,intro_preparation,intro_worker,jobs
+          from djai import drum_refinement,drum_refinement_model,drum_refinement_worker
+          package=pathlib.Path(jobs.__file__).resolve().parent;site=pathlib.Path(sysconfig.get_paths()["purelib"]).resolve()
+          assert package.is_relative_to(site) and all(pathlib.Path(m.__file__).resolve().parent==package for m in (cli,intro_selection,intro_preparation,intro_worker,drum_refinement,drum_refinement_model,drum_refinement_worker))
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]);outside=pathlib.Path.cwd();manifest=json.loads((root/"development/installed-context-cue/SOURCE-MANIFEST.json").read_bytes())
+          def prove():
+              rows={p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in jobs._implementation_paths()}
+              expected={pathlib.PurePosixPath(n).name:r for n,r in manifest["canonical_python"].items() if n.startswith("src/djai/")}
+              assert len(rows)==124 and rows==expected
+              return rows
+          before=prove()
+          rc=pytest.main(["-q","--import-mode=importlib","-c",str(outside/"pytest.ini"),"-o","addopts=","--junitxml="+str(outside/"installed-context-wheel.xml"),str(root/"development/installed-context-cue/test_installed_context.py"),str(outside/"test_installed_wheel.py")])
+          assert prove()==before
+          (outside/"installed-module-provenance.json").write_text(json.dumps({"head":os.environ["GITHUB_SHA"],"module_root":str(package),"outside_checkout":str(outside),"installed_modules":before,"exit_code":rc,"learned_models_or_natural_song_inference":False,"professional_or_cue_accuracy_qualified":False},indent=2,sort_keys=True)+"\n")
+          raise SystemExit(rc)
+          '
+      - name: Require31 installed controls and the original resource guard
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
+          outside=pathlib.Path(os.environ['RUNNER_TEMP'])/'context-outside-checkout';cases=list(ET.parse(outside/'installed-context-wheel.xml').getroot().iter('testcase'))
+          assert len(cases)==31 and len({(c.get('classname'),c.get('name')) for c in cases})==31
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          provenance=json.loads((outside/'installed-module-provenance.json').read_bytes());assert provenance['head']==os.environ['GITHUB_SHA'] and provenance['exit_code']==0 and len(provenance['installed_modules'])==124
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
+          p=guards[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True and len(g['source_hashes_at_launch'])==124
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+          for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installed-context-wheel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/context-outside-checkout/installed-context-wheel.xml
+            ${{ runner.temp }}/context-outside-checkout/installed-module-provenance.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+            ${{ runner.temp }}/context-packages.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

@@ -55,9 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     intro_parser.add_argument('--export-mp3', action='store_true',
                               help='Also publish a separately peak-verified MP3 under the final peak policy')
     intro_parser.add_argument('--vocal-anchor-policy',
-                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2', 'first_sustained_phrase_v1'],
+                              choices=['corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2', 'first_sustained_phrase_v1', 'first_sustained_context_v1'],
                               default='corroborated_word_timestamp',
-                              help='V1 protects the first word; V2 selects earliest voice. first_sustained_phrase_v1 requires its separate cue policy and audits omitted prefix voice; none certifies lead or first phonation')
+                              help='V1 protects the first word; V2 selects earliest voice. first_sustained_phrase_v1 requires its separate cue policy and audits omitted prefix voice; first_sustained_context_v1 additionally audits one source-derived ASR window at the active cut; none certifies lead or first phonation')
     intro_parser.add_argument('--vocal-pickup-policy',
                               choices=['preserve_bounded_pickup', 'containing_bar', 'preserve_half_beat_pickup'],
                               default='preserve_bounded_pickup',

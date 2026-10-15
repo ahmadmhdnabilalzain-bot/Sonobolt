@@ -245,6 +245,8 @@ def sustained_phrase_mapping(result):
 
 def anchor_mapping(result):
     """Independent source-frame association check; no renderer implementation."""
+    if result.get('vocal_anchor_policy') == 'first_sustained_context_v1':
+        return context_phrase_mapping(result)
     if result.get('vocal_anchor_policy') == 'first_sustained_phrase_v1':
         return sustained_phrase_mapping(result)
     if result.get('vocal_anchor_policy') == 'acoustic_phrase_start_v2':
@@ -555,5 +557,279 @@ def main():
     C.atomic(export/'SUMMARY.json',summary)
     prove();print(json.dumps({'regression_completed':True,'cases':2,'returned_audio':False,'engineering_passed':engineering,'statuses':[r['status'] for r in results]}));return 0
 
+
+
+
+def _independent_context_words(result, activity, context, grouping, global_words, global_lexical, events, caption):
+    """Independent raw/context/window/bar replay; imports no selector or producer helper."""
+    import statistics
+    import soundfile as sf
+    from djai.lyrics_worker import inspect_decoded_segments
+    supplied=activity['phrase_context'];path=Path(supplied['report_path'])
+    if (path.resolve(strict=True)!=path or digest(path)!=supplied['report_sha256']
+            or result['dependencies_sha256'].get(str(path))!=supplied['report_sha256']):
+        raise ValueError('Independent context original report proof differs')
+    report=json.loads(path.read_bytes());rate,frames=context['sample_rate_hz'],context['frames']
+    selected=grouping['selected_group_index'];group=grouping['groups'][selected];onset=group['start_frame']
+    canonical=global_words['canonical'];cp=Path(canonical['path']);header=sf.info(cp)
+    if (cp.resolve(strict=True)!=cp or digest(cp)!=canonical['sha256']
+            or (header.samplerate,header.channels,header.frames)!=(16000,1,canonical['frames'])
+            or abs(header.frames/16000-frames/rate)>.02):
+        raise ValueError('Independent actual context decode geometry differs')
+    start=max(0,round((onset/rate-5)*16000));end=min(header.frames,start+480000)
+    window={'start_sample_16k':start,'end_sample_16k':end,'start_seconds':start/16000,'end_seconds':end/16000,
+        'native_start_frame':round(start/16000*rate),'native_end_frame':min(frames,round(end/16000*rate)),
+        'sample_rate_hz':16000,'channels':1,'native_sample_rate_hz':rate,'native_frames':frames,
+        'native_time_origin_seconds':0,'selected_group_index':selected,'selected_group_start_frame':onset,
+        'policy':'one_original_30s_window_starting_group_minus5s_clipped_to_source'}
+    if (not start<end or report.get('schema')!='phrase-context-word-timing-v1'
+            or report.get('status')!='complete' or report.get('word_context_policy')!='first_sustained_context_v1'
+            or report.get('source_sha256')!=result['source_sha256'] or report.get('source_timeline')!=context['native_source_timeline']
+            or report.get('canonical')!=canonical or report.get('model')!=context['word_model']
+            or report.get('backend')!='turbo-int8' or report.get('time_origin_seconds')!=0
+            or report.get('window')!=window or report.get('global_opening_report_replaced') is not False
+            or report.get('additional_context_calls')!=1
+            or report.get('decoder_parameters')!={'language':None,'task':'transcribe','word_timestamps':True,
+                'temperature':0,'beam_size':3,'condition_on_previous_text':False,'vad_filter':False}
+            or not isinstance(report.get('decoded_segments'),list) or len(report['decoded_segments'])>1024):
+        raise ValueError('Independent context source/settings/offset/group identity differs')
+    accepted,_=inspect_decoded_segments(report['decoded_segments'],start/16000,(end-start)/16000)
+    if accepted!=report.get('segments'):raise ValueError('Independent contextual accepted/raw decoder conflict')
+    projected=[]
+    for segment in accepted:
+        for word in segment['words']:
+            a,b=round(word['start_seconds']*rate),round(word['end_seconds']*rate)
+            if not 0<=a<b<=frames or not word['text'].strip():raise ValueError('Independent context native word invalid')
+            projected.append({'start_frame':a,'end_frame':b,'text':word['text'],'score':word['score'],
+                'language':report['detected_language']['code'],'segment_text':segment['text']})
+    expected_phrase={'schema':'validated-phrase-context-v1','status':'complete','source_sha256':result['source_sha256'],
+        'canonical_frames_16k':header.frames,'window':window,'words':projected,'grid_reference':report['grid_reference'],
+        'report_path':str(path),'report_sha256':digest(path)}
+    if json.dumps(supplied,sort_keys=True)!=json.dumps(expected_phrase,sort_keys=True):
+        raise ValueError('Independent contextual projection or report association differs')
+    gp=Path(report['grid_reference']['path']);gh=report['grid_reference']['sha256']
+    if gp.resolve(strict=True)!=gp or digest(gp)!=gh or result['dependencies_sha256'].get(str(gp))!=gh:
+        raise ValueError('Independent original observed grid proof differs')
+    grid=json.loads(gp.read_bytes());beats,down=grid['beat_frames'],grid['downbeat_indices'];meter=grid['beats_per_bar']
+    if (grid.get('source_sha256')!=result['source_sha256'] or grid.get('status')!='estimated'
+            or grid.get('sample_rate_hz')!=rate or grid.get('time_origin_seconds',0)!=0 or isinstance(grid.get('time_origin_seconds'),bool)
+            or type(meter) is not int or not 2<=meter<=7
+            or not isinstance(beats,list) or any(type(v) is not int or not 0<=v<=frames for v in beats)
+            or any(a>=b for a,b in zip(beats,beats[1:])) or len(down)<5
+            or any(type(v) is not int or not 0<=v<len(beats) for v in down)
+            or any(a>=b for a,b in zip(down,down[1:]))):
+        raise ValueError('Independent source bar geometry is invalid')
+    preceding=[i for i in down if beats[i]<=onset]
+    if not preceding:raise ValueError('Independent context has no observed preceding bar')
+    index=preceding[-1];supported=[down[i:i+5] for i in range(len(down)-4)
+        if down[i:i+5]==list(range(down[i],down[i]+4*meter+1,meter))]
+    stable=False
+    for sequence in supported:
+        anchors=beats[sequence[0]:sequence[-1]+1];spans=[b-a for a,b in zip(anchors,anchors[1:])]
+        period=statistics.mean(spans)
+        cv=statistics.pstdev(spans)/period
+        residual=max(abs(v-(anchors[0]+j*(anchors[-1]-anchors[0])/(len(anchors)-1))) for j,v in enumerate(anchors))/period
+        stable=stable or cv<=.03 and residual<=.03
+    if not stable:raise ValueError('Independent context lacks a stable observed donor window')
+    support=next((v for v in supported if index in v),None);policy=activity['pickup_policy']
+    if policy not in ('preserve_bounded_pickup','containing_bar','preserve_half_beat_pickup'):
+        raise ValueError('Independent context pickup policy invalid')
+    if support is None or index+meter not in down or not beats[index]<=onset<beats[index+meter]:
+        raise ValueError('Independent context bar cannot contain the group start')
+    musical=policy=='preserve_half_beat_pickup'
+    bound=round(statistics.median([b-a for a,b in zip(beats[index:index+meter],beats[index+1:index+meter+1])])/2) if musical else round(rate*.07)
+    following=index+meter;next_support=next((v for v in supported if following in v),None)
+    if (policy in ('preserve_bounded_pickup','preserve_half_beat_pickup') and 0<beats[following]-onset<=bound
+            and next_support is not None and following+meter in down):
+        if musical:
+            next_support=next((v for v in supported if v[0]==following),None)
+            if next_support is None:raise ValueError('Independent context following bar lacks observed support')
+        index,support=following,next_support
+    if index-meter not in down:raise ValueError('Independent contextual previous bar is missing')
+    geometry={'source_beat_index':index,'source_frame':beats[index],'supporting_downbeat_indices':support,
+        'preroll_source_start_frame':beats[index-meter],'body_bar_end_frame':beats[index+meter],
+        'pickup_bound_frames':bound,'pickup_bound_method':'half_median_observed_local_beat' if musical else 'fixed_70ms',
+        'active_cut_source_span_frames':[beats[index-meter],max(beats[index],onset)]}
+    if activity.get('cut_geometry')!=geometry or any(result['selection']['cue_selection'].get(k)!=v for k,v in geometry.items()):
+        raise ValueError('Independent observed active-cut scope or source bar differs')
+    if window['native_start_frame']>beats[index-meter]:raise ValueError('Independent context misses the pickup bar')
+    captions={'music','instrumental','musique','música','musica','musik','музыка','音乐','音樂','音楽','음악','संगीत','موسيقى','الموسيقى'}
+    lexical=[w for w in projected if not (caption(w['text']) in captions and caption(w.get('segment_text',''))==caption(w['text']))]
+    if not lexical or start>0 and any(w['start_frame']<=window['native_start_frame']+max(1,round(rate/16000)) for w in lexical):
+        raise ValueError('Independent contextual lexical output is empty or left-truncated')
+    span=[onset,group['end_frame']];associations=[];local_entry=False
+    for role,words in [('global_diagnostic',global_lexical),('context',lexical)]:
+        for i,word in enumerate(words):
+            a,b=word['start_frame'],word['end_frame']
+            hits=[j for j,event in enumerate(events) if a<event['end_frame'] and event['start_frame']<b]
+            members=[j for j,g in enumerate(grouping['groups']) if any(k in g['event_indices'] for k in hits)]
+            active=a<max(beats[index],onset) and beats[index-meter]<b
+            if active and not hits:raise ValueError('Independent unmatched active-cut lexical conflict')
+            if selected in members:
+                span=[min(span[0],a),max(span[1],b)]
+                if role=='context' and a<onset+8*rate:local_entry=True
+            associations.append({'report_role':role,'lexical_word_index':i,'raw_event_indices':hits,
+                'group_indices':members,'active_cut':active,'diagnostic_outside_active_cut':not active,
+                'retained_omitted_prefix_evidence':any(j<selected for j in members)})
+    if not local_entry or span[0]<beats[index-meter]:raise ValueError('Independent whole contextual pickup cannot fit')
+    if activity.get('global_ASR_erased') is not False or activity.get('outside_cut_global_ASR_is_diagnostic') is not True:
+        raise ValueError('Independent global diagnostic retention policy differs')
+    for p,h in [(path,supplied['report_sha256']),(gp,gh)]:
+        if digest(p)!=h:raise ValueError('Independent context/grid changed during replay')
+    return span,associations
+
+def context_phrase_mapping(result):
+    """Independent original-report/group/native-output checks; no selector import."""
+    entry=result['selection']['cue_selection'];activity=entry['vocal_activity']
+    context=activity['raw_voice_context']; grouping=activity['voice_grouping']
+    proof=result['sustained_context_preservation_v1']; rate=context['sample_rate_hz']
+    frames,end=context['frames'],context['coverage_end_frame']
+    if (result.get('vocal_anchor_policy')!='first_sustained_context_v1'
+            or result['selection'].get('cue_policy')!='first_sustained_phrase'
+            or activity.get('schema')!='first-sustained-context-anchor-v1'
+            or activity.get('evidence_kind')!='first_sustained_context_phrase'
+            or activity.get('vocal_anchor_policy')!='first_sustained_context_v1'
+            or context.get('schema')!='validated-raw-voice-context-v1'
+            or context.get('time_origin_seconds')!=0 or context.get('coverage_start_frame')!=0
+            or context.get('source_sha256')!=result['source_sha256']
+            or type(rate) is not int or not 8000<=rate<=192000
+            or type(frames) is not int or type(end) is not int or not 0<end<=frames
+            or context.get('threshold')!=.51 or context.get('comparison')!='strictly_greater'
+            or context.get('short_positive_events_retained') is not True
+            or context.get('grouping')!=grouping or grouping.get('schema')!='sustained-voice-grouping-v1'):
+        raise ValueError('Independent sustained phrase/source policy association differs')
+    voice_path,word_path=Path(context['voice_report_path']),Path(context['words_report_path'])
+    for path,key in ((voice_path,'voice_report_sha256'),(word_path,'words_report_sha256')):
+        if path.resolve(strict=True)!=path or digest(path)!=context[key] or result['dependencies_sha256'].get(str(path))!=context[key]:
+            raise ValueError('Independent original report hash or owner changed')
+    voice=json.loads(voice_path.read_bytes());words=json.loads(word_path.read_bytes())
+    centers,scores=voice['frame_centers_seconds'],voice['author_smoothed_scores']
+    if (len(centers)!=len(scores) or len(scores)<2 or centers!=[i/70 for i in range(len(scores))]
+            or abs(centers[-1]-frames/rate)>.03
+            or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=1 for v in scores)
+            or voice.get('source_sha256')!=result['source_sha256'] or voice.get('model')!=context['model']
+            or voice.get('source_timeline')!=context['native_source_timeline']
+            or words.get('source_sha256')!=result['source_sha256'] or words.get('model')!=context['word_model']
+            or words.get('source_timeline')!=voice.get('source_timeline')
+            or words.get('time_origin_seconds')!=0 or words.get('status')!='complete'
+            or words.get('evidence_kind')!='word_timing'):
+        raise ValueError('Independent complete score/ASR source clock differs')
+    events=[];start=None
+    for i,score in enumerate(scores[:-1]):
+        a,b=min(end,round(centers[i]*rate)),min(end,round(centers[i+1]*rate))
+        if a==b:break
+        if score>.51 and start is None:start=a
+        if score<=.51 and start is not None:
+            events.append({'start_frame':start,'end_frame':a});start=None
+        if b==end:
+            if start is not None:events.append({'start_frame':start,'end_frame':b});start=None
+            break
+    if start is not None:events.append({'start_frame':start,'end_frame':min(end,round(centers[-1]*rate))})
+    if (json.dumps(events,sort_keys=True)!=json.dumps(context['all_positive_intervals'],sort_keys=True)
+            or json.dumps(events,sort_keys=True)!=json.dumps(grouping['all_positive_intervals'],sort_keys=True)):
+        raise ValueError('Independent raw-event replay differs; earlier voice was changed')
+    groups=[]
+    for i,event in enumerate(events):
+        if not groups or event['start_frame']-events[i-1]['end_frame']>rate:groups.append([])
+        groups[-1].append(i)
+    rows=grouping['groups']
+    if len(rows)!=len(groups) or json.dumps(grouping.get('policy'),sort_keys=True)!=json.dumps({'minimum_voiced_frames':3*rate,'maximum_rest_frames':rate,
+            'qualifying_prefix_frames':8*rate,'minimum_isolation_gap_frames':5*rate},sort_keys=True):
+        raise ValueError('Independent fixed grouping policy differs')
+    qualifiers=[]
+    for i,members in enumerate(groups):
+        a,b=events[members[0]]['start_frame'],events[members[-1]]['end_frame']
+        voiced=sum(events[j]['end_frame']-events[j]['start_frame'] for j in members)
+        count=0;crossing=None
+        for j in members:
+            value=max(0,min(events[j]['end_frame'],a+8*rate)-events[j]['start_frame'])
+            if crossing is None and count+value>=3*rate:crossing=events[j]['start_frame']+3*rate-count
+            count+=value
+        expected={'event_indices':members,'start_frame':a,'end_frame':b,'voiced_frames':voiced,
+            'qualifying_prefix_voiced_frames':count,'qualification_context_end_frame':crossing,
+            'qualifies':crossing is not None,'classification':'unknown_voice'}
+        if json.dumps(rows[i],sort_keys=True)!=json.dumps(expected,sort_keys=True):raise ValueError('Independent group membership or cumulative duration differs')
+        if crossing is not None:qualifiers.append(i)
+    selected=grouping['selected_group_index']
+    if (type(selected) is not int or not qualifiers or selected!=qualifiers[0]
+            or json.dumps(grouping['omitted_prefix_group_indices'])!=json.dumps(list(range(selected)))
+            or grouping['first_positive_event']!=events[0]
+            or any(rows[i]['voiced_frames']>=3*rate for i in range(selected))
+            or rows[selected]['end_frame']==end and end<frames):
+        raise ValueError('Independent earliest sustained group or complete coverage differs')
+    gap=None if selected==0 else rows[selected]['start_frame']-rows[selected-1]['end_frame']
+    if grouping['isolation_gap_frames']!=gap or gap is not None and gap<5*rate:
+        raise ValueError('Independent isolated-prefix five-second rule differs')
+    onset=rows[selected]['start_frame'];span=[onset,rows[selected]['end_frame']]
+    from djai.lyrics_worker import inspect_decoded_segments
+    transcript=activity['original_transcription'];projected=[];offset=0.
+    windows=words.get('windows')
+    if not isinstance(windows,list) or not 1<=len(windows)<=4:
+        raise ValueError('Independent bounded original ASR windows are missing')
+    for window in windows:
+        finish=min(offset+30.,end/rate)
+        if (not isinstance(window,dict) or window.get('start_seconds')!=offset
+                or abs(window.get('end_seconds',-1)-finish)>1/16000
+                or not isinstance(window.get('decoded_segments'),list) or len(window['decoded_segments'])>1024):
+            raise ValueError('Independent original ASR window coverage has a gap or changed origin')
+        accepted,_=inspect_decoded_segments(window['decoded_segments'],offset,finish-offset)
+        if accepted!=window.get('segments'):
+            raise ValueError('Independent accepted ASR rows conflict with the original raw decoder')
+        for segment in accepted:
+            for word in segment['words']:
+                a,b=round(word['start_seconds']*rate),round(word['end_seconds']*rate)
+                if 0<=a<b<=end and word['text'].strip():projected.append({'start_frame':a,'end_frame':b,
+                    'text':word['text'],'score':word['score'],'language':window['detected_language']['code'],'segment_text':segment['text']})
+        offset=finish
+    if (abs(offset-end/rate)>1/16000 or json.dumps(transcript['words'],sort_keys=True)!=json.dumps(projected,sort_keys=True)
+            or transcript['coverage_start_frame']!=0 or transcript['coverage_end_frame']!=end):
+        raise ValueError('Independent original transcription was erased or changed')
+    import unicodedata
+    captions={'music','instrumental','musique','música','musica','musik','музыка','音乐','音樂','音楽','음악','संगीत','موسيقى','الموسيقى'}
+    def caption(value):
+        value=unicodedata.normalize('NFKC',value).casefold().strip()
+        return ''.join(c for c in value if unicodedata.category(c)!='Cf').strip(' [](){}<>♪♫.,!?:;_-—。،؛؟').strip()
+    expected_excluded=[]
+    for i,word in enumerate(projected):
+        normalized=caption(word['text']);segment=caption(word.get('segment_text',''))
+        if normalized in captions and segment==normalized:
+            expected_excluded.append({'word_index':i,'word':dict(word),
+                'reason':'explicit_known_non_lyrical_whole_segment_annotation','normalized_caption':normalized})
+    excluded=activity['excluded_non_lyrical_annotations']
+    if excluded!=expected_excluded:raise ValueError('Independent caption exclusions suppress original lexical evidence')
+    exclusions={row['word_index'] for row in excluded}
+    if len(exclusions)!=len(excluded) or any(projected[row['word_index']]!=row['word'] for row in excluded):
+        raise ValueError('Independent caption exclusion no longer retains original rows')
+    lexical=[word for i,word in enumerate(projected) if i not in exclusions]
+    span,associations=_independent_context_words(result,activity,context,grouping,words,lexical,events,caption)
+    if (activity['lexical_group_associations']!=associations or activity['protected_source_span_frames']!=span
+            or activity['onset_frame']!=onset or grouping['selected_onset_frame']!=onset
+            or activity['lead_phrase_established'] is not False or activity['first_phonation_qualified'] is not False
+            or activity['earlier_voice_classified_as_effects'] is not False):
+        raise ValueError('Independent selected onset/protected span or uncertainty differs')
+    bar,prefix=result['cue_source_frame'],result['cue_output_frame'];width=prefix-result['construction']['final_bar_start_frame']
+    start=max(0,bar-width);preroll=max(0,bar-span[0]);head=min(128,bar-start) if bar-start>1 else 0
+    if (not result.get('verification',{}).get('body_uniform_gain_equivalence')
+            or proof.get('schema')!='sustained-context-span-preservation-v1' or proof.get('policy')!='first_sustained_context_v1'
+            or proof.get('protected_source_span_frames')!=span
+            or proof.get('protected_output_span_frames')!=[prefix+span[0]-bar,prefix+span[1]-bar]
+            or proof.get('selected_group_index')!=selected or proof.get('omitted_prefix_group_indices')!=list(range(selected))
+            or entry['vocal_onset_frame']!=onset or entry['source_frame']!=bar or result['selection']['cue_source_frame']!=bar
+            or proof.get('acoustic_onset_source_frame')!=onset or proof.get('bar_cue_source_frame')!=bar
+            or proof.get('protected_span_preroll_frames')!=preroll or entry.get('protected_span_preroll_frames')!=preroll
+            or proof.get('source_preroll_start_frame')!=start or result['junction'].get('source_preroll_start_frame')!=start
+            or proof.get('source_pickup_head_fade_frames')!=head or result['junction']['source_pickup_head_fade_frames']!=head
+            or preroll and span[0]<start+head or proof.get('protected_tail_frames',0)<preroll
+            or proof.get('protected_tail_frames')!=result['junction']['melody_entry'].get('protected_tail_frames',0)
+            or result['junction']['trimmed_preroll_frames']!=0 or result['verification']['inserted_gap_frames']!=0
+            or proof.get('protected_span_trimmed_or_shifted') is not False
+            or proof.get('earlier_voice_classified_as_effects') is not False
+            or proof.get('first_phonation_or_lead_vocal_qualified') is not False
+            or preroll and entry.get('requires_outgoing_vocals_ended_before_pickup') is not True):
+        raise ValueError('Independent sustained phrase source/output preservation differs')
+    return {'status':'passed_context_phrase_mapping_v1','selected_group_index':selected,
+        'omitted_prefix_group_indices':list(range(selected)),'protected_source_span_frames':span,
+        'protected_output_span_frames':[prefix+span[0]-bar,prefix+span[1]-bar],
+        'first_phonation_or_lead_vocal_qualified':False,'earlier_voice_classified_as_effects':False}
 
 if __name__=='__main__':raise SystemExit(main())
