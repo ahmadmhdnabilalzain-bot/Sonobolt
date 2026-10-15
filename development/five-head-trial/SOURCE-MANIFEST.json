@@ -1,0 +1,44 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/five-head-trial.yml": {
+      "bytes": 15791,
+      "sha256": "6b4eb9613663eda565a4b4716525f7898f59778855c2be4a1c3975efe0ef135f"
+    },
+    "development/five-head-reusable-candidate/README.md": {
+      "bytes": 7144,
+      "sha256": "e7be97c1016854e25fe235fca7ba942e00c0635ed12db7eaa57bdafcf7029d8a"
+    },
+    "development/five-head-reusable-candidate/SOURCE.json": {
+      "bytes": 9122,
+      "sha256": "1cd7095a079b64ea81cdc2261d0563674d200b954537f7acfe516efe80f70bd9"
+    },
+    "development/five-head-reusable-candidate/provider.py": {
+      "bytes": 21186,
+      "sha256": "4b2f336b98f384b2f9ba39a7c2521ff9ea368832304f8860ad90883f969e8a09"
+    },
+    "development/five-head-reusable-candidate/test_provider.py": {
+      "bytes": 15181,
+      "sha256": "4780582edf289e438c935092061cee76fcd6c69d10a2d442c88e87203bf37371"
+    },
+    "development/five-head-trial/README.md": {
+      "bytes": 8158,
+      "sha256": "c3338c25842368a773ed2050bb02a1059d29c0463538931074aaa83a768c910c"
+    },
+    "development/five-head-trial/SOURCE.json": {
+      "bytes": 15032,
+      "sha256": "26b7a5aad07ea56b09a9c043a4122a7f32bdee1ecb3e94b760c0a69827b84de6"
+    },
+    "development/five-head-trial/runner.py": {
+      "bytes": 25674,
+      "sha256": "bd62468a7aec6009e1d88fc895ba39eff05739b6649703b0e064d735db074f0c"
+    },
+    "development/five-head-trial/test_runner.py": {
+      "bytes": 14028,
+      "sha256": "02129b312dc9632458bc335f040c032a3d510d65ae6ab9efeab2dc9034b93683"
+    }
+  },
+  "parent": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+  "schema": "fixed-five-head-ten-file-source-manifest-v1",
+  "scope": "Fixed V08 full40second reference measurement and Rxbyn native30second listening preview; one BSR plus one five-head model per case, original900 guard; no universal or professional quality qualification"
+}
