@@ -725,7 +725,7 @@
     {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+      "sha256": "5a9dcf41a9f06475ad1237bb1e7ab4ddeaf26e54e213ee67a68c40485d6f9a9e"
     },
     {
       "bytes": 4545,
@@ -960,7 +960,7 @@
     {
       "bytes": 15333,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
-      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+      "sha256": "900b0b8007c0318cc7811995302e9d419e435949fc645702b1e9c8df8bb07604"
     },
     {
       "bytes": 4491,
@@ -993,9 +993,9 @@
       "sha256": "f99ad20535f045a024148210165fd27fab292702bf8df83dd099fa9afbdc4212"
     },
     {
-      "bytes": 13538,
+      "bytes": 13537,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
-      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+      "sha256": "cea26cfac5a5a71c0c1fb1f6602b036cd6fd9eebcea58d9222971a6e2891775a"
     },
     {
       "bytes": 77008,
@@ -2225,9 +2225,9 @@
       "sha256": "a5fc22f431d6bdd563633f4c66459b4f4e8066f2ec082e199ce0e4c542658354"
     },
     {
-      "bytes": 71884,
+      "bytes": 72720,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "0a673852ab098a83827cdb42334ad09940ea50007df6e315ea538746b70e0cf4"
+      "sha256": "c2e33318a6c27b4398fe2858afde5112b234000fa5d62db9ddad04aa1b41ba8d"
     },
     {
       "bytes": 3124,
@@ -2722,7 +2722,7 @@
     {
       "bytes": 25586,
       "path": "development/adjacent-tempo-set-performance-candidate/test_set_connection.py",
-      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+      "sha256": "5a9dcf41a9f06475ad1237bb1e7ab4ddeaf26e54e213ee67a68c40485d6f9a9e"
     },
     {
       "bytes": 4545,
@@ -2732,12 +2732,12 @@
     {
       "bytes": 24473,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
-      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+      "sha256": "5d145a7532dcf8084febf844243c23c9c05eb305a08859dc044a384c6da8b046"
     },
     {
-      "bytes": 99648,
+      "bytes": 100484,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "6d781e7b32e6825ef23a7c7476ac44036e6c96521ec79ff8426c23bb2dec44f7"
+      "sha256": "93eccaaf451ce8aebd8e4f1cc7dec5071c69d917868b8b71e7e644555e9892f4"
     },
     {
       "bytes": 23535,
@@ -2967,7 +2967,7 @@
     {
       "bytes": 15333,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py",
-      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+      "sha256": "900b0b8007c0318cc7811995302e9d419e435949fc645702b1e9c8df8bb07604"
     },
     {
       "bytes": 4491,
@@ -2977,12 +2977,12 @@
     {
       "bytes": 2188,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
-      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+      "sha256": "110fb32e2faa4ffd76bef74e1e81ca8cd7c0bd554cf8f17a76880740f262525b"
     },
     {
-      "bytes": 102874,
+      "bytes": 103711,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "e7f68ab85462606fc7b18b1609c4d94bce3742b66fd957df109498120bd6cf2c"
+      "sha256": "b07c3742ec39ab4d593e842df77d012d3628380038382e7fa26a74e2ec6e4d0b"
     },
     {
       "bytes": 2188,
@@ -3010,9 +3010,9 @@
       "sha256": "f99ad20535f045a024148210165fd27fab292702bf8df83dd099fa9afbdc4212"
     },
     {
-      "bytes": 13538,
+      "bytes": 13537,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py",
-      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+      "sha256": "cea26cfac5a5a71c0c1fb1f6602b036cd6fd9eebcea58d9222971a6e2891775a"
     },
     {
       "bytes": 4999,
@@ -3288,6 +3288,96 @@
       "bytes": 36601,
       "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/intro_selection.py.txt",
       "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+    },
+    {
+      "bytes": 71000,
+      "path": "development/ci-adjacent124135-source-successor/EPOCH-DELTA.json",
+      "sha256": "7e3f21149128c32cf2e7bfc05112d3a40a3aac78de198458eadb3d307ebcd069"
+    },
+    {
+      "bytes": 3250,
+      "path": "development/ci-adjacent124135-source-successor/OBSERVED-FAILURES.json",
+      "sha256": "538f10ebd02164fbbb1f08d3595a408dc57781321d7964120567f95dd1878ecd"
+    },
+    {
+      "bytes": 5501,
+      "path": "development/ci-adjacent124135-source-successor/PREDECESSOR-MANIFEST.json",
+      "sha256": "9d6e7863ddd0e39d46033a6ce5f627711becea053c9a8f6258469ccfc5bfed6f"
+    },
+    {
+      "bytes": 1801,
+      "path": "development/ci-adjacent124135-source-successor/README.md",
+      "sha256": "ddfe8121a75e7ca152147c8f908be389db809e3f05fa3ac241c5201fd89a94e2"
+    },
+    {
+      "bytes": 39722,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/.github/workflows/verify.yml.txt",
+      "sha256": "991328c2d543b1b57a308894c3002998f849e510a265003d222bb5439d9e2ff0"
+    },
+    {
+      "bytes": 71884,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "0a673852ab098a83827cdb42334ad09940ea50007df6e315ea538746b70e0cf4"
+    },
+    {
+      "bytes": 25586,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/test_set_connection.py.txt",
+      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt",
+      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+    },
+    {
+      "bytes": 99648,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "6d781e7b32e6825ef23a7c7476ac44036e6c96521ec79ff8426c23bb2dec44f7"
+    },
+    {
+      "bytes": 15333,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py.txt",
+      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt",
+      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+    },
+    {
+      "bytes": 102874,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "e7f68ab85462606fc7b18b1609c4d94bce3742b66fd957df109498120bd6cf2c"
+    },
+    {
+      "bytes": 13538,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py.txt",
+      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+    },
+    {
+      "bytes": 53324,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "353ad7acfcf6ebb2d4d2fcf428ccb93982f36da169115b7f4697928ab96c74c0"
+    },
+    {
+      "bytes": 65491,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "a97737ba51439f2793bf445cd32ed751cc65e39f2dbf70999a1d959ea9396853"
+    },
+    {
+      "bytes": 414614,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "e17fd3e81539292767a11870fbeceede51eda300bea9e1ebbc600f619ed57d00"
+    },
+    {
+      "bytes": 10780,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "4c6eecc75afc1f27f33a1d2a6e84ae73084855916bc7a3151a87d61012c1e59d"
+    },
+    {
+      "bytes": 27026,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+      "sha256": "f7cf677fbc10393673943baf25785a76ff62b5aff168d3057c7e20321743094b"
     },
     {
       "bytes": 55068,
@@ -4017,7 +4107,7 @@
     {
       "bytes": 53324,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "353ad7acfcf6ebb2d4d2fcf428ccb93982f36da169115b7f4697928ab96c74c0"
+      "sha256": "8c8707a98a9a01ed1df833c7d621d0aa394addbd77f1cd9cd1813d4466a18f52"
     },
     {
       "bytes": 44094,
@@ -4027,7 +4117,7 @@
     {
       "bytes": 27026,
       "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "f7cf677fbc10393673943baf25785a76ff62b5aff168d3057c7e20321743094b"
+      "sha256": "4188c0b455d67a7d80ebaf5803c1fed2cd376f623fc7980ecf1308448a3b8bdf"
     },
     {
       "bytes": 11087,
@@ -5395,7 +5485,7 @@
       "sha256": "b56478bb437964e24b71b26cd4226285757e9ade7bf7bcf3758ee7291f0c8f4a"
     }
   ],
-  "current_closure_count": 734,
+  "current_closure_count": 752,
   "historical_manifest_reference": {
     "bytes": 199999,
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
@@ -7554,6 +7644,96 @@
       "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
     },
     {
+      "bytes": 71000,
+      "path": "development/ci-adjacent124135-source-successor/EPOCH-DELTA.json",
+      "sha256": "7e3f21149128c32cf2e7bfc05112d3a40a3aac78de198458eadb3d307ebcd069"
+    },
+    {
+      "bytes": 3250,
+      "path": "development/ci-adjacent124135-source-successor/OBSERVED-FAILURES.json",
+      "sha256": "538f10ebd02164fbbb1f08d3595a408dc57781321d7964120567f95dd1878ecd"
+    },
+    {
+      "bytes": 5501,
+      "path": "development/ci-adjacent124135-source-successor/PREDECESSOR-MANIFEST.json",
+      "sha256": "9d6e7863ddd0e39d46033a6ce5f627711becea053c9a8f6258469ccfc5bfed6f"
+    },
+    {
+      "bytes": 1801,
+      "path": "development/ci-adjacent124135-source-successor/README.md",
+      "sha256": "ddfe8121a75e7ca152147c8f908be389db809e3f05fa3ac241c5201fd89a94e2"
+    },
+    {
+      "bytes": 39722,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/.github/workflows/verify.yml.txt",
+      "sha256": "991328c2d543b1b57a308894c3002998f849e510a265003d222bb5439d9e2ff0"
+    },
+    {
+      "bytes": 71884,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "0a673852ab098a83827cdb42334ad09940ea50007df6e315ea538746b70e0cf4"
+    },
+    {
+      "bytes": 25586,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-candidate/test_set_connection.py.txt",
+      "sha256": "f15404b7578e83fedcb08c958e9a80e7d47962b7bf52de6075a66172d945493e"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt",
+      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+    },
+    {
+      "bytes": 99648,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "6d781e7b32e6825ef23a7c7476ac44036e6c96521ec79ff8426c23bb2dec44f7"
+    },
+    {
+      "bytes": 15333,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/test_set_subprocess.py.txt",
+      "sha256": "d1dfca5a7a465b19e65dc7fc9e794d28bcea4480e73461795221d7617a2fb2e6"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt",
+      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+    },
+    {
+      "bytes": 102874,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "e7f68ab85462606fc7b18b1609c4d94bce3742b66fd957df109498120bd6cf2c"
+    },
+    {
+      "bytes": 13538,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/test_twenty_subprocess.py.txt",
+      "sha256": "42a122a4bae2cb2d635c6a7eed7744959ddb9f133c2a86b833ac6a8460746a78"
+    },
+    {
+      "bytes": 53324,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "353ad7acfcf6ebb2d4d2fcf428ccb93982f36da169115b7f4697928ab96c74c0"
+    },
+    {
+      "bytes": 65491,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "a97737ba51439f2793bf445cd32ed751cc65e39f2dbf70999a1d959ea9396853"
+    },
+    {
+      "bytes": 414614,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "e17fd3e81539292767a11870fbeceede51eda300bea9e1ebbc600f619ed57d00"
+    },
+    {
+      "bytes": 10780,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "4c6eecc75afc1f27f33a1d2a6e84ae73084855916bc7a3151a87d61012c1e59d"
+    },
+    {
+      "bytes": 27026,
+      "path": "development/ci-adjacent124135-source-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+      "sha256": "f7cf677fbc10393673943baf25785a76ff62b5aff168d3057c7e20321743094b"
+    },
+    {
       "bytes": 55068,
       "path": "development/ci-current121134-admission-successor/PREDECESSOR-MANIFEST.json",
       "sha256": "5ab6a5b2cf65470ccc5a0d3b1691dd526f1ce6472f44b304a54f6d5eeab0d5b7"
@@ -8221,7 +8401,7 @@
     {
       "bytes": 53324,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "353ad7acfcf6ebb2d4d2fcf428ccb93982f36da169115b7f4697928ab96c74c0"
+      "sha256": "8c8707a98a9a01ed1df833c7d621d0aa394addbd77f1cd9cd1813d4466a18f52"
     },
     {
       "bytes": 44094,
@@ -8231,7 +8411,7 @@
     {
       "bytes": 27026,
       "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "f7cf677fbc10393673943baf25785a76ff62b5aff168d3057c7e20321743094b"
+      "sha256": "4188c0b455d67a7d80ebaf5803c1fed2cd376f623fc7980ecf1308448a3b8bdf"
     },
     {
       "bytes": 139422,
@@ -8669,29 +8849,29 @@
       "sha256": "96202877236d95d50c367bb9499681dcdbecaf95795423d24ede6540d2bc848d"
     },
     {
-      "bytes": 71884,
+      "bytes": 72720,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "0a673852ab098a83827cdb42334ad09940ea50007df6e315ea538746b70e0cf4"
+      "sha256": "c2e33318a6c27b4398fe2858afde5112b234000fa5d62db9ddad04aa1b41ba8d"
     },
     {
       "bytes": 24473,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json",
-      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+      "sha256": "5d145a7532dcf8084febf844243c23c9c05eb305a08859dc044a384c6da8b046"
     },
     {
-      "bytes": 99648,
+      "bytes": 100484,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "6d781e7b32e6825ef23a7c7476ac44036e6c96521ec79ff8426c23bb2dec44f7"
+      "sha256": "93eccaaf451ce8aebd8e4f1cc7dec5071c69d917868b8b71e7e644555e9892f4"
     },
     {
       "bytes": 2188,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json",
-      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+      "sha256": "110fb32e2faa4ffd76bef74e1e81ca8cd7c0bd554cf8f17a76880740f262525b"
     },
     {
-      "bytes": 102874,
+      "bytes": 103711,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "e7f68ab85462606fc7b18b1609c4d94bce3742b66fd957df109498120bd6cf2c"
+      "sha256": "b07c3742ec39ab4d593e842df77d012d3628380038382e7fa26a74e2ec6e4d0b"
     }
   ],
   "replay_targets": [
