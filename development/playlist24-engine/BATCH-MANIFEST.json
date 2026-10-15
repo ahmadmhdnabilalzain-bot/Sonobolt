@@ -1,47 +1,53 @@
 {
-  "controls": 67,
   "files": {
     ".github/workflows/playlist24-render-batch.yml": {
-      "bytes": 8359,
-      "sha256": "b07c541085ff4027b0cb1670b075756947a1bfc496c6d9adb222ed25662ff836"
+      "bytes": 8551,
+      "sha256": "8c3d7a6e87c367ff58e268f711a9351d201be3d94d325446e7e8f05c493041c2"
     },
     "development/playlist24-engine/BATCH.md": {
-      "bytes": 4104,
-      "sha256": "c9e95b82d1369f4153ef48db34747f350222b74ffd8a7e3dac2e430acbe58c02"
+      "bytes": 5397,
+      "sha256": "8533d14e6873c873d08722647b1f25c2b86948f67be41b1e41c6c446b3311842"
     },
-    "development/playlist24-engine/DISK-REPAIR.md": {
-      "bytes": 5390,
-      "sha256": "457dad370ab49f8cedb2c9fd0bf283beafef5087c05c73c0dd12964c49c45034"
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 2584,
+      "sha256": "1bdf74f41e5454b3652961eb038131a54d0890f46c97c02a8f6877c426b0f577"
     },
-    "development/playlist24-engine/FAILURE-DIAGNOSTICS.md": {
-      "bytes": 2432,
-      "sha256": "54e362bcfde7efe8874f377ed7e3b2fcfaaede3b977c2623e3326b276b4d821f"
+    "development/playlist24-engine/TAIL-TRANSITION.md": {
+      "bytes": 7210,
+      "sha256": "6e5013b401b7307bceecf00fbf464eed887906a00652ce5b0b685444c779c6f1"
+    },
+    "development/playlist24-engine/TRANSPORT.md": {
+      "bytes": 2364,
+      "sha256": "9415115fad05d290d2892dab6c0d1fc5e01773505466bc0758d3b36fe5d18a8e"
+    },
+    "development/playlist24-engine/admit_artifact.py": {
+      "bytes": 11945,
+      "sha256": "0f641929c759cf0ab27db71a89c2e042d3b34edd1262f2788871a5c5533c3887"
     },
     "development/playlist24-engine/batch_render.py": {
-      "bytes": 9496,
-      "sha256": "a12669c94505a2d070bc7efa965e801b085b87925a7dbd7b5d845efaa60a4d80"
+      "bytes": 10149,
+      "sha256": "1da3a4e2fcbf564a80d3567190c2d9c5d7bd08d6f8373cef357a994a46d9c563"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 27801,
-      "sha256": "17fd3b6aa42259dee5ae9d9fef242dcbd5857ec60793bdde9a77fc9dd29ac83f"
+      "bytes": 28909,
+      "sha256": "1a5845e691a43fc2efc8b9dddcc67e226cbbcb0a6c251090e32bab71bf9f6f5e"
     },
-    "development/playlist24-engine/test_batch_render.py": {
-      "bytes": 8275,
-      "sha256": "b4e247282fd7cbae7304976b2a35a3f13d287c05184f02936c74d84c9e1729b3"
+    "development/playlist24-engine/tail_transition.py": {
+      "bytes": 9386,
+      "sha256": "3f5494ad509b2137f9e79b443d68a2ae9d6efe17b0504659e5ebab8310c19303"
     },
-    "development/playlist24-engine/test_disk_repair.py": {
-      "bytes": 7020,
-      "sha256": "7729541ea7332d56842efa78d258a738dba04542a56dc529ffefef9a92f56805"
+    "development/playlist24-engine/test_admit_transport.py": {
+      "bytes": 9368,
+      "sha256": "12d2bc8fc831f904be299fa1004585cd47f8eb00ac55fadb4165b97f12f2658f"
     },
-    "development/playlist24-engine/test_failure_diagnostics.py": {
-      "bytes": 4825,
-      "sha256": "482748d550e2b0b5cf4f9ac0af2ab528b6a124882204dc8dbe1a36ae042c224c"
+    "development/playlist24-engine/test_tail_transition.py": {
+      "bytes": 49026,
+      "sha256": "5d73fb16f779f42bbc6beaf4c7a2f266dae07796038a512f6596705535b2a286"
     },
     "docs/PROGRESS.md": {
-      "bytes": 627200,
-      "sha256": "315351e37a2c7559468098345d84547bd6b70fde5d3a58a6e43949ded311726d"
+      "bytes": 628534,
+      "sha256": "321b1795fd3f22dbc3b96c62d8b91d39d8f98d977f71d6966c6ec671069d7c21"
     }
   },
-  "parent": "e8ff6f026f912545e5d79c73e99cf35679cc1d88",
-  "schema": "playlist24-disk-observability-repair-v1"
+  "parent": "b747d2d7d84a373f692d705d623d8d746bcf5bc2"
 }

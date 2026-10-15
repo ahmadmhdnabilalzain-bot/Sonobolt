@@ -7229,3 +7229,24 @@ Verified staging uses immutable same-filesystem hardlinks with identity checks
 and atomic rename; both export and published paths remain, with no extra
 physical WAV duplication and no copying fallback. Three existing wrapper
 controls are minimally updated for that publication mechanism.
+
+
+### Playlist24 bounded transport and transition roles — 15 October 2026
+
+Actual run38783294683 atb747d2d7 passed67 controls with zero failures/skips,
+preserved its124 canonical source inventory, and had green Linux/Windows source
+CI. Its fixed private archive download reached the900second timeout before any
+song analysis/render; zero new songs were attempted. Earlier3 candidates,
+7 render refusals and20 untested tracks from38778282140 remain the actual audio
+baseline. No new separation requests, purchase, musical qualification or merge.
+
+The next candidate keeps archive identity/CRC/path admission and adds bounded
+four-range resumable transfer/progress, with safe failure metadata. Its explicit
+outro policy maps the first qualified decline event to transition start and the
+immediate next observed anchor to the eight-bar bed entry; actual case10 retained
+metadata supplies a source-predicate witness, not a newly confirmed audio pass.
+Cases04/06 remain rejected by the new source controls. Legacy defaults, original
+voice retention, unchanged reference checks and one final constant gain remain.
+Prepared86 controls require fresh Ubicloud execution and full30 actual results;
+expert listening, universal coverage, musical acceptance and merge clearance
+remain unverified. All recordings/weights/keys remain outside Git.

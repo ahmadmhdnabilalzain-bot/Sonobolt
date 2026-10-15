@@ -33,13 +33,14 @@ OWNED_REASON_CODES = frozenset({
     'rhythm_source_binding_invalid', 'rhythm_unavailable',
     'saved_handoff_exceeds_existing_3LU_policy', 'saved_true_peak_ceiling_failed',
     'source_and_stem_native_geometry_mismatch_no_crop_or_pad', 'source_duration_outside_pilot_bound',
-    'sweep_identity_mismatch', 'unsupported_explicit_review_policy',
+    'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
     'unsupported_native_rate_or_channels_no_resampling', 'unsupported_or_inconsistent_observed_meter',
     'vocal_pickup_does_not_fit_final_intro_bar',
 })
 DIAGNOSTIC_SOURCE_PATHS = (
     'development/playlist24-engine/runner.py',
     'development/playlist24-engine/reference_handoff.py',
+    'development/playlist24-engine/tail_transition.py',
     'development/mvsep-intro-loop/runner.py', 'development/mvsep-outro-loop/runner.py',
     'src/djai/intro_audio.py', 'src/djai/intro_preparation.py', 'src/djai/quality.py',
     'src/djai/jobs.py', 'src/djai/intro_rhythm_worker.py', 'src/djai/models.py',
@@ -311,6 +312,14 @@ def load_reference(repo):
     return module
 
 
+def load_tail_transition(repo):
+    path=Path(repo)/'development/playlist24-engine/tail_transition.py'
+    spec=importlib.util.spec_from_file_location('playlist24_tail_transition',path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def decode(path, destination):
     probe = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
         '-select_streams','a:0','-show_entries','stream=sample_rate,channels',
@@ -328,13 +337,15 @@ def decode(path, destination):
     return validate_pcm(value)
 
 
-def render_saved(job, root, *, review_policy='legacy'):
+def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
     """Prepare an intro+outro candidate from five local files; no provider calls."""
     from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
     from djai.intro_preparation import match_intro_levels, audit_intro_handoff
     from djai.quality import master_peak_copy, loudness
     if review_policy not in ('legacy','reference_engineering'):
         raise ValueError('unsupported_explicit_review_policy')
+    if tail_policy not in ('legacy','terminal_transition'):
+        raise ValueError('unsupported_explicit_tail_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
     repo = Path(__file__).resolve().parents[2]
@@ -412,14 +423,21 @@ def render_saved(job, root, *, review_policy='legacy'):
     tail=outro.analyze_tail(source,drums,other,vocals,RATE,
         observed_downbeats_frames=grid['downbeat_frames'][-13:])
     save_json(root/'TAIL-MEASUREMENTS.json',tail)
-    selection=outro.select_tail_entry(tail,len(base))
+    offsets=donor['bar_offsets_frames']
+    if donor['repeat']==2:
+        offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
+    if tail_policy=='legacy':
+        selection=outro.select_tail_entry(tail,len(base))
+    else:
+        selection=load_tail_transition(repo).select_tail_transition(tail,len(base),
+            bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
+            expected_source_frames=len(source),expected_rate=RATE,
+            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:])
     tail_width=selection['entry_frame']-selection['previous_bar_frame']
     tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
         source_drum_sweep(drums[start:end],RATE,tail_width,0))
     # Same actual selected bed, no original fullmix vocal pickup in this copy.
-    offsets=donor['bar_offsets_frames']
-    if donor['repeat']==2:
-        offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
     remaining=selection['entry_frame']+len(base)-len(source)
     raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
         entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
@@ -478,6 +496,7 @@ def render_saved(job, root, *, review_policy='legacy'):
         exports[name]={**identity(path),'meter':meter}
     result={'schema':'playlist-saved-stems-intro-outro-v1','status':'rendered_engineering_candidate',
         'review_policy':review_policy,'reference_handoff':reference_handoff,
+        'tail_policy':tail_policy,
         'handoff_measurement_role':('legacy_required_3LU_gate' if review_policy=='legacy' else
             'advisory_raw_M_S_statuses_reference_construction_required_before_master'),
         'inputs':identities,'source_frames':len(source),'sample_rate_hz':RATE,
@@ -501,10 +520,11 @@ def main():
     parser.add_argument('--job',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition'),default='legacy')
     args=parser.parse_args()
     try:
         render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,
-            review_policy=args.review_policy)
+            review_policy=args.review_policy,tail_policy=args.tail_policy)
         print(json.dumps({'status':'rendered_engineering_candidate'}))
         return 0
     except Exception as error:

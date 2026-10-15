@@ -7,7 +7,7 @@ private transfer manifest, without filenames, URLs or recordings in Git.
 
 ## Admission and execution
 
-1. Require67 exact controls and the successful existing-stem engineering pilot
+1. Require86 exact controls and the successful existing-stem engineering pilot
    38777079875 at90561145.
 2. Require the fixed private GitHub artifact ID, run/head, name, size and digest;
    check its complete ZIP hash, all member CRCs, bounded size, regular-file
@@ -64,3 +64,24 @@ values retain their original statuses as advisory observations. No result
 asserts expert listening, good taste, correct lyrics, perfect cues, universal
 track compatibility or musical acceptance. A green batch is not merge
 clearance without fresh independent actual evidence review and exact-head CI.
+
+## Bounded transport and explicit transition-event roles
+
+The previous b747 run38783294683 passed all67 controls and exact-head Linux/
+Windows source CI, then timed out downloading the fixed1.8GB archive. It
+attempted zero songs. Its failed overall status remains unchanged.
+
+The same archive is now downloaded in four exact bounded ranges, with progress,
+at most three requests per range, and the same900second shared transport budget.
+Full size/SHA and the original CRC/path checks still precede extraction. See
+[TRANSPORT.md](TRANSPORT.md); no provider submission or credential expansion.
+
+The workflow explicitly selects terminal_transition, described in
+[TAIL-TRANSITION.md](TAIL-TRANSITION.md). The first threshold-qualified terminal
+decline event starts the one-bar transition; only the immediately next observed
+downbeat starts the eight-bar outro. Default legacy behavior remains available.
+This is an event-role correction, not proof of physical fade onset or taste.
+No fit-driven later search, fabricated anchor, cropped vocal tail or additional
+mastering processing is admitted. The unchanged reference contract and final
+single-gain/peak checks remain required. The new16 policy/wiring controls and
+three transport controls join the previous67; all86 require fresh cloud checks.

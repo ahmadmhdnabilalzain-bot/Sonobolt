@@ -61,9 +61,11 @@ def cleanup_owned_intermediates(case):
     return removed
 
 
-def run(artifact_root,expected_path,root,maximum):
+def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
     if any(os.environ.get(name) for name in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('render_credentials_must_not_be_injected')
+    if tail_policy not in ('legacy','terminal_transition'):
+        raise ValueError('unsupported_explicit_tail_policy')
     rows=json.loads(expected_path.read_bytes())['files']
     if [row['order'] for row in rows]!=list(range(1,31)):
         raise ValueError('all30_independent_source_pins_required')
@@ -93,7 +95,8 @@ def run(artifact_root,expected_path,root,maximum):
             phase='intro_outro_reference_render'
             code=guarded(['development/playlist24-engine/runner.py',
                 '--job',str(case/'analysis/PRIVATE-ANALYZED-RENDER-JOB.json'),
-                '--work-root',str(case/'render'),'--review-policy','reference_engineering'])
+                '--work-root',str(case/'render'),'--review-policy','reference_engineering']
+                +(['--tail-policy',tail_policy] if tail_policy!='legacy' else []))
             result['render_guard_exit']=code
             if code:raise ValueError('render_did_not_publish_verified_candidate')
             phase='saved_candidate_identity'
@@ -105,6 +108,9 @@ def run(artifact_root,expected_path,root,maximum):
                     or report['reference_handoff']['accepted'] is not True
                     or report['reference_handoff']['status']!='passed_reference_engineering_contract'):
                 raise ValueError('candidate_result_contract_invalid')
+            if tail_policy!='legacy' and (report.get('tail_policy')!=tail_policy
+                    or report.get('outro_selection',{}).get('policy')!='terminal_transition_event_roles_v1'):
+                raise ValueError('requested_tail_policy_not_proven')
             for name in ('full.wav','full.mp3'):
                 if identity(export/name)!={k:report['exports'][name][k] for k in ('bytes','sha256')}:
                     raise ValueError('candidate_export_changed')
@@ -140,6 +146,7 @@ def run(artifact_root,expected_path,root,maximum):
     passed=sum(x['status']=='saved_reference_engineering_candidate' for x in results)
     report={'schema':'playlist24-saved-render-batch-v1','status':'all_selected_engineering_candidates_saved' if passed==maximum else 'selected_tracks_have_refusals',
         'requested_tracks':maximum,'engineering_candidates':passed,'refused_tracks':maximum-passed,
+        'tail_policy':tail_policy,
         'cases':results,'provider_submissions':0,'musical_acceptance':False,'professional_qualified':False,
         'original_pins_identity':identity(expected_path),'source_artifact_preserved':True}
     save(root/'BATCH-RENDER-RESULT.json',report)
@@ -149,8 +156,10 @@ def run(artifact_root,expected_path,root,maximum):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--artifact-root',type=Path,required=True)
     parser.add_argument('--expected-sources',type=Path,required=True);parser.add_argument('--work-root',type=Path,required=True)
-    parser.add_argument('--maximum',type=int,default=1);args=parser.parse_args()
-    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum)
+    parser.add_argument('--maximum',type=int,default=1)
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition'),default='legacy')
+    args=parser.parse_args()
+    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,tail_policy=args.tail_policy)
     return 0 if report['engineering_candidates']==args.maximum else 2
 
 
