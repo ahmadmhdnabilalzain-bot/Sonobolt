@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/first-sustained-natural.yml": {
+      "bytes": 13814,
+      "sha256": "0d34728bacf7ed5c1d2d456521f57e68fc57bb7079c8ac9f5fe25f71e25b9f7b"
+    },
+    "development/first-sustained-natural/README.md": {
+      "bytes": 5556,
+      "sha256": "4121fa35bfa87b0678dccb80e43aa561ab357f5450339c454db7c52e8ff0dc43"
+    },
+    "development/first-sustained-natural/SOURCE.json": {
+      "bytes": 4582,
+      "sha256": "dbab63b650bcfea758563631c61d71d9b4ae9e377154204071e4c40ca67306d9"
+    },
+    "development/first-sustained-natural/runner.py": {
+      "bytes": 26670,
+      "sha256": "a089d9eae9ba61794ced14cd8c3a2cecf4d37a729520ad54130bcd290845c3f2"
+    },
+    "development/first-sustained-natural/test_runner.py": {
+      "bytes": 7748,
+      "sha256": "4e65fc18109a77026564003a939460b9d8e780951aa4a728d0b3ce324ba8828c"
+    }
+  },
+  "parent": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+  "schema": "two-known-sustained-natural-source-manifest-v1",
+  "scope": "Two fixed known English/German canonical sustained-phrase requests after exact383 software prerequisite; original1800 request and600 setup guards, metadata only; no musical qualification"
+}

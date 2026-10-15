@@ -1,0 +1,119 @@
+{
+  "CLI_observer_seconds": 1950,
+  "CPU_threads": 2,
+  "canonical_CLI_calls_per_case": 1,
+  "cases": [
+    "case01",
+    "case02"
+  ],
+  "complete_request_seconds": 1800,
+  "cue_policy": "first_sustained_phrase",
+  "current_model_availability": "must be freshly checked on Ubicloud; no local model acquisition",
+  "delivery": "metadata-only; exact versioned delivery licences remain unconfirmed",
+  "dispatchable": true,
+  "execution_state": "proposed_not_executed",
+  "feature_files": {
+    "development/acoustic-phrase-anchor-natural-regression/runner.py": {
+      "bytes": 43845,
+      "sha256": "4182699a75447b2146cf419ac813642c871f7b7dd70d2374f47da031bd1632ac"
+    },
+    "development/first-sustained-phrase/README.md": {
+      "bytes": 4823,
+      "sha256": "18e09b329fb793bd46761449bdb9893b703681e36e7581d479ae6824bd70ac46"
+    },
+    "development/first-sustained-phrase/test_first_sustained_phrase.py": {
+      "bytes": 16375,
+      "sha256": "f5d4d624be7fc8013419c17ac754ffd04f34d3220503036faf80da9717ff22dd"
+    },
+    "src/djai/cli.py": {
+      "bytes": 41489,
+      "sha256": "8c68e91c8a7bd3011ab59880a373066ec34967245e6a6b5503a0a4c8b79ffa93"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 111129,
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+    },
+    "src/djai/intro_selection.py": {
+      "bytes": 51847,
+      "sha256": "23f3c64e75b28b1a6852fa6167222dde1b11852fb2411801c9c22b7d33f3b573"
+    }
+  },
+  "feature_independent_peer_sha256": "6d847a33aedd4b82a22e42b2e193639b210526022ca39bea7b2da12176ab2c99",
+  "feature_proposal_sha256": "f2bc2aa082ec48b2b8e653e81c0d98d3d20e7d9aad9eb9ae02fffe1b03c583b9",
+  "floor_mib": 256,
+  "helper_files": {
+    "development/automatic-reviewer-candidate/independent_audit.py": {
+      "bytes": 10630,
+      "sha256": "686be7ddfc570891d42346e8282e93fc62ff8eada0c6e4b592d18bd8c63fde69"
+    },
+    "development/jamendolyrics-first-cue/catalog.json": {
+      "bytes": 12182,
+      "sha256": "71998455d390f39bbd778b37781efbe9882cb3a29eb083cfa272f8251c894116"
+    },
+    "development/jamendolyrics-first-cue/runner.py": {
+      "bytes": 19071,
+      "sha256": "7b9a91e8796afc197a8c4782c02572fd5af446cd3b5f5c77a96f15ccdb6b858f"
+    },
+    "development/natural-intro-corpus-current/driver.py": {
+      "bytes": 70768,
+      "sha256": "cf960efa99237f845f91fe378eaecdb588e62cc2caab4f59509e77439ef52fdf"
+    },
+    "development/natural-intro-corpus-current/provenance.json": {
+      "bytes": 20823,
+      "sha256": "f6f193e09f51807f86664f0223d528ef41014c01e3c937aec3a0d01b2034864e"
+    },
+    "development/natural-intro-corpus-current/setup_models.py": {
+      "bytes": 6631,
+      "sha256": "4c0786d28f69431712e41de9243d2a7c494d1b5f5b9525cf38e469f5002d6cb5"
+    },
+    "development/natural-intro-corpus-current/veracity-historical-witnesses.zip": {
+      "bytes": 7697,
+      "sha256": "5624a553963cf781230bc2f614f1500528ed020ecc05ca96386587c1d6eb3859"
+    },
+    "scripts/run_guarded_check.py": {
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  },
+  "memory_mib": 3072,
+  "metadata_leaf_bytes": 4194304,
+  "metadata_total_bytes": 67108864,
+  "minimum_free_bytes": 13958643712,
+  "minimum_launch_mib": 1536,
+  "no_new_models": true,
+  "parent": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+  "schema": "two-known-first-sustained-natural-source-v1",
+  "setup_guard_seconds": 600,
+  "software_prerequisite": {
+    "artifact_bytes": 32335,
+    "artifact_id": 11948928926,
+    "artifact_sha256": "c8ff9b0245830ec451c05519c43e0845431130fe53d2469b8a51e99037363380",
+    "attempt": 1,
+    "expected_cases": {
+      "legacy": 339,
+      "sustained": 28,
+      "total": 383,
+      "v2": 16
+    },
+    "head": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+    "independent_review": {
+      "bytes": 310053,
+      "outcome": "PASS_FOCUSED_SOFTWARE_ONLY",
+      "scope": "28 sustained +16 V2 +339 legacy software cases; zero natural audio or lead-vocal qualification",
+      "sha256": "4d1bfee5b19f7af4ec937f7a3d0d658e166a0cbb133a475280d4ba787664760e"
+    },
+    "required_run_id": 38683706858,
+    "run_id": 38683706858,
+    "status": "ACTUAL_383_PASS"
+  },
+  "source_epoch": {
+    "active_source_test_count": 255,
+    "bytes": 401589,
+    "closure_count": 707,
+    "code_count": 336,
+    "manifest_path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "sha256": "266a74cd93e19f537dd9793211cba6c49fc89471dc65b162862fc5b0a1d7c8cb"
+  },
+  "source_only": true,
+  "vocal_anchor_policy": "first_sustained_phrase_v1"
+}
