@@ -7720,3 +7720,21 @@ The existing600-second/3072-MiB original guard bounds the single probe. Only
 metadata and guard streams are retained; weights/features are excluded. A
 successful diagnostic does not establish musical timing, cue correctness,
 professional listening, full30 completion, qualification or merge clearance.
+
+## Actual checkpoint container compatibility correction (2026-10-16)
+
+The public-only checkpoint probe38814868025 succeeded in restricted loading and
+inspection. The immutable fold0 outer object is a builtin OrderedDict with sole
+state_dict key; its inner OrderedDict contains181 tensors, all finite. The
+unchanged loader then rejected that outer object because it demanded exactdict.
+Its source-owned refusal and line location are now observed, not inferred.
+No synthetic forward was reached, and no real-song cue result exists.
+
+This narrow correction admits exactdict or exactOrderedDict at that outer
+boundary. Arbitrary mappings/subclasses remain unsupported; weights_only=True,
+finite-tensor validation, inner types, strict state matching, model source,
+checkpoint bytes, feature math and all resource bounds remain unchanged.
+A focused positive/negative loader control runs first, followed by the same
+public-only synthetic model probe. No private archive is transferred here.
+Only after that actual finite output succeeds may the two real songs be retried.
+Musical accuracy, full30 readiness and merge clearance remain unverified.

@@ -163,7 +163,7 @@ def load_model(checkpoint):
     model = module.Demixed_DilatedTransformerModel(attn_len=5, instr=5, ntoken=2,
         dmodel=256, nhead=8, d_hid=1024, nlayers=9, norm_first=True, dropout=.1)
     value = torch.load(str(checkpoint), map_location='cpu', weights_only=True)
-    if (type(value) is not dict or type(value.get('state_dict')) not in (dict, OrderedDict)
+    if (type(value) not in (dict, OrderedDict) or type(value.get('state_dict')) not in (dict, OrderedDict)
             or not value['state_dict'] or any(type(k) is not str or not isinstance(v, torch.Tensor)
             or not torch.isfinite(v).all() for k, v in value['state_dict'].items())):
         raise ValueError('demixed_checkpoint_state_dictionary_invalid')

@@ -1,7 +1,7 @@
-name: Probe public demixed checkpoint compatibility without audio
+name: Verify fixed ordered checkpoint container without audio
 on:
   push:
-    branches: [codex/playlist24-checkpoint-compatibility-20261016]
+    branches: [codex/playlist24-checkpoint-container-fix-20261016]
 permissions:
   contents: read
 env:
@@ -25,7 +25,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='12bcdbb091f834fae95b171b23b0105d4433b077'
+          parent='00675734f62ff6a4dd5f5dd780caa1ddc054f64e'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/CHECKPOINT-PROBE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -39,8 +39,22 @@ jobs:
           subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
       - name: Existing minimal CPU packages only
         run: |
-          python -m pip install numpy==2.2.6 psutil==7.2.2
+          python -m pip install numpy==2.2.6 psutil==7.2.2 soundfile==0.13.1 pytest==8.4.2
           python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Focused restricted-loader positive and negative control
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_diagnose_demixed.py::test_official_loader_requires_weights_only_strict_state_and_preserves_alias
+          --junitxml=verification/checkpoint-container-tests.xml
+      - name: Require the exact focused control before the public model
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/checkpoint-container-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==1 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
       - name: Restricted checkpoint inspection and unchanged loader with synthetic features
         env:
           PYTHONPATH: src
@@ -56,6 +70,7 @@ jobs:
         with:
           name: playlist24-checkpoint-compatibility-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            verification/checkpoint-container-tests.xml
             ${{ runner.temp }}/checkpoint-compatibility/CHECKPOINT-COMPATIBILITY.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt

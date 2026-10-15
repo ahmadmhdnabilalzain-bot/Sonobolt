@@ -12,7 +12,8 @@
     "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation.",
     "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open.",
     "Read-only handoff probes require exact historical bed and full-WAV reconstruction, phase-matched dry cycles and saved-MP3 clock evidence; measurements never erase advisory failures or establish musical acceptance.",
-    "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution."
+    "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution.",
+    "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -26,8 +27,8 @@
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
     },
     "development/playlist24-engine/DEMIXED-SOURCE.json": {
-      "bytes": 4270,
-      "sha256": "99030cdc76d294245514c21c1566a656c8887c10fd3b9a1fc303d3d912d256fe"
+      "bytes": 4545,
+      "sha256": "8fd28723bc98fbb0e029f91341af41fc269de3c74c3524f27240f5a5a331dd9b"
     },
     "development/playlist24-engine/admit_artifact.py": {
       "bytes": 11945,
@@ -50,8 +51,8 @@
       "sha256": "c82a0b1030604235326b7642346ce13fba183930e9ee8488ea399e9887984c24"
     },
     "development/playlist24-engine/diagnose_demixed.py": {
-      "bytes": 30941,
-      "sha256": "af932386b53f956f40c5f93559794a3efd75474cc6ed198c5a496c045dbb5995"
+      "bytes": 30956,
+      "sha256": "5c9a84e99b3b27c9d0cea73fbc96c0e3cba2f0d32ca7e246fb6e9b86da355a24"
     },
     "development/playlist24-engine/ending_pulse.py": {
       "bytes": 11153,

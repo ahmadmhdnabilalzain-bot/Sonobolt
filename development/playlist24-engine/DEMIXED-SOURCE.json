@@ -11,6 +11,15 @@
     "ntoken": 2
   },
   "checkpoint": {
+    "accepted_exact_outer_container_types": [
+      "dict",
+      "collections.OrderedDict"
+    ],
+    "accepted_exact_state_dict_container_types": [
+      "dict",
+      "collections.OrderedDict"
+    ],
+    "arbitrary_Mapping_or_container_subclass_admitted": false,
     "bound_by": "immutable_commit_TLS_download_and_Git_blob_SHA1_then_observed_SHA256",
     "bytes": 37235863,
     "git_blob_sha1": "51a63b49cddfd4b295982cb6d6c80454754725a0",

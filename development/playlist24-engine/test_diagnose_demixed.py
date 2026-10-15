@@ -130,6 +130,7 @@ def test_fixed_checkpoint_download_blob_binding_and_failed_partial_cleanup(tmp_p
 
 
 def test_official_loader_requires_weights_only_strict_state_and_preserves_alias(monkeypatch):
+    from collections import UserDict
     D = load()
     monkeypatch.delitem(sys.modules, 'DilatedTransformerLayer', raising=False)
     monkeypatch.setattr(D, 'vendor_evidence', lambda: {})
@@ -144,21 +145,53 @@ def test_official_loader_requires_weights_only_strict_state_and_preserves_alias(
     spec = SimpleNamespace(loader=Loader())
     monkeypatch.setattr(D.importlib.util, 'spec_from_file_location', lambda *args, **kwargs: spec)
     monkeypatch.setattr(D.importlib.util, 'module_from_spec', lambda value: SimpleNamespace())
-    value = {'state_dict': OrderedDict([('weight', torch.zeros(1))])}
+    value = None
+    restricted_failure = False
     def safe_load(path, **kwargs):
         calls.append(('load', path, kwargs))
         assert kwargs == {'map_location': 'cpu', 'weights_only': True}
+        if restricted_failure:
+            raise ValueError('synthetic_restricted_loader_refusal')
         return value
     monkeypatch.setattr(torch, 'load', safe_load)
-    D.load_model('synthetic.pt')
-    assert 'DilatedTransformerLayer' not in sys.modules
-    assert calls[0] == ('architecture', {'attn_len': 5, 'instr': 5, 'ntoken': 2, 'dmodel': 256,
-        'nhead': 8, 'd_hid': 1024, 'nlayers': 9, 'norm_first': True, 'dropout': .1})
-    assert calls[2][0] == 'state' and calls[2][2] is True
-    assert calls[-2:] == [('device', 'cpu'), ('eval',)]
-    value['state_dict']['weight'] = torch.full((1,), float('nan'))
-    with pytest.raises(ValueError, match='state_dictionary_invalid'): D.load_model('synthetic.pt')
-    assert len([x for x in calls if x[0] == 'load']) == 2  # No unsafe retry.
+    for outer in (dict, OrderedDict):
+        for inner in (dict, OrderedDict):
+            state = inner([('weight', torch.zeros(1))])
+            value = outer([('state_dict', state)])
+            previous = len(calls)
+            D.load_model('synthetic.pt')
+            current = calls[previous:]
+            assert current[0] == ('architecture', {'attn_len': 5, 'instr': 5, 'ntoken': 2, 'dmodel': 256,
+                'nhead': 8, 'd_hid': 1024, 'nlayers': 9, 'norm_first': True, 'dropout': .1})
+            assert current[1] == ('load', 'synthetic.pt', {'map_location': 'cpu', 'weights_only': True})
+            assert current[2][0] == 'state' and current[2][1] is state and current[2][2] is True
+            assert current[-2:] == [('device', 'cpu'), ('eval',)]
+            assert 'DilatedTransformerLayer' not in sys.modules
+    class DictSubclass(dict): pass
+    class OrderedDictSubclass(OrderedDict): pass
+    valid = OrderedDict([('weight', torch.zeros(1))])
+    invalid = (
+        [('state_dict', valid)], UserDict({'state_dict': valid}),
+        DictSubclass(state_dict=valid), OrderedDictSubclass([('state_dict', valid)]),
+        {'state_dict': UserDict(valid)}, {'state_dict': DictSubclass(valid)},
+        {'state_dict': []}, {'state_dict': {}},
+        {'state_dict': {'weight': 'non_tensor'}},
+        OrderedDict([('state_dict', OrderedDict([('weight', torch.full((1,), float('nan')))]))]),
+        {'state_dict': {1: torch.zeros(1)}},
+    )
+    for value in invalid:
+        before_loads = sum(x[0] == 'load' for x in calls)
+        before_states = sum(x[0] == 'state' for x in calls)
+        with pytest.raises(ValueError, match='^demixed_checkpoint_state_dictionary_invalid$'):
+            D.load_model('synthetic.pt')
+        assert sum(x[0] == 'load' for x in calls) == before_loads + 1
+        assert sum(x[0] == 'state' for x in calls) == before_states
+        assert 'DilatedTransformerLayer' not in sys.modules
+    restricted_failure = True
+    before_loads = sum(x[0] == 'load' for x in calls)
+    with pytest.raises(ValueError, match='^synthetic_restricted_loader_refusal$'):
+        D.load_model('synthetic.pt')
+    assert sum(x[0] == 'load' for x in calls) == before_loads + 1  # No unsafe retry.
     monkeypatch.setitem(sys.modules, 'DilatedTransformerLayer', SimpleNamespace())
     count = len(calls)
     with pytest.raises(ValueError, match='alias_already_owned'): D.load_model('synthetic.pt')
