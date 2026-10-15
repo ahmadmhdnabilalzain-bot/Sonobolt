@@ -149,3 +149,23 @@ tail, assembly, single master, resource limits and quality refusals are unchange
 For energetic fallback or an explicit diagnostic entry, fade_onset_frame is null;
 those modes do not claim to have found a fade onset. The prior refusal remains
 historical evidence, with no diagnostic override used to bypass it.
+
+## Retained post-master diagnostic phases
+
+The original AUTO run38756327891 created full WAV/MP3 but refused before final
+publication; its generic ValueError did not identify the failing engineering
+check. This successor adds evidence retention only. The original failure is
+not promoted, and no render, meter, level, threshold, source clock, selector,
+vocal preservation or mastering behavior is changed.
+
+Four exclusive immutable JSON snapshots are retained under analysis/:
+ENGINEERING-MEASUREMENTS-master_saved.json,
+ENGINEERING-MEASUREMENTS-saved_prefix_checked.json,
+ENGINEERING-MEASUREMENTS-saved_body_checked.json, and
+ENGINEERING-MEASUREMENTS-handoffs_measured.json. Each records its phase, a
+path-free subset of the existing mastering result, and cumulative existing
+prefix/body equality booleans and handoff reports (null until measured).
+The prefix/body result is saved before its corresponding refusal. Both measured
+handoff reports are saved before the unchanged3LU status gate. No second meter
+is run for these receipts, and no raw exception strings or private URLs enter
+them. A refusal still fails the run and does not approve its retained audio.

@@ -284,7 +284,7 @@ def test_one_final_saved_WAV_MP3_gain_preserves_complete_outro_PCM(tmp_path):
     assert raw.read_bytes() == before
 
 
-def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(tmp_path, monkeypatch):
+def controlled_render_seam(tmp_path, monkeypatch):
     # Software seam only: no provider, real media, mastering or measured handoff is simulated as evidence.
     root = tmp_path/'case'
     root.mkdir()
@@ -303,7 +303,9 @@ def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(t
                 eight_bar_bed_offsets_frames=list(range(0, 64001, 8000)), cue_source_frame=10000)
     raw_intro_seen = []
     def write_json(path, value):
-        path.write_text(json.dumps(value), encoding='utf-8')
+        # Match the reused production writer: snapshots cannot be overwritten.
+        with path.open('x', encoding='utf-8') as stream:
+            json.dump(value, stream)
     def sweep_download(url, path, **kwargs):
         sf.write(path, np.full((480, 2), .125, np.float32), 48000, subtype='PCM_24')
         return D.identity(path)
@@ -335,6 +337,11 @@ def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(t
     actual_info = sf.info
     monkeypatch.setattr(D.sf, 'info', lambda path: SimpleNamespace(duration=1., frames=1, samplerate=44100, channels=2)
                         if Path(path).suffix=='.mp3' else actual_info(path))
+    return root, source, raw_intro_seen, master_calls
+
+
+def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(tmp_path, monkeypatch):
+    root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
     result = D.run(root, 'render', entry_source_frame=48000)
     assert len(master_calls) == 1
     path, raw, options = master_calls[0]
@@ -346,3 +353,43 @@ def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(t
     assert np.array_equal(raw[64000:edit], source[10000:40000])
     saved, rate = sf.read(root/'export/full.wav', dtype='float32', always_2d=True)
     assert rate == 44100 and np.array_equal(saved, (raw.astype(np.float64)*.5).astype(np.float32))
+
+def test_failed_handoff_retains_immutable_numeric_snapshots_without_success_or_derivatives(tmp_path, monkeypatch):
+    # Explicit software seam: forced downstream rejection is not a real media verdict.
+    root, source, raw_intro_seen, master_calls = controlled_render_seam(tmp_path, monkeypatch)
+    calls = []
+    def reject_outro(path, cue):
+        calls.append((Path(path), cue))
+        return dict(status='passed_engineering_policy' if len(calls)==1 else 'failed_engineering_policy',
+                    software_seam=True, measured_delta_LU=0. if len(calls)==1 else 4.25)
+    monkeypatch.setattr(D, 'audit_intro_handoff', reject_outro)
+    with pytest.raises(ValueError, match='saved_handoff_exceeds_existing_3LU_policy'):
+        D.run(root, 'render', entry_source_frame=48000)
+    assert len(master_calls) == 1 and len(calls) == 2
+    phases = ['master_saved', 'saved_prefix_checked', 'saved_body_checked', 'handoffs_measured']
+    paths = [root/'analysis'/('ENGINEERING-MEASUREMENTS-'+phase+'.json') for phase in phases]
+    assert sorted(path.name for path in (root/'analysis').glob('ENGINEERING-MEASUREMENTS-*.json')) == sorted(path.name for path in paths)
+    snapshots = [json.loads(path.read_text(encoding='utf-8')) for path in paths]
+    assert [snapshot['phase'] for snapshot in snapshots] == phases
+    assert [snapshot['prefix_gain_equivalence'] for snapshot in snapshots] == [None, True, True, True]
+    assert [snapshot['body_gain_equivalence'] for snapshot in snapshots] == [None, None, True, True]
+    assert [snapshot['handoffs'] for snapshot in snapshots[:3]] == [None, None, None]
+    actual = snapshots[-1]['handoffs']
+    assert actual['intro'] == dict(status='passed_engineering_policy', software_seam=True, measured_delta_LU=0.)
+    assert actual['outro'] == dict(status='failed_engineering_policy', software_seam=True, measured_delta_LU=4.25)
+    # Numeric/master-output evidence is copied; local mastering paths are excluded.
+    for snapshot in snapshots:
+        assert set(snapshot['mastering']) == {'applied_gain_linear', 'output_sha256'}
+        assert snapshot['mastering']['applied_gain_linear'] == .5
+        assert set(snapshot['mastering']['output_sha256']) == {'mastered.wav', 'mastered.mp3'}
+        assert str(root) not in json.dumps(snapshot)
+    assert snapshots[1]['saved_sample_rate_hz'] == snapshots[1]['expected_sample_rate_hz'] == 44100
+    assert snapshots[1]['prefix_frames'] == 94000 and snapshots[2]['body_frames'] == 30000
+    # The early files keep their earlier phase state despite later measurement mutations.
+    assert json.loads(paths[0].read_text(encoding='utf-8'))['handoffs'] is None
+    with pytest.raises(FileExistsError):
+        paths[0].open('x', encoding='utf-8')
+    # Full mastered audio can exist for diagnosis; accepted derivatives/results cannot.
+    assert (root/'export/full.wav').is_file() and (root/'export/full.mp3').is_file()
+    for path in (root/'export/RESULT.json', root/'export/outro.wav', root/'export/tail-preview.wav'):
+        assert not path.exists()

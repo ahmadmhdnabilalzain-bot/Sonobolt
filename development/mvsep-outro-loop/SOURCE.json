@@ -71,14 +71,48 @@
     "tail-preview.wav",
     "RESULT.json"
   ],
-  "parent": "8ab8d0ed51363d7988e63c6cf3a3d990780555f1",
+  "parent": "f7a033247133b59b0575545e6676ba3889309399",
   "permanent_test_count": 135,
+  "post_master_diagnostics": {
+    "before_existing_refusals": true,
+    "exclusive_immutable_snapshots": "analysis/ENGINEERING-MEASUREMENTS-<phase>.json",
+    "fields": [
+      "phase",
+      "mastering",
+      "prefix_gain_equivalence",
+      "body_gain_equivalence",
+      "handoffs"
+    ],
+    "mastering_fields": [
+      "status",
+      "method",
+      "normalize_peak",
+      "applied_gain_linear",
+      "applied_gain_db",
+      "true_peak_ceiling_dbfs",
+      "meter_guard_db",
+      "output_sha256",
+      "pcm_audit",
+      "input_levels",
+      "wav_levels",
+      "mp3_levels",
+      "attempts"
+    ],
+    "new_meter_or_processing_calls": false,
+    "phases": [
+      "master_saved",
+      "saved_prefix_checked",
+      "saved_body_checked",
+      "handoffs_measured"
+    ],
+    "private_paths_urls_or_exception_strings": false
+  },
   "private_URL_environment": "DJAI_MVSEP_OUTRO_INPUTS",
   "prospective_tests": {
     "inherited_intro": 17,
-    "new": 20,
+    "new": 21,
     "separate_author": "outro_entry_regressions",
-    "total": 37
+    "total": 38
   },
   "provider_job_identifiers_committed": false,
   "required_outer_guard": {

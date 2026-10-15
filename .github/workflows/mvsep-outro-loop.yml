@@ -80,7 +80,7 @@ jobs:
           development/mvsep-intro-loop/test_runner.py development/mvsep-outro-loop/test_runner.py --junitxml=verification/mvsep-outro-tests.xml
       - name: Require all prospective controls and original guard
         env:
-          EXPECTED_CONTROLS: '37'
+          EXPECTED_CONTROLS: '38'
         shell: python
         run: |
           import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
@@ -154,6 +154,7 @@ jobs:
               export=work/'export';r=json.loads((export/'RESULT.json').read_bytes())
               assert r['schema']=='saved-stem-intro-outro-case-v1' and r['status']=='rendered_engineering_candidate' and r['published_musical_quality'] is False
               live=r['tail_analysis'];assert {k:v for k,v in live.items() if k!='inputs'}=={k:v for k,v in a.items() if k!='inputs'}
+              engineering=json.loads((work/'analysis'/'ENGINEERING-MEASUREMENTS-handoffs_measured.json').read_bytes());assert engineering['phase']=='handoffs_measured' and engineering['mastering']=={k:r['mastering'][k] for k in engineering['mastering']} and engineering['prefix_gain_equivalence'] is True and engineering['body_gain_equivalence'] is True and engineering['handoffs']==r['handoffs']
               assert set(a['inputs'])=={'source','drums','other','vocals'} and a['inputs']=={k:r['inputs'][k] for k in a['inputs']}
               assert {'source','drums','other','vocals'}<=set(live['inputs'])<=set(r['inputs']) and all(v==r['inputs'][k] for k,v in live['inputs'].items())
               assert set(r['inputs'])=={'source','drums','other','vocals','sweep'}
@@ -217,6 +218,7 @@ jobs:
           path: |
             ${{ runner.temp }}/mvsep-outro/analysis/TAIL-MEASUREMENTS.json
             ${{ runner.temp }}/mvsep-outro/analysis/TAIL-ANALYSIS.json
+            ${{ runner.temp }}/mvsep-outro/analysis/ENGINEERING-MEASUREMENTS-*.json
             ${{ runner.temp }}/mvsep-outro/export/RESULT.json
             ${{ runner.temp }}/mvsep-outro/FAILED.json
             .runtime/verification/guarded-*/result.json

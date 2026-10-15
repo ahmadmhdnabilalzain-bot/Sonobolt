@@ -273,18 +273,36 @@ def run(root,mode,entry_source_frame=None):
         raise ValueError('intro_or_body_before_authorized_ending_edit_changed')
     raw_path = root/'unmastered-complete.wav';sf.write(raw_path,raw,RATE,subtype='FLOAT')
     mastering = master_peak_copy(raw_path,root/'master',ceiling_dbfs=-3.,export_mp3=True,normalize_peak=True)
+    # Retain owned numeric/PCM/meter evidence, without local paths or exceptions.
+    master_keys = ('status','method','normalize_peak','applied_gain_linear','applied_gain_db',
+        'true_peak_ceiling_dbfs','meter_guard_db','output_sha256','pcm_audit',
+        'input_levels','wav_levels','mp3_levels','attempts')
+    measurements = {'mastering':{key:mastering[key] for key in master_keys if key in mastering},
+        'prefix_gain_equivalence':None,'body_gain_equivalence':None,'handoffs':None}
+    old.write_json(analysis/'ENGINEERING-MEASUREMENTS-master_saved.json',
+        {**measurements,'phase':'master_saved'})
     export = root/'export';export.mkdir()
     shutil.copyfile(mastering['wav_path'],export/'full.wav');shutil.copyfile(mastering['mp3_path'],export/'full.mp3')
     saved,rate = sf.read(export/'full.wav',dtype='float32',always_2d=True)
     gain = mastering['applied_gain_linear']
     expected = apply_uniform_output_gain(raw[:edit_output],gain,allow_boost=True)
-    if rate!=RATE or not np.array_equal(saved[:edit_output],expected):
+    measurements['prefix_gain_equivalence'] = bool(rate==RATE and np.array_equal(saved[:edit_output],expected))
+    old.write_json(analysis/'ENGINEERING-MEASUREMENTS-saved_prefix_checked.json',
+        {**measurements,'phase':'saved_prefix_checked','saved_sample_rate_hz':rate,
+         'expected_sample_rate_hz':RATE,'prefix_frames':edit_output})
+    if not measurements['prefix_gain_equivalence']:
         raise ValueError('saved_prefix_uniform_gain_equivalence_failed')
     body_expected = apply_uniform_output_gain(source[cue:previous],gain,allow_boost=True)
-    if not np.array_equal(saved[len(base):edit_output],body_expected):
+    measurements['body_gain_equivalence'] = bool(np.array_equal(saved[len(base):edit_output],body_expected))
+    old.write_json(analysis/'ENGINEERING-MEASUREMENTS-saved_body_checked.json',
+        {**measurements,'phase':'saved_body_checked','body_frames':previous-cue})
+    if not measurements['body_gain_equivalence']:
         raise ValueError('saved_original_body_before_ending_edit_changed')
     handoffs = {'intro':audit_intro_handoff(export/'full.wav',len(base)),
                 'outro':audit_intro_handoff(export/'full.wav',entry_output)}
+    measurements['handoffs'] = handoffs
+    old.write_json(analysis/'ENGINEERING-MEASUREMENTS-handoffs_measured.json',
+        {**measurements,'phase':'handoffs_measured'})
     if any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
         raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
     sf.write(export/'outro.wav',saved[entry_output:],RATE,subtype='FLOAT')
