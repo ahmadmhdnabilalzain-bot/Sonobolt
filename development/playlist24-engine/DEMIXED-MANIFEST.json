@@ -1,0 +1,77 @@
+{
+  "files": {
+    ".github/workflows/playlist24-demixed-diagnostic.yml": {
+      "bytes": 10190,
+      "sha256": "90afa7bec8a0f564a38f7e515a760d9796eeaeaf727ad7d52d56a7495683e63a"
+    },
+    "development/playlist24-engine/CUE-REFUSAL-DIAGNOSTICS.md": {
+      "bytes": 2310,
+      "sha256": "d389e9c577b2a5cfd91240fe0403a15abb8e58219c76a94cfbb9ca10259d82fa"
+    },
+    "development/playlist24-engine/DEMIXED-DIAGNOSTIC.md": {
+      "bytes": 11861,
+      "sha256": "f6fd7f70594db606f1702f013c90eadb54f04e7c7033e774cae5fcb7deb12220"
+    },
+    "development/playlist24-engine/DEMIXED-SOURCE.json": {
+      "bytes": 4270,
+      "sha256": "99030cdc76d294245514c21c1566a656c8887c10fd3b9a1fc303d3d912d256fe"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 7164,
+      "sha256": "a84a4239721bb1b8e43b87284f8a23bfa204ac75182ac2502ca01ff0aeae9e27"
+    },
+    "development/playlist24-engine/admit_local_grid_artifact.py": {
+      "bytes": 4480,
+      "sha256": "324f53e83b390cdfbfb941e7a528db838c3fa25ecd28eb0fde9b5a9d5e4691ab"
+    },
+    "development/playlist24-engine/diagnose_demixed.py": {
+      "bytes": 30941,
+      "sha256": "af932386b53f956f40c5f93559794a3efd75474cc6ed198c5a496c045dbb5995"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 37880,
+      "sha256": "db3fe92553c4aaf978b1360bddf4b39bc591bf1c267467a0e666138f8374a397"
+    },
+    "development/playlist24-engine/test_admit_local_grid_artifact.py": {
+      "bytes": 8024,
+      "sha256": "6aef50d42fb85c2b024bec69cc05faf165373007437d985ed10c9c29688167a3"
+    },
+    "development/playlist24-engine/test_cue_refusal_diagnostics.py": {
+      "bytes": 5541,
+      "sha256": "953f80af64356d9564827f872ad92cdb0566ac84bedc4eb379bb9801094f00ae"
+    },
+    "development/playlist24-engine/test_diagnose_demixed.py": {
+      "bytes": 18337,
+      "sha256": "93bb62eddb2d18601129f701acc7c01636a89a5acb3e11e09c873024dfbfd091"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/DilatedTransformer.py": {
+      "bytes": 6190,
+      "sha256": "6aa1a1fcb2cd2ffa485ec49d1b1f87cd0bfce600e99f77b27852d1f18351a087"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/DilatedTransformerLayer.py": {
+      "bytes": 7782,
+      "sha256": "0b01df2119b9da060808f2f75bb08390b7ef8613e33a75ac9e90d331c594722c"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/LICENSE": {
+      "bytes": 1069,
+      "sha256": "00d28f59df6ede4917be18e57a60cef4ad97a844401037b01961f94cace98cfe"
+    },
+    "development/playlist24-engine/vendor/beat_transformer/NOTICE.md": {
+      "bytes": 920,
+      "sha256": "4872901c1bace1c4b6af7b2e1d649c7f115ea10c074373ef09b75ebdf39bd0ec"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 656679,
+      "sha256": "ef562a4a6ef254b42cb60043e5ee0068702b50b7fe42a28212b296e4ae2e2295"
+    },
+    "third_party/beat-transformer/LICENSE": {
+      "bytes": 1069,
+      "sha256": "00d28f59df6ede4917be18e57a60cef4ad97a844401037b01961f94cace98cfe"
+    },
+    "third_party/beat-transformer/NOTICE.md": {
+      "bytes": 920,
+      "sha256": "4872901c1bace1c4b6af7b2e1d649c7f115ea10c074373ef09b75ebdf39bd0ec"
+    }
+  },
+  "parent": "47c064c3ee5ede3aacf008f7143af40dcb12950c"
+}

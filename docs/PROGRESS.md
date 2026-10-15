@@ -7643,3 +7643,58 @@ No neural checkpoint, model inference or provider request is involved.
 Fresh cloud outcomes and independent actual interpretation are pending. Neither
 this diagnostic nor the separate local-phrase work establishes full30 musical
 acceptance, professional hearing, customer activation or merge clearance.
+
+## Current playlist evidence and complementary timing pilot (2026-10-16)
+
+The ten-track local-phrase trial38808454280 at628820b passed158 controls and
+saved07 only. Five tracks03/11/12/17/25 were refused because an earlier sustained
+activity estimate preceded the selected locally supported cue. Those refusals
+did not retain detailed proposed/earlier activity fields, so genuine earlier
+singing versus conservative leakage/effect detection remains unverified.
+Four ending refusals22/23/26/29 concern full EOF fit or irregular/local tempo
+evidence. None authorizes losing source content, fabricating bars or overriding
+the earlier-voice guard. Across separate older revisions18 distinct tracks have
+technical candidates; this is not a single-current-head30 pass or musical acceptance.
+
+The exact saved-audio handoff probe38809168747 at47c064c passed8 controls and
+five original guards. On15 the measured14.2LU momentary outro rise also occurs
+in the unchanged phase-matched loop; whole-bar actual RMS rises only0.219dB.
+On20 the5.9LU momentary rise also occurs in that dry loop. These comparisons
+identify a limitation in treating short transient/rest differences as gain
+steps; they do not erase historical advisory flags or establish artistic taste.
+The15 intro/body RMS change is0.415dB while gated integrated loudness changes
+3.9LU and peak falls8.8dB. That distinction does not justify flattening dynamics.
+
+The next diagnostic compares a separately trained demixed Beat Transformer
+against retained final0 grids on12 and17. It reuses the existing30-song
+acquisition; there are zero new provider requests or separation charges.
+The fixed prior local-run compact is admitted by exact identity as failed-run
+diagnostic evidence, never inherited success. No prior BeatThis inference is
+rerun merely to reproduce the reference. A new cue refusal sink records the
+unchanged guard's proposed cue, earlier audit and exact50ms activity-mask runs.
+Default/global behavior, thresholds, candidate order and refusal remain intact.
+
+The predefined official fold0 checkpoint is downloaded only on Ubicloud, bound
+to its immutable publisher commit/size/Git blob and then observed SHA256. Its
+loader requires weights_only=True and strict tensor state matching. The MIT
+model source retains trained implementation quirks and notices. Streamed input
+features explicitly describe Spleeter2.3 comparator math, unpinned original
+training dependencies, MVSEP distribution mismatch, publisher activation clock
+and separate physical STFT centers.2047-frame context covers the source-derived
+beat-logit dependency radius; bitwise full-song equality is not claimed.
+
+The two bounded600-second/3072-MiB cases retain raw logits/probabilities, source
+identities, native clocks, input PCM hashes and accepted/refused cue estimates.
+Auxiliary global tempo predictions are discarded. No renderer consumes these
+hypotheses, and spacing or model probability is not bar-phase or vocal truth.
+171 inherited/focused cloud controls gate media admission and checkpoint work.
+Actual model loader compatibility, runtime/memory, cue outcomes and independent
+actual audit remain pending for this publication. No output audio is generated.
+
+The separate current-source integration refresh atb82cc23 has fresh selected
+run38811677602: current Linux base, CPU and connected timing jobs have passed,
+but four adjacent scopes have stale origin/current-count records. A bounded
+successor repairs that metadata without relaxing qualification predicates.
+Required legitimate integration qualification remains incomplete. No merge
+clearance, full30 completion, professional hearing or production activation is
+claimed by this diagnostic publication.

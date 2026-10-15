@@ -157,7 +157,38 @@ def _rms(value):
     return float(np.sqrt(np.mean(np.square(value, dtype=np.float64)))) if len(value) else 0.
 
 
-def select_vocal_cue(vocals, grid, rate=RATE):
+def vocal_guard_refusal_diagnostic(active, grid, *, hop, rate, frames,
+        strongest, threshold, candidate_count, proposed, earlier):
+    """Project existing decisions and exact activity mask; no new audio judgment."""
+    runs=[];start=None
+    for index,value in enumerate(active):
+        if bool(value) and start is None:
+            start=index
+        elif not bool(value) and start is not None:
+            runs.append([start,index]);start=None
+    if start is not None:
+        runs.append([start,len(active)])
+    return {'schema':'playlist24-vocal-guard-refusal-diagnostics-v1',
+        'status':'refused_earlier_sustained_activity',
+        'refusal_reason':'earlier_sustained_voice_precedes_supported_local_cue',
+        'source_sha256':grid['source_sha256'],'sample_rate_hz':rate,
+        'source_frames':frames,'activity_hop_frames':hop,
+        'activity_window_count':len(active),
+        'active_window_count':sum(end-start for start,end in runs),
+        'active_window_runs':runs,
+        'run_unit':'zero_based_half_open_activity_window_indices',
+        'last_activity_window_frames':frames-(len(active)-1)*hop,
+        'threshold_rms':threshold,'strongest_99th_percentile_window_rms':strongest,
+        'candidate_count':candidate_count,'proposed_cue':dict(proposed),
+        'earlier_voice_guard':dict(earlier),
+        'guard_unchanged':True,'word_onset_verified':False,
+        'musical_acceptance':False,
+        'limitations':['Threshold activity is not verified singing, words or stem purity.',
+            'The earlier audit groups are actual beat windows, not asserted bars.',
+            'A short effect plus later singing can conservatively trigger this refusal.']}
+
+
+def select_vocal_cue(vocals, grid, rate=RATE, *, diagnostic_sink=None):
     """Require a four-bar activity run, allowing syllabic/breath gaps.
 
     This is a separated-stem activity estimate, not ASR, word verification or
@@ -221,6 +252,11 @@ def select_vocal_cue(vocals, grid, rate=RATE):
         guard=load_local_grid().earlier_sustained_voice(active,grid,hop=hop,rate=rate,
             selected_onset_frame=selected['onset_frame'])
         if guard['status']!='no_earlier_sustained_activity_found':
+            if diagnostic_sink is not None:
+                diagnostic_sink(vocal_guard_refusal_diagnostic(active,grid,
+                    hop=hop,rate=rate,frames=len(vocals),strongest=strongest,
+                    threshold=threshold,candidate_count=len(candidates),
+                    proposed=selected,earlier=guard))
             raise ValueError('earlier_sustained_voice_precedes_supported_local_cue')
         selected['earlier_voice_guard']=guard
     return selected
@@ -449,7 +485,14 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
         grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
     save_json(root/'GRID.json',grid)
-    cue=select_vocal_cue(vocals,grid)
+    if grid_policy=='local_observed':
+        def retain_cue_refusal(diagnostic):
+            save_json(root/'CUE-REFUSAL-DIAGNOSTICS.json',dict(diagnostic,
+                input_identities={role:identities[role] for role in ('source','vocals')},
+                grid_publication_identity=identity(root/'GRID.json')))
+        cue=select_vocal_cue(vocals,grid,diagnostic_sink=retain_cue_refusal)
+    else:
+        cue=select_vocal_cue(vocals,grid)
     save_json(root/'CUE.json',cue)
     donor=select_donor(drums,other,grid)
     save_json(root/'DONOR.json',donor)
