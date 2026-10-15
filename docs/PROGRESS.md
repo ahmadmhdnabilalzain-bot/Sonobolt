@@ -7179,3 +7179,14 @@ gain, complete-body preservation and fresh WAV/MP3 true peaks at or below
 
 Source preparation alone does not prove actual execution, musical quality,
 professional judgment, all-track readiness or merge clearance.
+
+
+## Fixed sweep dependency admission - 15 October 2026
+
+Actual run38775895730 passed43 controls but stopped before reference review/master
+with AttributeError. Static source joining found rising_whoosh_fill absent from
+the inherited outro module. The correction uses the already pinned intro
+fit_whoosh function, fixed0.025 cap, plus explicit callable admission before
+acquisition and two independent dependency controls. The failed run is retained;
+no export or actual quality pass is claimed. Fresh45 controls and the same
+authorized existing-stem render are required. Canonical source/tests unchanged.

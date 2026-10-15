@@ -16,8 +16,12 @@ python development/playlist24-engine/pilot.py --work-root /tmp/reference-pilot
 The script reuses the checked existing outro dependency admission, saved-input
 download restrictions, native decoding, terminal-fade analysis and selection,
 accepted four-plus-four-bar intro construction, and source-clock outro assembler.
+Before acquiring audio it writes `analysis/DEPENDENCY-CONTRACT.json` and requires
+all fixed source APIs to be callable. Missing source APIs refuse before downloads,
+DSP or mastering.
 It fetches only the already approved CC0 rope whoosh using the existing download
-checks. The outro effect uses a single fixed linear peak of **0.025**. It never
+checks. The outro effect uses the existing intro `fit_whoosh` duration fit, whose
+sine-squared envelope has a fixed linear peak cap of **0.025**. It never
 tries a louder effect or selects a candidate to satisfy a measurement.
 
 The reference review runs on the actual pre-master component arrays. It must admit
@@ -55,6 +59,7 @@ old gate passed and does not change its implementation or thresholds.
 
 Diagnostic JSONs are written exclusively under `analysis/` as their phases finish:
 
+- `DEPENDENCY-CONTRACT.json` before acquisition;
 - `TAIL-MEASUREMENTS.json` and `SELECTION.json`;
 - `REFERENCE-REVIEW.json`, including the reference acceptance and limitations;
 - `LEGACY-RAW-ADVISORY.json` and `LEGACY-SAVED-ADVISORY.json`;
@@ -77,7 +82,17 @@ especially after failure. Never upload or print input URLs or environment values
 ## Verification boundary
 
 Preparation validates syntax, identities and documentation whitespace only. The
-13 independent reference controls and this connected one-song run must execute
+13 independent reference controls, two callable-contract controls, and this connected one-song run must execute
 on Ubicloud. A passing run is a source-bound engineering candidate for listening;
 it is not a professional audio reviewer, a production policy activation, or proof
 that any track on the planet is supported.
+
+## Prior actual failure and bounded correction
+
+Actual run `38775895730` passed 43 source controls but failed with `AttributeError`
+after selection and before the reference report. That checked-out ancestry did
+not contain the alternate branch's `rising_whoosh_fill` helper. This correction
+uses only the already reused `fit_whoosh` implementation; it does not transplant
+another outro runner, introduce a new model, move the cue, raise the effect cap,
+or change the producer/reference/mastering thresholds. The callable-contract
+controls specifically check refusal before acquisition when an API is missing.

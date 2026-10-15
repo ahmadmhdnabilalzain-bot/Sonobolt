@@ -73,9 +73,28 @@ def peak_ok(row):
     return type(value) in (int,float) and math.isfinite(value) and value<=-3.
 
 
+def dependency_contract(old):
+    """Check the installed source API before acquisition or any audio processing."""
+    groups={'outro':(D,('dependencies','acquire','analyze_tail','select_tail_entry','assemble_outro',
+                       'master_peak_copy','apply_uniform_output_gain','identity','pcm_hash','loudness',
+                       'audit_intro_handoff')),
+        'intro':(old,('write_json','download','pair_intro','fit_whoosh','match_intro_levels','join_pair')),
+        'reference':(R,('review_outro',))}
+    checked={group:{name:callable(getattr(module,name,None)) for name in names}
+             for group,(module,names) in groups.items()}
+    passed=all(value for group in checked.values() for value in group.values())
+    return {'status':'passed_callable_contract' if passed else 'failed_callable_contract',
+        'callables':checked,'before_acquisition_and_DSP':True,'musical_acceptance':False}
+
+
 def run(root):
     analysis=root/'analysis';analysis.mkdir()
     spec,old=D.dependencies()
+    contract=dependency_contract(old)
+    with (analysis/'DEPENDENCY-CONTRACT.json').open('x',encoding='utf-8') as stream:
+        json.dump(contract,stream,indent=2,sort_keys=True,allow_nan=False)
+    if contract['status']!='passed_callable_contract':
+        raise ValueError('pilot_dependency_callable_contract_failed')
     arrays,records=D.acquire(root,old,spec)
     source,drums,other,vocals=(arrays[key] for key in ('source','drums','other','vocals'))
     tail=D.analyze_tail(source,drums,other,vocals,RATE,
@@ -101,7 +120,7 @@ def run(root):
             or repeat*2!=len(bed) or not np.array_equal(bed[:repeat],bed[repeat:])):
         raise ValueError('pilot_existing_four_plus_four_bed_changed')
     original_clocked,intro_join=old.join_pair(bed,intro_fx,source,other,cue,final_bar,26901)
-    effect,effect_info=D.rising_whoosh_fill(whoosh,sweep_rate,RATE,entry-previous,peak=FIXED_EFFECT_PEAK)
+    effect,effect_info=old.fit_whoosh(whoosh,sweep_rate,entry-previous,0)
     ending,ending_join=D.assemble_outro(source,vocals,bed.copy(),effect,RATE,
         entry_frame=entry,previous_bar_frame=previous,observed_downbeats_frames=spec['tail_downbeat_frames'],
         bed_bar_offsets_frames=spec['eight_bar_bed_offsets_frames'],end_fade_frames=4410)

@@ -25,7 +25,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='631b7ab6ec22b0aacfdd79b549454c16a34c1688'
+          parent='292694ab8f67ac89db60a024d8d9d921fcef7d55'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/REFERENCE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -43,21 +43,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
-      - name: Existing30 plus thirteen independent reference controls
+      - name: Existing30 plus thirteen reference and two dependency controls
         env:
           PYTHONPATH: src
         run: >-
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
           python -B -m pytest -q --import-mode=importlib -o addopts=''
           development/playlist24-engine/test_runner.py development/playlist24-engine/test_normalize.py
-          development/playlist24-engine/test_reference_handoff.py
+          development/playlist24-engine/test_reference_handoff.py development/playlist24-engine/test_pilot_dependencies.py
           --junitxml=verification/reference-handoff-tests.xml
-      - name: Require all43 exact outcomes
+      - name: Require all45 exact outcomes
         shell: python
         run: |
           import xml.etree.ElementTree as ET
           cases=list(ET.parse('verification/reference-handoff-tests.xml').getroot().iter('testcase'))
-          assert len(cases)==43 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert len(cases)==45 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
       - name: Actual existing El Haraka stems fixed modest effect and one final gain
         env:
           PYTHONPATH: src
