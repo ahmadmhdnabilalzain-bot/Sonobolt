@@ -474,7 +474,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     rhythm_row=job.get('rhythm')
     if rhythm_row:
         rhythm_path=Path(rhythm_row['path']).resolve(strict=True)
-        if identity(rhythm_path)['sha256']!=rhythm_row['sha256']:
+        rhythm_identity_at_read=identity(rhythm_path)
+        if rhythm_identity_at_read['sha256']!=rhythm_row['sha256']:
             raise ValueError('rhythm_file_identity_mismatch')
         report=json.loads(rhythm_path.read_text(encoding='utf-8'))
     else:
@@ -485,6 +486,54 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
         grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
     save_json(root/'GRID.json',grid)
+    # Optional separate, complete source-bound clock for the ending only.
+    # Intro cue/donor remain exclusively on the original grid above.
+    tail_grid=grid
+    outro_clock=None
+    if 'outro_rhythm' in job:
+        row=job['outro_rhythm']
+        if (not isinstance(row,dict) or set(row)!={'path','sha256','grid_policy'}
+                or row['grid_policy']!='local_observed'):
+            raise ValueError('unsupported_explicit_grid_policy')
+        outro_rhythm_path=Path(row['path']).resolve(strict=True)
+        outro_rhythm_identity=identity(outro_rhythm_path)
+        if outro_rhythm_identity['sha256']!=row['sha256']:
+            raise ValueError('rhythm_file_identity_mismatch')
+        outro_report=json.loads(outro_rhythm_path.read_text(encoding='utf-8'))
+        if (type(outro_report.get('source_frames')) is not int or outro_report['source_frames']!=len(source)
+                or type(outro_report.get('sample_rate_hz')) is not int or outro_report['sample_rate_hz']!=RATE
+                or type(outro_report.get('candidate_analysis')) is not dict
+                or outro_report['candidate_analysis'].get('musical_acceptance') is not False
+                or outro_report['candidate_analysis'].get('professional_qualified') is not False
+                or outro_report['candidate_analysis'].get('events_composited_or_projected') is not False):
+            raise ValueError('rhythm_source_binding_invalid')
+        native_grid=outro_report.get('native_grid')
+        if (not isinstance(native_grid,dict) or type(native_grid.get('sample_rate_hz')) is not int
+                or native_grid['sample_rate_hz']!=RATE or type(native_grid.get('beats_per_bar')) is not int):
+            raise ValueError('rhythm_source_binding_invalid')
+        for name in ('beat_frames','downbeat_frames','downbeat_indices'):
+            values=native_grid.get(name)
+            bound=len(native_grid['beat_frames']) if name=='downbeat_indices' else len(source)
+            if (not isinstance(values,list) or len(values)<2
+                    or any(type(x) is not int or not 0<=x<bound for x in values)
+                    or any(b<=a for a,b in zip(values,values[1:]))):
+                raise ValueError('rhythm_source_binding_invalid')
+        if len(native_grid['downbeat_frames'])!=len(native_grid['downbeat_indices']):
+            raise ValueError('rhythm_source_binding_invalid')
+        tail_grid=grid_from_rhythm(outro_report,identities['source']['sha256'],len(source),grid_policy='local_observed')
+        if (tail_grid!=outro_report.get('native_grid') or tail_grid['beats_per_bar']!=grid['beats_per_bar']):
+            raise ValueError('unsupported_or_inconsistent_observed_meter')
+        intro_rhythm_identity=rhythm_identity_at_read if rhythm_row else None
+        if rhythm_row and identity(rhythm_path)!=intro_rhythm_identity:
+            raise ValueError('rhythm_file_identity_mismatch')
+        outro_clock={'policy':'separate_source_bound_local_outro_clock_v1','policy_version':1,
+            'rhythm_identity':outro_rhythm_identity,'grid_identity':None,
+            'intro_rhythm_identity':intro_rhythm_identity,
+            'provenance':outro_report.get('candidate_analysis'),
+            'intro_grid_unchanged':True,'events_composited_or_projected':False,
+            'musical_acceptance':False,'professional_qualified':False}
+        save_json(root/'OUTRO-GRID.json',tail_grid)
+        outro_clock['grid_identity']=identity(root/'OUTRO-GRID.json')
     if grid_policy=='local_observed':
         def retain_cue_refusal(diagnostic):
             save_json(root/'CUE-REFUSAL-DIAGNOSTICS.json',dict(diagnostic,
@@ -527,7 +576,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             original_body_PCM_identity_before_global_gain=True,
             method='actual_short_opening_pickup_no_fabricated_source_preroll')
     tail=outro.analyze_tail(source,drums,other,vocals,RATE,
-        observed_downbeats_frames=grid['downbeat_frames'][-13:])
+        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
     save_json(root/'TAIL-MEASUREMENTS.json',tail)
     offsets=donor['bar_offsets_frames']
     if donor['repeat']==2:
@@ -539,11 +588,11 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
         endpoint_kwargs=({'terminal_event_fallback':True} if tail_policy=='terminal_endpoint' else {})
         selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
-            endpoint_report=endpoint,grid=grid,bed_bar_offsets_frames=offsets,
+            endpoint_report=endpoint,grid=tail_grid,bed_bar_offsets_frames=offsets,
             maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
             expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
             expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
-            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:],**endpoint_kwargs)
+            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],**endpoint_kwargs)
         if tail_policy=='terminal_endpoint' and (selection.get('policy')!='ending_pulse_terminal_endpoint_v2'
                 or type(selection.get('policy_version')) is not int or selection['policy_version']!=2):
             raise ValueError('terminal_endpoint_policy_not_verified')
@@ -554,7 +603,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
             expected_source_frames=len(source),expected_rate=RATE,
             expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
-            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:])
+            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
     tail_width=selection['entry_frame']-selection['previous_bar_frame']
     tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
         source_drum_sweep(drums[start:end],RATE,tail_width,0))
@@ -562,16 +611,16 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     remaining=selection['entry_frame']+len(base)-len(source)
     raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
         entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
-        observed_downbeats_frames=grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
         end_fade_frames=min(round(.1*RATE),remaining))
     reference_handoff=None
     if review_policy=='reference_engineering':
         reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
             entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
-            observed_downbeats_frames=grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+            observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
             end_fade_frames=min(round(.1*RATE),remaining))
         if isinstance(reference_handoff,dict):
-            reference_handoff['incoming_grid']={key:grid[key] for key in
+            reference_handoff['incoming_grid']={key:tail_grid[key] for key in
                 ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
             save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
         if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
@@ -601,6 +650,10 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     for role,path in paths.items():
         if identity(path)!=identities[role]:
             raise ValueError('input_changed_during_render')
+    if outro_clock is not None:
+        if (identity(outro_rhythm_path)!=outro_rhythm_identity
+                or (rhythm_row and identity(rhythm_path)!=intro_rhythm_identity)):
+            raise ValueError('rhythm_file_identity_mismatch')
     verify_reused_source(repo)
     outro_output_frame=len(base)+selection['entry_frame']-cue_frame
     handoffs={name:audit_intro_handoff(export/'full.wav',frame)
@@ -637,6 +690,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_policy']=grid_policy
         result['grid_selection']=grid['local_observed_evidence']
         result['grid_publication_identity']=identity(root/'GRID.json')
+    if outro_clock is not None:
+        result['outro_clock']=outro_clock
     save_json(export/'RESULT.json',result)
     return result
 

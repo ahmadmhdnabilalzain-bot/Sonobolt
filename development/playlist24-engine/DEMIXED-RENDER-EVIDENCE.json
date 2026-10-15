@@ -51,6 +51,10 @@
           "bytes": 74192,
           "sha256": "bdf78314e5cd6f383aaac9f261557c56e2b0991767e14391649e1489a7003abb"
         },
+        "_temp/demixed-comparisons/12/REFERENCE-CUE.json": {
+          "bytes": 75394,
+          "sha256": "2d58b3d13cd6ff88a33ac8be4410b12dc35d1666388317b9b13b7d53e68378ab"
+        },
         "_temp/demixed-comparisons/12/analysis/common/NORMALIZATION-RESULT.json": {
           "bytes": 10475,
           "sha256": "0a55420982f6d33624bc5d8808d3bf8bc50cab5a6e964adf0d2d3f9ff0a81d3b"
@@ -72,6 +76,40 @@
         "result": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/result.json",
         "stderr": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stderr.txt",
         "stdout": "djai-engine/djai-engine/.runtime/verification/guarded-ce65f0ba65404e25b272e160d6251aec/stdout.txt"
+      },
+      "outro_clock": {
+        "grid_policy": "local_observed",
+        "native_frames": 9475072,
+        "provenance": {
+          "carrier_diagnostic_run_id": 38815972828,
+          "carrier_reference_report_member": "_temp/demixed-comparisons/12/REFERENCE-CUE.json",
+          "musical_phase_verified": false,
+          "original_artifact_bytes": 1518342,
+          "original_artifact_id": 12007943237,
+          "original_artifact_sha256": "f97d86b8fed62081dbd5ed5223f2221101521a373847bc7bcb8386c132fc0646",
+          "original_cue_reason": "earlier_sustained_voice_precedes_supported_local_cue",
+          "original_cue_status": "cue_estimator_refused",
+          "original_grid_identity": {
+            "bytes": 64920,
+            "sha256": "314c2f9cfac79cdedbec2b751a8f317356f0ae52634995ddd17fed40f4991f71"
+          },
+          "original_grid_member": "_temp/playlist24-rendered/12/render/GRID.json",
+          "original_head_sha": "628820b8106033b82f057b243a390f57d4ac76ae",
+          "original_run_attempt": 1,
+          "original_run_conclusion": "failure",
+          "original_run_id": 38808454280,
+          "schema": "retained_final0_reference_grid_origin_v1"
+        },
+        "reference_grid_identity": {
+          "bytes": 64920,
+          "sha256": "314c2f9cfac79cdedbec2b751a8f317356f0ae52634995ddd17fed40f4991f71"
+        },
+        "reference_report": "_temp/demixed-comparisons/12/REFERENCE-CUE.json",
+        "sample_rate_hz": 44100,
+        "source_identity": {
+          "bytes": 75800690,
+          "sha256": "f57122d73626725b9f6e9b53941c679aabd0600a6e678e162bf25696fe6fb733"
+        }
       }
     }
   },

@@ -4,6 +4,7 @@ This adapter performs no inference, model acquisition or provider request. Its
 committed evidence authority must be prepared after independent actual review.
 """
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -109,6 +110,53 @@ def canonical_inventory(repo):
             for path in sorted((repo / 'src/djai').rglob('*.py'))}
 
 
+def renderer_compatibility(diagnostic_code, editing_code):
+    """Bind the original diagnostic renderer and one explicitly reviewed edit."""
+    names = {'launch', 'normalize', 'diagnose_demixed', 'runner', 'batch_render'}
+    if (type(diagnostic_code) is not dict or set(diagnostic_code) != names
+            or any(diagnostic_code[name] != editing_code[name] for name in names - {'runner'})):
+        raise ValueError('retained_runtime_or_source_provenance_changed')
+    if diagnostic_code['runner'] == editing_code['runner']:
+        return None
+    path = Path(__file__).with_name('SEPARATE-TAIL-COMPATIBILITY.json')
+    record = read(path)
+    if (record.get('schema') != 'playlist24-separate-tail-renderer-compatibility-v1'
+            or type(record.get('policy_version')) is not int or record['policy_version'] != 1
+            or record.get('contract') != 'separate_local_tail_grid_render_saved_v1'
+            or record.get('AST_normalization') != 'omit_empty_type_params_only'
+            or record.get('diagnostic_renderer') != diagnostic_code['runner']
+            or record.get('editing_renderer') != editing_code['runner']):
+        raise ValueError('retained_renderer_compatibility_record_invalid')
+    literal = owned(Path(__file__).parent, record['literal_predecessor']['path'])
+    raw = literal.read_bytes()
+    if (identity(literal) != diagnostic_code['runner']
+            or identity(literal) != {k: record['literal_predecessor'][k] for k in ('bytes', 'sha256')}
+            or hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest()
+                != record.get('diagnostic_renderer_git_blob_sha1')):
+        raise ValueError('retained_renderer_literal_predecessor_invalid')
+    current = Path(__file__).with_name('runner.py')
+    old_tree, new_tree = ast.parse(raw), ast.parse(current.read_bytes())
+    def preserved(tree):
+        module = ast.Module(body=[node for node in tree.body
+            if not isinstance(node, ast.FunctionDef) or node.name != 'render_saved'], type_ignores=[])
+        for node in ast.walk(module):
+            if getattr(node, 'type_params', []):
+                raise ValueError('retained_renderer_preserved_AST_changed')
+            if 'type_params' in node._fields:
+                node._fields = tuple(name for name in node._fields if name != 'type_params')
+        return ast.dump(module)
+    before, after = preserved(old_tree), preserved(new_tree)
+    if (before != after or hashlib.sha256(before.encode()).hexdigest()
+            != record.get('preserved_module_AST_sha256')):
+        raise ValueError('retained_renderer_preserved_AST_changed')
+    return {'contract': record['contract'], 'policy_version': 1,
+        'compatibility_record_identity': identity(path), 'literal_predecessor_identity': identity(literal),
+        'diagnostic_renderer_identity': diagnostic_code['runner'],
+        'editing_renderer_identity': editing_code['runner'],
+        'preserved_module_AST_sha256': record['preserved_module_AST_sha256'],
+        'new_render_behavior_is_not_legacy_actual_qualification': True}
+
+
 def guard_inventory(rows):
     if type(rows) is not dict:
         raise ValueError('retained_guard_inventory_invalid')
@@ -134,7 +182,16 @@ def evidence(artifact_root, authority, order, grid_policy, repo):
     directory = case.get('directory')
     case_root = owned(artifact_root, directory)
     paths = {}
-    for name in (*REPORTS, cue_name):
+    reference_names = ()
+    if 'outro_clock' in case:
+        clock = case['outro_clock']
+        if (type(clock) is not dict or set(clock) != {'reference_report', 'grid_policy',
+                'reference_grid_identity', 'source_identity', 'native_frames', 'sample_rate_hz', 'provenance'}
+                or clock['reference_report'] != directory + '/REFERENCE-CUE.json'
+                or clock['grid_policy'] != 'local_observed'):
+            raise ValueError('retained_explicit_outro_clock_authority_invalid')
+        reference_names = ('REFERENCE-CUE.json',)
+    for name in (*REPORTS, cue_name, *reference_names):
         relative = directory + '/' + name
         path = owned(artifact_root, relative)
         if identity(path) != expected_files.get(relative):
@@ -192,6 +249,48 @@ def evidence(artifact_root, authority, order, grid_policy, repo):
             or comparison.get('report_identity') != identity(paths[cue_name])):
         raise ValueError('retained_selected_cue_was_not_returned')
     return paths, docs, cue
+
+
+def separate_outro_rhythm(case, authority, docs, source_identity, frames):
+    """Use the entire retained historical grid, never a composite or old cue."""
+    clock = case['outro_clock']
+    reference = docs['REFERENCE-CUE.json']
+    comparison = docs['CUE-COMPARISON.json'].get('reference_retained_final0', {})
+    provenance = clock.get('provenance')
+    if (clock.get('source_identity') != source_identity
+            or type(clock.get('native_frames')) is not int or clock['native_frames'] != frames
+            or type(clock.get('sample_rate_hz')) is not int or clock['sample_rate_hz'] != RATE
+            or clock.get('reference_grid_identity') != comparison.get('grid_file_identity')
+            or type(provenance) is not dict or provenance.get('schema') != 'retained_final0_reference_grid_origin_v1'
+            or provenance.get('original_grid_identity') != clock['reference_grid_identity']
+            or provenance.get('carrier_diagnostic_run_id') != authority['actual']['run_id']
+            or provenance.get('carrier_reference_report_member') != clock['reference_report']
+            or provenance.get('original_cue_status') != reference.get('status')
+            or provenance.get('original_cue_reason') != reference.get('reason_code')
+            or provenance.get('musical_phase_verified') is not False):
+        raise ValueError('retained_outro_clock_origin_or_native_binding_invalid')
+    grid = reference.get('grid')
+    if (type(grid) is not dict or grid.get('status') != 'estimated'
+            or grid.get('grid_policy') != 'local_observed' or grid.get('source_sha256') != source_identity['sha256']
+            or type(grid.get('sample_rate_hz')) is not int or grid['sample_rate_hz'] != RATE
+            or type(grid.get('beats_per_bar')) is not int or grid['beats_per_bar'] not in (3, 4, 6)):
+        raise ValueError('retained_outro_grid_source_binding_invalid')
+    for name in ('beat_frames', 'downbeat_frames'):
+        values = grid.get(name)
+        if (type(values) is not list or len(values) < 2
+                or any(type(x) is not int or not 0 <= x < frames for x in values)
+                or any(b <= a for a, b in zip(values, values[1:]))):
+            raise ValueError('retained_outro_grid_native_events_invalid')
+    return {'status': 'complete', 'source_sha256': source_identity['sha256'],
+        'source_frames': frames, 'sample_rate_hz': RATE, 'native_grid': grid,
+        'analysis': {'rhythm': {'status': 'estimated', 'method': grid.get('method'),
+            'beats_seconds': [x / RATE for x in grid['beat_frames']],
+            'downbeats_seconds': [x / RATE for x in grid['downbeat_frames']]}},
+        'candidate_analysis': {'policy': 'retained_final0_reference_outro_clock_v1',
+            'origin': provenance, 'reference_grid_identity': clock['reference_grid_identity'],
+            'reference_report_identity': comparison['report_identity'],
+            'original_cue_reused': False, 'events_composited_or_projected': False,
+            'musical_acceptance': False, 'professional_qualified': False}}
 
 
 def retained_hypothesis(paths, docs, frames, D):
@@ -282,10 +381,9 @@ def render_retained(artifact_root, expected_sources, diagnostic_root, diagnostic
         import importlib.metadata
         versions = {name: importlib.metadata.version(name) for name in
                     ('librosa', 'numpy', 'scipy', 'soundfile', 'torch')}
-        if (versions != docs['POSTERIOR.json'].get('installed_dependency_versions')
-                or docs['POSTERIOR.json'].get('code_provenance') !=
-                    {name: code_before[name] for name in modules}):
+        if versions != docs['POSTERIOR.json'].get('installed_dependency_versions'):
             raise ValueError('retained_runtime_or_source_provenance_changed')
+        compatibility = renderer_compatibility(docs['POSTERIOR.json'].get('code_provenance'), code_before)
         pins = read(expected_sources)
         rows = pins.get('files', [])
         if (pins.get('schema') != 'playlist24-original-source-pins-v1' or len(rows) != 30
@@ -360,6 +458,17 @@ def render_retained(artifact_root, expected_sources, diagnostic_root, diagnostic
                     'sha256': identity(files[role])['sha256']} for role in job['inputs']):
                 raise ValueError('retained_render_job_input_binding_invalid')
             job['rhythm'] = {'path': str(root / 'RHYTHM.json'), 'sha256': identity(root / 'RHYTHM.json')['sha256']}
+            clock = authority['cases'][str(order)].get('outro_clock')
+            if clock is not None:
+                reference_path = paths['REFERENCE-CUE.json']
+                comparison = docs['CUE-COMPARISON.json'].get('reference_retained_final0', {})
+                if identity(reference_path) != comparison.get('report_identity'):
+                    raise ValueError('retained_outro_reference_report_identity_invalid')
+                tail_rhythm = separate_outro_rhythm(authority['cases'][str(order)], authority, docs,
+                    identity(files['source']), frames)
+                save(root / 'OUTRO-RHYTHM.json', tail_rhythm)
+                job['outro_rhythm'] = {'path': str(root / 'OUTRO-RHYTHM.json'),
+                    'sha256': identity(root / 'OUTRO-RHYTHM.json')['sha256'], 'grid_policy': 'local_observed'}
             save(root / 'PRIVATE-DEMIXED-RENDER-JOB.json', job)
             binding = {'policy': POLICY, 'actual': authority['actual'], 'evidence_authority': authority_before,
                 'diagnostic_artifact_admission': admission_before,
@@ -371,6 +480,11 @@ def render_retained(artifact_root, expected_sources, diagnostic_root, diagnostic
                 'grid_policy': grid_policy, 'tail_policy': tail_policy,
                 'review_policy': 'reference_engineering', 'musical_acceptance': False,
                 'professional_qualified': False, 'BeatThis_supervision_claimed': False}
+            if compatibility is not None:
+                binding['renderer_compatibility'] = compatibility
+            if clock is not None:
+                binding['separate_outro_clock'] = {'authority': clock,
+                    'rhythm_identity': identity(root / 'OUTRO-RHYTHM.json')}
             save(root / 'DEMIXED-RENDER-BINDING.json', binding)
             remaining()
             phase = 'unchanged_renderer'
@@ -387,6 +501,15 @@ def render_retained(artifact_root, expected_sources, diagnostic_root, diagnostic
                     or any(identity(module.__file__) != code_before[name] for name, module in modules.items())
                     or identity(__file__) != code_before['render_demixed_retained']):
                 raise ValueError('retained_input_evidence_or_code_changed')
+            if compatibility is not None and renderer_compatibility(
+                    docs['POSTERIOR.json']['code_provenance'], code_before) != compatibility:
+                raise ValueError('retained_renderer_compatibility_changed')
+            if clock is not None:
+                if (identity(root / 'OUTRO-RHYTHM.json') != binding['separate_outro_clock']['rhythm_identity']
+                        or read(root / 'render/OUTRO-GRID.json') != tail_rhythm['native_grid']
+                        or rendered.get('outro_clock', {}).get('rhythm_identity') != identity(root / 'OUTRO-RHYTHM.json')
+                        or rendered.get('outro_clock', {}).get('grid_identity') != identity(root / 'render/OUTRO-GRID.json')):
+                    raise ValueError('retained_separate_outro_result_binding_invalid')
             if (read(root / 'render/GRID.json') != grid or read(root / 'render/CUE.json') != cue
                     or rendered != read(root / 'render/export/RESULT.json')
                     or rendered.get('status') != 'rendered_engineering_candidate'
@@ -418,10 +541,18 @@ def render_retained(artifact_root, expected_sources, diagnostic_root, diagnostic
                 'grid_identity': identity(root / 'render/GRID.json'), 'cue_identity': identity(root / 'render/CUE.json'),
                 'exports': exports, 'musical_acceptance': False, 'professional_qualified': False,
                 'inference_calls': 0, 'provider_requests': 0, 'BeatThis_supervision_claimed': False}
+            if clock is not None:
+                success['separate_outro_clock'] = {'grid_identity': identity(root / 'render/OUTRO-GRID.json'),
+                    'rhythm_identity': identity(root / 'OUTRO-RHYTHM.json'), 'origin': clock['provenance']}
     except Exception as error:
         failure = {'schema': 'playlist24-retained-demixed-render-v1', 'status': 'retained_demixed_render_refused',
             'order': order, 'phase': phase, 'exception_type': type(error).__name__,
             'private_exception_content_copied': False, 'musical_acceptance': False}
+        if phase == 'unchanged_renderer':
+            try:
+                failure['renderer_failure'] = R.failure_details(error)
+            except Exception:
+                failure['renderer_failure'] = {'reason_code': None, 'location': None}
     finally:
         try:
             cleanup = B.cleanup_owned_intermediates(root)

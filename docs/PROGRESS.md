@@ -7840,3 +7840,24 @@ are unchanged. The bounded source-bound12 render is retried only after all182
 controls pass. Existing refusal, source, resource and audio gates remain intact.
 No real-song output was created by the failed occurrence, and no merge or
 musical/full30 acceptance is granted by this source correction.
+
+## Separate source-bound ending clock pilot, with unchanged audio gates
+
+At60ef the exact182 controls, all9 applicable selected jobs and original
+Verified integration succeeded. The actual retained12 render reproduced its
+supported intro cue and8-bar donor, then refused the ending: the same late
+grid alternated half/1.5-bar intervals. No audio was exported. The independently
+retained earlier same-source grid has four regular ending bars around the
+200.56-second decline. Its original first-vocal cue remains refused.
+
+This optional path keeps the Demixed intro grid/cue/donor and uses the complete
+explicit source/native-bound reference grid only for the ending. It never
+splices or invents events. The original diagnostic renderer literal and all
+unchanged analysis AST identities remain binding; the changed editing renderer
+has a distinct identity. Eight independent controls join the182 inherited
+controls before one bounded actual12 render on Ubicloud, using saved stems
+with no inference or provider requests. Original ending geometry/decline,
+full source/vocal EOF, reference construction, uniform gain and minus3dB peak
+gates stay mandatory. Source review is not musical acceptance. Fresh exact-head
+CI, selected checks, legitimate integration and actual output evidence remain
+required; no full30 readiness or merge clearance is claimed.
