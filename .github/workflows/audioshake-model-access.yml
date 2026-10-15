@@ -1,0 +1,108 @@
+name: AudioShake GET-only model access diagnostic
+on:
+  push:
+    branches: [codex/audioshake-model-access-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently reviewed GET-only source commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: audioshake-model-access-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Admit exact one-path source; no API on push
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import os,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]).decode().strip()
+          head=os.environ['GITHUB_SHA'];parent='898a9f32ec0858c5762fb3e37735997eae9a9d4c'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD')==head and git('rev-parse','HEAD^')==parent
+          assert git('diff','--name-only',parent,head)=='.github/workflows/audioshake-model-access.yml'
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/audioshake-model-access-20261015'
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+  diagnostic:
+    needs: source
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install psutil==7.2.2
+      - name: One guarded official GET; sanitized metadata only
+        env:
+          AUDIOSHAKE_PILOT_API_KEY: ${{ secrets.AUDIOSHAKE_PILOT_API_KEY }}
+        shell: python
+        run: |
+          import os,pathlib,subprocess,sys
+          code='''import json,math,os,pathlib,urllib.error,urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          def array(value):return value if type(value) is list else []
+          def number(value):
+              if type(value) is int:return value if value.bit_length()<=128 else None
+              return value if type(value) is float and math.isfinite(value) else None
+          report={'schema':'audioshake-model-access-GET-only-v1','http_status':None,'models_list_shape':'unobserved','models_count':None,'wanted':{},'POSTs':0,'audio_uploads':0}
+          for name in ('bass','drums','drum_kit'):report['wanted'][name]={'matches':0,'rows':[]}
+          try:
+              key=os.environ.get('AUDIOSHAKE_PILOT_API_KEY');assert key and '\\r' not in key and '\\n' not in key
+              request=urllib.request.Request('https://api.audioshake.ai/models',headers={'x-api-key':key,'Accept':'application/json'},method='GET')
+              with urllib.request.build_opener(NoRedirect()).open(request,timeout=30) as response:
+                  report['http_status']=response.status;raw=response.read(1048577)
+              assert len(raw)<=1048576
+              value=json.loads(raw);models=value.get('models') if type(value) is dict else None
+              report['models_list_shape']='list' if type(models) is list else 'not_list';report['models_count']=len(models) if type(models) is list else None
+              for name in report['wanted']:
+                  matches=[row for row in array(models) if type(row) is dict and row.get('id')==name]
+                  report['wanted'][name]['matches']=len(matches)
+                  for row in matches:
+                      access=row.get('access');access=access if access in ('enabled','requestAccess','request_access') else 'unrecognized'
+                      report['wanted'][name]['rows'].append({'access':access,'creditsPerMinute':number(row.get('creditsPerMinute')),'output_wav':'wav' in array(row.get('outputFormats')),'input_asset_wav':any(type(i) is dict and 'assetId' in array(i.get('taskFields')) and type(i.get('formats')) is dict and 'wav' in array(i['formats'].get('audio')) for i in array(row.get('inputs')))})
+              report['status']='sanitized_metadata_observed'
+          except urllib.error.HTTPError as error:report.update(status='HTTP_refused',http_status=error.code)
+          except Exception:report['status']='network_or_JSON_or_key_refused'
+          destination=pathlib.Path('.runtime/audioshake-model-access');destination.mkdir(parents=True,exist_ok=False)
+          with (destination/'MODEL-ACCESS.json').open('x',encoding='utf-8') as stream:json.dump(report,stream,sort_keys=True,indent=2,allow_nan=False)
+          print(json.dumps({'status':report['status'],'http_status':report['http_status'],'POSTs':0,'audio_uploads':0}))
+          '''
+          script=pathlib.Path(os.environ['RUNNER_TEMP'])/'audioshake-get-only.py'
+          with script.open('x',encoding='utf-8') as stream:stream.write(code)
+          subprocess.run([sys.executable,'-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',sys.executable,'-B',str(script)],check=True)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: audioshake-model-access-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          include-hidden-files: true
+          path: |
+            .runtime/audioshake-model-access/MODEL-ACCESS.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
