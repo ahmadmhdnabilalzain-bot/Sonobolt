@@ -61,9 +61,61 @@ def cleanup_owned_intermediates(case):
     return removed
 
 
-def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=None):
+def verified_final0_analysis(case):
+    """Bind actual saved rhythm and analyzed job to the current verified model."""
+    from djai.models import installed_model
+    reason='requested_checkpoint_profile_not_proven'
+    analysis=Path(case)/'analysis'
+    report_path=analysis/'ANALYSIS-LAUNCH-RESULT.json'
+    job_path=analysis/'PRIVATE-ANALYZED-RENDER-JOB.json'
+    report=json.loads(report_path.read_bytes());job=json.loads(job_path.read_bytes())
+    installed=installed_model(profile='final0')
+    if installed is None:raise ValueError(reason)
+    checkpoint=identity(installed[0]);manifest=identity(Path(installed[0]).parent/'manifest.json')
+    rhythm_row=job.get('rhythm',{})
+    original_path=Path(rhythm_row.get('path',''))
+    path=original_path.resolve(strict=True)
+    if (original_path.is_symlink() or not path.is_file() or path.stat().st_size>2*1024**2
+            or (analysis/'rhythm').is_symlink()
+            or not path.is_relative_to((analysis/'rhythm').resolve(strict=True))):
+        raise ValueError(reason)
+    rhythm_identity=identity(path);raw=json.loads(path.read_bytes())
+    source=Path(job['inputs']['source']['path']).resolve(strict=True);source_identity=identity(source)
+    expected={'checkpoint_profile':'final0','checkpoint_identity':checkpoint,
+        'checkpoint_manifest_identity':manifest,'rhythm_publication_identity':rhythm_identity,
+        'source_identity':source_identity}
+    measured=raw.get('analysis',{}).get('rhythm',{});timeline=raw.get('source_timeline',{})
+    if (report.get('status')!='normalized_source_bound_rhythm_job_ready'
+            or report.get('checkpoint_profile')!='final0' or report.get('checkpoint_profile_verified') is not True
+            or report.get('checkpoint_identity')!=checkpoint or report.get('checkpoint_manifest_identity')!=manifest
+            or report.get('source_identity')!=source_identity or report.get('job_identity')!=identity(job_path)
+            or report.get('rhythm_publication_identity')!=rhythm_identity
+            or report.get('rhythm_profile_provenance')!=expected or job.get('rhythm_profile_provenance')!=expected
+            or installed[1].get('checkpoint_profile')!='final0'
+            or installed[1].get('sha256')!=checkpoint['sha256'] or installed[1].get('bytes')!=checkpoint['bytes']
+            or json.loads((Path(installed[0]).parent/'manifest.json').read_bytes())!=installed[1]
+            or job['inputs']['source']['sha256']!=source_identity['sha256']
+            or rhythm_row.get('sha256')!=rhythm_identity['sha256']
+            or raw.get('status')!='complete' or raw.get('source_sha256')!=source_identity['sha256']
+            or raw.get('checkpoint_profile')!='final0' or raw.get('model')!=installed[1]
+            or raw.get('checkpoint_identity')!=checkpoint or raw.get('checkpoint_manifest_identity')!=manifest
+            or measured.get('status')!='estimated' or measured.get('checkpoint_profile')!='final0'
+            or measured.get('checkpoint_sha256')!=checkpoint['sha256'] or measured.get('checkpoint_bytes')!=checkpoint['bytes']
+            or measured.get('method')!='Beat This! final0, CPU, no DBN; local checkpoint.'
+            or type(timeline.get('frames')) is not int or timeline['frames']!=report.get('common_frames')
+            or type(timeline.get('sample_rate_hz')) is not int or timeline['sample_rate_hz']!=44100
+            or type(timeline.get('channels')) is not int or timeline['channels']!=2
+            or timeline.get('method')!='native_decoded_frame_count'
+            or report.get('worker_cleanup_complete') is not True):
+        raise ValueError(reason)
+    return dict(expected,analysis_launch_identity=identity(report_path),job_identity=identity(job_path))
+
+
+def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=None,checkpoint_profile='small0'):
     if any(os.environ.get(name) for name in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('render_credentials_must_not_be_injected')
+    if checkpoint_profile not in ('small0','final0'):
+        raise ValueError('unsupported_explicit_checkpoint_profile')
     if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse'):
         raise ValueError('unsupported_explicit_tail_policy')
     rows=json.loads(expected_path.read_bytes())['files']
@@ -97,9 +149,15 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
             phase='saved_stem_recovery_and_normalized_rhythm'
             code=guarded(['development/playlist24-engine/launch.py','--artifact-root',str(artifact_root),
                 '--work-root',str(case/'analysis'),'--order',str(order),
-                '--source-sha256',row['sha256'],'--source-bytes',str(row['bytes'])])
+                '--source-sha256',row['sha256'],'--source-bytes',str(row['bytes'])]
+                +(['--checkpoint-profile',checkpoint_profile] if checkpoint_profile!='small0' else []))
             result['analysis_guard_exit']=code
             if code:raise ValueError('analysis_did_not_publish_ready_job')
+            profile_provenance=None
+            if checkpoint_profile=='final0':
+                profile_provenance=verified_final0_analysis(case)
+                result.update(checkpoint_profile=checkpoint_profile,checkpoint_profile_verified=True,
+                    rhythm_profile_provenance=profile_provenance)
             phase='intro_outro_reference_render'
             code=guarded(['development/playlist24-engine/runner.py',
                 '--job',str(case/'analysis/PRIVATE-ANALYZED-RENDER-JOB.json'),
@@ -116,6 +174,11 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
                     or report['reference_handoff']['accepted'] is not True
                     or report['reference_handoff']['status']!='passed_reference_engineering_contract'):
                 raise ValueError('candidate_result_contract_invalid')
+            if checkpoint_profile=='final0':
+                if verified_final0_analysis(case)!=profile_provenance:
+                    raise ValueError('requested_checkpoint_profile_not_proven')
+                if report.get('inputs',{}).get('source')!=profile_provenance['source_identity']:
+                    raise ValueError('rendered_source_does_not_bind_requested_checkpoint_profile')
             expected_tail_tag={'terminal_candidates':'terminal_event_two_roles_v2',
                 'ending_pulse':'ending_pulse_observed_endpoint_v1'}.get(tail_policy,'terminal_transition_event_roles_v1')
             expected_tail_version={'terminal_candidates':2,'ending_pulse':1}.get(tail_policy)
@@ -164,6 +227,11 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
         'tail_policy':tail_policy,
         'cases':results,'provider_submissions':0,'musical_acceptance':False,'professional_qualified':False,
         'original_pins_identity':identity(expected_path),'source_artifact_preserved':True}
+    if checkpoint_profile=='final0':
+        report.update(checkpoint_profile=checkpoint_profile,
+            checkpoint_profile_verified_for_saved_candidates=passed>0 and all(
+                row.get('checkpoint_profile_verified') is True for row in results
+                if row['status']=='saved_reference_engineering_candidate'))
     save(root/'BATCH-RENDER-RESULT.json',report)
     return report
 
@@ -174,9 +242,11 @@ def main():
     parser.add_argument('--maximum',type=int,default=1)
     parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse'),default='legacy')
     parser.add_argument('--orders',type=int,nargs='+')
+    parser.add_argument('--checkpoint-profile',choices=('small0','final0'),default='small0')
     args=parser.parse_args()
-    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,
-        tail_policy=args.tail_policy,orders=args.orders)
+    kwargs=dict(tail_policy=args.tail_policy,orders=args.orders)
+    if args.checkpoint_profile!='small0':kwargs['checkpoint_profile']=args.checkpoint_profile
+    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,**kwargs)
     return 0 if report['engineering_candidates']==args.maximum else 2
 
 

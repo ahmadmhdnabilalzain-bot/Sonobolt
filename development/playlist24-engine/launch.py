@@ -141,15 +141,27 @@ def restore_saved_stems(artifact_root,root,*,order,expected_source_sha256,expect
     return new_manifest,report
 
 
-def launch_analysis(manifest_path,root,*,timeout_seconds=600):
+def launch_analysis(manifest_path,root,*,timeout_seconds=600,checkpoint_profile='small0'):
+    if checkpoint_profile not in ('small0','final0'):
+        raise LaunchRefused('unsupported_explicit_checkpoint_profile')
     if type(timeout_seconds) is not int or not 1<=timeout_seconds<=600:
         raise LaunchRefused('analysis_total_allowance_invalid')
     if any(os.environ.get(name) for name in ('GITHUB_TOKEN','GH_TOKEN','MVSEP_API_KEY')):
         raise LaunchRefused('analysis_credentials_must_not_be_injected')
     from djai.models import installed_model
     from djai.jobs import run_worker
-    installed=installed_model()
+    installed=installed_model() if checkpoint_profile=='small0' else installed_model(profile=checkpoint_profile)
     if installed is None:raise LaunchRefused('verified_local_beat_checkpoint_required_no_download')
+    profile_identity=None;manifest_identity=None
+    if checkpoint_profile=='final0':
+        checkpoint=Path(installed[0]).resolve(strict=True)
+        profile_identity=identity(checkpoint);manifest_path_on_disk=checkpoint.parent/'manifest.json'
+        manifest_identity=identity(manifest_path_on_disk)
+        if (installed[1].get('checkpoint_profile')!='final0'
+                or installed[1].get('sha256')!=profile_identity['sha256']
+                or installed[1].get('bytes')!=profile_identity['bytes']
+                or read(manifest_path_on_disk)!=installed[1]):
+            raise LaunchRefused('requested_checkpoint_profile_not_proven')
     started=time.monotonic();root=Path(root).absolute()
     if not root.is_dir():raise LaunchRefused('analysis_recovery_root_required')
     spec=importlib.util.spec_from_file_location('playlist_common_rate',Path(__file__).with_name('normalize.py'))
@@ -163,7 +175,8 @@ def launch_analysis(manifest_path,root,*,timeout_seconds=600):
     remaining=timeout_seconds-(time.monotonic()-started)
     if remaining<1:raise LaunchRefused('analysis_allowance_exhausted_before_worker')
     rhythm=run_worker(source,root/'rhythm',module='djai.intro_rhythm_worker',
-        result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
+        result_name='intro-rhythm.json',parameters=({'backend':'beat_this'} if checkpoint_profile=='small0' else
+            {'backend':'beat_this','checkpoint_profile':checkpoint_profile}),
         timeout_seconds=min(remaining,480),memory_mib=3072)
     measured=rhythm.get('analysis',{}).get('rhythm',{})
     if (rhythm.get('status')!='complete' or rhythm.get('source_sha256')!=source_identity['sha256']
@@ -172,6 +185,19 @@ def launch_analysis(manifest_path,root,*,timeout_seconds=600):
     path=Path(rhythm['result_path']).resolve(strict=True)
     if not path.is_relative_to(root/'rhythm') or read(path,2*1024**2).get('source_sha256')!=source_identity['sha256']:
         raise LaunchRefused('rhythm_publication_path_or_source_binding_invalid')
+    saved=read(path,2*1024**2)
+    if checkpoint_profile=='final0':
+        expected_profile={'checkpoint_profile':checkpoint_profile,'checkpoint_identity':profile_identity,
+            'checkpoint_manifest_identity':manifest_identity,'model':installed[1]}
+        if (any(rhythm.get(key)!=value or saved.get(key)!=value for key,value in expected_profile.items())
+                or saved.get('status')!='complete' or saved.get('source_sha256')!=source_identity['sha256']
+                or saved.get('analysis')!=rhythm.get('analysis')
+                or saved.get('source_timeline')!=rhythm.get('source_timeline')
+                or measured.get('checkpoint_profile')!=checkpoint_profile
+                or measured.get('checkpoint_sha256')!=profile_identity['sha256']
+                or measured.get('checkpoint_bytes')!=profile_identity['bytes']
+                or measured.get('method')!='Beat This! final0, CPU, no DBN; local checkpoint.'):
+            raise LaunchRefused('requested_checkpoint_profile_not_proven')
     timeline=rhythm.get('source_timeline',{})
     if (timeline.get('frames')!=normalized['common_frames'] or timeline.get('sample_rate_hz')!=44100
             or timeline.get('channels')!=2 or timeline.get('method')!='native_decoded_frame_count'):
@@ -183,8 +209,17 @@ def launch_analysis(manifest_path,root,*,timeout_seconds=600):
             raise LaunchRefused('normalized_render_input_changed')
     if rhythm.get('supervision',{}).get('cleanup_complete') is not True:
         raise LaunchRefused('worker_cleanup_not_verified')
-    if installed_model()!=installed:raise LaunchRefused('checkpoint_manifest_changed_during_analysis')
+    current=installed_model() if checkpoint_profile=='small0' else installed_model(profile=checkpoint_profile)
+    if current!=installed:raise LaunchRefused('checkpoint_manifest_changed_during_analysis')
+    if checkpoint_profile=='final0' and (identity(checkpoint)!=profile_identity
+            or identity(manifest_path_on_disk)!=manifest_identity
+            or read(manifest_path_on_disk)!=installed[1]):
+        raise LaunchRefused('checkpoint_manifest_changed_during_analysis')
     if time.monotonic()-started>timeout_seconds:raise LaunchRefused('analysis_total_allowance_exhausted')
+    if checkpoint_profile=='final0':
+        job['rhythm_profile_provenance']={'checkpoint_profile':checkpoint_profile,
+            'checkpoint_identity':profile_identity,'checkpoint_manifest_identity':manifest_identity,
+            'rhythm_publication_identity':identity(path),'source_identity':source_identity}
     save(root/'PRIVATE-ANALYZED-RENDER-JOB.json',job)
     report={'schema':'playlist24-normalized-analysis-launch-v1','status':'normalized_source_bound_rhythm_job_ready',
         'normalization_status':normalized['status'],'source_identity':source_identity,
@@ -196,6 +231,10 @@ def launch_analysis(manifest_path,root,*,timeout_seconds=600):
         'job_identity':identity(root/'PRIVATE-ANALYZED-RENDER-JOB.json'),
         'elapsed_seconds':time.monotonic()-started,'new_model_download':False,
         'automatic_vocal_cue_or_donor_accepted':False,'intro_outro_rendered':False,'musical_acceptance':False}
+    if checkpoint_profile=='final0':
+        report.update(checkpoint_profile=checkpoint_profile,checkpoint_profile_verified=True,
+            checkpoint_manifest_identity=manifest_identity,
+            rhythm_profile_provenance=job['rhythm_profile_provenance'])
     save(root/'ANALYSIS-LAUNCH-RESULT.json',report)
     return report
 
@@ -205,11 +244,14 @@ def main():
     p.add_argument('--artifact-root',type=Path,required=True);p.add_argument('--work-root',type=Path,required=True)
     p.add_argument('--order',type=int,required=True);p.add_argument('--source-sha256',required=True)
     p.add_argument('--source-bytes',type=int,required=True);p.add_argument('--restore-only',action='store_true')
+    p.add_argument('--checkpoint-profile',choices=('small0','final0'),default='small0')
     a=p.parse_args()
     try:
         manifest,_=restore_saved_stems(a.artifact_root,a.work_root,order=a.order,
             expected_source_sha256=a.source_sha256,expected_source_bytes=a.source_bytes)
-        if not a.restore_only:launch_analysis(manifest,a.work_root)
+        if not a.restore_only:
+            if a.checkpoint_profile=='small0':launch_analysis(manifest,a.work_root)
+            else:launch_analysis(manifest,a.work_root,checkpoint_profile=a.checkpoint_profile)
         print(json.dumps({'status':'saved_stems_restored' if a.restore_only else 'normalized_source_bound_rhythm_job_ready'}));return 0
     except LaunchRefused as error:
         print(json.dumps({'status':'analysis_launch_refused','reason':str(error)}));return 2

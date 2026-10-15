@@ -7505,3 +7505,43 @@ and four source/drums pairs: source01/08 passed the unchanged grid gate;
 source12/27 and allfour drums inputs still refused. No final0 renderer activation,
 full30 acceptance, professional musical judgment or merge clearance follows.
 The old121/134 manual integration qualifier remains a separate unresolved gate.
+
+## Explicit final0 render trial on sixteen unresolved cases (2026-10-16)
+
+Actual comparison38798214420 at ae6edc8 completed122controls, ten original
+guards and four full source/drums pairs. An independent metadata review joined
+all124 source inventories, twenty stream hashes and eight source/native/model
+bindings. Source01/08 cleared the unchanged grid gate;12/27 and every isolated
+drums estimate still refused. This is a limited model-estimate improvement,
+without evidence of musical accuracy or completed rendering.
+
+This child of ad489b4 adds an explicit final0 option only to development launch
+and batch adapters. Defaultsmall0 call shapes and output fields are preserved.
+The option reaches the existing allowlisted supervised worker and verifies the
+actual installed checkpoint, manifest, current normalized source, saved and
+returned model report and native timeline before saving the analyzed job. The
+batch rechecks that provenance before and after rendering and binds the saved
+output source; neither a requested flag nor a mislabeled receipt is sufficient.
+Existing deadlines, memory, grid admission, cue/donor selection, reference,
+complete original vocalEOF and uniform−3dBpeak policies remain unchanged.
+
+Six independent controls join137 existing controls. The new Ubicloud workflow
+requires143 unskipped passes before any model or media work and selects exactly
+01/03/04/07/08/11/12/13/17/22/23/25/26/27/28/29 using final0. These are the13
+prior grid refusals and three remaining ending refusals, disjoint from the six
+small0 endings in run38802527073. The eight previously saved candidates are not
+rerendered here. All30 source pins remain required; requested_tracks16 and the
+selected order list are recorded, with the full playlist denominator30.
+
+The fixed acquisition artifact and already observed pinned final0 profile are
+reused. There is no new separation POST, purchase, service, silent fallback,
+projection, source crop, grid-threshold reduction or change to the original
+song dynamics. The workflow is successful only after all16 selected candidates
+and34 original guards pass; an owned refusal remains a failed overall trial,
+with reports and any completed candidate media retained for diagnosis.
+
+Canonical source/test trees and the reviewed pYIN/discovery source successor
+remain unchanged. Fresh exact-head143controls, actual16-case results, sourceCI
+and independent saved-report review are pending. This is neither full30 musical
+acceptance nor professional-audio parity, and no merge is cleared. The broader
+manual integration qualifier remains a separate required verification scope.
