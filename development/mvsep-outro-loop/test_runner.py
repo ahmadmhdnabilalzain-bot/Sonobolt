@@ -1,0 +1,313 @@
+"""Prospective outro controls. Execute only in the guarded cloud workflow."""
+import importlib.util
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+spec = importlib.util.spec_from_file_location('saved_stem_outro_candidate', Path(__file__).with_name('runner.py'))
+D = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(D)
+
+
+def fixture():
+    # Binary-exact values keep the vocal metamorphic control independent of DSP.
+    n, entry, previous, width = 768, 512, 448, 64
+    instrumental = np.full((n, 2), .125, dtype=np.float32)
+    vocals = np.zeros_like(instrumental)
+    vocals[400:, 0] = .0625
+    vocals[400:, 1] = -.125
+    source = (instrumental + vocals).astype(np.float32)
+    bed = np.column_stack((np.arange(512) % 16, -(np.arange(512) % 8))).astype(np.float32) / np.float32(128)
+    effect = np.zeros((width, 2), dtype=np.float32)
+    kwargs = dict(entry_frame=entry, previous_bar_frame=previous,
+                  observed_downbeats_frames=[384, previous, entry, 576, 640, 704],
+                  bed_bar_offsets_frames=list(range(0, 513, width)))
+    return source, vocals, bed, effect, kwargs
+
+
+def assemble(source, vocals, bed, effect, kwargs, **extra):
+    return D.assemble_outro(source, vocals, bed, effect, 8000, **dict(kwargs, **extra))
+
+
+def test_prefix_before_edit_is_byte_exact_and_output_clock_is_native():
+    source, vocals, bed, effect, kw = fixture()
+    original = source.copy()
+    output, report = assemble(source, vocals, bed, effect, kw)
+    assert output.dtype == np.float32 and output.shape == (kw['entry_frame'] + len(bed), 2)
+    assert np.array_equal(output[:kw['previous_bar_frame']], source[:kw['previous_bar_frame']])
+    assert source.tobytes() == original.tobytes()
+    assert report['status'] == 'assembled_outro_candidate'
+    assert report['edit_start_source_frame'] == kw['previous_bar_frame']
+    assert report['outro_entry_source_frame'] == kw['entry_frame']
+    assert report['outro_end_source_frame'] == len(output)
+    assert report['original_prefix_PCM_identity'] and report['inserted_gap_frames'] == 0
+
+
+def test_vocal_component_is_unity_through_every_original_tail_frame():
+    source, vocals, bed, effect, kw = fixture()
+    instrumental = np.full_like(source, .125)
+    zero = np.zeros_like(vocals)
+    no_voice, _ = assemble(instrumental, zero, bed, effect, kw)
+    with_voice, report = assemble(source, vocals, bed, effect, kw)
+    expected_voice = np.zeros_like(with_voice)
+    expected_voice[:len(source)] = vocals
+    # Both inputs change by the same vocal signal; their instrumental residual is fixed.
+    assert np.allclose(with_voice.astype(np.float64) - no_voice, expected_voice, atol=2e-7, rtol=0)
+    assert np.allclose(with_voice[len(source)-1] - no_voice[len(source)-1], vocals[-1], atol=2e-7, rtol=0)
+    assert report['vocal_component_gain_before_global'] == 1.0
+    assert report['vocal_component_frames_preserved'] == len(source) - kw['previous_bar_frame']
+
+
+def test_original_voice_overlap_is_reported_without_voiceless_claim():
+    source, vocals, bed, effect, kw = fixture()
+    output, report = assemble(source, vocals, bed, effect, kw)
+    assert report['vocal_overlap_outro_frames'] == len(source) - kw['entry_frame']
+    assert report['vocal_tail_in_outro'] is True
+    expected = (bed[:len(source)-kw['entry_frame']].astype(np.float64) + vocals[kw['entry_frame']:]).astype(np.float32)
+    assert np.array_equal(output[kw['entry_frame']:len(source)], expected)
+
+
+def test_outro_copies_only_supplied_instrumental_bed_without_intro_pickup():
+    source, vocals, bed, effect, kw = fixture()
+    source[:] = .375
+    vocals[:] = 0
+    output, report = assemble(source, vocals, bed, effect, kw)
+    assert np.array_equal(output[kw['entry_frame']:], bed)
+    assert report['outro_contains_intro_pickup'] is False
+    assert np.array_equal(output[len(source):], bed[len(source)-kw['entry_frame']:])
+
+
+def test_whoosh_can_change_only_the_observed_preceding_bar():
+    source, vocals, bed, effect, kw = fixture()
+    baseline, _ = assemble(source, vocals, bed, effect, kw)
+    effect[2:-2] = .03125
+    changed, report = assemble(source, vocals, bed, effect, kw)
+    assert np.array_equal(changed[:kw['previous_bar_frame']], baseline[:kw['previous_bar_frame']])
+    assert np.array_equal(changed[kw['entry_frame']:], baseline[kw['entry_frame']:])
+    actual = changed[kw['previous_bar_frame']:kw['entry_frame']].astype(np.float64) - baseline[kw['previous_bar_frame']:kw['entry_frame']]
+    assert np.allclose(actual, effect, atol=2e-7, rtol=0)
+    assert report['effect_source_span_frames'] == [kw['previous_bar_frame'], kw['entry_frame']]
+
+
+def test_effect_must_have_exact_preceding_bar_geometry():
+    source, vocals, bed, effect, kw = fixture()
+    for bad in (effect[:-1], effect[:, :1], effect.astype(np.float64), np.zeros_like(bed)):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bed, bad, kw)
+
+
+def test_entry_and_preceding_bar_must_be_consecutive_observed_downbeats():
+    source, vocals, bed, effect, kw = fixture()
+    for observed in ([384, 448, 576, 640], [384, 448, 480, 512, 576],
+                     [384, 448, 448, 512], [512, 448, 576], [384, True, 512]):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bed, effect, kw, observed_downbeats_frames=observed)
+
+
+def test_no_global_tempo_or_fractional_entry_substitutes_for_native_bar_evidence():
+    source, vocals, bed, effect, kw = fixture()
+    for change in (dict(entry_frame=512.5), dict(entry_frame=True), dict(previous_bar_frame=-1),
+                   dict(previous_bar_frame=512), dict(observed_downbeats_frames=[])):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bed, effect, kw, **change)
+
+
+def test_all_original_tail_must_fit_inside_eight_bar_outro():
+    source, vocals, bed, effect, kw = fixture()
+    long_source = np.zeros((kw['entry_frame'] + len(bed) + 1, 2), np.float32)
+    with pytest.raises(ValueError):
+        assemble(long_source, np.zeros_like(long_source), bed, effect, kw)
+    boundary = np.full((kw['entry_frame'] + len(bed), 2), .0625, np.float32)
+    output, _ = assemble(boundary, boundary.copy(), bed, effect, kw)
+    assert np.array_equal(output[-1], (bed[-1].astype(np.float64) + boundary[-1]).astype(np.float32))
+
+
+def test_eight_bar_bed_requires_nine_exact_ordered_native_offsets():
+    source, vocals, bed, effect, kw = fixture()
+    for offsets in ([0, 64, 128, 192, 256], [0, 64, 128, 192, 256, 320, 384, 448, 511],
+                    [0, 64, 128, 192, 256, 320, 384, 384, 512],
+                    [0, True, 128, 192, 256, 320, 384, 448, 512]):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bed, effect, kw, bed_bar_offsets_frames=offsets)
+
+
+def test_native_stereo_source_vocal_and_bed_geometry_is_not_cropped_or_resampled():
+    source, vocals, bed, effect, kw = fixture()
+    for bad in (vocals[:-1], vocals[:, :1], vocals.astype(np.float64)):
+        with pytest.raises(ValueError):
+            assemble(source, bad, bed, effect, kw)
+    for bad in (bed[:, :1], bed.astype(np.float64), bed[:0]):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bad, effect, kw)
+    for rate in (0, True, 44100.5, float('nan')):
+        with pytest.raises(ValueError):
+            D.assemble_outro(source, vocals, bed, effect, rate, **kw)
+
+
+def test_nonfinite_or_unbounded_source_components_refuse():
+    source, vocals, bed, effect, kw = fixture()
+    for index in range(4):
+        for invalid in (np.nan, np.inf, -np.inf, 1e7):
+            arrays = [x.copy() for x in (source, vocals, bed, effect)]
+            arrays[index][0, 0] = invalid
+            with pytest.raises(ValueError):
+                assemble(*arrays, kw)
+
+
+def test_end_fade_must_not_touch_any_original_vocal_frame():
+    source, vocals, bed, effect, kw = fixture()
+    with pytest.raises(ValueError):
+        assemble(source, vocals, bed, effect, kw, end_fade_frames=len(bed))
+    for invalid in (-1, True, 1.5):
+        with pytest.raises(ValueError):
+            assemble(source, vocals, bed, effect, kw, end_fade_frames=invalid)
+    plain, _ = assemble(source, vocals, bed, effect, kw)
+    faded, _ = assemble(source, vocals, bed, effect, kw, end_fade_frames=64)
+    assert np.array_equal(faded[:len(source)], plain[:len(source)])
+    assert np.array_equal(faded[:-64], plain[:-64])
+    assert not np.any(faded[-1])
+
+
+def test_raw_assembly_does_not_compress_normalize_or_double_master():
+    source, vocals, bed, effect, kw = fixture()
+    vocals[:] = .75
+    source[:] = .875
+    bed[:] = .5
+    output, report = assemble(source, vocals, bed, effect, kw)
+    assert np.array_equal(output[kw['entry_frame']:len(source)], np.full((len(source)-kw['entry_frame'], 2), 1.25, np.float32))
+    assert float(np.max(np.abs(output))) > 1
+    assert report['vocal_component_gain_before_global'] == 1.0
+
+
+def test_tail_selection_uses_observed_native_anchors_and_fits_complete_tail():
+    source = np.full((1024, 2), .125, np.float32)
+    source[768:] = .0625
+    vocals = np.full_like(source, .03125)
+    drums = np.full_like(source, .0625)
+    other = np.full_like(source, .015625)
+    before = [x.tobytes() for x in (source, drums, other, vocals)]
+    anchors = list(range(0, 1025, 128))
+    report = D.analyze_tail(source, drums, other, vocals, 8000, observed_downbeats_frames=anchors)
+    selection = D.select_tail_entry(report, 256)
+    assert selection['entry_frame'] == 768 and selection['previous_bar_frame'] == 640
+    assert len(source) - selection['entry_frame'] <= 256
+    assert selection['explicit_diagnostic_override'] is False
+    assert before == [x.tobytes() for x in (source, drums, other, vocals)]
+
+
+def test_explicit_tail_override_cannot_fabricate_anchor_or_truncate_original_tail():
+    source = np.full((1024, 2), .125, np.float32)
+    report = D.analyze_tail(source, source.copy(), source.copy(), np.zeros_like(source), 8000,
+                            observed_downbeats_frames=list(range(0, 1025, 128)))
+    boundary = D.select_tail_entry(report, 512, entry_source_frame=512)
+    assert boundary['entry_frame'] == 512 and boundary['explicit_diagnostic_override'] is True
+    for unsupported in (500, 128, True, 512.5):
+        with pytest.raises(ValueError):
+            D.select_tail_entry(report, 512, entry_source_frame=unsupported)
+
+
+def test_sustained_fade_selects_onset_not_later_tiny_declines_or_quiet_fallback():
+    # The first four bars are energetic; the last four remain substantially quieter.
+    # Small later decreases must not move the handoff deeper into the existing fade.
+    levels = np.repeat(np.asarray([1., 1., 1., 1., .5, .49, .48, .47], np.float32), 128)
+    source = np.column_stack((levels, levels)).astype(np.float32)
+    report = D.analyze_tail(source, source.copy(), np.zeros_like(source), np.zeros_like(source), 8000,
+                            observed_downbeats_frames=list(range(0, 1025, 128)))
+    selection = D.select_tail_entry(report, 512)
+    assert selection['entry_frame'] == 512 and selection['previous_bar_frame'] == 384
+    assert selection['selection_reason'] == 'earliest_observed_anchor_before_sustained_3dB_fade'
+    assert selection['explicit_diagnostic_override'] is False
+    assert selection['global_constant_BPM_used'] is False
+    # A shorter bed cannot justify skipping the real fade onset and replacing only its quiet end.
+    with pytest.raises(ValueError):
+        D.select_tail_entry(report, 128)
+
+
+def test_one_final_saved_WAV_MP3_gain_preserves_complete_outro_PCM(tmp_path):
+    from djai.quality import master_peak_copy
+    rate = 44100
+    frames = rate * 4
+    t = np.arange(frames) / rate
+    original = np.column_stack((.009*np.sin(2*np.pi*997*t), .006*np.sin(2*np.pi*997*t))).astype(np.float32)
+    raw = tmp_path/'unmastered-complete-track.wav'
+    sf.write(raw, original, rate, subtype='FLOAT')
+    before = raw.read_bytes()
+    result = master_peak_copy(raw, tmp_path/'once', ceiling_dbfs=-3., export_mp3=True, normalize_peak=True)
+    saved, actual_rate = sf.read(result['wav_path'], dtype='float32', always_2d=True)
+    gain = result['applied_gain_linear']
+    assert gain > 1 and result['normalize_peak'] is True
+    assert actual_rate == rate and saved.shape == original.shape
+    assert np.array_equal(saved, (original.astype(np.float64)*gain).astype(np.float32))
+    assert result['pcm_audit']['uniform_gain_equivalence']
+    assert result['limiting_or_compression'] is False and result['lufs_normalization'] is False
+    for key in ('wav_levels', 'mp3_levels'):
+        assert -3.5 <= result[key]['true_peak_dbfs'] <= -3.
+    assert raw.read_bytes() == before
+
+
+def test_connected_render_masters_complete_raw_track_once_not_a_mastered_intro(tmp_path, monkeypatch):
+    # Software seam only: no provider, real media, mastering or measured handoff is simulated as evidence.
+    root = tmp_path/'case'
+    root.mkdir()
+    (root/'inputs').mkdir()
+    source = np.full((64000, 2), .1875, np.float32)
+    vocals = np.full_like(source, .0625)
+    arrays = dict(source=source, vocals=vocals, drums=np.full_like(source, .125), other=np.zeros_like(source))
+    records = {}
+    for role in arrays:
+        path = root/'inputs'/(role+'.mp3')
+        path.write_bytes(('synthetic software seam '+role).encode())
+        records[role] = D.identity(path)
+    spec = dict(tail_downbeat_frames=list(range(24000, 64001, 8000)),
+                source_mp3_sha256=records['source']['sha256'], sweep=dict(url='unused-software-seam'),
+                donor_source_frames=[0, 32000], donor_bar_offsets_frames=[0, 8000, 16000, 24000, 32000],
+                eight_bar_bed_offsets_frames=list(range(0, 64001, 8000)), cue_source_frame=10000)
+    raw_intro_seen = []
+    def write_json(path, value):
+        path.write_text(json.dumps(value), encoding='utf-8')
+    def sweep_download(url, path, **kwargs):
+        sf.write(path, np.full((480, 2), .125, np.float32), 48000, subtype='PCM_24')
+        return D.identity(path)
+    def pair(drums, other, rate, offsets):
+        return np.concatenate((drums, drums)), dict(final_bar_start_frame=56000)
+    def join(base, effect, original, other, cue, final_bar, protected):
+        raw = np.concatenate(((base.astype(np.float64)+effect).astype(np.float32), original[cue:]))
+        raw_intro_seen.append(raw.copy())
+        return raw, dict(software_seam=True)
+    old = SimpleNamespace(write_json=write_json, download=sweep_download, pair_intro=pair,
+        fit_whoosh=lambda whoosh, rate, frames, final: (np.zeros((frames, 2), np.float32), dict(software_seam=True)),
+        match_intro_levels=lambda base, effect, reference, rate, **kw: (base, effect, dict(software_seam=True)),
+        join_pair=join)
+    monkeypatch.setattr(D, 'dependencies', lambda: (spec, old))
+    monkeypatch.setattr(D, 'acquire', lambda *args: (arrays, records))
+    master_calls = []
+    def master(path, destination, **kwargs):
+        raw, rate = sf.read(path, dtype='float32', always_2d=True)
+        master_calls.append((Path(path), raw.copy(), dict(kwargs)))
+        destination.mkdir()
+        wav, mp3 = destination/'mastered.wav', destination/'mastered.mp3'
+        sf.write(wav, (raw.astype(np.float64)*.5).astype(np.float32), rate, subtype='FLOAT')
+        mp3.write_bytes(b'encoded-output-software-seam-not-a-real-MP3')
+        return dict(wav_path=str(wav), mp3_path=str(mp3), applied_gain_linear=.5,
+                    output_sha256={wav.name:D.identity(wav)['sha256'], mp3.name:D.identity(mp3)['sha256']})
+    monkeypatch.setattr(D, 'master_peak_copy', master)
+    monkeypatch.setattr(D, 'audit_intro_handoff', lambda *args: dict(status='passed_engineering_policy', software_seam=True))
+    monkeypatch.setattr(D, 'loudness', lambda *args: dict(true_peak_dbfs=-6., software_seam=True))
+    actual_info = sf.info
+    monkeypatch.setattr(D.sf, 'info', lambda path: SimpleNamespace(duration=1., frames=1, samplerate=44100, channels=2)
+                        if Path(path).suffix=='.mp3' else actual_info(path))
+    result = D.run(root, 'render', entry_source_frame=48000)
+    assert len(master_calls) == 1
+    path, raw, options = master_calls[0]
+    assert path == root/'unmastered-complete.wav'
+    assert options == dict(ceiling_dbfs=-3., export_mp3=True, normalize_peak=True)
+    assert result['one_final_mastering_call'] is True
+    edit = result['ending_edit_start_output_frame']
+    assert np.array_equal(raw[:edit], raw_intro_seen[0][:edit])
+    assert np.array_equal(raw[64000:edit], source[10000:40000])
+    saved, rate = sf.read(root/'export/full.wav', dtype='float32', always_2d=True)
+    assert rate == 44100 and np.array_equal(saved, (raw.astype(np.float64)*.5).astype(np.float32))

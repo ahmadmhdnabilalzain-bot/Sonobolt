@@ -1,0 +1,226 @@
+name: Render automatic outro from user-approved saved MVSEP stems
+on:
+  push:
+    branches: [codex/mvsep-outro-loop-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed outro-source commit
+        type: string
+        required: true
+      mode:
+        description: Automatic selector and render, or analysis only
+        type: choice
+        options: [render, analyze]
+        default: render
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: mvsep-outro-loop-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact declared outro payload and unchanged canonical source
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a])
+          head=os.environ['GITHUB_SHA'];parent='287f1c955b5e90a9e471433eb7562bfa95d7a6df'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          subprocess.run(['git','merge-base','--is-ancestor',parent,head],check=True)
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/mvsep-outro-loop-20261015'
+          mf='development/mvsep-outro-loop/SOURCE-MANIFEST.json';m=json.loads(pathlib.Path(mf).read_bytes())
+          assert m['canonical_source_parent']==parent and m['parent']==git('rev-parse','HEAD^').decode().strip() and m['canonical_source_changed'] is False
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{mf}
+          required={'development/mvsep-outro-loop/'+n for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}|{'.github/workflows/mvsep-outro-loop.yml'}
+          required|={'docs/PROGRESS.md'}
+          assert set(m['files'])==required and len(required)==6
+          for n,r in m['files'].items():
+              b=pathlib.Path(n).read_bytes();assert b==git('show',head+':'+n) and len(b)==r['bytes'] and hashlib.sha256(b).hexdigest()==r['sha256']
+              if n.endswith('.py'):ast.parse(b)
+          for scope,count in [('src',124),('tests',135)]:
+              assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+              assert sum(n.endswith('.py') for n in git('ls-tree','-r','--name-only',head,'--',scope).decode().splitlines())==count
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Required FFmpeg and minimal render-control dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+          ffmpeg -version > /dev/null
+          ffprobe -version > /dev/null
+      - name: Relevant render controls without private URLs
+        env:
+          PYTHONPATH: src
+        run: >-
+          env -u DJAI_MVSEP_OUTRO_INPUTS python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/mvsep-intro-loop/test_runner.py development/mvsep-outro-loop/test_runner.py --junitxml=verification/mvsep-outro-tests.xml
+      - name: Require all prospective controls and original guard
+        env:
+          EXPECTED_CONTROLS: '36'
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
+          expected=int(os.environ['EXPECTED_CONTROLS'])
+          cases=list(ET.parse('verification/mvsep-outro-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==expected and len({(c.get('classname'),c.get('name')) for c in cases})==expected
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
+          p=guards[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536} and len(g['source_hashes_at_launch'])==124
+          for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mvsep-outro-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/mvsep-outro-tests.xml
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+  render:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha && github.run_attempt == 1 }}
+    needs: source
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Required FFmpeg and minimal audio-render dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          ffmpeg -version > /dev/null
+          ffprobe -version > /dev/null
+      - name: Render saved external stems; no models or provider calls
+        env:
+          PYTHONPATH: src
+          DJAI_MVSEP_OUTRO_INPUTS: ${{ secrets.MVSEP_ELHARAKA_OUTRO_INPUTS_JSON }}
+          RUN_MODE: ${{ inputs.mode }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/mvsep-outro-loop/runner.py --mode "$RUN_MODE" --work-root "${{ runner.temp }}/mvsep-outro"
+      - name: Require saved automatic analysis or render and original resource guard
+        env:
+          RUN_MODE: ${{ inputs.mode }}
+        shell: python
+        run: |
+          import hashlib,json,math,os,pathlib
+          work=pathlib.Path(os.environ['RUNNER_TEMP'])/'mvsep-outro'
+          mode=os.environ['RUN_MODE'];assert mode in ('render','analyze')
+          a=json.loads((work/'analysis'/'TAIL-ANALYSIS.json').read_bytes())
+          assert a['schema']=='observed-tail-bar-energy-v1' and a['status']=='tail_analysis_complete'
+          assert a['rate']==44100 and a['source_frames']==7827840
+          choice=a['selection'];assert choice['explicit_diagnostic_override'] is False and choice['selection_is_not_phrase_classification'] is True and choice['global_constant_BPM_used'] is False and choice['complete_original_tail_fits_bed'] is True
+          entry,previous=choice['entry_frame'],choice['previous_bar_frame'];assert type(entry) is int and type(previous) is int and 0<=previous<entry<a['source_frames']
+          anchors=a['observed_downbeats_frames'];assert entry in anchors and anchors.index(entry)>0 and anchors[anchors.index(entry)-1]==previous
+          if mode=='render':
+              export=work/'export';r=json.loads((export/'RESULT.json').read_bytes())
+              assert r['schema']=='saved-stem-intro-outro-case-v1' and r['status']=='rendered_engineering_candidate' and r['published_musical_quality'] is False
+              live=r['tail_analysis'];assert {k:v for k,v in live.items() if k!='inputs'}=={k:v for k,v in a.items() if k!='inputs'}
+              assert set(a['inputs'])=={'source','drums','other','vocals'} and a['inputs']=={k:r['inputs'][k] for k in a['inputs']}
+              assert {'source','drums','other','vocals'}<=set(live['inputs'])<=set(r['inputs']) and all(v==r['inputs'][k] for k,v in live['inputs'].items())
+              assert set(r['inputs'])=={'source','drums','other','vocals','sweep'}
+              assert r['selection']==choice and r['sample_rate_hz']==44100 and r['source_frames']==7827840
+              assert r['intro_construction']['intro_frames']==862596 and r['intro_construction']['input_roles']==['drums','other'] and r['intro_construction']['no_placeholder_stems'] is True
+              assert r['intro_cue_output_frame']==862596 and r['source_to_output_delta_frames']==-1764
+              assert r['outro_entry_source_frame']==entry and r['ending_edit_start_source_frame']==previous
+              assert r['outro_entry_output_frame']==entry-1764 and r['ending_edit_start_output_frame']==previous-1764
+              j=r['outro_junction'];assert j['status']=='assembled_outro_candidate' and j['vocal_component_gain_before_global']==1.0 and j['original_prefix_PCM_identity'] is True
+              assert j['outro_contains_intro_pickup'] is False and j['inserted_gap_frames']==0
+              assert j['outro_entry_source_frame']==entry and j['edit_start_source_frame']==previous and j['outro_end_source_frame']-entry==862596 and j['effect_source_span_frames']==[previous,entry]
+              assert r['source_EOF_fits_outro'] is True and r['one_final_mastering_call'] is True
+              assert r['original_prefix_before_edit_gain_equivalence'] is True and r['original_body_before_edit_gain_equivalence'] is True and r['prefix_expected_PCM_sha256']==r['prefix_saved_PCM_sha256']
+              assert r['output_frames']==j['outro_end_source_frame']-1764
+              m=r['mastering'];assert m['status']=='passed_engineering_peak_copy' and m['normalize_peak'] is True and m['method']=='whole_file_constant_peak_normalization'
+              gain=m['applied_gain_linear'];assert type(gain) in (int,float) and math.isfinite(gain) and gain>0 and m['limiting_or_compression'] is False
+              assert set(r['handoffs'])=={'intro','outro'} and all(v['status']=='passed_engineering_policy' for v in r['handoffs'].values())
+              assert set(r['exports'])=={'full.wav','full.mp3','outro.wav','tail-preview.wav'}
+              for n,row in r['exports'].items():
+                  path=export/n;assert path.stat().st_size==row['bytes'] and hashlib.sha256(path.read_bytes()).hexdigest()==row['sha256']
+                  assert row['rate']==44100 and row['channels']==2 and type(row['frames']) is int and row['frames']>0
+                  peak=row['meter']['true_peak_dbfs'];assert type(peak) in (int,float) and math.isfinite(peak) and peak<=-3.
+              assert r['exports']['full.wav']['frames']==r['output_frames'] and r['exports']['outro.wav']['frames']==862596
+          else:
+              assert not (work/'export'/'RESULT.json').exists()
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
+          p=guards[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536} and len(g['source_hashes_at_launch'])==124
+          for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - name: Retain four private provider MP3s and public sweep separately
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mvsep-outro-private-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mvsep-outro/inputs/source.mp3
+            ${{ runner.temp }}/mvsep-outro/inputs/drums.mp3
+            ${{ runner.temp }}/mvsep-outro/inputs/other.mp3
+            ${{ runner.temp }}/mvsep-outro/inputs/vocals.mp3
+            ${{ runner.temp }}/mvsep-outro/inputs/sweep.wav
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Retain rendered full song, outro and tail preview
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mvsep-outro-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mvsep-outro/export/full.wav
+            ${{ runner.temp }}/mvsep-outro/export/full.mp3
+            ${{ runner.temp }}/mvsep-outro/export/outro.wav
+            ${{ runner.temp }}/mvsep-outro/export/tail-preview.wav
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Retain compact render metadata and original streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mvsep-outro-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/mvsep-outro/analysis/TAIL-MEASUREMENTS.json
+            ${{ runner.temp }}/mvsep-outro/analysis/TAIL-ANALYSIS.json
+            ${{ runner.temp }}/mvsep-outro/export/RESULT.json
+            ${{ runner.temp }}/mvsep-outro/FAILED.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn

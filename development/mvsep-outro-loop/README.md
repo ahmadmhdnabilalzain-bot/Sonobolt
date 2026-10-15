@@ -1,0 +1,135 @@
+# Matching saved-stem eight-bar outro
+
+This standalone adapter rebuilds the accepted raw DRUMS+OTHER intro, preserves
+the original body before a declared late ending edit, and adds a matching
+eight-bar DRUMS+OTHER bed. It uses the existing MVSEP stems; no separation, ASR,
+voice model, cue-learning model or new provider task is run. Canonical source,
+permanent tests and the prior intro adapter remain unchanged.
+
+## Cloud interface
+
+```
+python development/mvsep-outro-loop/runner.py --mode source
+python development/mvsep-outro-loop/runner.py --mode analyze --work-root NEW_DIRECTORY
+python development/mvsep-outro-loop/runner.py --mode render --work-root NEW_DIRECTORY
+```
+
+Render is the default mode. The diagnostic-only optional `--entry-source-frame`
+must still be an eligible observed native downbeat; it cannot fabricate a grid
+or truncate the original vocal tail. The primary render uses AUTO selection.
+Both analyze and render save `analysis/TAIL-MEASUREMENTS.json` before selection,
+so an AUTO refusal retains the measured bars and four input identities. Successful
+selection also saves `analysis/TAIL-ANALYSIS.json`; analyze makes no arrangement output. It still downloads/decodes the same four approved files.
+
+The secret environment `DJAI_MVSEP_OUTRO_INPUTS` has exactly source/drums/other/
+vocals URL roles. Host/path/job relationships are checked using the existing
+private URL validator, with the vocals path required to match the same saved
+job and stem naming. No provider job identifier, capability URL, query or raw
+error string is committed or put in an artifact report. There are no redirects,
+retries or separation calls. Each input is capped at20MiB; native FFprobe/FFmpeg
+must yield44100Hz stereo7827840 frames with no crop/pad/rate/delay fit. These
+are current lossy MP3 source/stems, not a lossless four-stem ground truth.
+
+Source checks verify seven exact reused files before importing the old adapter.
+The entire cloud operation requires the existing600s/3072MiB process-tree
+supervisor. No target imports, tests, DSP or media acquisition ran locally.
+
+## Tail analysis and automatic arrangement estimate
+
+The source-bound retained grid provides twelve observed late downbeats from
+149.4 through176.34 seconds. EOF177.502040816s is not an observed bar boundary.
+We do not extend a single BPM through it. Per complete observed bar the adapter
+reports source/drums/other/vocals RMS, sample peaks, and the strongest50ms RMS
+rise location where a positive rise exists. A rise is not a phonation onset.
+
+An eligible entry must be an observed downbeat with its preceding observed bar,
+and all original remaining frames must fit inside the eight-bar bed. AUTO scans
+all retained anchors that have two complete preceding and two complete following
+bars. A sustained fade begins when both following source-bar RMS values are at
+least3dB below the quadratic mean of the two preceding bar RMS values (positive reference;
+comparison inclusive at3dB). It chooses the earliest such observed anchor, so tiny
+later decreases cannot push the transition into a fade already in progress.
+If that earliest onset cannot fit the entire original tail, it refuses rather
+than using a later quiet anchor. With no such onset, an energetic-ending fallback
+may use the latest eligible anchor only when both final measured bars remain
+above minus3dB relative to the strongest earlier two-bar quadratic RMS. Otherwise
+an already-quiet or gradual tail with no supported onset refuses. Fewer than
+four complete bars or an all-zero reference cannot support AUTO selection.
+This is one declared engineering heuristic, not a music-production standard, not verse, last-word,
+lead-vocal or phrase classification, and has not been tuned on measured song
+energy. The fixed case uses retained late anchors, not an arbitrary whole-song
+search. An explicit diagnostic override remains separate and labelled.
+The observed preceding-bar width must be within3% of the accepted bed's median
+bar width before render; actual widths and that support are reported. Nothing
+time-stretches the source or assumes every observed bar has equal duration.
+
+## Preserve the complete vocal-stem contribution
+
+`assemble_outro(source,vocals,bed,effect,rate,*,entry_frame,previous_bar_frame,
+observed_downbeats_frames,bed_bar_offsets_frames,end_fade_frames=0)` is an
+ordinary pure PCM kernel. Inputs are finite native FLOAT32 stereo arrays.
+The eight-bar bed requires nine strictly increasing complete offsets.
+
+The original prefix before the preceding bar is sample-identical. Inside that
+one preceding bar, only the residual `(source - saved_vocals)` fades out with a
+cosine-squared envelope, while a sine-squared incoming bed fades in. The incoming
+preroll is the end-aligned periodic bed cycle. Its end leads to bed frame0 at the
+observed entry. No rhythmic resampling or original-source clock fit is applied.
+The saved vocal component is added at unity throughout the transition and every
+remaining original frame through EOF. From entry the output is bed + remaining
+saved vocals; after original EOF it is bed alone. The entire original vocal tail
+must fit. The8bars may therefore contain retained vocal-stem sound at their start;
+they are not advertised as eight certified voiceless bars.
+
+The algebra preserves this particular separated vocal estimate, not a verified
+isolated original singer. Saved vocal stems may include instrumental leakage,
+and the residual may include voice not allocated to that stem. No exact last
+phrase or absence claim is made. The original vocal contribution is never
+selectively faded, shifted, deleted or classified as an effect.
+
+The short CC0 rope whoosh occupies only the preceding transition bar and resolves
+at the outro entry. It is not a full white-noise riser or a BPM-declared roll.
+The supplied effect array has exactly that bar's geometry; it cannot extend
+into the counted bed. The kernel's optional ending fade may begin only after
+all original vocal frames end. This render uses the existing short100ms ending
+fade convention and refuses if that would touch an original vocal frame.
+
+## Reuse the accepted intro, master once
+
+The same original donor1405026:1836324 and four supplied offsets repeat twice
+for862596frames/19.56s. `pair_intro`, `fit_whoosh`, `match_intro_levels` and
+`join_pair` are called from the pinned existing adapter to rebuild the raw intro,
+including its accepted separate original pickup. The outro bed copies the
+level-matched DRUMS+OTHER base, without that pickup or the intro effect.
+No previously mastered WAV or lossy final MP3 is used as a new input.
+
+The raw accepted intro/body prefix is copied unchanged until the late edit.
+The source-to-output frame delta is862596-864360=-1764. One final
+`master_peak_copy(normalize_peak=True,ceiling_dbfs=-3,export_mp3=True)` acts on
+the complete assembled intro/body/outro. There is no prior master call, second
+section normalization, limiter or compressor. It raises quiet or attenuates
+hot output with one constant whole-file gain, including any necessary bounded
+encoded-peak reduction. Every saved prefix and original body frame before the
+authorized ending edit is independently compared with that single-gain transform.
+
+Both saved intro and outro handoffs must pass the unchanged3LU momentary and
+short-term project policy. Every released derivative is freshly peak-metered;
+full WAV/MP3 hashes must match the original master result. These checks are not
+proof of groove, vocal purity or professional listening quality.
+
+## Outputs and failure
+
+`export/full.wav`, `full.mp3`, `outro.wav`, `tail-preview.wav`, and `RESULT.json`.
+The outro WAV begins at its counted entry and includes any retained vocal tail;
+the tail preview begins up to10seconds before the ending edit. Both are exact
+prefix/suffix slices of the one mastered full WAV, not remastered derivatives.
+Success is `rendered_engineering_candidate`; published musical quality and voice
+absence remain false. `FAILED.json` keeps only exception type and numeric HTTP
+status. Failed audio is evidence, not an accepted publication. Private original
+inputs/decodes stay outside the public audio export allowlist.
+
+The separately authored prospective tests cover actual PCM outputs, including
+metamorphic unity-vocal preservation through EOF, exact pre-edit prefix, observed
+bar and fit refusals, native/nonfinite/effect bounds and one final common gain.
+Their independent proposal records the final case count; no local target test
+execution is implied by source AST checks.
