@@ -326,10 +326,178 @@ def measure(work):
              'quality_acceptance_claimed':False,'ground_truth_scope':'Controlled remix of four publisher-labelled acoustic recordings; source noise and transfer uncertainty retained'})
 
 
+PRIOR_TEACHER_HEAD = "dabb8ad71ce72632922750f235152539e8503a12"
+PRIOR_REFERENCE_FREEZE_SHA256 = 'a4ed0c77ade7e9dfff79d2c5bc469b34ec7764c08f098c7df2982d367a45454e'
+PRIOR_BUILD_FIXTURE_SOURCE_SHA256 = 'eab1259857afdef79801f5a02224d5e466c9694a8bbba565c9301db65357481e'
+PRIOR_REFERENCE_PINS = {'raw_sources': {'arco': {'native': {'channels': 1,
+                                     'format': 'WAV',
+                                     'frames': 242316,
+                                     'sample_rate_hz': 44100,
+                                     'subtype': 'PCM_24'},
+                          'raw_sha256': 'cf2fc440a253ce87d27f6cacf2ed109c6ba31aecafc9ef92a3e225ac445b71c8'},
+                 'kick': {'native': {'channels': 2,
+                                     'format': 'WAV',
+                                     'frames': 91770,
+                                     'sample_rate_hz': 44100,
+                                     'subtype': 'PCM_16'},
+                          'raw_sha256': 'a2d8829e8b2b59e8afb12fa396b01758827059339c2a84ad066d17b36c82d1ff'},
+                 'pizz': {'native': {'channels': 1,
+                                     'format': 'WAV',
+                                     'frames': 220500,
+                                     'sample_rate_hz': 44100,
+                                     'subtype': 'PCM_24'},
+                          'raw_sha256': 'baae694da7437e2aa2fbf13c2b4e9a6ce13fe48a88ee301ca7a972ff2cce3a5b'},
+                 'snare': {'native': {'channels': 2,
+                                      'format': 'WAV',
+                                      'frames': 76315,
+                                      'sample_rate_hz': 44100,
+                                      'subtype': 'PCM_16'},
+                           'raw_sha256': '3d71765aa0d1e13260abeb003720aef0841432df601883177bf70e97d9af6c99'}}}
+PRIOR_WAV_HASHES_METADATA_ONLY = {'original': '9f7c9f416d88e7ac010f0c282eba4c2033df40111d576f720070887d697543c9',
+ 'references': {'bass': '42a5e5fb8533c73621deac9baf27c1baef2b49d6b77a0543b6ee2ade19629b20',
+                'kick': '8648c9e92fae58a29d2f59df8ceb244f7ccb96060302bdbcbd40a246af7319e9',
+                'snare': '3edd1d376ff339320856eafec96d3833ca31672a1e1df71d7fd71c912c49937b'}}
+
+
+def _check_direct_reference_identity(pins,protocol):
+    if pins!=PRIOR_REFERENCE_PINS or protocol!=PROTOCOL:
+        raise ValueError('Original teacher reference raw identity/native geometry/protocol differs')
+
+
+def _direct_input(references):
+    if not isinstance(references,dict) or set(references)!={'kick','snare','bass'}:
+        raise ValueError('Direct input requires the three saved reference lanes')
+    if not isinstance(references['kick'],np.ndarray):
+        raise ValueError('Direct kick reference must be an array')
+    shape=references['kick'].shape
+    for value in references.values():
+        if (not isinstance(value,np.ndarray) or value.dtype!=np.dtype('float32')
+                or value.ndim!=2 or value.shape[1]!=2 or value.shape!=shape
+                or len(value)==0 or not np.isfinite(value).all()):
+            raise ValueError('Direct saved reference geometry/nonfinite input differs')
+    return references['kick'].astype(np.float64)+references['snare'].astype(np.float64)
+
+
+def _infer_direct_heads(audio,session):
+    from adapter import DRUM_HEADS
+    if (not isinstance(audio,np.ndarray) or audio.dtype!=np.dtype('float32')
+            or audio.ndim!=2 or audio.shape[1]!=2 or len(audio)==0 or not np.isfinite(audio).all()
+            or getattr(session,'status',None)!='ready'
+            or getattr(session,'model_name',None)!='drumsep-6stem'):
+        raise ValueError('Direct drum input/session contract differs')
+    heads=session.infer(audio.copy(),sample_rate=RATE,batch_size=1,overlap=4,progress=False)
+    if not isinstance(heads,dict) or set(heads)!=set(DRUM_HEADS):
+        raise ValueError('Exact six direct drum heads required')
+    for value in heads.values():
+        if (not isinstance(value,np.ndarray) or value.dtype!=np.dtype('float32')
+                or value.shape!=audio.shape or not np.isfinite(value).all()):
+            raise ValueError('Invalid direct drum head geometry/finite samples')
+    return {name:heads[name].copy() for name in DRUM_HEADS}
+
+
+def measure_direct(work):
+    """One direct MDX call on true recorded drums; no HDEMUCS execution."""
+    import gc
+    import inspect
+    import torch
+    work=Path(work)
+    upstream=C.upstream_inventory()
+    admission=json.loads((work/'asset-admission.json').read_bytes())
+    if admission['upstream']!=upstream:
+        raise ValueError('Original upstream model admission changed')
+    for name,(size,digest) in C.ASSETS.items():
+        path=work/'assets'/name
+        if path.stat().st_size!=size or C.sha(path)!=digest:
+            raise ValueError('Original pinned model/config changed')
+    constructor=hashlib.sha256(inspect.getsource(build_fixture).encode()).hexdigest()
+    if constructor!=PRIOR_BUILD_FIXTURE_SOURCE_SHA256:
+        raise ValueError('Original recorded fixture construction source changed')
+    original,refs,support=build_fixture(work)
+    frozen_path=work/'TEACHER-REFERENCE-FREEZE.json'
+    frozen=json.loads(frozen_path.read_bytes())
+    pins={'raw_sources':{r['role']:{'raw_sha256':r['raw_sha256'],'native':r['native']}
+                         for r in frozen['raw_source_rows']}}
+    if len(frozen['raw_source_rows'])!=4:
+        raise ValueError('Original teacher reference source membership differs')
+    _check_direct_reference_identity(pins,frozen['protocol'])
+    expected=_direct_input(refs)
+    direct,input_record=_save_float(work/'true-kick-plus-snare.wav',expected)
+    if not np.array_equal(direct,expected.astype(np.float32)):
+        raise ValueError('Saved direct input differs from exact reference sum')
+    def pcm_sha(value):
+        return hashlib.sha256(value.astype('<f4',copy=False).tobytes(order='C')).hexdigest()
+    input_record['decoded_pcm_sha256']=pcm_sha(direct)
+    input_record['input_mix_energy']=float(np.sum(direct.astype(np.float64)**2))
+    current_refs={name:{**frozen['references'][name],'decoded_pcm_sha256':pcm_sha(refs[name])}
+                  for name in ('kick','snare','bass')}
+    freeze_record={'schema':'true-recorded-drums-direct-input-v1','original_reference_freeze_sha256':C.sha(frozen_path),
+          'input':input_record,'references':current_refs,'current_original_decoded_pcm_sha256':pcm_sha(original),
+          'prior_teacher_head':PRIOR_TEACHER_HEAD,'prior_reference_freeze_sha256':PRIOR_REFERENCE_FREEZE_SHA256,
+          'prior_WAV_hashes_metadata_only':PRIOR_WAV_HASHES_METADATA_ONLY,
+          'prior_container_and_PCM_equality':'UNVERIFIED: prior WAVs/PCM hashes unavailable; FLOAT WAV PEAK timestamp can change whole-file hashes',
+          'raw_source_native_protocol_and_constructor_match':True,'constructor_source_sha256':constructor,
+          'new_current_owner_not_historical_physical_continuity':True,
+          'model_input':'Actual saved kick+snare reference sum; bass excluded; no gain/latency fitting',
+          'protocol':PROTOCOL}
+    C.record(work/'TEACHER-DIRECT-INPUT-FREEZE.json',freeze_record)
+    input_freeze_sha=C.sha(work/'TEACHER-DIRECT-INPUT-FREEZE.json')
+    rows=[frozen['original'],*frozen['references'].values(),input_record]
+    rows.extend([{'path':str(frozen_path),'sha256':freeze_record['original_reference_freeze_sha256']},
+                 {'path':str(work/'TEACHER-DIRECT-INPUT-FREEZE.json'),'sha256':input_freeze_sha}])
+    held=[]
+    for row in rows:
+        path=Path(row['path']); physical=_physical(path)
+        if C.sha(path)!=row['sha256'] or _physical(path)!=physical:
+            raise ValueError('Current saved direct/reference file changed before inference')
+        held.append((path,physical,row['sha256']))
+    torch.set_num_threads(2)
+    from mdxnet_infer import MDX23CInference,MDXNetSession
+    engine=MDX23CInference(config_path=work/'assets'/C.CONFIG,device='cpu',model_name='drumsep-6stem')
+    checkpoint=torch.load(work/'assets'/C.CKPT,map_location='cpu',weights_only=True,mmap=True)
+    if isinstance(checkpoint,dict) and 'state_dict' in checkpoint: checkpoint=checkpoint['state_dict']
+    elif isinstance(checkpoint,dict) and 'model_state_dict' in checkpoint: checkpoint=checkpoint['model_state_dict']
+    if not isinstance(checkpoint,dict) or not checkpoint or not all(isinstance(k,str) and isinstance(v,torch.Tensor) for k,v in checkpoint.items()):
+        raise ValueError('Unsupported safe tensor-only checkpoint; no pickle fallback')
+    engine.model.load_state_dict(checkpoint,strict=True)
+    del checkpoint; gc.collect()
+    session=MDXNetSession(model=engine,model_name='drumsep-6stem',device='cpu',progress=False)
+    try:
+        session.load()
+        heads=_infer_direct_heads(direct,session)
+    finally:
+        session.close()
+    metrics={'direct_mdx_'+name:measure_named(refs[name],heads[name],support[name])
+             for name in ('kick','snare')}
+    output_root=work/'direct-measured-output'; output_root.mkdir()
+    saved={}
+    for name,value in heads.items():
+        actual,saved[name]=_save_float(output_root/(name+'.wav'),value)
+        saved[name]['decoded_pcm_sha256']=pcm_sha(actual)
+    for path,physical,digest in held:
+        if _physical(path)!=physical or C.sha(path)!=digest or _physical(path)!=physical:
+            raise ValueError('Current saved direct/reference owner/content changed')
+    for row in frozen['raw_source_rows']: _verify_raw(row)
+    if C.sha(frozen_path)!=freeze_record['original_reference_freeze_sha256'] or C.upstream_inventory()!=upstream:
+        raise ValueError('Current reference freeze or upstream changed during inference')
+    C.record(work/'TEACHER-DIRECT-RESULT.json',{'schema':'recorded-direct-mdx-teacher-v1','status':'measured',
+          'metrics':metrics,'model_inference_calls':{'hdemucs':0,'drumsep':1},
+          'quality_acceptance_claimed':False,'trained_or_fitted':False,
+          'direct_input':input_record,'input_mix_energy':input_record['input_mix_energy'],
+          'direct_input_freeze_sha256':input_freeze_sha,
+          'reference_identity':freeze_record,'output_files':saved,'upstream':upstream,
+          'not_measured':['HDEMUCS bass','HDEMUCS vocals/other allocation','new cascade baseline'],
+          'limitations':['Same fixed acoustic recorded sources, not full-song quality.',
+                         'Kick tail diagnostic windows overlap subsequent attacks; not isolated-decay judgments.',
+                         'Prior WAV/PCM equality unavailable; exact prior raw sources/native/protocol/constructor bound.',
+                         'No filter/EQ, fitted gain/delay, new metric or changed acceptance threshold.',
+                         'Upstream nonfinite sanitization remains a limitation.']})
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--mode',choices=['sources','measure'],required=True)
+    parser.add_argument('--mode',choices=['sources','measure','measure-direct'],required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     args=parser.parse_args()
     if args.mode=='sources': acquire_sources(args.work_root)
-    else: measure(args.work_root)
+    elif args.mode=='measure': measure(args.work_root)
+    else: measure_direct(args.work_root)
