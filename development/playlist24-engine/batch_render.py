@@ -64,7 +64,7 @@ def cleanup_owned_intermediates(case):
 def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
     if any(os.environ.get(name) for name in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('render_credentials_must_not_be_injected')
-    if tail_policy not in ('legacy','terminal_transition'):
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates'):
         raise ValueError('unsupported_explicit_tail_policy')
     rows=json.loads(expected_path.read_bytes())['files']
     if [row['order'] for row in rows]!=list(range(1,31)):
@@ -108,8 +108,13 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
                     or report['reference_handoff']['accepted'] is not True
                     or report['reference_handoff']['status']!='passed_reference_engineering_contract'):
                 raise ValueError('candidate_result_contract_invalid')
+            expected_tail_tag=('terminal_event_two_roles_v2' if tail_policy=='terminal_candidates'
+                else 'terminal_transition_event_roles_v1')
             if tail_policy!='legacy' and (report.get('tail_policy')!=tail_policy
-                    or report.get('outro_selection',{}).get('policy')!='terminal_transition_event_roles_v1'):
+                    or report.get('outro_selection',{}).get('policy')!=expected_tail_tag
+                    or tail_policy=='terminal_candidates' and (
+                        type(report.get('outro_selection',{}).get('policy_version')) is not int
+                        or report['outro_selection']['policy_version']!=2)):
                 raise ValueError('requested_tail_policy_not_proven')
             for name in ('full.wav','full.mp3'):
                 if identity(export/name)!={k:report['exports'][name][k] for k in ('bytes','sha256')}:
@@ -157,7 +162,7 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--artifact-root',type=Path,required=True)
     parser.add_argument('--expected-sources',type=Path,required=True);parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--maximum',type=int,default=1)
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates'),default='legacy')
     args=parser.parse_args()
     report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,tail_policy=args.tail_policy)
     return 0 if report['engineering_candidates']==args.maximum else 2

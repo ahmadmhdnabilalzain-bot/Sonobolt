@@ -344,7 +344,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
     from djai.quality import master_peak_copy, loudness
     if review_policy not in ('legacy','reference_engineering'):
         raise ValueError('unsupported_explicit_review_policy')
-    if tail_policy not in ('legacy','terminal_transition'):
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates'):
         raise ValueError('unsupported_explicit_tail_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
@@ -429,7 +429,9 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
     if tail_policy=='legacy':
         selection=outro.select_tail_entry(tail,len(base))
     else:
-        selection=load_tail_transition(repo).select_tail_transition(tail,len(base),
+        module=load_tail_transition(repo)
+        selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
+        selection=selector(tail,len(base),
             bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
             expected_source_frames=len(source),expected_rate=RATE,
             expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
@@ -520,7 +522,7 @@ def main():
     parser.add_argument('--job',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates'),default='legacy')
     args=parser.parse_args()
     try:
         render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,

@@ -7,7 +7,7 @@ private transfer manifest, without filenames, URLs or recordings in Git.
 
 ## Admission and execution
 
-1. Require86 exact controls and the successful existing-stem engineering pilot
+1. Require96 exact controls and the successful existing-stem engineering pilot
    38777079875 at90561145.
 2. Require the fixed private GitHub artifact ID, run/head, name, size and digest;
    check its complete ZIP hash, all member CRCs, bounded size, regular-file
@@ -85,3 +85,34 @@ No fit-driven later search, fabricated anchor, cropped vocal tail or additional
 mastering processing is admitted. The unchanged reference contract and final
 single-gain/peak checks remain required. The new16 policy/wiring controls and
 three transport controls join the previous67; all86 require fresh cloud checks.
+
+## Full30 actual checkpoint and bounded V2 correction
+
+Run38787814013 at73e9122b121ad2419eb5d2483e351d96724edf77 completed all30
+analysis/render attempts. All86 controls passed. Six engineering candidates
+were saved (09/10/16/18/19/24);24 were refused. No musical acceptance or
+professional qualification is claimed. Provider submissions were zero.
+The fixed archive was admitted with its original size/SHA/CRC; transport took
+288.46seconds in the final retained transfer record. The cleanup policy allowed all30 attempts without the old
+disk admission cutoff.
+
+Thirteen first refusals came from inconsistent observed meter (01/03/07/08/
+11/12/13/17/23/25/26/27/29). Eleven came from V1 tail selection:02/05 geometry,
+04/22 full-tail fit, and06/14/15/20/21/28/30 unsupported terminal decline or
+energetic ending. These are actual trusted source locations, not musical
+judgments. All30 retained rhythm/common-source identity joins matched.
+
+The optional terminal_candidates policy is described in
+[TAIL-CANDIDATES.md](TAIL-CANDIDATES.md). For the same first measured terminal
+event it first tests event-as-bed-entry with its preceding observed interval;
+only if that construction fails does it test event-as-transition-start with
+the immediately following observed anchor. This preserves the prior successful
+02/05 entry geometry while retaining the10 rescue. It does not search later
+events, infer missing anchors, relax geometry, crop saved vocals, or change
+mastering. Legacy and V1 remain available and unchanged by default.
+
+The workflow explicitly selects V2 and requires its matching tag and exact
+integer version2. Ten additional policy/wiring controls bring the required
+count to96. This source correction requires fresh cloud controls and actual
+rendering. It does not address the13 inconsistent-grid cases or every other
+tail refusal; current batch failure remains failed until fresh evidence.

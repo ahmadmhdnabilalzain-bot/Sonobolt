@@ -1,53 +1,41 @@
 {
   "files": {
     ".github/workflows/playlist24-render-batch.yml": {
-      "bytes": 8551,
-      "sha256": "8c3d7a6e87c367ff58e268f711a9351d201be3d94d325446e7e8f05c493041c2"
+      "bytes": 8605,
+      "sha256": "9e47042e6f1cebd83b6bc8b62cd66479a0b2470a82c9d91c3c13bafd6d388a6f"
     },
     "development/playlist24-engine/BATCH.md": {
-      "bytes": 5397,
-      "sha256": "8533d14e6873c873d08722647b1f25c2b86948f67be41b1e41c6c446b3311842"
+      "bytes": 7302,
+      "sha256": "9c484a7902413498f1ce75f2d919d1a80a8d52d29548bb502ab2419ec9d564e2"
     },
     "development/playlist24-engine/SOURCE.json": {
-      "bytes": 2584,
-      "sha256": "1bdf74f41e5454b3652961eb038131a54d0890f46c97c02a8f6877c426b0f577"
+      "bytes": 2732,
+      "sha256": "3d3dfdf4f458b81a9b653214f004eb10e1ec1ca501070822bd843cfd8f166d2d"
     },
-    "development/playlist24-engine/TAIL-TRANSITION.md": {
-      "bytes": 7210,
-      "sha256": "6e5013b401b7307bceecf00fbf464eed887906a00652ce5b0b685444c779c6f1"
-    },
-    "development/playlist24-engine/TRANSPORT.md": {
-      "bytes": 2364,
-      "sha256": "9415115fad05d290d2892dab6c0d1fc5e01773505466bc0758d3b36fe5d18a8e"
-    },
-    "development/playlist24-engine/admit_artifact.py": {
-      "bytes": 11945,
-      "sha256": "0f641929c759cf0ab27db71a89c2e042d3b34edd1262f2788871a5c5533c3887"
+    "development/playlist24-engine/TAIL-CANDIDATES.md": {
+      "bytes": 6267,
+      "sha256": "54639e6301a19f3f1b92da2b86c2c96caebc7575a94e62ec961ce7398bf58a68"
     },
     "development/playlist24-engine/batch_render.py": {
-      "bytes": 10149,
-      "sha256": "1da3a4e2fcbf564a80d3567190c2d9c5d7bd08d6f8373cef357a994a46d9c563"
+      "bytes": 10567,
+      "sha256": "dc8baf158bd61268384d5d795fdc3f316841b846e947d4ac5819845d4cb70f55"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 28909,
-      "sha256": "1a5845e691a43fc2efc8b9dddcc67e226cbbcb0a6c251090e32bab71bf9f6f5e"
+      "bytes": 29076,
+      "sha256": "8cf3fb9d655f258d89fe621d14f6548eb11baca67c1943ab37edc5c22f2f6876"
     },
     "development/playlist24-engine/tail_transition.py": {
-      "bytes": 9386,
-      "sha256": "3f5494ad509b2137f9e79b443d68a2ae9d6efe17b0504659e5ebab8310c19303"
+      "bytes": 15669,
+      "sha256": "8f04555761e9e435c9e8cdd361fc553abd397e2cc1a4d2247c00e71c93a50733"
     },
-    "development/playlist24-engine/test_admit_transport.py": {
-      "bytes": 9368,
-      "sha256": "12d2bc8fc831f904be299fa1004585cd47f8eb00ac55fadb4165b97f12f2658f"
-    },
-    "development/playlist24-engine/test_tail_transition.py": {
-      "bytes": 49026,
-      "sha256": "5d73fb16f779f42bbc6beaf4c7a2f266dae07796038a512f6596705535b2a286"
+    "development/playlist24-engine/test_tail_candidates.py": {
+      "bytes": 25934,
+      "sha256": "28fa871a72c8c18e328e671288108644e7ab582b1eb94acc89b84af124fde723"
     },
     "docs/PROGRESS.md": {
-      "bytes": 628534,
-      "sha256": "321b1795fd3f22dbc3b96c62d8b91d39d8f98d977f71d6966c6ec671069d7c21"
+      "bytes": 630524,
+      "sha256": "c8d01bc3fdedf41d890fddc5b5b02993fb2b662c2b89a94db1d675c8a3d5c9ca"
     }
   },
-  "parent": "b747d2d7d84a373f692d705d623d8d746bcf5bc2"
+  "parent": "73e9122b121ad2419eb5d2483e351d96724edf77"
 }

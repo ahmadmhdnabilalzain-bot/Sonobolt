@@ -163,3 +163,109 @@ def select_tail_transition(tail_report,bed_frames,*,bed_bar_offsets_frames,
             'original_vocal_stem_PCM_sha256':expected_vocal_pcm_sha256,
             'observed_downbeats_frames':anchors},
         'musical_acceptance':False,'professional_qualified':False}
+
+CANDIDATES_POLICY='terminal_event_two_roles_v2'
+CANDIDATES_POLICY_VERSION=2
+
+
+def _candidate_pair(anchors,chosen,bed_frames,source_frames,median,event_role):
+    """Assess one exact observed pair without finding or changing any event."""
+    if not 1<=chosen<len(anchors):
+        return {'event_role':event_role,'entry_frame':None,'previous_bar_frame':None,
+            'status':'refused','refusal_reason':'tail_candidates_event_role_has_no_observed_pair'}
+    entry,previous=anchors[chosen],anchors[chosen-1]
+    width=entry-previous
+    reason=None
+    if (not 0<=previous<entry<source_frames or source_frames-entry>bed_frames
+            or not 2<=width<=bed_frames):
+        reason='tail_transition_earliest_pair_does_not_fit_complete_original_tail'
+    elif abs(width/median-1)>.03:
+        reason='tail_transition_bed_or_transition_bar_geometry_mismatch'
+    return {'event_role':event_role,'entry_frame':entry,'previous_bar_frame':previous,
+        'status':'refused' if reason else 'selected','refusal_reason':reason}
+
+
+def select_tail_candidates(tail_report,bed_frames,*,bed_bar_offsets_frames,
+        expected_source_frames,expected_rate,expected_vocal_pcm_sha256,
+        expected_observed_downbeats_frames,maximum_end_fade_frames=4410):
+    """Prefer an event as bed entry, then test that SAME event as transition start.
+
+    The earliest sustained terminal decline is identified before any fit decision.
+    Exactly two roles are permitted; neither arbitrary later events nor an override
+    can rescue a refused pair. V1 remains a separate, unchanged public policy.
+    """
+    anchors,levels,partial=_evidence(tail_report,expected_source_frames=expected_source_frames,
+        expected_rate=expected_rate,expected_vocal_pcm_sha256=expected_vocal_pcm_sha256,
+        expected_observed_downbeats_frames=expected_observed_downbeats_frames)
+    if type(bed_frames) is not int or bed_frames<2:
+        raise ValueError('tail_transition_bed_frames_invalid')
+    offsets=bed_bar_offsets_frames
+    if (not isinstance(offsets,(list,tuple)) or len(offsets)!=9
+            or any(type(value) is not int for value in offsets) or offsets[0]!=0
+            or offsets[-1]!=bed_frames or any(b<=a for a,b in zip(offsets,offsets[1:]))):
+        raise ValueError('tail_transition_exact_eight_bar_bed_offsets_required')
+    widths=[b-a for a,b in zip(offsets,offsets[1:])]
+    median=float(statistics.median(widths))
+    if max(abs(width/median-1) for width in widths)>.03:
+        raise ValueError('tail_transition_bed_or_transition_bar_geometry_mismatch')
+    if type(maximum_end_fade_frames) is not int or maximum_end_fade_frames<0:
+        raise ValueError('tail_transition_end_fade_cap_invalid')
+    if len(levels)<3:
+        raise ValueError('tail_transition_forward_confirmation_required')
+    terminal=[partial['source_rms']] if partial['frames'] else []
+    threshold=10.**(-3./20.)
+    first=None
+    for i in range(2,len(levels)):
+        complete=len(levels)-i
+        confirmation=('two_complete_intervals' if complete>=2 else
+            'one_complete_interval_plus_EOF_partial_at_least_400ms'
+            if complete==1 and partial['duration_seconds']>=.4 else None)
+        reference=math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.)
+        if confirmation and reference>0 and max(levels[i:]+terminal)<=reference*threshold:
+            first=(i,confirmation)
+            break
+    ledger=[];event=None;confirmation=None
+    if first is not None:
+        onset,confirmation=first
+        event=anchors[onset]
+        for role,chosen in (('bed_entry',onset),('transition_start',onset+1)):
+            candidate=_candidate_pair(anchors,chosen,bed_frames,expected_source_frames,median,role)
+            ledger.append(candidate)
+            if candidate['status']=='selected':
+                break
+        else:
+            raise ValueError('tail_candidates_earliest_event_both_roles_refused')
+        reason=('earliest_terminal_decline_is_bed_entry_after_preceding_observed_transition'
+            if candidate['event_role']=='bed_entry' else
+            'earliest_terminal_decline_starts_transition_next_observed_bed_entry')
+    else:
+        reference=max(math.sqrt((levels[i]**2+levels[i+1]**2)/2.) for i in range(len(levels)-1))
+        if reference<=0 or min(levels+terminal)<=reference*threshold:
+            raise ValueError('tail_transition_no_supported_terminal_decline_or_energetic_tail')
+        eligible=[i for i in range(1,len(anchors)) if anchors[i]<expected_source_frames
+            and expected_source_frames-anchors[i]<=bed_frames
+            and 2<=anchors[i]-anchors[i-1]<=bed_frames]
+        if not eligible:
+            raise ValueError('tail_transition_no_observed_tail_entry_fits_complete_original_tail')
+        candidate=_candidate_pair(anchors,eligible[-1],bed_frames,expected_source_frames,median,None)
+        ledger.append(candidate)
+        if candidate['status']!='selected':
+            raise ValueError(candidate['refusal_reason'])
+        reason='latest_supported_observed_anchor_energetic_ending_fallback'
+    entry,previous=candidate['entry_frame'],candidate['previous_bar_frame']
+    remaining=entry+bed_frames-expected_source_frames
+    return {'policy':CANDIDATES_POLICY,'policy_version':CANDIDATES_POLICY_VERSION,
+        'entry_frame':entry,'previous_bar_frame':previous,'candidate_ledger':ledger,
+        'terminal_decline_event_frame':event,
+        'terminal_decline_event_role':candidate['event_role'],
+        'physical_fade_onset_established':False,'fade_onset_frame':event,
+        'fade_onset_frame_is_deprecated_qualified_event_alias':True,
+        'fade_confirmation':confirmation,'selection_reason':reason,
+        'explicit_diagnostic_override':False,'selection_is_not_phrase_classification':True,
+        'global_constant_BPM_used':False,'complete_original_tail_fits_bed':True,
+        'end_fade_frames':min(maximum_end_fade_frames,remaining),
+        'end_fade_start_frame':entry+bed_frames-min(maximum_end_fade_frames,remaining),
+        'source_evidence_binding':{'source_frames':expected_source_frames,'rate':expected_rate,
+            'original_vocal_stem_PCM_sha256':expected_vocal_pcm_sha256,
+            'observed_downbeats_frames':anchors},
+        'musical_acceptance':False,'professional_qualified':False}

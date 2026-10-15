@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='b747d2d7d84a373f692d705d623d8d746bcf5bc2'
+          parent='73e9122b121ad2419eb5d2483e351d96724edf77'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/BATCH-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -44,7 +44,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
-      - name: All86 preparation normalization reference recovery and orchestration controls
+      - name: All96 preparation normalization reference recovery and orchestration controls
         env:
           PYTHONPATH: src
         run: >-
@@ -55,13 +55,13 @@ jobs:
           development/playlist24-engine/test_launch.py development/playlist24-engine/test_reference_policy.py
           development/playlist24-engine/test_batch_render.py development/playlist24-engine/test_disk_repair.py
           development/playlist24-engine/test_failure_diagnostics.py development/playlist24-engine/test_tail_transition.py
-          development/playlist24-engine/test_admit_transport.py --junitxml=verification/playlist24-render-batch-tests.xml
-      - name: Require86 exact controls before saved media or model work
+          development/playlist24-engine/test_admit_transport.py development/playlist24-engine/test_tail_candidates.py --junitxml=verification/playlist24-render-batch-tests.xml
+      - name: Require96 exact controls before saved media or model work
         shell: python
         run: |
           import xml.etree.ElementTree as ET
           cases=list(ET.parse('verification/playlist24-render-batch-tests.xml').getroot().iter('testcase'))
-          assert len(cases)==86 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert len(cases)==96 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
       - name: Require the actual same-source fixed-sweep engineering pilot
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,7 +93,7 @@ jobs:
           python -B development/playlist24-engine/batch_render.py
           --artifact-root "${{ runner.temp }}/saved-stem-transport/extracted"
           --expected-sources development/playlist24-engine/EXPECTED-SOURCES.json
-          --work-root "${{ runner.temp }}/playlist24-rendered" --maximum 30 --tail-policy terminal_transition
+          --work-root "${{ runner.temp }}/playlist24-rendered" --maximum 30 --tail-policy terminal_candidates
       - name: Require all30 saved engineering candidates and unchanged original guards
         shell: python
         run: |
@@ -102,7 +102,7 @@ jobs:
           r=json.loads((root/'BATCH-RENDER-RESULT.json').read_bytes())
           assert r['status']=='all_selected_engineering_candidates_saved' and r['engineering_candidates']==30 and r['refused_tracks']==0
           assert r['provider_submissions']==0 and r['musical_acceptance'] is False and r['professional_qualified'] is False
-          assert r['tail_policy']=='terminal_transition'
+          assert r['tail_policy']=='terminal_candidates'
           assert [x['order'] for x in r['cases']]==list(range(1,31))
           guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==62
           for p in guards:

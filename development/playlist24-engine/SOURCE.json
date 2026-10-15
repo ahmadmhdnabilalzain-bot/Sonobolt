@@ -5,7 +5,8 @@
     "No target test or DSP was executed during this source preparation.",
     "Fresh cloud controls and an actual one-song reference-policy pilot remain required.",
     "Thirty-song outputs and musical acceptance are not established.",
-    "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified."
+    "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified.",
+    "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -23,8 +24,8 @@
       "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
     },
     "development/playlist24-engine/tail_transition.py": {
-      "bytes": 9386,
-      "sha256": "3f5494ad509b2137f9e79b443d68a2ae9d6efe17b0504659e5ebab8310c19303"
+      "bytes": 15669,
+      "sha256": "8f04555761e9e435c9e8cdd361fc553abd397e2cc1a4d2247c00e71c93a50733"
     },
     "src/djai/audio.py": {
       "bytes": 14078,
