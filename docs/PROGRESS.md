@@ -7879,3 +7879,19 @@ full source/vocal EOF, reference, one uniform master and saved minus3dB peaks.
 Eight independent controls join190 inherited controls before one bounded08
 render using already acquired stems. No event splicing, provider submission,
 model installation, threshold waiver, full30 readiness or merge clearance.
+
+## Bounded publisher decoder diagnostic for retained early-voice refusals
+
+The earlier threshold sweep did not rescue17: every tested hypothesis retained
+the earlier-voice refusal. This diagnostic reproduces the publisher's separate
+beat and downbeat decoder configuration on the same retained probabilities.
+It preserves the exact original archive, source context, native clock and vocal
+mask evidence. No second sigmoid, offset correction, event snapping, audio,
+model download or inference occurs. Both complete outputs and two mechanical
+cue-predicate replays remain explicitly constrained, inferred and nonadmitting.
+No result can authorize rendering or change the active grid/cue policy.
+
+Eight independent controls join198 inherited controls before two separate
+600-second/3072-MiB guarded cases on Ubicloud. A successful mechanism diagnostic
+does not establish musical phase, word timing, professional review, an accepted
+audio candidate, full30 readiness or merge clearance.

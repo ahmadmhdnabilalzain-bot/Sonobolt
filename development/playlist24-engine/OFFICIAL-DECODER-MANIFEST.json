@@ -1,0 +1,33 @@
+{
+  "files": {
+    ".github/workflows/playlist24-official-decoder.yml": {
+      "bytes": 10605,
+      "sha256": "557beedb076df5c113088ffb10119057764033aea26a6921d018c983f81179a3"
+    },
+    "development/playlist24-engine/OFFICIAL-DECODER-SOURCE.json": {
+      "bytes": 3864,
+      "sha256": "61fbecbe5fa21bf41b58f065248b26657e31b442a03554f6f6e3bd0a338b943e"
+    },
+    "development/playlist24-engine/OFFICIAL-DECODER.md": {
+      "bytes": 7834,
+      "sha256": "fd1bd6dffe0e78af78539a4793360dfe1c2ed4e099feaca6863a7311e9bf67e1"
+    },
+    "development/playlist24-engine/diagnose_demixed_threshold.py": {
+      "bytes": 13660,
+      "sha256": "1fc07acbf4e589b17a7bde6de3eec4017f96b3031f7d2323f6c24d580b638bc1"
+    },
+    "development/playlist24-engine/diagnose_official_decoder.py": {
+      "bytes": 15712,
+      "sha256": "845f40ef72aa37c5528c0d0fed3254336eed2646181edc03bc4a37526123ba7f"
+    },
+    "development/playlist24-engine/test_official_decoder.py": {
+      "bytes": 12535,
+      "sha256": "346c4eddc17f20287ff14c4c96c5a9a7c864f03614aa4d464708af291bf58d4d"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 669084,
+      "sha256": "0a411b4dc0c4a21dcb1f7aa8362f42ed7885eaa817cf4e89dfa3b16d071f44f8"
+    }
+  },
+  "parent": "3ca0dddebb7d7c69dc1120e156c0c91bd807eae0"
+}
