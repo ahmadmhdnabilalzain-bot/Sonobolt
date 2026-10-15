@@ -36,7 +36,8 @@ OWNED_REASON_CODES = frozenset({
     'ending_pulse_runtime_PCM_binding_invalid', 'ending_pulse_runtime_input_changed',
     'ending_pulse_runtime_frame_clock_invalid', 'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
     'unsupported_native_rate_or_channels_no_resampling', 'unsupported_or_inconsistent_observed_meter',
-    'vocal_pickup_does_not_fit_final_intro_bar',
+    'vocal_pickup_does_not_fit_final_intro_bar', 'unsupported_explicit_grid_policy',
+    'earlier_sustained_voice_precedes_supported_local_cue', 'terminal_endpoint_policy_not_verified',
 })
 DIAGNOSTIC_SOURCE_PATHS = (
     'development/playlist24-engine/runner.py',
@@ -103,7 +104,7 @@ def validate_pcm(value):
     return value
 
 
-def grid_from_rhythm(report, source_sha256, frames, rate=RATE):
+def grid_from_rhythm(report, source_sha256, frames, rate=RATE, *, grid_policy='global'):
     """Retain observed meter; do not manufacture a uniform BPM clock."""
     if (type(frames) is not int or frames < 2 or type(rate) is not int
             or not 8000 <= rate <= 192000 or not isinstance(report, dict)
@@ -135,6 +136,11 @@ def grid_from_rhythm(report, source_sha256, frames, rate=RATE):
         indices.append(nearest)
     if any(b <= a for a, b in zip(indices, indices[1:])):
         raise ValueError('downbeat_indices_invalid')
+    if grid_policy=='local_observed':
+        return load_local_grid().build_local_grid(beats,downbeats,indices,rate=rate,
+            source_sha256=source_sha256,method=rhythm.get('method'))
+    if grid_policy!='global':
+        raise ValueError('unsupported_explicit_grid_policy')
     spacings = [b-a for a,b in zip(indices,indices[1:])]
     meter = max(set(spacings),key=spacings.count)
     if len(indices) < 9 or meter not in (3,4,6) or spacings.count(meter)/len(spacings)<.9:
@@ -169,6 +175,9 @@ def select_vocal_cue(vocals, grid, rate=RATE):
     candidates = []
     meter=grid['beats_per_bar']
     for index in range(len(anchors)-4):
+        if (grid.get('grid_policy')=='local_observed'
+                and index not in grid['qualifying_local_four_bar_start_indices']):
+            continue
         if grid['downbeat_indices'][index:index+5] != list(range(
                 grid['downbeat_indices'][index], grid['downbeat_indices'][index]+4*meter+1,meter)):
             continue
@@ -207,7 +216,14 @@ def select_vocal_cue(vocals, grid, rate=RATE):
             'pickup_frames':max(0,cue-onset), 'one_bar_pickup_available':previous is not None})
     if not candidates:
         raise ValueError('no_four_bar_sustained_vocal_cue')
-    return candidates[0]
+    selected=candidates[0]
+    if grid.get('grid_policy')=='local_observed':
+        guard=load_local_grid().earlier_sustained_voice(active,grid,hop=hop,rate=rate,
+            selected_onset_frame=selected['onset_frame'])
+        if guard['status']!='no_earlier_sustained_activity_found':
+            raise ValueError('earlier_sustained_voice_precedes_supported_local_cue')
+        selected['earlier_voice_guard']=guard
+    return selected
 
 
 def _fingerprint(value, bins=64):
@@ -307,6 +323,13 @@ def verify_reused_source(repo):
     return spec
 
 
+def load_local_grid():
+    path=Path(__file__).with_name('local_grid.py')
+    spec=importlib.util.spec_from_file_location('playlist24_local_grid',path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
 def load_reference(repo):
     path=Path(repo)/'development/playlist24-engine/reference_handoff.py'
     spec=importlib.util.spec_from_file_location('playlist24_reference_handoff',path)
@@ -374,14 +397,16 @@ def decode(path, destination):
     return validate_pcm(value)
 
 
-def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
+def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', grid_policy='global'):
     """Prepare an intro+outro candidate from five local files; no provider calls."""
     from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
     from djai.intro_preparation import match_intro_levels, audit_intro_handoff
     from djai.quality import master_peak_copy, loudness
     if review_policy not in ('legacy','reference_engineering'):
         raise ValueError('unsupported_explicit_review_policy')
-    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse'):
+    if grid_policy not in ('global','local_observed'):
+        raise ValueError('unsupported_explicit_grid_policy')
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'):
         raise ValueError('unsupported_explicit_tail_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
@@ -421,7 +446,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
         report=run_worker(paths['source'],root/'rhythm',module='djai.intro_rhythm_worker',
             result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
             timeout_seconds=600,memory_mib=3072)
-    grid=grid_from_rhythm(report,identities['source']['sha256'],len(source))
+    grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
+        grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
     save_json(root/'GRID.json',grid)
     cue=select_vocal_cue(vocals,grid)
     save_json(root/'CUE.json',cue)
@@ -465,15 +491,19 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
         offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
     if tail_policy=='legacy':
         selection=outro.select_tail_entry(tail,len(base))
-    elif tail_policy=='ending_pulse':
+    elif tail_policy in ('ending_pulse','terminal_endpoint'):
         endpoint,hashes=runtime_endpoint(repo,paths,identities,arrays,outro.pcm_hash)
         save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
+        endpoint_kwargs=({'terminal_event_fallback':True} if tail_policy=='terminal_endpoint' else {})
         selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
             endpoint_report=endpoint,grid=grid,bed_bar_offsets_frames=offsets,
             maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
             expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
             expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
-            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:])
+            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:],**endpoint_kwargs)
+        if tail_policy=='terminal_endpoint' and (selection.get('policy')!='ending_pulse_terminal_endpoint_v2'
+                or type(selection.get('policy_version')) is not int or selection['policy_version']!=2):
+            raise ValueError('terminal_endpoint_policy_not_verified')
     else:
         module=load_tail_transition(repo)
         selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
@@ -559,6 +589,11 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
             'Technical gates and donor heuristics do not establish professional listening quality.',
             'Only native44100Hz stereo and consistent observed3,4or6beats/bar are admitted.',
             'Observed6beats/bar does not assert6/8; meter labels require independent verification.']}
+    if grid_policy=='local_observed':
+        result['limitations'].append('Local policy qualifies selected observed runs only; whole-track meter consistency and independent musical phase are not established.')
+        result['grid_policy']=grid_policy
+        result['grid_selection']=grid['local_observed_evidence']
+        result['grid_publication_identity']=identity(root/'GRID.json')
     save_json(export/'RESULT.json',result)
     return result
 
@@ -568,11 +603,13 @@ def main():
     parser.add_argument('--job',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'),default='legacy')
+    parser.add_argument('--grid-policy',choices=('global','local_observed'),default='global')
     args=parser.parse_args()
     try:
+        grid_kwargs=({'grid_policy':args.grid_policy} if args.grid_policy!='global' else {})
         render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,
-            review_policy=args.review_policy,tail_policy=args.tail_policy)
+            review_policy=args.review_policy,tail_policy=args.tail_policy,**grid_kwargs)
         print(json.dumps({'status':'rendered_engineering_candidate'}))
         return 0
     except Exception as error:

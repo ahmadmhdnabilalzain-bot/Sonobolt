@@ -7570,3 +7570,42 @@ posterior/metadata files and normalization geometries are retained; original
 recordings, private manifests, keys and weights stay out of Git and the compact
 artifact. Fresh cloud outcomes and independent actual review remain pending.
 This is no musical acceptance, complete playlist result or merge clearance.
+
+## Evidence-led local phrase and ending selection (2026-10-16)
+
+Actual final0 render38803512366 independently verified143 controls and three
+saved candidates01/04/13, with13 refusals. Ten were rejected solely by the
+whole-track90% meter gate despite locally regular observed4/8-bar regions.
+The completed DBN diagnostic38805961902 passed151 controls and two shared-
+posterior comparisons, but its imposed regularity did not establish musical
+meter or phase; those decoded events are not adopted by this change.
+
+The new explicit local_observed policy retains ALL minimal-decoder events,
+selects only a unique supported local3/4/6-pulse interpretation, and requires
+the unchanged3% geometry over the actual cue/donor regions. An additional
+same-stem activity audit refuses a later supported cue if earlier sustained
+voice was detected in an unsupported region. No bar is projected or invented.
+The default global policy remains unchanged. Local geometric support remains
+an estimate, not independent phrase/downbeat truth or vocal-leakage absence.
+
+The new explicit terminal_endpoint version2 keeps ending_pulse version1 as
+default and independently tests the final complete ending event when both
+earliest-decline roles fail. All original EOF, fresh PCM/clock bindings,
+four-regular-ending-bar,400ms decay and geometry checks remain required.
+The selected final event is fixed before geometry/fit; this is no later-fit
+search, vocal crop, tempo rewrite or threshold relaxation.
+
+The bounded actual trial selects ten prior failures03/07/11/12/17/22/23/25/26/29
+with existing final0 weights and saved MVSEP stems. It requires fresh controls
+before any private media work, preserves original guards and source files, and
+does not re-submit stems. All ten saving is a strict experiment outcome, not
+assumed success. Cases08/27/28 retain separate unresolved timing/ending issues.
+
+Across earlier runs17 distinct tracks now have retained technical candidates;
+this is NOT one latest-head full30 pass. Six-ending level review found10/12
+failed old M/S snapshots, including15outro+14.2LU momentary. A matched groove
+reference is still needed to distinguish musical transients from an unwanted
+level change; existing body/gain/peak proof does not clear that concern. No
+musical acceptance, professional reviewer, production activation or merge
+clearance is claimed. Full30 at one generic integrated head and fresh genuine
+required integration qualification remain mandatory.

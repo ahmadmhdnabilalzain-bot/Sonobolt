@@ -111,12 +111,14 @@ def verified_final0_analysis(case):
     return dict(expected,analysis_launch_identity=identity(report_path),job_identity=identity(job_path))
 
 
-def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=None,checkpoint_profile='small0'):
+def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=None,checkpoint_profile='small0',grid_policy='global'):
     if any(os.environ.get(name) for name in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('render_credentials_must_not_be_injected')
     if checkpoint_profile not in ('small0','final0'):
         raise ValueError('unsupported_explicit_checkpoint_profile')
-    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse'):
+    if grid_policy not in ('global','local_observed'):
+        raise ValueError('unsupported_explicit_grid_policy')
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'):
         raise ValueError('unsupported_explicit_tail_policy')
     rows=json.loads(expected_path.read_bytes())['files']
     if [row['order'] for row in rows]!=list(range(1,31)):
@@ -162,7 +164,8 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
             code=guarded(['development/playlist24-engine/runner.py',
                 '--job',str(case/'analysis/PRIVATE-ANALYZED-RENDER-JOB.json'),
                 '--work-root',str(case/'render'),'--review-policy','reference_engineering']
-                +(['--tail-policy',tail_policy] if tail_policy!='legacy' else []))
+                +(['--tail-policy',tail_policy] if tail_policy!='legacy' else [])
+                +(['--grid-policy',grid_policy] if grid_policy!='global' else []))
             result['render_guard_exit']=code
             if code:raise ValueError('render_did_not_publish_verified_candidate')
             phase='saved_candidate_identity'
@@ -179,9 +182,32 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
                     raise ValueError('requested_checkpoint_profile_not_proven')
                 if report.get('inputs',{}).get('source')!=profile_provenance['source_identity']:
                     raise ValueError('rendered_source_does_not_bind_requested_checkpoint_profile')
+            if grid_policy=='local_observed':
+                grid_path=case/'render/GRID.json'
+                selected_grid=json.loads(grid_path.read_bytes())
+                evidence=selected_grid.get('local_observed_evidence')
+                if (type(evidence) is not dict
+                        or evidence.get('policy')!='unique_local_observed_runs_v1'
+                        or type(evidence.get('policy_version')) is not int or evidence['policy_version']!=1
+                        or evidence.get('all_raw_events_retained') is not True
+                        or type(evidence.get('invented_or_projected_anchors')) is not int
+                        or evidence['invented_or_projected_anchors']!=0
+                        or evidence.get('musical_phase_independently_verified') is not False
+                        or evidence.get('source_sha256')!=report['inputs']['source']['sha256']
+                        or evidence.get('sample_rate_hz')!=44100
+                        or not evidence.get('qualified_local_runs')
+                        or report.get('grid_policy')!=grid_policy
+                        or report.get('grid_selection')!=evidence
+                        or report.get('grid_publication_identity')!=identity(grid_path)
+                        or selected_grid.get('source_sha256')!=report['inputs']['source']['sha256']
+                        or selected_grid.get('grid_policy')!=grid_policy):
+                    raise ValueError('requested_local_grid_policy_not_proven')
+                result.update(grid_policy=grid_policy,grid_publication_identity=identity(grid_path),
+                    grid_selection=evidence)
             expected_tail_tag={'terminal_candidates':'terminal_event_two_roles_v2',
-                'ending_pulse':'ending_pulse_observed_endpoint_v1'}.get(tail_policy,'terminal_transition_event_roles_v1')
-            expected_tail_version={'terminal_candidates':2,'ending_pulse':1}.get(tail_policy)
+                'ending_pulse':'ending_pulse_observed_endpoint_v1',
+                'terminal_endpoint':'ending_pulse_terminal_endpoint_v2'}.get(tail_policy,'terminal_transition_event_roles_v1')
+            expected_tail_version={'terminal_candidates':2,'ending_pulse':1,'terminal_endpoint':2}.get(tail_policy)
             if tail_policy!='legacy' and (report.get('tail_policy')!=tail_policy
                     or report.get('outro_selection',{}).get('policy')!=expected_tail_tag
                     or expected_tail_version is not None and (
@@ -227,6 +253,7 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=N
         'tail_policy':tail_policy,
         'cases':results,'provider_submissions':0,'musical_acceptance':False,'professional_qualified':False,
         'original_pins_identity':identity(expected_path),'source_artifact_preserved':True}
+    if grid_policy!='global':report['grid_policy']=grid_policy
     if checkpoint_profile=='final0':
         report.update(checkpoint_profile=checkpoint_profile,
             checkpoint_profile_verified_for_saved_candidates=passed>0 and all(
@@ -240,12 +267,14 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--artifact-root',type=Path,required=True)
     parser.add_argument('--expected-sources',type=Path,required=True);parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--maximum',type=int,default=1)
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'),default='legacy')
     parser.add_argument('--orders',type=int,nargs='+')
     parser.add_argument('--checkpoint-profile',choices=('small0','final0'),default='small0')
+    parser.add_argument('--grid-policy',choices=('global','local_observed'),default='global')
     args=parser.parse_args()
     kwargs=dict(tail_policy=args.tail_policy,orders=args.orders)
     if args.checkpoint_profile!='small0':kwargs['checkpoint_profile']=args.checkpoint_profile
+    if args.grid_policy!='global':kwargs['grid_policy']=args.grid_policy
     report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,**kwargs)
     return 0 if report['engineering_candidates']==args.maximum else 2
 

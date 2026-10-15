@@ -9,7 +9,8 @@
     "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required.",
     "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged.",
     "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification.",
-    "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation."
+    "DBN diagnostics retain raw posterior plus separate constrained hypotheses; regular spacing and raw/attack support are descriptive, not musical accuracy or renderer activation.",
+    "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -23,20 +24,24 @@
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
     },
     "development/playlist24-engine/batch_render.py": {
-      "bytes": 16521,
-      "sha256": "8721093e2db2ec2b7c48a870f7cc2eff1d4d6406cc6837c4da012a17823c97c4"
+      "bytes": 18756,
+      "sha256": "2760c25842b147fd9f15a7f6a453c060310aede494b95de3630a0ae7ed05354b"
     },
     "development/playlist24-engine/diagnose_dbn.py": {
       "bytes": 22190,
       "sha256": "c82a0b1030604235326b7642346ce13fba183930e9ee8488ea399e9887984c24"
     },
     "development/playlist24-engine/ending_pulse.py": {
-      "bytes": 10506,
-      "sha256": "6e427f62abbe859269ad273a8daf5aec787e4e7e7321d9e857b779fa00bcca67"
+      "bytes": 11153,
+      "sha256": "6b633fd88aa0501141d8b5e7e42cb446e869abac5f96a44f728eb5e69f0c585a"
     },
     "development/playlist24-engine/launch.py": {
       "bytes": 16511,
       "sha256": "59aee110a7f9a3ff202b845b1b3ad1aeb0879e27cda2206e1aa07e23bae22af4"
+    },
+    "development/playlist24-engine/local_grid.py": {
+      "bytes": 6332,
+      "sha256": "67073eaa559f58a6e521e0a107507f907329748f76d81a9aae1cb14a71409cc1"
     },
     "development/playlist24-engine/normalize.py": {
       "bytes": 12029,
@@ -45,6 +50,10 @@
     "development/playlist24-engine/reference_handoff.py": {
       "bytes": 13061,
       "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 34747,
+      "sha256": "708f87455b978ffdde8753ff1131581ccf3f46c846c250576d0b34790db704be"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,

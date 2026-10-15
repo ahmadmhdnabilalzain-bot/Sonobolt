@@ -8,6 +8,9 @@ import statistics
 POLICY='ending_pulse_observed_endpoint_v1'
 POLICY_VERSION=1
 ELIGIBLE_V2_REFUSAL='tail_transition_no_supported_terminal_decline_or_energetic_tail'
+TERMINAL_ENDPOINT_POLICY='ending_pulse_terminal_endpoint_v2'
+TERMINAL_ENDPOINT_VERSION=2
+TERMINAL_EVENT_REFUSAL='tail_candidates_earliest_event_both_roles_refused'
 ROLES=('source','drums','other','vocals')
 
 
@@ -94,12 +97,19 @@ def _measurements(endpoint,grid,*,frames,rate,anchors,vocal_pcm,source_pcm,drums
 def select_with_ending_pulse(tail_report,bed_frames,*,endpoint_report,grid,
         bed_bar_offsets_frames,expected_source_frames,expected_rate,
         expected_vocal_pcm_sha256,expected_source_pcm_sha256,expected_drums_pcm_sha256,
-        expected_observed_downbeats_frames,maximum_end_fade_frames=4410):
+        expected_observed_downbeats_frames,maximum_end_fade_frames=4410,
+        terminal_event_fallback=False):
     """Try unchanged V2, then one observed complete ending endpoint, never a later fit.
 
     Expected hashes/clocks must be computed from current actual PCM and its
     admitted source-bound grid, not copied from supplied measurement reports.
     """
+    if type(terminal_event_fallback) is not bool:
+        raise ValueError('ending_pulse_explicit_policy_invalid')
+    policy=TERMINAL_ENDPOINT_POLICY if terminal_event_fallback else POLICY
+    version=TERMINAL_ENDPOINT_VERSION if terminal_event_fallback else POLICY_VERSION
+    eligible=(ELIGIBLE_V2_REFUSAL,TERMINAL_EVENT_REFUSAL) if terminal_event_fallback else (ELIGIBLE_V2_REFUSAL,)
+    prior_refusal=None
     T=tail_policy()
     kwargs=dict(bed_bar_offsets_frames=bed_bar_offsets_frames,
         expected_source_frames=expected_source_frames,expected_rate=expected_rate,
@@ -108,12 +118,13 @@ def select_with_ending_pulse(tail_report,bed_frames,*,endpoint_report,grid,
         maximum_end_fade_frames=maximum_end_fade_frames)
     try:
         selected=T.select_tail_candidates(tail_report,bed_frames,**kwargs)
-        return dict(selected,policy=POLICY,policy_version=POLICY_VERSION,
+        return dict(selected,policy=policy,policy_version=version,
             delegated_V2=True,delegated_V2_selection=selected,
             endpoint_measurements_interpreted=False)
     except ValueError as error:
-        if type(error) is not ValueError or error.args!=(ELIGIBLE_V2_REFUSAL,):
+        if type(error) is not ValueError or len(error.args)!=1 or error.args[0] not in eligible:
             raise
+        prior_refusal=error.args[0]
     # V2 has already validated every native tail row, the EOF partial, the
     # caller's clock/vocal identity, all nine bed offsets and taper-cap types.
     anchors=list(expected_observed_downbeats_frames)
@@ -153,7 +164,7 @@ def select_with_ending_pulse(tail_report,bed_frames,*,endpoint_report,grid,
         raise ValueError('ending_pulse_forward_terminal_decay_not_supported')
     remaining=entry+bed_frames-expected_source_frames
     fade=min(maximum_end_fade_frames,remaining)
-    return {'policy':POLICY,'policy_version':POLICY_VERSION,'entry_frame':entry,
+    return {'policy':policy,'policy_version':version,'entry_frame':entry,
         'delegated_V2':False,'delegated_V2_selection':None,'endpoint_measurements_interpreted':True,
         'previous_bar_frame':previous,'selection_reason':'last_complete_observed_ending_pulse_with_forward_terminal_decay',
         'ending_pulse_event_frame':entry,'terminal_decline_event_frame':None,
@@ -162,7 +173,7 @@ def select_with_ending_pulse(tail_report,bed_frames,*,endpoint_report,grid,
         'explicit_diagnostic_override':False,'global_constant_BPM_used':False,
         'complete_original_tail_fits_bed':True,'end_fade_frames':fade,
         'end_fade_start_frame':entry+bed_frames-fade,
-        'prior_policy_refusal':ELIGIBLE_V2_REFUSAL,
+        'prior_policy_refusal':prior_refusal,
         'later_observed_anchors_retained_as_uncertainty':downbeats[chosen+1:],
         'ending_decay_evidence':{'reference_prebar_RMS':levels,'threshold_dB':-3,
             'continuous_terminal_low_start_frame':suffix[-1]['start_frame'],
