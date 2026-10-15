@@ -7190,3 +7190,19 @@ fit_whoosh function, fixed0.025 cap, plus explicit callable admission before
 acquisition and two independent dependency controls. The failed run is retained;
 no export or actual quality pass is claimed. Fresh45 controls and the same
 authorized existing-stem render are required. Canonical source/tests unchanged.
+
+
+## Full saved-stem playlist trial - 15 October 2026
+
+Actual acquisition38772293354 completed all30 native stem sets, each returned
+original independently matching its authorized source. The private artifact
+11994365596 retains all sets and the provider ledger; no fresh provider jobs
+are needed for this rendering trial. Corrected existing-source handoff pilot
+38777079875 passed45 controls and its real saved candidate checks at90561145.
+
+The new opt-in generic route, whole-file restoration/normalization, existing
+source-bound rhythm worker and serial render caller require61 controls before
+media/model work. Only fully verified candidate copies are advertised. Source
+refusals, alignment limits and false musical/professional acceptance flags stay
+explicit; source review is not an actual30 render or merge clearance. No local
+target builds, audio processing or model installation occurred in preparation.

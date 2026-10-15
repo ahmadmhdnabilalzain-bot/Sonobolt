@@ -247,6 +247,14 @@ def verify_reused_source(repo):
     return spec
 
 
+def load_reference(repo):
+    path=Path(repo)/'development/playlist24-engine/reference_handoff.py'
+    spec=importlib.util.spec_from_file_location('playlist24_reference_handoff',path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def decode(path, destination):
     probe = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
         '-select_streams','a:0','-show_entries','stream=sample_rate,channels',
@@ -264,11 +272,13 @@ def decode(path, destination):
     return validate_pcm(value)
 
 
-def render_saved(job, root):
+def render_saved(job, root, *, review_policy='legacy'):
     """Prepare an intro+outro candidate from five local files; no provider calls."""
     from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
     from djai.intro_preparation import match_intro_levels, audit_intro_handoff
     from djai.quality import master_peak_copy, loudness
+    if review_policy not in ('legacy','reference_engineering'):
+        raise ValueError('unsupported_explicit_review_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
     repo = Path(__file__).resolve().parents[2]
@@ -359,6 +369,24 @@ def render_saved(job, root):
         entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
         observed_downbeats_frames=grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
         end_fade_frames=min(round(.1*RATE),remaining))
+    reference_handoff=None
+    if review_policy=='reference_engineering':
+        reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
+            entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+            observed_downbeats_frames=grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+            end_fade_frames=min(round(.1*RATE),remaining))
+        if isinstance(reference_handoff,dict):
+            reference_handoff['incoming_grid']={key:grid[key] for key in
+                ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
+            save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+        if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
+                or reference_handoff.get('status')!='passed_reference_engineering_contract'
+                or reference_handoff.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
+                or type(reference_handoff.get('policy_version')) is not int
+                or reference_handoff['policy_version']!=1
+                or reference_handoff.get('musical_acceptance') is not False
+                or reference_handoff.get('professional_qualified') is not False):
+            raise ValueError('pre_master_reference_handoff_not_accepted')
     if selection['previous_bar_frame']<=cue_frame:
         raise ValueError('intro_and_outro_edit_regions_overlap')
     raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
@@ -382,7 +410,7 @@ def render_saved(job, root):
     outro_output_frame=len(base)+selection['entry_frame']-cue_frame
     handoffs={name:audit_intro_handoff(export/'full.wav',frame)
         for name,frame in (('intro',len(base)),('outro',outro_output_frame))}
-    if any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
+    if review_policy=='legacy' and any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
         raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
     exports={}
     for name in ('full.wav','full.mp3'):
@@ -393,6 +421,9 @@ def render_saved(job, root):
             raise ValueError('saved_true_peak_ceiling_failed')
         exports[name]={**identity(path),'meter':meter}
     result={'schema':'playlist-saved-stems-intro-outro-v1','status':'rendered_engineering_candidate',
+        'review_policy':review_policy,'reference_handoff':reference_handoff,
+        'handoff_measurement_role':('legacy_required_3LU_gate' if review_policy=='legacy' else
+            'advisory_raw_M_S_statuses_reference_construction_required_before_master'),
         'inputs':identities,'source_frames':len(source),'sample_rate_hz':RATE,
         'output_frames':len(saved),'cue':cue,'donor':donor,'construction':construction,
         'effect':effect_info,'levels':levels,'junction':junction,'outro_selection':selection,
@@ -413,9 +444,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--job',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
+    parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
     args=parser.parse_args()
     try:
-        render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root)
+        render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,
+            review_policy=args.review_policy)
         print(json.dumps({'status':'rendered_engineering_candidate'}))
         return 0
     except Exception as error:
