@@ -7,7 +7,8 @@
     "Thirty-song outputs and musical acceptance are not established.",
     "Optional terminal_transition event roles require fresh exact-source cloud controls and actual rendering; physical fade onset and taste remain unqualified.",
     "Optional terminal_candidates V2 preserves the first measured decline event while trying its entry role before its transition-start role. Fresh cloud96 controls and actual full30 outcomes remain required.",
-    "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged."
+    "Explicit final0 profile requires fresh bounded full-track diagnostics; default small0, grid admission, renderer/reference/master policy remain unchanged.",
+    "Explicit ending_pulse policy requires freshly streamed source/drums/vocal PCM joined to current decoded inputs; the fixed-six render is not full30 acceptance or musical qualification."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -20,9 +21,17 @@
       "bytes": 23709,
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
     },
+    "development/playlist24-engine/ending_pulse.py": {
+      "bytes": 10506,
+      "sha256": "6e427f62abbe859269ad273a8daf5aec787e4e7e7321d9e857b779fa00bcca67"
+    },
     "development/playlist24-engine/reference_handoff.py": {
       "bytes": 13061,
       "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
+    },
+    "development/playlist24-engine/tail_endpoint_probe.py": {
+      "bytes": 10781,
+      "sha256": "75336f5ed6b355f6168c8cf69d221850371f899eafbeeee1f1e8a4c0bb372d84"
     },
     "development/playlist24-engine/tail_transition.py": {
       "bytes": 15669,

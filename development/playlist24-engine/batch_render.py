@@ -61,10 +61,10 @@ def cleanup_owned_intermediates(case):
     return removed
 
 
-def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
+def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy',orders=None):
     if any(os.environ.get(name) for name in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')):
         raise ValueError('render_credentials_must_not_be_injected')
-    if tail_policy not in ('legacy','terminal_transition','terminal_candidates'):
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse'):
         raise ValueError('unsupported_explicit_tail_policy')
     rows=json.loads(expected_path.read_bytes())['files']
     if [row['order'] for row in rows]!=list(range(1,31)):
@@ -74,9 +74,17 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
                 or re.fullmatch('[0-9a-f]{64}',row['sha256']) is None):
             raise ValueError('invalid_independent_source_pin')
     if type(maximum) is not int or not 1<=maximum<=30:raise ValueError('invalid_render_bound')
+    if orders is None:
+        selected=rows[:maximum]
+    else:
+        if (type(orders) not in (list,tuple) or len(orders)!=maximum
+                or any(type(n) is not int or not 1<=n<=30 for n in orders)
+                or list(orders)!=sorted(set(orders))):
+            raise ValueError('invalid_explicit_selected_orders')
+        selected=[rows[n-1] for n in orders]
     root=root.absolute();root.mkdir(parents=True,exist_ok=False)
     results=[]
-    for row in rows[:maximum]:
+    for row in selected:
         order=row['order'];case=root/f'{order:02d}';case.mkdir()
         result={'order':order,'original_source_identity':{k:row[k] for k in ('bytes','sha256')},
                 'status':'not_started','musical_acceptance':False,'professional_qualified':False}
@@ -108,13 +116,14 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
                     or report['reference_handoff']['accepted'] is not True
                     or report['reference_handoff']['status']!='passed_reference_engineering_contract'):
                 raise ValueError('candidate_result_contract_invalid')
-            expected_tail_tag=('terminal_event_two_roles_v2' if tail_policy=='terminal_candidates'
-                else 'terminal_transition_event_roles_v1')
+            expected_tail_tag={'terminal_candidates':'terminal_event_two_roles_v2',
+                'ending_pulse':'ending_pulse_observed_endpoint_v1'}.get(tail_policy,'terminal_transition_event_roles_v1')
+            expected_tail_version={'terminal_candidates':2,'ending_pulse':1}.get(tail_policy)
             if tail_policy!='legacy' and (report.get('tail_policy')!=tail_policy
                     or report.get('outro_selection',{}).get('policy')!=expected_tail_tag
-                    or tail_policy=='terminal_candidates' and (
+                    or expected_tail_version is not None and (
                         type(report.get('outro_selection',{}).get('policy_version')) is not int
-                        or report['outro_selection']['policy_version']!=2)):
+                        or report['outro_selection']['policy_version']!=expected_tail_version)):
                 raise ValueError('requested_tail_policy_not_proven')
             for name in ('full.wav','full.mp3'):
                 if identity(export/name)!={k:report['exports'][name][k] for k in ('bytes','sha256')}:
@@ -150,7 +159,8 @@ def run(artifact_root,expected_path,root,maximum,*,tail_policy='legacy'):
         print(json.dumps({'order':order,'status':result['status'],'target':maximum}),flush=True)
     passed=sum(x['status']=='saved_reference_engineering_candidate' for x in results)
     report={'schema':'playlist24-saved-render-batch-v1','status':'all_selected_engineering_candidates_saved' if passed==maximum else 'selected_tracks_have_refusals',
-        'requested_tracks':maximum,'engineering_candidates':passed,'refused_tracks':maximum-passed,
+        'requested_tracks':maximum,'playlist_tracks':30,'selected_orders':[row['order'] for row in selected],
+        'engineering_candidates':passed,'refused_tracks':maximum-passed,
         'tail_policy':tail_policy,
         'cases':results,'provider_submissions':0,'musical_acceptance':False,'professional_qualified':False,
         'original_pins_identity':identity(expected_path),'source_artifact_preserved':True}
@@ -162,9 +172,11 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--artifact-root',type=Path,required=True)
     parser.add_argument('--expected-sources',type=Path,required=True);parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--maximum',type=int,default=1)
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse'),default='legacy')
+    parser.add_argument('--orders',type=int,nargs='+')
     args=parser.parse_args()
-    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,tail_policy=args.tail_policy)
+    report=run(args.artifact_root,args.expected_sources,args.work_root,args.maximum,
+        tail_policy=args.tail_policy,orders=args.orders)
     return 0 if report['engineering_candidates']==args.maximum else 2
 
 

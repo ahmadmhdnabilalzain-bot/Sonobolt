@@ -1,0 +1,143 @@
+name: Verify six complete-tail ending-pulse candidates
+on:
+  push:
+    branches: [codex/playlist24-ending-pulse-20261016]
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  batch:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact additive source and unchanged canonical implementation
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='ae6edc8255a512b550618ffb61ec9548d90f250b'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          name='development/playlist24-engine/ENDING-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
+          assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(b)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          reused=json.loads(pathlib.Path('development/playlist24-engine/SOURCE.json').read_bytes())
+          for p,row in reused['reused_files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Existing pinned minimal controls runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+      - name: All137 baseline endpoint and integrated ending-policy controls
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_runner.py development/playlist24-engine/test_normalize.py
+          development/playlist24-engine/test_reference_handoff.py development/playlist24-engine/test_pilot_dependencies.py
+          development/playlist24-engine/test_launch.py development/playlist24-engine/test_reference_policy.py
+          development/playlist24-engine/test_batch_render.py development/playlist24-engine/test_disk_repair.py
+          development/playlist24-engine/test_failure_diagnostics.py development/playlist24-engine/test_tail_transition.py
+          development/playlist24-engine/test_admit_transport.py development/playlist24-engine/test_tail_candidates.py development/playlist24-engine/test_drums_rhythm_comparison.py development/playlist24-engine/test_tail_endpoint_probe.py development/playlist24-engine/test_final0_profile.py development/playlist24-engine/test_ending_pulse.py development/playlist24-engine/test_ending_integration.py --junitxml=verification/playlist24-ending-tests.xml
+      - name: Require137 exact controls before saved media or model work
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/playlist24-ending-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==137 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+      - name: Require the actual same-source fixed-sweep engineering pilot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json,subprocess
+          r=json.loads(subprocess.check_output(['gh','api','repos/ahmadmhdnabilalzain-bot/djai-engine/actions/runs/38777079875']))
+          assert r['status']=='completed' and r['conclusion']=='success' and r['run_attempt']==1
+          assert r['head_sha']=='90561145ccd44d3eb0c842323c3e51256f4cd7d7'
+      - name: Admit immutable private acquisition artifact with full archive hash and CRC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -B development/playlist24-engine/admit_artifact.py "${{ runner.temp }}/saved-stem-transport"
+      - name: Existing official CPU rhythm runtime
+        run: |
+          python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e . beat-this==1.1.0
+      - name: Install the existing bounded official small0 checkpoint on Ubicloud
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -c "from djai.models import install_model; import json; m=install_model(); print(json.dumps({'checkpoint_sha256':m['sha256'],'bytes':m['bytes'],'device':m['device']}))"
+      - name: Generate the six selected endings without separation API credentials
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B development/playlist24-engine/batch_render.py
+          --artifact-root "${{ runner.temp }}/saved-stem-transport/extracted"
+          --expected-sources development/playlist24-engine/EXPECTED-SOURCES.json
+          --work-root "${{ runner.temp }}/playlist24-rendered" --maximum 6 --orders 6 14 15 20 21 30 --tail-policy ending_pulse
+      - name: Require all six selected engineering candidates and unchanged original guards
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'playlist24-rendered'
+          r=json.loads((root/'BATCH-RENDER-RESULT.json').read_bytes())
+          assert r['status']=='all_selected_engineering_candidates_saved' and r['engineering_candidates']==6 and r['refused_tracks']==0
+          assert r['provider_submissions']==0 and r['musical_acceptance'] is False and r['professional_qualified'] is False
+          assert r['tail_policy']=='ending_pulse'
+          assert r['requested_tracks']==6 and r['playlist_tracks']==30 and r['selected_orders']==[6,14,15,20,21,30]
+          assert [x['order'] for x in r['cases']]==[6,14,15,20,21,30]
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==14
+          for p in guards:
+              g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+              assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              assert len(g['source_hashes_at_launch'])==124
+              for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+              for side in ('stdout','stderr'):assert hashlib.sha256(p.with_name(side+'.txt').read_bytes()).hexdigest()==g[side+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-ending-pulse-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/playlist24-ending-tests.xml
+            ${{ runner.temp }}/saved-stem-transport/*.json
+            ${{ runner.temp }}/playlist24-rendered/BATCH-RENDER-RESULT.json
+            ${{ runner.temp }}/playlist24-rendered/*/CASE-RESULT.json
+            ${{ runner.temp }}/playlist24-rendered/*/CLEANUP-PLAN.json
+            ${{ runner.temp }}/playlist24-rendered/*/analysis/*.json
+            ${{ runner.temp }}/playlist24-rendered/*/analysis/common/*.json
+            ${{ runner.temp }}/playlist24-rendered/*/analysis/rhythm/**/*.json
+            ${{ runner.temp }}/playlist24-rendered/*/render/*.json
+            ${{ runner.temp }}/playlist24-rendered/*/render/export/RESULT.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+            !${{ runner.temp }}/playlist24-rendered/*/analysis/common/PRIVATE-*.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-ending-pulse-candidates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/playlist24-rendered/verified-candidates/*/*
+          retention-days: 14
+          if-no-files-found: warn

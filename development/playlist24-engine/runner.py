@@ -33,7 +33,8 @@ OWNED_REASON_CODES = frozenset({
     'rhythm_source_binding_invalid', 'rhythm_unavailable',
     'saved_handoff_exceeds_existing_3LU_policy', 'saved_true_peak_ceiling_failed',
     'source_and_stem_native_geometry_mismatch_no_crop_or_pad', 'source_duration_outside_pilot_bound',
-    'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
+    'ending_pulse_runtime_PCM_binding_invalid', 'ending_pulse_runtime_input_changed',
+    'ending_pulse_runtime_frame_clock_invalid', 'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
     'unsupported_native_rate_or_channels_no_resampling', 'unsupported_or_inconsistent_observed_meter',
     'vocal_pickup_does_not_fit_final_intro_bar',
 })
@@ -45,6 +46,8 @@ DIAGNOSTIC_SOURCE_PATHS = (
     'src/djai/intro_audio.py', 'src/djai/intro_preparation.py', 'src/djai/quality.py',
     'src/djai/jobs.py', 'src/djai/intro_rhythm_worker.py', 'src/djai/models.py',
     'src/djai/audio.py', 'src/djai/cache.py',
+    'development/playlist24-engine/ending_pulse.py',
+    'development/playlist24-engine/tail_endpoint_probe.py',
 )
 
 
@@ -320,6 +323,40 @@ def load_tail_transition(repo):
     return module
 
 
+def load_ending_component(repo,name):
+    if name not in ('ending_pulse','tail_endpoint_probe'):
+        raise ValueError('unsupported_explicit_tail_policy')
+    path=Path(repo)/'development/playlist24-engine'/(name+'.py')
+    spec=importlib.util.spec_from_file_location('playlist24_'+name,path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
+def runtime_endpoint(repo,paths,identities,arrays,pcm_hash):
+    """Measure current owned inputs; independently join streamed and decoded PCM."""
+    roles=('source','drums','other','vocals')
+    frames=len(arrays['source']);start=max(0,frames-60*RATE)
+    if any(len(arrays[role])!=frames for role in roles):
+        raise ValueError('ending_pulse_runtime_frame_clock_invalid')
+    expected={role:pcm_hash(arrays[role]) for role in roles}
+    probe=load_ending_component(repo,'tail_endpoint_probe')
+    measured={role:probe.measure(paths[role],frames,start) for role in roles}
+    if any(row['full_original_PCM_sha256']!=expected[role] or row['decoded_frames']!=frames
+            or row['window_start_frame']!=start or row['window_end_frame']!=frames
+            for role,row in measured.items()):
+        raise ValueError('ending_pulse_runtime_PCM_binding_invalid')
+    if any(identity(paths[role])!=identities[role] for role in roles):
+        raise ValueError('ending_pulse_runtime_input_changed')
+    return {'schema':'playlist24-native-tail-endpoint-measurements-v1',
+        'status':'endpoint_measurements_complete','rate':RATE,'channels':2,
+        'full_original_frames':frames,'window_start_frame':start,'window_end_frame':frames,
+        'nominal_hop_frames':RATE//10,'maximum_bins_per_role':600,
+        'input_identities':{role:identities[role] for role in roles},'roles':measured,
+        'full_vocal_PCM_binding_verified':True,'whole_source_EOF_preserved_and_measured':True,
+        'PCM_hashes_joined_to_current_decoded_arrays':True,'audio_exports':0,'model_calls':0,
+        'provider_requests':0,'selection_or_trim_applied':False,'musical_acceptance':False},expected
+
+
 def decode(path, destination):
     probe = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
         '-select_streams','a:0','-show_entries','stream=sample_rate,channels',
@@ -344,7 +381,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
     from djai.quality import master_peak_copy, loudness
     if review_policy not in ('legacy','reference_engineering'):
         raise ValueError('unsupported_explicit_review_policy')
-    if tail_policy not in ('legacy','terminal_transition','terminal_candidates'):
+    if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse'):
         raise ValueError('unsupported_explicit_tail_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
@@ -428,6 +465,15 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy'):
         offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
     if tail_policy=='legacy':
         selection=outro.select_tail_entry(tail,len(base))
+    elif tail_policy=='ending_pulse':
+        endpoint,hashes=runtime_endpoint(repo,paths,identities,arrays,outro.pcm_hash)
+        save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
+        selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
+            endpoint_report=endpoint,grid=grid,bed_bar_offsets_frames=offsets,
+            maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
+            expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
+            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+            expected_observed_downbeats_frames=grid['downbeat_frames'][-13:])
     else:
         module=load_tail_transition(repo)
         selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
@@ -522,7 +568,7 @@ def main():
     parser.add_argument('--job',type=Path,required=True)
     parser.add_argument('--work-root',type=Path,required=True)
     parser.add_argument('--review-policy',choices=('legacy','reference_engineering'),default='legacy')
-    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates'),default='legacy')
+    parser.add_argument('--tail-policy',choices=('legacy','terminal_transition','terminal_candidates','ending_pulse'),default='legacy')
     args=parser.parse_args()
     try:
         render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root,
