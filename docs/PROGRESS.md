@@ -7045,3 +7045,17 @@ Terminal AUTO38760176243 at434ae7ba284f4e1f121bebbf2f7fcceebde78497 passed42 con
 The user requires the outro before the original fades away. This narrow correction makes the qualified terminal fade onset itself the counted entry, with the immediately preceding observed bar as transition. For the measured ending that means the preceding energetic bar7560504 to7668108, rather than transitioning inside the quiet bar7668108 to7776594. The entire159732-frame original remaining tail still fits inside the unchanged862596-frame bed. The vocal contribution remains preserved through EOF.
 
 Only selector mapping and its reason metadata, corresponding regression expectations and workflow assertion change. Terminal persistence, explicit EOF evidence, earliest-supported selection and no-fit-driven-later-search remain intact. No gain, effect, loop, rendering kernel, mastering,3LU threshold or resource limit is altered. This corrects the earlier onset-to-transition-start interpretation, which had also been applied to an unqualified early temporary break. A fresh actual render must establish whether the preceding energetic transition solves the saved level discontinuity; success is not assumed. The thirty-song supplied playlist is being inventoried separately and has not yet been processed.
+
+## Playlist 24 private cloud intake preparation
+
+The user supplied 30 MP3s and authorized a temporary private draft-release
+transfer to Ubicloud, with originals preserved and no recordings in Git.
+Inventory: 30 unique files, 153308278 bytes. MVSEP_API_KEY was saved by the user.
+This source adds a GET-only, redacted account/model preflight and a separate
+local transport utility with frozen file identities, per-upload private draft
+checks, server content digests and a durable no-replay mutation ledger.
+Twenty-one independent controls await fresh Ubicloud execution. No separation
+POST, 30-track processing, musical acceptance or completed transfer is claimed
+by source publication. Free quota and native response schemas require the
+actual read-only preflight. No Premium activation or paid fallback is present.
+Canonical src and tests trees are unchanged. No merge clearance is granted.

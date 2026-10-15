@@ -1,0 +1,37 @@
+{
+  "branch": "codex/playlist24-batch-20261015",
+  "canonical_source_changed": false,
+  "controls": 21,
+  "files": {
+    ".github/workflows/playlist24-preflight.yml": {
+      "bytes": 5150,
+      "sha256": "56177f93641f6f9aec8f7deb3f802c07de36ddfb8cb3912bb0225cd9f617ab21"
+    },
+    "development/playlist24-batch/README.md": {
+      "bytes": 3498,
+      "sha256": "5ccf17a6efd02709b335e97206ffde745f3f05d2c995574dd7c826e63fd1d603"
+    },
+    "development/playlist24-batch/TRANSFER.md": {
+      "bytes": 1924,
+      "sha256": "677094fae30f93def3ee073fd33ff3e0f1e56390d622c50c811a95b840e6ec8b"
+    },
+    "development/playlist24-batch/preflight.py": {
+      "bytes": 12190,
+      "sha256": "740ac57ea2a5db98877a9f61e2ce4bacc11703d08e7dd77037fe0b646b352db7"
+    },
+    "development/playlist24-batch/test_preflight.py": {
+      "bytes": 16899,
+      "sha256": "231cf62b34282a1931304346eb37b1b52ae6578722a11c36785d8b131c8e0a8e"
+    },
+    "development/playlist24-batch/upload_originals.py": {
+      "bytes": 11197,
+      "sha256": "c6516bbfa8ddfe66c7122f4b18d168a92ba35d9d497bd7dbe0eb67e87fc5df3b"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 616883,
+      "sha256": "3ecf380f17920d3e8e1f867eb6b81eb9010ad88c1da349614352154f5630f06f"
+    }
+  },
+  "parent": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
+  "schema": "playlist24-private-intake-source-v1"
+}
