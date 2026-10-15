@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/bsr-natural-preview.yml": {
+      "bytes": 9073,
+      "sha256": "90e7c4be847bc022a0c06c1ba9fd310925fc9a913a3b9b19732a496771ae4a8f"
+    },
+    "development/bsr-natural-preview-candidate/README.md": {
+      "bytes": 4610,
+      "sha256": "e4dab44d49a8b67e7b8a7d977532ee3bd83b9718f851eb4a75203de9b387fb99"
+    },
+    "development/bsr-natural-preview-candidate/SOURCE.json": {
+      "bytes": 3751,
+      "sha256": "e10807259d6b487d606b76ed1127be49130db4d4a0f7d981ab89fe679f179a34"
+    },
+    "development/bsr-natural-preview-candidate/natural_preview.py": {
+      "bytes": 16874,
+      "sha256": "3c18e9975e7d24b8630ce10c5a0a5cc65a106e0a67d5dc91052f189d847a378d"
+    },
+    "development/bsr-natural-preview-candidate/test_natural_preview.py": {
+      "bytes": 6191,
+      "sha256": "78f6baade29ee60500b70092b7919a0afb9b2ce2b792f168057117879c4506e6"
+    }
+  },
+  "parent": "f815cd2ab9caad39714c1fc13ffd6befdeebee56",
+  "schema": "bsr-natural-preview-candidate-source-manifest-v1",
+  "scope": "A fixed public30second natural-stem listening candidate with common peak ceiling; extraction quality remains unqualified"
+}
