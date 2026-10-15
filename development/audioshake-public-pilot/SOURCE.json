@@ -1,0 +1,147 @@
+{
+  "actual_raw13": {
+    "ORION": {
+      "bytes": 99896780,
+      "head": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+      "id": 11957648188,
+      "name": "coherent-bass-comparison-raw13-ORION-38703723144-1",
+      "run_attempt": 1,
+      "run_id": 38703723144,
+      "sha256": "77784b506a2b584157b7da2195c9a0cd32a426c36e1daec201e7f1672290a1fd"
+    },
+    "WEB_CRAWLER": {
+      "bytes": 107059782,
+      "head": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+      "id": 11958012611,
+      "name": "coherent-bass-comparison-raw13-WEB_CRAWLER-38703723144-1",
+      "run_attempt": 1,
+      "run_id": 38703723144,
+      "sha256": "ff9c5d731a9d70262534732236647ba4591bb54b3b4d58c5152064a79fef6803"
+    }
+  },
+  "actual_raw13_review": {
+    "bytes": 75498,
+    "future_consumer_must_reprove_original_ZIP_and_all13_bodies_before_model": true,
+    "parent_candidate_quality_failures": 1,
+    "parent_candidate_quality_passes": 1,
+    "path": ".runtime/coherent-bass-comparison-actual-independent/actual-38703723144/INDEPENDENT-METADATA-REVIEW.json",
+    "professional_quality_accepted": false,
+    "returned_WAV_body_replay": "PENDING_ACTIVE_ONCE_ONLY_TRANSFER",
+    "scope": "Actual96 controls/11guards/rawseals/source/model/producer records and official raw13 metadata; not laptop waveform body admission.",
+    "sha256": "67055ac6dfae34d0c71a46f68e1120dbbeb9ee2e448d31c5baa642a731117785"
+  },
+  "all_outputs_sealed_before_gold": true,
+  "api_plan": {
+    "bytes": 15377,
+    "sha256": "3de04dd99ea2e557572ee9369a2302ac94503e3c6b9034df5246be166df273b5"
+  },
+  "both_cases_sealed_before_score": true,
+  "case_credit_ceiling": 3,
+  "cases": [
+    "ORION",
+    "WEB_CRAWLER"
+  ],
+  "commercial_or_quality_approval": false,
+  "criteria": {
+    "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+    "before_first_measurement": true,
+    "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+    "fitting_EQ_per_group_normalization": false,
+    "groups": [
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion"
+    ],
+    "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+    "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+    "kick_improvement_vs_current_broad_drums_db_min": 3,
+    "perceptual_or_universal_acceptance": false,
+    "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+    "positive_group_raw_snr_db_min": 10,
+    "schema": "fixed-five-group-variety-screen-v1"
+  },
+  "global_credit_ceiling": 6,
+  "helper_calls": {
+    "coherent-five-group": [
+      "admit_raw",
+      "local",
+      "load"
+    ],
+    "comparison": [
+      "fixture_observation",
+      "pin"
+    ],
+    "fixture": [
+      "hold",
+      "reprove"
+    ],
+    "teacher": [
+      "measure_named"
+    ]
+  },
+  "helpers": {
+    "development/coherent-bass-comparison/SOURCE.json": {
+      "bytes": 22884,
+      "sha256": "675ece8587935000bdd4ed0d315cdb6f28e5afdddaea43f9a057de60ac0964ff"
+    },
+    "development/coherent-bass-comparison/runner.py": {
+      "bytes": 19692,
+      "sha256": "6958b1c202d443c4d6b6501275cea0811d44ae7ffd98adffec94bbcefa7a596f"
+    },
+    "development/coherent-cc0-preview-candidate/fixture.py": {
+      "bytes": 19820,
+      "sha256": "a1c171beada88b19d0ba17ccab7bc371a40230e3611c0b021f83fa26f20f4905"
+    },
+    "development/coherent-five-group/SOURCE.json": {
+      "bytes": 10307,
+      "sha256": "927ed4f855b66328fc99f981ab9b91913be51d33852148dc012db758e329e11d"
+    },
+    "development/coherent-five-group/provider.py": {
+      "bytes": 19952,
+      "sha256": "bfab2a7450d8316590de4f9dbadcca586be226d68859dfa5082e19e098e8f426"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    }
+  },
+  "input_format_policy": "PCM24_gain1_no_dither_no_clipping",
+  "limits": {
+    "API_JSON_max_bytes": 1048576,
+    "CPU_threads": 2,
+    "HTTP_timeout_max_seconds": 60,
+    "actual_provider_queue_fit": "UNMEASURED",
+    "floor_mib": 256,
+    "metadata_leaf_max_bytes": 4194304,
+    "minimum_launch_mib": 1536,
+    "output_WAV_max_bytes": 12582912,
+    "per_operation_original_guard_seconds": 600,
+    "poll_seconds": 5,
+    "process_tree_mib": 3072
+  },
+  "local_target_execution": false,
+  "model_dependencies_or_constructors_called": false,
+  "native": {
+    "channels": 2,
+    "frames": 1323000,
+    "sample_rate_hz": 44100
+  },
+  "no_GT_upload": true,
+  "parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "prospective_controls": 17,
+  "provider_API_calls_executed": false,
+  "published_rates": {
+    "bass": 1,
+    "drum_kit": 1,
+    "drums": 1
+  },
+  "root_owned_future_workflow": true,
+  "schema": "audioshake-two-public-case-pilot-source-v1",
+  "source_only": true
+}
