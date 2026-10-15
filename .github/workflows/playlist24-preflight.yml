@@ -12,6 +12,10 @@ env:
   PYTHONUTF8: '1'
 jobs:
   preflight:
+    # GitHub restricts draft release reads to push-capable identities.
+    # Explicit token env is limited to GET-only intake; pinned checkout does not persist it.
+    permissions:
+      contents: write
     runs-on: ubicloud-standard-2
     timeout-minutes: 15
     steps:

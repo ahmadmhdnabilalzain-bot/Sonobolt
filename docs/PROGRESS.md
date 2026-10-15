@@ -7089,3 +7089,17 @@ controls. Actual cloud intake, source separation, generated files and musical
 acceptance remain pending. Source-only publication does not grant merge clearance.
 The future provider path must enforce the user's0.10USD full-song ceiling before
 each request, no new credit purchase, no Premium activation and no duplicate POST.
+
+### Draft release reader capability correction
+
+Cloud run38767947060 passed all39 controls and authenticated MVSEP account/model
+GETs. The media intake refused a GitHub metadata request before downloading any
+recording. GitHub documents that draft releases are visible only to push-capable
+identities. The workflow's ephemeral job token now has contents:write, scoped to
+this trusted intake job. Explicit token environment is limited to GET-only intake;
+the pinned checkout action also uses its default job token without persisting it.
+No source, release or asset mutation method
+was added. The repo remains private and the release remains draft. Metadata
+errors now expose only the numeric HTTP status, never response or exception text,
+so any remaining refusal can be diagnosed. A fresh39-control and actual intake
+run remains required. No successful intake, separation or musical pass is claimed.

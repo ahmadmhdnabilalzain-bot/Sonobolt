@@ -152,7 +152,8 @@ class GitHubRead:
                 return json_decode(raw)
         except urllib.error.HTTPError as error:
             error.close()
-            raise IntakeRefused('github_metadata_HTTP_failure') from None
+            code=error.code if type(error.code) is int and 100<=error.code<=599 else 0
+            raise IntakeRefused('github_metadata_HTTP_failure_'+str(code)) from None
         except (urllib.error.URLError,TimeoutError):
             raise IntakeRefused('github_metadata_transport_failure') from None
 
