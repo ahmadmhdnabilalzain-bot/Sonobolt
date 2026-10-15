@@ -13,7 +13,7 @@ import urllib.parse
 API = 'https://de2.mvsep.com'
 ENDPOINTS = frozenset(('/api/app/user', '/api/app/queue/summary',
     '/api/app/algorithms', '/api/separation/get'))
-JSON_CAP = 1024*1024
+JSON_CAP = 2*1024*1024
 SCHEMA_KEYS = frozenset(('success','status','data','name','email','api_token',
     'premium_minutes','premium_enabled','long_filenames_enabled','current_queue',
     'queued','processing','ahead','estimated_wait_seconds','throughput_per_min',

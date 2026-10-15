@@ -34,7 +34,7 @@ jobs:
           name='development/playlist24-batch/SOURCE-MANIFEST.json'
           m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==git('rev-parse','HEAD^').decode().strip() and m['baseline']==parent
-          assert m['controls']==21 and m['canonical_source_changed'] is False
+          assert m['controls']==39 and m['canonical_source_changed'] is False
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
           for path,row in m['files'].items():
               b=pathlib.Path(path).read_bytes()
@@ -43,18 +43,22 @@ jobs:
           for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
           subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
       - name: Minimal pinned verification runtime
-        run: python -m pip install requests==2.34.2 psutil==7.2.2 pytest==8.4.2
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install requests==2.34.2 psutil==7.2.2 pytest==8.4.2
       - name: Independent controls without credentials
         run: >-
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
           python -B -m pytest -q --import-mode=importlib -o addopts=''
-          development/playlist24-batch/test_preflight.py --junitxml=verification/playlist24-tests.xml
-      - name: Confirm all 21 controls and original resource guard
+          development/playlist24-batch/test_preflight.py development/playlist24-batch/test_intake.py --junitxml=verification/playlist24-tests.xml
+      - name: Confirm all 39 controls and original resource guard
         shell: python
         run: |
           import hashlib,json,pathlib,xml.etree.ElementTree as ET
           cases=list(ET.parse('verification/playlist24-tests.xml').getroot().iter('testcase'))
-          assert len(cases)==21 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert len(cases)==39 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
           guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
           g=json.loads(guards[0].read_bytes())
           assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
@@ -78,6 +82,27 @@ jobs:
           guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==2
           for p in guards:
               g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+      - name: Verify all private originals on Ubicloud
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/playlist24-batch/intake.py --work-root "${{ runner.temp }}/playlist24-intake"
+      - name: Require complete original-byte admission and original guard
+        shell: python
+        run: |
+          import hashlib,json,pathlib,os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'playlist24-intake'/'INTAKE-RESULT.json'
+          r=json.loads(p.read_bytes())
+          assert r['status']=='all30_original_assets_hash_verified' and r['file_count']==30 and r['bytes']==153308278
+          assert r['release_id']==414007390 and r['manifest_asset_id']==644395190
+          assert r['provider_requests']==0 and r['audio_decoding_or_rendering'] is False and r['media_in_git'] is False
+          assert [x['order'] for x in r['files']]==list(range(1,31)) and len({x['sha256'] for x in r['files']})==30
+          assert sum(x['bytes'] for x in r['files'])==153308278
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==3
+          for gpath in guards:
+              g=json.loads(gpath.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+              for key in ('stdout','stderr'):assert hashlib.sha256(gpath.with_name(key+'.txt').read_bytes()).hexdigest()==g[key+'_sha256']
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -85,6 +110,7 @@ jobs:
           path: |
             verification/playlist24-tests.xml
             verification/MVSEP-PREFLIGHT.json
+            ${{ runner.temp }}/playlist24-intake/INTAKE-RESULT.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt
             .runtime/verification/guarded-*/stderr.txt

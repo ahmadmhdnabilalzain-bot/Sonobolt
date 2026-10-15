@@ -16,7 +16,7 @@ command argument and is only sent to the fixed HTTPS de2.mvsep.com origin, in
 the documented query parameter for GET user and GET account queue summary.
 The public algorithms GET receives no key. No redirect or network retry is
 allowed; TLS verification remains enabled. Existing requests2.34.2 is required,
-with10s connect/30s read timeout,60s checked response budget and1MiB JSON cap.
+with10s connect/30s read timeout,60s checked response budget and2MiB JSON cap.
 The outer workflow supervisor provides the hard process-tree deadline.
 
 The three endpoints are `/api/app/user`, `/api/app/queue/summary`, and

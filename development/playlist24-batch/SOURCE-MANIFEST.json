@@ -2,23 +2,35 @@
   "baseline": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
   "branch": "codex/playlist24-batch-20261015",
   "canonical_source_changed": false,
-  "controls": 21,
+  "controls": 39,
   "files": {
     ".github/workflows/playlist24-preflight.yml": {
-      "bytes": 5168,
-      "sha256": "cd0a812c451f734fe02de9a1e909675d8ea1f77e4a55e6652477b842903c8119"
+      "bytes": 6935,
+      "sha256": "cb6abfb37b8b83f6d9f002533612b52d4e2d42fa6501249d90ce483eed95f88b"
+    },
+    "development/playlist24-batch/INTAKE.md": {
+      "bytes": 4716,
+      "sha256": "4cdbe3a74c4f4fd5afe368bbaf4b02d132ab33f4215ebdcdf0998573eea1ac0a"
     },
     "development/playlist24-batch/README.md": {
       "bytes": 3498,
-      "sha256": "5ccf17a6efd02709b335e97206ffde745f3f05d2c995574dd7c826e63fd1d603"
+      "sha256": "3de93a67e78b62f1cd3314970b00b3ca716bd6acc34fa55cb414818c33ce7f62"
     },
     "development/playlist24-batch/TRANSFER.md": {
       "bytes": 1924,
       "sha256": "677094fae30f93def3ee073fd33ff3e0f1e56390d622c50c811a95b840e6ec8b"
     },
+    "development/playlist24-batch/intake.py": {
+      "bytes": 18188,
+      "sha256": "0b080e53a3a5be56c3fbe836369a882fb43e8b86cc32efdcc0d2a3ccf84450da"
+    },
     "development/playlist24-batch/preflight.py": {
-      "bytes": 12339,
-      "sha256": "1694a3fee963503da7489ae7360485b7147d3af436af9f253b70edce96b3ce2b"
+      "bytes": 12341,
+      "sha256": "6e0831f085431fa0a393c24eccc82ae9c6441d5b029e9a62ea404c5c7bd1b8ce"
+    },
+    "development/playlist24-batch/test_intake.py": {
+      "bytes": 17146,
+      "sha256": "9eb7e8a39d134d7086294dc90e6eb6b477a1920a66bb6e908584883118312acb"
     },
     "development/playlist24-batch/test_preflight.py": {
       "bytes": 16899,
@@ -29,10 +41,10 @@
       "sha256": "c6516bbfa8ddfe66c7122f4b18d168a92ba35d9d497bd7dbe0eb67e87fc5df3b"
     },
     "docs/PROGRESS.md": {
-      "bytes": 617423,
-      "sha256": "47d3dbcafccf9193e8daacb82b24efbe2c2387958d84b70a232c29e5db39347d"
+      "bytes": 618758,
+      "sha256": "ee2daa1b9842b47c87227fc060f888b9c6c081ef89a82941d650015a8bc91cca"
     }
   },
-  "parent": "c236d194647f025bafede14acda5b335d4fb0fd3",
+  "parent": "11fc2362f1b3acde55828a4aa70ce94fbb820506",
   "schema": "playlist24-private-intake-source-v1"
 }

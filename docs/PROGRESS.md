@@ -7069,3 +7069,23 @@ records credential presence and whether outer padding was removed as booleans,
 never content, length, prefix or raw errors. Internal whitespace remains invalid.
 The actual GET response and the batch are still unverified. No POST or paid
 fallback was added.
+
+### Complete private original transfer and cloud intake candidate
+
+The authorized private draft release414007390 now holds all30 originals plus
+manifest644395190. All server content digests matched, and every laptop original
+was rehashed unchanged after upload. No recordings entered Git. Actual Ubicloud
+preflight38766417761 passed21 controls and authenticated after trimming outer
+key whitespace; premium_enabled1, existing balance200, account queue0. No
+provider POST or account mutation occurred. The public algorithm list measured
+1241193 bytes, exceeding the earlier1MiB cap. The bounded cap is now2MiB; public
+model63 is orientation0/coefficient1. Unknown shapes still do not admit a job.
+
+The added intake validates the exact private manifest and all31 asset identities,
+downloads the30 originals without forwarding API authorization to storage,
+checks complete hashes then bounded ffprobe headers, and retains only a redacted
+metadata result.18 independent intake controls join21 preflight/transport
+controls. Actual cloud intake, source separation, generated files and musical
+acceptance remain pending. Source-only publication does not grant merge clearance.
+The future provider path must enforce the user's0.10USD full-song ceiling before
+each request, no new credit purchase, no Premium activation and no duplicate POST.
