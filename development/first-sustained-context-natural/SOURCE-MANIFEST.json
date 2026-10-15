@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/first-sustained-context-natural.yml": {
+      "bytes": 13871,
+      "sha256": "292f03353a405a621059fc162ea24afda9cf05e35386311f9798e9ce0c1526ab"
+    },
+    "development/first-sustained-context-natural/README.md": {
+      "bytes": 6603,
+      "sha256": "74e6009b66cd8e1a63babce38a1c5c8aabc2eee1ac9be651e5af216f82eb7385"
+    },
+    "development/first-sustained-context-natural/SOURCE.json": {
+      "bytes": 5306,
+      "sha256": "2eee2413e5a2758a0f25ed1e3fca3b16277d0a3228d8e2567091560e954e3318"
+    },
+    "development/first-sustained-context-natural/runner.py": {
+      "bytes": 28012,
+      "sha256": "48cee418ca8adb9ab6bfd9347b55454bfc7b800a7b885227b07c098d2a44ef6b"
+    },
+    "development/first-sustained-context-natural/test_runner.py": {
+      "bytes": 9349,
+      "sha256": "de7e00a8f874247e12184f475e75c75471fe44cb751192505297fd53f898b812"
+    }
+  },
+  "parent": "219660b587de13bdf0df62d01ff81e5c8790ee2f",
+  "schema": "two-known-sustained-context-natural-source-manifest-v1",
+  "scope": "Two fixed known English/German canonical sustained-phrase requests after exact411 software prerequisite; original1800 request and600 setup guards, metadata only; no musical qualification"
+}

@@ -1,0 +1,196 @@
+name: Two fixed contextual sustained-phrase natural mechanism regressions
+on:
+  push:
+    branches: [codex/first-sustained-context-natural-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed source; fixed English and German cases; metadata only
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: first-sustained-context-natural-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact auxiliary child and independently audited 411-case prerequisite
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,re,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a])
+          parent='219660b587de13bdf0df62d01ff81e5c8790ee2f'
+          head=git('rev-parse','HEAD').decode().strip()
+          assert head==os.environ['GITHUB_SHA'] and git('rev-parse','HEAD^').decode().strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch': assert head==os.environ['APPROVED_SOURCE_SHA']
+          else: assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/first-sustained-context-natural-20261015'
+          here=pathlib.Path('development/first-sustained-context-natural')
+          manifest=json.loads((here/'SOURCE-MANIFEST.json').read_bytes())
+          expected={'.github/workflows/first-sustained-context-natural.yml'}|{(here/n).as_posix() for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}
+          assert manifest['parent']==parent and set(manifest['files'])==expected
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==expected|{(here/'SOURCE-MANIFEST.json').as_posix()}
+          for name,row in manifest['files'].items():
+              body=pathlib.Path(name).read_bytes()
+              assert len(body)==row['bytes'] and hashlib.sha256(body).hexdigest()==row['sha256'] and body==git('show',head+':'+name)
+              if name.endswith('.py'): ast.parse(body)
+          for scope,count in [('src',121),('tests',134)]:
+              assert git('rev-parse',parent+':'+scope)==git('rev-parse',head+':'+scope)
+              names=[n for n in git('ls-tree','-r','--name-only',head,'--',scope).decode().splitlines() if n.endswith('.py')]
+              assert len(names)==count
+              for name in names: assert pathlib.Path(name).read_bytes()==git('show',parent+':'+name)
+          source=json.loads((here/'SOURCE.json').read_bytes())
+          assert source['parent']==parent and source['dispatchable'] is True
+          for name,row in {**source['feature_files'],**source['helper_files']}.items():
+              body=pathlib.Path(name).read_bytes()
+              assert body==git('show',parent+':'+name) and len(body)==row['bytes'] and hashlib.sha256(body).hexdigest()==row['sha256']
+          epoch=source['source_epoch'];body=pathlib.Path(epoch['manifest_path']).read_bytes()
+          assert body==git('show',parent+':'+epoch['manifest_path']) and len(body)==epoch['bytes'] and hashlib.sha256(body).hexdigest()==epoch['sha256']
+          publication=json.loads(body)
+          assert epoch['active_source_test_count']==255 and epoch['closure_count']==publication['current_closure_count']==len(publication['current_closure'])==734
+          assert epoch['code_count']==len(publication['code_files'])==336
+          q=source['software_prerequisite']
+          assert q['status']=='ACTUAL_411_PASS' and q['head']==parent and q['run_id']==q['required_run_id']==38691566076 and q['attempt']==1
+          assert q['artifact_id']==int('11952034035') and q['artifact_bytes']==int('40618') and q['artifact_sha256']=='6b631528ebb6bc88b6aba21f3e610f520451ba7e5abc933ba5a5f9acc304cea9'
+          assert q['expected_cases']=={'context':28,'sustained':28,'v2':16,'legacy':339,'total':411}
+          api=lambda endpoint:json.loads(subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/'+endpoint]))
+          run=api('actions/runs/'+str(q['run_id']));artifact=api('actions/artifacts/'+str(q['artifact_id']))
+          assert run['head_sha']==parent and run['run_attempt']==1 and run['event']=='workflow_dispatch' and run['status']=='completed' and run['conclusion']=='success' and run['path']=='.github/workflows/first-sustained-context.yml'
+          assert artifact['workflow_run']['id']==run['id'] and artifact['workflow_run']['head_sha']==parent and artifact['expired'] is False and artifact['size_in_bytes']==q['artifact_bytes'] and artifact['digest']=='sha256:'+q['artifact_sha256']
+          subprocess.run(['git','diff','--check',parent,head],check=True)
+          out=pathlib.Path('verification');out.mkdir(exist_ok=True)
+          (out/'FOCUSED-PREREQUISITE.json').write_text(json.dumps({'head':head,'parent':parent,'software_prerequisite':q,'source121_tests134_unchanged':True,'fresh_734_replay_required_in_driver':True,'natural_or_musical_qualification':False,'merge_clearance':False},indent=2)+'\n',encoding='utf8')
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first-sustained-context-natural-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification/FOCUSED-PREREQUISITE.json
+          if-no-files-found: warn
+  regression:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Measure actual work filesystem before dependencies
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          usage=shutil.disk_usage(parent);native=os.statvfs(parent)
+          row={'stage':'before_dependencies','head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'runner':'ubicloud-standard-4','work_root':str(parent/'first-sustained-context-natural'),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'cleanup':False,'observed_unix_seconds':time.time()}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/context-natural-filesystem-before.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Same approved CPU stack and pinned base versions
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m venv "$RUNNER_TEMP/natural-corpus-venv"
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install -e '.[dev]' numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -m pip install --report "$RUNNER_TEMP/natural-corpus-pip-report.json" numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 beat-this==1.1.0 faster-whisper==1.2.1 ctranslate2==4.8.2 all-in-one-infer==3.1.0 madmom-infer==0.2.0 demucs-infer==4.2.2
+      - name: Fresh same-pinned model assets under original guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/natural-intro-corpus-current/setup_models.py
+      - name: Measure actual work filesystem after model acquisition
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib,shutil,time
+          parent=pathlib.Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          usage=shutil.disk_usage(parent);native=os.statvfs(parent)
+          row={'stage':'after_model_acquisition','head':os.environ['GITHUB_SHA'],'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'runner':'ubicloud-standard-4','work_root':str(parent/'first-sustained-context-natural'),'filesystem_device':parent.stat().st_dev,'total_bytes':usage.total,'free_bytes':usage.free,'native_block_size':native.f_frsize,'native_available_blocks':native.f_bavail,'required_free_bytes':13*1024**3,'threshold_met':usage.free>=13*1024**3,'cleanup':False,'observed_unix_seconds':time.time()}
+          pathlib.Path('.runtime').mkdir(exist_ok=True)
+          pathlib.Path('.runtime/context-natural-filesystem-after.json').write_text(json.dumps(row,indent=2)+'\n',encoding='utf8')
+          assert row['threshold_met']
+      - name: Ten fixed driver controls under the original guard
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B -m pytest -q --import-mode=importlib -o addopts='' development/first-sustained-context-natural/test_runner.py --junitxml="$RUNNER_TEMP/first-sustained-context-natural-software.xml"
+      - name: Require exactly ten successful software controls and both original guards
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
+          cases=list(ET.parse(pathlib.Path(os.environ['RUNNER_TEMP'])/'first-sustained-context-natural-software.xml').iter('testcase'))
+          assert len(cases)==10 and len({(c.get('classname'),c.get('name')) for c in cases})==10
+          assert not any(c.find(tag) is not None for c in cases for tag in ('failure','error','skipped'))
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'))
+          assert len(guards)==2
+          for path in guards:
+              g=json.loads(path.read_bytes())
+              assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+              assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              for stream in ('stdout','stderr'):
+                  assert hashlib.sha256((path.parent/(stream+'.txt')).read_bytes()).hexdigest()==g[stream+'_sha256']
+      - name: Exactly two fresh opt-in requests, seal both, then optional lexical metrics
+        env:
+          APPROVED_SOURCE_SHA: ${{ inputs.approved_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/natural-corpus-venv/bin/python" -B development/first-sustained-context-natural/runner.py --work-root "$RUNNER_TEMP/first-sustained-context-natural" --reference-metrics
+      - name: Two-render engineering admission; no musical or universal claim
+        shell: python
+        run: |
+          import json,os,pathlib
+          summary=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'first-sustained-context-natural/export/SUMMARY.json').read_bytes())
+          assert summary['head']==os.environ['GITHUB_SHA'] and summary['fixed_denominator']==2
+          assert summary['selected_known_cases']==['case01','case02']
+          assert summary['status']=='completed_diagnostic' and summary['policy']=='first_sustained_context_v1'
+          assert summary['regression_engineering_passed'] is True and summary['engineering_passed'] is True
+          assert [r['status'] for r in summary['cases']]==['rendered_engineering_only']*2
+          assert all(r['context_mapping_passed'] is True for r in summary['cases'])
+          assert summary['musical_or_professional_qualified'] is False and summary['audio_returned'] is False
+          assert summary['first_phonation_or_lead_vocal_qualified'] is False
+      - name: Original raw metadata and guards only; no editable audio delivery
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first-sustained-context-natural-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/first-sustained-context-natural/export/**
+            ${{ runner.temp }}/first-sustained-context-natural-software.xml
+            ${{ runner.temp }}/natural-corpus-pip-report.json
+            .runtime/natural-corpus-model-setup.json
+            .runtime/context-natural-filesystem-before.json
+            .runtime/context-natural-filesystem-after.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

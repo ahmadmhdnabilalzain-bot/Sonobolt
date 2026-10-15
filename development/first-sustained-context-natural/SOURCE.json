@@ -1,0 +1,139 @@
+{
+  "CLI_observer_seconds": 1950,
+  "CPU_threads": 2,
+  "canonical_CLI_calls_per_case": 1,
+  "cases": [
+    "case01",
+    "case02"
+  ],
+  "complete_request_seconds": 1800,
+  "cue_policy": "first_sustained_phrase",
+  "current_model_availability": "must be freshly checked on Ubicloud; no local model acquisition",
+  "delivery": "metadata-only; exact versioned delivery licences remain unconfirmed",
+  "dispatchable": true,
+  "execution_state": "software_prerequisite_bound_natural_replay_unexecuted",
+  "feature_files": {
+    "development/acoustic-phrase-anchor-natural-regression/runner.py": {
+      "bytes": 66368,
+      "sha256": "75447ec9c2714db2ab6acfdb740e2ceafc360beded033b808819409f9d4bc950"
+    },
+    "development/first-sustained-context/README.md": {
+      "bytes": 5862,
+      "sha256": "ea76ba2ed4584d2c1315893b31684573f34ed951a3c60cbd1af25927ee763cd2"
+    },
+    "development/first-sustained-context/test_first_sustained_context.py": {
+      "bytes": 15248,
+      "sha256": "13eb2399275d42c6cb1790e90a9909556429b8279973d58869736b7546a7359b"
+    },
+    "src/djai/cli.py": {
+      "bytes": 41615,
+      "sha256": "65df5cf2fe101a3c488ecdee973531da73db21d75cfe734fe696170e03a92732"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 129678,
+      "sha256": "c807bc1e3a5c9c11b6f1d355be78a716dce18879a4cf68814659b92f60e21e01"
+    },
+    "src/djai/intro_selection.py": {
+      "bytes": 64776,
+      "sha256": "1603cd3cc4c5856adc7d515193243de9da88c5d020a88f2a8cab741a6f409429"
+    },
+    "src/djai/intro_worker.py": {
+      "bytes": 20213,
+      "sha256": "c99329eb9d054b19bb479e77ea6924460b594e8aa26beab187bc04f9df470074"
+    }
+  },
+  "feature_independent_peer_sha256": "0335373266b0d8ba5797366722304169304d921ef7275ee97126462c3d363970",
+  "feature_proposal_sha256": "c875d48ce6d08b0590fbf445846caafadcec88eedcc880e70a51640ea5f76e07",
+  "floor_mib": 256,
+  "helper_files": {
+    "development/automatic-reviewer-candidate/independent_audit.py": {
+      "bytes": 10630,
+      "sha256": "686be7ddfc570891d42346e8282e93fc62ff8eada0c6e4b592d18bd8c63fde69"
+    },
+    "development/jamendolyrics-first-cue/catalog.json": {
+      "bytes": 12182,
+      "sha256": "71998455d390f39bbd778b37781efbe9882cb3a29eb083cfa272f8251c894116"
+    },
+    "development/jamendolyrics-first-cue/runner.py": {
+      "bytes": 19071,
+      "sha256": "7b9a91e8796afc197a8c4782c02572fd5af446cd3b5f5c77a96f15ccdb6b858f"
+    },
+    "development/natural-intro-corpus-current/driver.py": {
+      "bytes": 70768,
+      "sha256": "cf960efa99237f845f91fe378eaecdb588e62cc2caab4f59509e77439ef52fdf"
+    },
+    "development/natural-intro-corpus-current/provenance.json": {
+      "bytes": 20823,
+      "sha256": "f6f193e09f51807f86664f0223d528ef41014c01e3c937aec3a0d01b2034864e"
+    },
+    "development/natural-intro-corpus-current/setup_models.py": {
+      "bytes": 6631,
+      "sha256": "4c0786d28f69431712e41de9243d2a7c494d1b5f5b9525cf38e469f5002d6cb5"
+    },
+    "development/natural-intro-corpus-current/veracity-historical-witnesses.zip": {
+      "bytes": 7697,
+      "sha256": "5624a553963cf781230bc2f614f1500528ed020ecc05ca96386587c1d6eb3859"
+    },
+    "scripts/run_guarded_check.py": {
+      "bytes": 5768,
+      "sha256": "065f8e6efc76d6ceb5823a14990fb54e4d9707db732d64416215dcbb3f408b6e"
+    }
+  },
+  "memory_mib": 3072,
+  "metadata_leaf_bytes": 4194304,
+  "metadata_total_bytes": 67108864,
+  "minimum_free_bytes": 13958643712,
+  "minimum_launch_mib": 1536,
+  "new_source_controls": 10,
+  "no_new_models": true,
+  "one_additional_original_context_window": {
+    "GT_or_language_hints": false,
+    "language": null,
+    "model": "same installed Turbo CPU INT8",
+    "no_automatic_retry": true,
+    "seconds": 30,
+    "start": "selected original raw group onset minus5s clipped to native source"
+  },
+  "original_source_controls_retained": 9,
+  "parent": "219660b587de13bdf0df62d01ff81e5c8790ee2f",
+  "same_global_ASR_retained": true,
+  "schema": "two-known-first-sustained-context-natural-source-v1",
+  "setup_guard_seconds": 600,
+  "software_prerequisite": {
+    "artifact_bytes": 40618,
+    "artifact_id": 11952034035,
+    "artifact_sha256": "6b631528ebb6bc88b6aba21f3e610f520451ba7e5abc933ba5a5f9acc304cea9",
+    "attempt": 1,
+    "expected_cases": {
+      "context": 28,
+      "legacy": 339,
+      "sustained": 28,
+      "total": 411,
+      "v2": 16
+    },
+    "head": "219660b587de13bdf0df62d01ff81e5c8790ee2f",
+    "independent_review": {
+      "path": ".runtime/first-sustained-context-actual-independent/actual-38691566076/INDEPENDENT-ACTUAL-REVIEW.json",
+      "bytes": 328829,
+      "sha256": "1f1fcce17015bf756b80d2a80562b5c572b4302692cc07a8a646e9029a03eb2c"
+    },
+    "required_run_id": 38691566076,
+    "run_id": 38691566076,
+    "status": "ACTUAL_411_PASS",
+    "source_artifact": {
+      "id": 11952415853,
+      "bytes": 401,
+      "sha256": "6269f0362dd3a86ff050a9eaba5bab2d3a8ebdedbe12e801045aca93b2354489"
+    }
+  },
+  "source_epoch": {
+    "active_source_test_count": 255,
+    "bytes": 416131,
+    "closure_count": 734,
+    "code_count": 336,
+    "manifest_path": "development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json",
+    "sha256": "96a413b725090f4ab77eab431bc67f3a2c550352bf812defa1a413c920b7b6c3"
+  },
+  "source_only": true,
+  "vocal_anchor_policy": "first_sustained_context_v1"
+}
