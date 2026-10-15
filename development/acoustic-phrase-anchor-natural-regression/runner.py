@@ -40,8 +40,53 @@ def load(path,name):
     return module
 
 
+def voice_anchor_mapping_v2(result):
+    """Independent source-frame association check; no renderer implementation."""
+    cue=result['selection']['cue_selection'];activity=cue['vocal_activity']
+    proof=result['acoustic_voice_anchor_preservation_v2']
+    first,end=activity['protected_source_span_frames']
+    onset,bar,prefix=activity['onset_frame'],result['cue_source_frame'],result['cue_output_frame']
+    if (activity.get('schema')!='acoustic-voice-anchor-v2'
+            or proof.get('schema')!='acoustic-voice-span-preservation-v2'
+            or proof.get('policy')!='acoustic_phrase_start_v2'
+            or result.get('vocal_anchor_policy')!='acoustic_phrase_start_v2' or activity.get('evidence_kind')!='acoustic_voice_anchor_v2'
+            or activity.get('vocal_anchor_policy')!='acoustic_phrase_start_v2'
+            or activity.get('lexical_prerequisite_applied') is not False or 'first_word' in activity
+            or any(type(v) is not int for v in (first,end,onset,bar,prefix))
+            or not 0<=first<=onset<end or cue['vocal_onset_frame']!=onset
+            or cue['source_frame']!=bar or result['selection']['cue_source_frame']!=bar):
+        raise ValueError('Acoustic onset, lexical span and counted source cue differ')
+    width=prefix-result['construction']['final_bar_start_frame']
+    preroll=max(0,bar-first);start=max(0,bar-width)
+    head=result['junction']['source_pickup_head_fade_frames']
+    expected=[prefix+first-bar,prefix+end-bar]
+    if (proof.get('protected_source_span_frames')!=[first,end]
+            or proof.get('protected_output_span_frames')!=expected
+            or proof.get('acoustic_onset_source_frame')!=onset or proof.get('bar_cue_source_frame')!=bar
+            or proof.get('protected_span_preroll_frames')!=preroll or cue.get('protected_span_preroll_frames')!=preroll
+            or proof.get('source_preroll_start_frame')!=start
+            or type(head) is not int or head!=(min(128,bar-start) if bar-start>1 else 0)
+            or preroll and first<start+head
+            or proof.get('protected_tail_frames',0)<preroll
+            or result['junction'].get('trimmed_preroll_frames')!=0
+            or proof.get('protected_span_trimmed_or_shifted') is not False
+            or proof.get('first_phonation_or_lead_vocal_qualified') is not False
+            or result['verification'].get('inserted_gap_frames')!=0):
+        raise ValueError('Original first-word source span was trimmed, faded at its head, shifted or falsely associated')
+    if preroll and cue.get('requires_outgoing_vocals_ended_before_pickup') is not True:
+        raise ValueError('Uncertain first-word pre-roll must constrain outgoing vocals')
+    return {'status':'passed_acoustic_source_frame_mapping_v2','protected_source_span_frames': [first,end],
+            'protected_output_span_frames':expected,'acoustic_source_frame':onset,'bar_cue_source_frame':bar,
+            'protected_span_preroll_frames':preroll,'protected_source_contribution_frames':proof['protected_tail_frames'],
+            'source_pickup_head_fade_frames':head,'uncertainty_preserved':True,
+            'isolated_source_contribution_output_PCM_identity_claimed':False,
+            'first_phonation_or_lexical_accuracy_qualified':False}
+
+
 def anchor_mapping(result):
     """Independent source-frame association check; no renderer implementation."""
+    if result.get('vocal_anchor_policy') == 'acoustic_phrase_start_v2':
+        return voice_anchor_mapping_v2(result)
     cue=result['selection']['cue_selection'];activity=cue['vocal_activity']
     proof=result['acoustic_anchor_preservation'];word=activity['first_word']
     first,end=word['start_frame'],word['end_frame']
@@ -244,7 +289,10 @@ def main():
                         if (m:=json.loads(p.read_bytes())).get('evidence_kind')=='corroborated_vocal_phrase']
                     if len(manifests)!=1 or manifests[0]['source_sha256']!=actual:raise ValueError('Fresh vocal evidence not unique/source-bound')
                     evidence=manifests[0];activity=result['selection']['cue_selection']['vocal_activity']
-                    if activity['first_word']!=evidence['transcription']['lexical_projection']['words'][0]:raise ValueError('Original first-word estimate changed')
+                    if result.get('vocal_anchor_policy') == 'acoustic_phrase_start_v2':
+                        if ('first_word' in activity or activity.get('original_transcription') != evidence['transcription']):
+                            raise ValueError('V2 original transcription changed or a first word was invented')
+                    elif activity['first_word']!=evidence['transcription']['lexical_projection']['words'][0]:raise ValueError('Original first-word estimate changed')
                     raw_voice=C.within(evidence['reports']['voice']['path'],case)
                     if digest(raw_voice)!=evidence['reports']['voice']['sha256']:raise ValueError('Raw voice report changed')
                     voice_report=json.loads(raw_voice.read_bytes())
@@ -303,7 +351,11 @@ def main():
                 if (case/'public-result.json').exists():
                     result=json.loads((case/'public-result.json').read_bytes())
                     activity=result.get('selection',{}).get('cue_selection',{}).get('vocal_activity')
-                    if activity:
+                    if activity and result.get('vocal_anchor_policy') == 'acoustic_phrase_start_v2':
+                        score.update(reference_metric_status='not_applicable_v2_acoustic_not_lexical',
+                            acoustic_source_onset_seconds=activity['onset_frame']/result['sample_rate_hz'],
+                            counted_bar_source_seconds=result['cue_source_frame']/result['sample_rate_hz'])
+                    elif activity:
                         rate=result['sample_rate_hz'];original=activity['first_word']['start_frame']/rate
                         acoustic=activity['onset_frame']/rate
                         score.update(original_ASR_word_onset_seconds=original,acoustic_source_onset_seconds=acoustic,

@@ -383,8 +383,10 @@ def verify_intro_publication(result, owned_root, source_path):
     anchor_policy = result.get('vocal_anchor_policy', 'corroborated_word_timestamp')
     cue_selection = result.get('selection', {}).get('cue_selection', {})
     activity = cue_selection.get('vocal_activity', {})
-    if anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1'):
+    if anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'):
         raise ValueError('Unknown published vocal anchor policy.')
+    if anchor_policy == 'acoustic_phrase_start_v2':
+        _verify_voice_anchor_v2(result)
     if anchor_policy == 'acoustic_phrase_start_v1':
         preservation = result.get('acoustic_anchor_preservation', {})
         word = activity.get('first_word', {})
@@ -419,6 +421,9 @@ def verify_intro_publication(result, owned_root, source_path):
             raise ValueError('Published acoustic anchor lost its protected original first-word mapping.')
     elif activity.get('evidence_kind') == 'acoustic_phrase_anchor' or 'acoustic_anchor_preservation' in result:
         raise ValueError('An acoustic anchor cannot be relabeled as the legacy word-onset policy.')
+    if anchor_policy != 'acoustic_phrase_start_v2' and (activity.get('evidence_kind') == 'acoustic_voice_anchor_v2'
+            or 'acoustic_voice_anchor_preservation_v2' in result):
+        raise ValueError('V2 acoustic evidence cannot be relabeled as a legacy policy.')
     for name, basename in [('full', 'prepared-song.wav'), ('intro', 'intro.wav'), ('preview', 'preview.wav')]:
         path = Path(result['audio'][name]).absolute()
         expected = owned_root/basename
@@ -1023,7 +1028,7 @@ def _vocal_entry_input(path, source, canonical, stems, info, dependencies, *,
             or evidence.get('sample_rate_hz') != info.samplerate or evidence.get('frames') != info.frames):
         raise ValueError('Vocal-entry evidence belongs to another source or timeline.')
     root = Path(evidence.get('result_path', str(origin_path))).absolute().parent
-    if vocal_anchor_policy == 'acoustic_phrase_start_v1':
+    if vocal_anchor_policy in ('acoustic_phrase_start_v1', 'acoustic_phrase_start_v2'):
         exports, first_positive = _vocal_report_projection(evidence, root, source, include_first_positive=True)
         # The witness is recomputed from the already validated original report,
         # not accepted from a saved selector flag or written into old receipts.
@@ -1142,9 +1147,63 @@ def _final_peak_outputs(assembled, destination, prefix_frames, info, *, export_m
         'derivative_pcm_prefix_identity': True}
 
 
+def _voice_span_v2(selection, cue, width):
+    entry = selection.get('cue_selection', {})
+    activity = entry.get('vocal_activity', {})
+    span = activity.get('protected_source_span_frames')
+    onset = activity.get('onset_frame')
+    if (activity.get('schema') != 'acoustic-voice-anchor-v2'
+            or activity.get('evidence_kind') != 'acoustic_voice_anchor_v2'
+            or activity.get('vocal_anchor_policy') != 'acoustic_phrase_start_v2'
+            or activity.get('lexical_prerequisite_applied') is not False or 'first_word' in activity
+            or not isinstance(span, list) or len(span) != 2
+            or any(type(x) is not int for x in [*span, onset, cue, width])
+            or not 0 <= span[0] <= onset < span[1] or width <= 0):
+        raise ValueError('V2 needs its own native acoustic span, never an invented first word.')
+    frames = max(0, cue-span[0]); start = max(0, cue-width)
+    head = min(128, cue-start) if cue-start > 1 else 0
+    if (frames and span[0] < start+head
+            or entry.get('protected_span_preroll_frames') != frames
+            or entry.get('protected_vocal_source_span_frames') != span):
+        raise ValueError('V2 protected source span cannot be trimmed or faded to fit.')
+    return span, frames
+
+
+def _verify_voice_anchor_v2(result):
+    cue, output = result.get('cue_source_frame'), result.get('cue_output_frame')
+    final_bar = result.get('construction', {}).get('final_bar_start_frame')
+    if any(type(value) is not int for value in (cue, output, final_bar)):
+        raise ValueError('V2 publication cue/output/native bar frame types differ.')
+    width = output-final_bar
+    selection = result.get('selection', {}); entry = selection.get('cue_selection', {})
+    activity = entry.get('vocal_activity', {}); span, frames = _voice_span_v2(selection, cue, width)
+    proof = result.get('acoustic_voice_anchor_preservation_v2', {}); junction = result['junction']
+    witness = activity.get('earliest_positive_voice_witness', {}); voice = activity.get('corroborating_voice_interval', {})
+    onset = activity['onset_frame']
+    if (proof.get('schema') != 'acoustic-voice-span-preservation-v2'
+            or proof.get('policy') != 'acoustic_phrase_start_v2' or 'acoustic_anchor_preservation' in result
+            or witness.get('interval') != voice or voice.get('start_frame') != onset
+            or entry.get('vocal_onset_frame') != onset or entry.get('source_frame') != cue
+            or selection.get('cue_source_frame') != cue
+            or proof.get('protected_source_span_frames') != span
+            or proof.get('protected_output_span_frames') != [output+span[0]-cue, output+span[1]-cue]
+            or proof.get('acoustic_onset_source_frame') != onset or proof.get('bar_cue_source_frame') != cue
+            or proof.get('protected_span_preroll_frames') != frames
+            or proof.get('source_preroll_start_frame') != max(0, cue-width)
+            or junction.get('source_preroll_start_frame') != max(0, cue-width)
+            or proof.get('source_pickup_head_fade_frames') != junction.get('source_pickup_head_fade_frames')
+            or proof.get('protected_tail_frames') != junction.get('melody_entry', {}).get('protected_tail_frames', 0)
+            or proof.get('protected_tail_frames', 0) < frames or junction.get('trimmed_preroll_frames') != 0
+            or proof.get('protected_span_trimmed_or_shifted') is not False
+            or proof.get('first_phonation_or_lead_vocal_qualified') is not False):
+        raise ValueError('V2 acoustic source/output preservation mapping is inconsistent.')
+
+
 def _word_span_preroll(selection, cue, width):
     """Retain uncertainty from an acoustic anchor without trimming a word span."""
     activity = selection.get('cue_selection', {}).get('vocal_activity', {})
+    if activity.get('evidence_kind') == 'acoustic_voice_anchor_v2':
+        return _voice_span_v2(selection, cue, width)[1]
     if activity.get('evidence_kind') != 'acoustic_phrase_anchor':
         return 0
     word = activity['first_word']
@@ -1168,7 +1227,7 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
                           vocal_anchor_policy='corroborated_word_timestamp'):
     """Prepare and verify saved WAVs from bound existing analysis evidence."""
     destination = Path(destination).absolute()
-    if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1')
+    if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
             or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
         raise ValueError('Unsupported vocal anchor policy for the requested cue.')
     if headroom_policy not in ('preserve_source_pcm', 'uniform_output_gain', 'final_peak_minus3_v1'):
@@ -1249,6 +1308,19 @@ def prepare_from_evidence(source, separation_path, grid_path, destination, *, cu
             'pre_roll_voice_presence_or_absence_established': False,
             'limitations': ['Span preservation is a conservative source mapping, not verified first phonation or lexical timing.',
                             'The protected source contribution can overlap donor/effect audio in the final bar; its output is not isolated PCM.']}
+
+    if vocal_anchor_policy == 'acoustic_phrase_start_v2':
+        span, protected_frames = _voice_span_v2(selection, cue, width)
+        result['acoustic_voice_anchor_preservation_v2'] = {
+            'schema': 'acoustic-voice-span-preservation-v2', 'policy': vocal_anchor_policy,
+            'protected_source_span_frames': span,
+            'protected_output_span_frames': [len(prefix)+span[0]-cue, len(prefix)+span[1]-cue],
+            'acoustic_onset_source_frame': selection['cue_selection']['vocal_onset_frame'],
+            'bar_cue_source_frame': cue, 'protected_span_preroll_frames': protected_frames,
+            'source_preroll_start_frame': preroll_source_start,
+            'source_pickup_head_fade_frames': junction['source_pickup_head_fade_frames'],
+            'protected_tail_frames': melody_entry.get('protected_tail_frames', 0),
+            'protected_span_trimmed_or_shifted': False, 'first_phonation_or_lead_vocal_qualified': False}
 
     output_gain = 1.
     uniform_report = None
@@ -1391,7 +1463,7 @@ def prepare_intro(source, output_root, *, separation_path=None, grid_path=None, 
     """Public command: reuse evidence or invoke explicitly installed local models."""
     from .jobs import run_worker
     source, output_root = Path(source).resolve(strict=True), Path(output_root).absolute()
-    if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1')
+    if (vocal_anchor_policy not in ('corroborated_word_timestamp', 'acoustic_phrase_start_v1', 'acoustic_phrase_start_v2')
             or vocal_anchor_policy != 'corroborated_word_timestamp' and cue_policy != 'first_vocal'):
         raise ValueError('Unsupported vocal anchor policy for the requested cue.')
     if cue_policy not in {'first_vocal', 'opening'}:

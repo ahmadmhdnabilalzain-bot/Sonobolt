@@ -318,7 +318,7 @@
     {
       "bytes": 71883,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+      "sha256": "bab9361170d55708617da92b19fcd685156cdd62be91b27ecb33df9dfdda17c5"
     },
     {
       "bytes": 3124,
@@ -828,7 +828,7 @@
     {
       "bytes": 99647,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+      "sha256": "6e6b106e5a9599a340ab2f714930c48d9ef87024a83decf9061de4a342213734"
     },
     {
       "bytes": 23535,
@@ -1241,9 +1241,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41298,
+      "bytes": 41341,
       "path": "src/djai/cli.py",
-      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+      "sha256": "8dc0e665cc00bbdb628f954107617def2101aef80ecd25721eba7f777b066234"
     },
     {
       "bytes": 13080,
@@ -1371,9 +1371,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 94032,
+      "bytes": 99175,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+      "sha256": "5c22ff5f9955235d99570336c1c09b797e381f6283c05dadbb6eb158cc57da52"
     },
     {
       "bytes": 15802,
@@ -1381,9 +1381,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 36601,
+      "bytes": 40942,
       "path": "src/djai/intro_selection.py",
-      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+      "sha256": "c38e900697de59bfc46f7eec3f69610eb872e23476da513178981d2c013043ce"
     },
     {
       "bytes": 15753,

@@ -24,7 +24,7 @@ WRAPPER_PATH = 'development/pyin-production-ci-candidate/discover_and_qualify.py
 ORIGINAL_PATH = 'development/pyin-production-ci-candidate/qualify.py'
 POLICY_PATH = 'development/pyin-production-ci-candidate/POLICY.json'
 ORIGINAL_SHA = '313a055610297043dcf7917dd02b9c31340bc4ad10c4469ce9b650c68eca9f2e'  # Root binds only after final independent source review.
-POLICY_SHA = '5e5b8d3600b83d00aba58bc001f248627bd785cc36e7dbc0dd7e455e9fd9525c'  # Pending final policy/association; never executes as drafted.
+POLICY_SHA = 'b9162c1082e2c8261778c481f284e6368b3e24bb19c3a0661bfab9a05e7f5b4e'  # Pending final policy/association; never executes as drafted.
 MAX_JSON = 8 * 1024**2
 
 

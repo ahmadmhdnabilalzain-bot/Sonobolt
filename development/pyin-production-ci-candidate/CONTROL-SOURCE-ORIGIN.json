@@ -3,17 +3,17 @@
     {
       "bytes": 50984,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "2f909a129760e9461f6da57951105ec8252618cafe69954645f451b6f399fed7"
+      "sha256": "7b25a4f36895cc78a3f87ade0cf62faf448f9d0052849263fb8e7537fd1c4dc4"
     },
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "b3998e8d2eb36305988acc33c9aeccf74d1a98172fa547a3a1433d3d52311399"
+      "sha256": "066a89f60409abfce426e4ea38356d8ce575e0d4e136e32175cce3c66929691b"
     },
     {
       "bytes": 27026,
       "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "6f1dca6b7af19c586643cae93b26cb53ae5a70d2751b1dd3f4bb010537379363"
+      "sha256": "979e9f87b15d0802efce5431e253aeeb15533d08e17340918981fc67cdc50895"
     },
     {
       "bytes": 65123,
@@ -126,9 +126,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41298,
+      "bytes": 41341,
       "path": "src/djai/cli.py",
-      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+      "sha256": "8dc0e665cc00bbdb628f954107617def2101aef80ecd25721eba7f777b066234"
     },
     {
       "bytes": 13080,
@@ -256,9 +256,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 94032,
+      "bytes": 99175,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+      "sha256": "5c22ff5f9955235d99570336c1c09b797e381f6283c05dadbb6eb158cc57da52"
     },
     {
       "bytes": 15802,
@@ -266,9 +266,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 36601,
+      "bytes": 40942,
       "path": "src/djai/intro_selection.py",
-      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+      "sha256": "c38e900697de59bfc46f7eec3f69610eb872e23476da513178981d2c013043ce"
     },
     {
       "bytes": 15753,

@@ -1,0 +1,345 @@
+"""Two known cause-selected natural regressions; not unseen or musical qualification.
+
+Existing pinned catalogue, acquisition, model setup, CLI observer and saved-PCM
+auditor are reused unchanged. Audio/model execution is Ubicloud only. Both
+terminal prediction seals precede any optional reference timing acquisition.
+"""
+import argparse
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+PARENT='efc067707a224ed8130edd906d18164936f60c3e'
+CORE='ad74d0bf79f8a67b1bd856d23cb47a7afba8059f'
+QUALIFIED='8994e3b9d9f7501951bf69232c6539e4cd85d370'
+POLICY='acoustic_phrase_start_v1'
+CASES=('case02','case05')
+CATALOG='development/jamendolyrics-first-cue/catalog.json'
+CATALOG_SHA='71998455d390f39bbd778b37781efbe9882cb3a29eb083cfa272f8251c894116'
+PATHS={'.github/workflows/acoustic-phrase-anchor-natural-regression.yml',
+       'development/acoustic-phrase-anchor-natural-regression/runner.py'}
+MAX_METADATA=64*1024**2
+MAX_LEAF=4*1024**2
+
+
+def digest(path):
+    with Path(path).open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def load(path,name):
+    spec=importlib.util.spec_from_file_location(name,path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module
+
+
+def anchor_mapping(result):
+    """Independent source-frame association check; no renderer implementation."""
+    cue=result['selection']['cue_selection'];activity=cue['vocal_activity']
+    proof=result['acoustic_anchor_preservation'];word=activity['first_word']
+    first,end=word['start_frame'],word['end_frame']
+    onset,bar,prefix=activity['onset_frame'],result['cue_source_frame'],result['cue_output_frame']
+    if (result.get('vocal_anchor_policy')!=POLICY or activity.get('evidence_kind')!='acoustic_phrase_anchor'
+            or activity.get('vocal_anchor_policy')!=POLICY
+            or activity.get('word_onset_tolerance_applied') is not False
+            or any(type(v) is not int for v in (first,end,onset,bar,prefix))
+            or not 0<=first<=onset<end or cue['vocal_onset_frame']!=onset
+            or cue['source_frame']!=bar or result['selection']['cue_source_frame']!=bar):
+        raise ValueError('Acoustic onset, lexical span and counted source cue differ')
+    width=prefix-result['construction']['final_bar_start_frame']
+    preroll=max(0,bar-first);start=max(0,bar-width)
+    head=result['junction']['source_pickup_head_fade_frames']
+    expected=[prefix+first-bar,prefix+end-bar]
+    if (proof.get('original_first_word_source_span_frames')!=[first,end]
+            or proof.get('original_first_word_output_span_frames')!=expected
+            or proof.get('acoustic_onset_source_frame')!=onset or proof.get('bar_cue_source_frame')!=bar
+            or proof.get('word_span_preroll_frames')!=preroll or cue.get('word_span_preroll_frames')!=preroll
+            or proof.get('source_preroll_start_frame')!=start
+            or type(head) is not int or head!=min(128,bar-start)
+            or preroll and first<start+head
+            or proof.get('protected_tail_frames',0)<preroll
+            or result['junction'].get('trimmed_preroll_frames')!=0
+            or proof.get('first_word_span_trimmed_or_shifted') is not False
+            or proof.get('pre_roll_voice_presence_or_absence_established') is not False
+            or result['verification'].get('inserted_gap_frames')!=0):
+        raise ValueError('Original first-word source span was trimmed, faded at its head, shifted or falsely associated')
+    if preroll and cue.get('requires_outgoing_vocals_ended_before_pickup') is not True:
+        raise ValueError('Uncertain first-word pre-roll must constrain outgoing vocals')
+    return {'status':'passed_source_frame_mapping','original_word_source_span': [first,end],
+            'original_word_output_span':expected,'acoustic_source_frame':onset,'bar_cue_source_frame':bar,
+            'word_span_preroll_frames':preroll,'protected_source_contribution_frames':proof['protected_tail_frames'],
+            'source_pickup_head_fade_frames':head,'uncertainty_preserved':True,
+            'isolated_source_contribution_output_PCM_identity_claimed':False,
+            'first_phonation_or_lexical_accuracy_qualified':False}
+
+
+def first_positive(voice,rate,frames,coverage):
+    """Read the first positive run, including short events, without model calls."""
+    centers,scores=voice['frame_centers_seconds'],voice['author_smoothed_scores']
+    if (len(centers)!=len(scores) or len(scores)<2 or centers[0]!=0
+            or abs(centers[-1]-frames/rate)>.03
+            or any(type(s) not in (int,float) or not math.isfinite(s) or not 0<=s<=1 for s in scores)
+            or any(type(t) not in (int,float) or not math.isfinite(t) for t in centers)
+            or any(a>=b for a,b in zip(centers,centers[1:]))):
+        raise ValueError('Complete original positive-score clock required')
+    start=None;end=None
+    for index,score in enumerate(scores[:-1]):
+        first=min(coverage,round(centers[index]*rate))
+        last=min(coverage,round(centers[index+1]*rate))
+        if last<=first:break
+        if score>.51:
+            if start is None:start=first
+            end=last
+        elif start is not None:break
+        if last==coverage:break
+    return None if start is None else {'start_frame':start,'end_frame':end}
+
+
+def self_checks():
+    import copy
+    checks=[]
+    root=Path(__file__).resolve().parents[2]
+    baseline=load(root/'development/jamendolyrics-first-cue/runner.py','existing_reference_helpers')
+    checks.extend(baseline.self_checks())
+    voice={'frame_centers_seconds':[i/70 for i in range(141)],'author_smoothed_scores':[.1]*141}
+    voice['author_smoothed_scores'][14:21]=[.9]*7
+    voice['author_smoothed_scores'][70:100]=[.9]*30
+    assert first_positive(voice,8000,16000,16000)=={'start_frame':1600,'end_frame':2400}
+    checks.append('first100ms_positive_retained_not_later_sustained')
+    fixture={'vocal_anchor_policy':POLICY,'cue_source_frame':16000,'cue_output_frame':64000,
+        'selection':{'cue_source_frame':16000,'cue_selection':{'source_frame':16000,'vocal_onset_frame':16800,
+            'word_span_preroll_frames':4000,'requires_outgoing_vocals_ended_before_pickup':True,
+            'vocal_activity':{'evidence_kind':'acoustic_phrase_anchor','vocal_anchor_policy':POLICY,
+                'word_onset_tolerance_applied':False,'first_word':{'start_frame':12000,'end_frame':17200},'onset_frame':16800}}},
+        'construction':{'final_bar_start_frame':56000},'junction':{'source_pickup_head_fade_frames':128,'trimmed_preroll_frames':0},
+        'verification':{'inserted_gap_frames':0},'acoustic_anchor_preservation':{
+            'original_first_word_source_span_frames':[12000,17200],'original_first_word_output_span_frames':[60000,65200],
+            'acoustic_onset_source_frame':16800,'bar_cue_source_frame':16000,'word_span_preroll_frames':4000,
+            'source_preroll_start_frame':8000,'protected_tail_frames':4000,
+            'first_word_span_trimmed_or_shifted':False,'pre_roll_voice_presence_or_absence_established':False}}
+    anchor_mapping(fixture);checks.append('unaltered_word_onset_bar_mapping')
+    for defect in ('shifted_word','lost_preroll'):
+        damaged=copy.deepcopy(fixture)
+        if defect=='shifted_word':damaged['acoustic_anchor_preservation']['original_first_word_output_span_frames'][0]+=1
+        else:damaged['acoustic_anchor_preservation']['protected_tail_frames']=0
+        try:anchor_mapping(damaged)
+        except ValueError:checks.append('refuse-'+defect)
+        else:raise AssertionError('Invalid native mapping admitted')
+    return checks
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--work-root',type=Path)
+    parser.add_argument('--self-check',action='store_true')
+    parser.add_argument('--reference-metrics',action='store_true')
+    args=parser.parse_args()
+    if args.self_check:
+        print(json.dumps({'software_controls':self_checks(),'models_audio_or_engine_calls':0}));return 0
+    if args.work_root is None:raise ValueError('Fresh exclusive work root required')
+    if len(PARENT)!=40 or any(c not in '0123456789abcdef' for c in PARENT):raise ValueError('Unsealed source parent cannot run')
+    root=Path(__file__).resolve().parents[2]
+    head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+    if head!=os.environ.get('GITHUB_SHA') or head!=os.environ.get('APPROVED_SOURCE_SHA'):raise ValueError('Exact approved source required')
+    if subprocess.check_output(['git','rev-parse','HEAD^'],cwd=root,text=True).strip()!=PARENT:raise ValueError('Exact ad74 parent required')
+    subprocess.run(['git','merge-base','--is-ancestor',QUALIFIED,PARENT],cwd=root,check=True)
+    subprocess.run(['git','merge-base','--is-ancestor',CORE,PARENT],cwd=root,check=True)
+    if subprocess.check_output(['git','diff','--name-only',CORE,PARENT,'--','src','tests'],cwd=root,text=True).strip():raise ValueError('Reviewed metadata parent changed the focused ad74 core')
+    if set(subprocess.check_output(['git','diff','--name-only',PARENT,head],cwd=root,text=True).splitlines())!=PATHS:raise ValueError('Unexpected auxiliary changes')
+    if subprocess.check_output(['git','diff','--name-only',PARENT,head,'--','src','tests'],cwd=root,text=True).strip():raise ValueError('Candidate application/tests changed')
+    subprocess.run(['git','diff','--check',PARENT,head],cwd=root,check=True)
+    if digest(root/CATALOG)!=CATALOG_SHA:raise ValueError('Original six-row catalogue changed')
+    catalog=json.loads((root/CATALOG).read_bytes())
+    B=load(root/'development/jamendolyrics-first-cue/runner.py','existing_reference_helpers')
+    for name,row in catalog['reused_files'].items():B.bound(root/name,row)
+    C=load(root/'development/natural-intro-corpus-current/driver.py','existing_corpus_helpers')
+    observer=load(root/'development/automatic-reviewer-candidate/independent_audit.py','existing_pcm_auditor')
+    owned=set(catalog['reused_files'])|PATHS|{CATALOG,'development/jamendolyrics-first-cue/runner.py'}
+    def inventory():
+        return {p.relative_to(root).as_posix():digest(p) for scope in ('src','tests') for p in sorted((root/scope).rglob('*.py'))}|{name:digest(root/name) for name in sorted(owned)}
+    baseline=inventory()
+    if sum(n.startswith('src/') for n in baseline)!=121 or sum(n.startswith('tests/') for n in baseline)!=134:raise ValueError('Source/test membership differs')
+    def prove():
+        C.verify_git_source(root,head)
+        if inventory()!=baseline:raise ValueError('Current source/test/helper/catalogue bytes changed')
+    work=args.work_root.absolute()
+    if work.exists() or work.is_symlink():raise ValueError('Fresh work root required')
+    if shutil.disk_usage(work.parent).free<13*1024**3:raise ValueError('Preserved13GiB storage reservation unavailable')
+    work.mkdir();export=work/'export';export.mkdir();(work/'cases').mkdir();(work/'references').mkdir()
+    C.atomic(export/'CONFIGURATION.json',{'head':head,'source_parent':PARENT,'qualified_software_ancestor':QUALIFIED,'source_parent_full_CI_qualification':'pending',
+        'fixed_selected_cases':list(CASES),'selection':'known measured cause-selected regressions, not unseen validation',
+        'parent_catalog_sha256':CATALOG_SHA,'workers':1,'vocal_anchor_policy':POLICY,
+        'headroom_policy':'final_peak_minus3_v1','vocal_pickup_policy':'preserve_bounded_pickup',
+        'request_seconds':1800,'CLI_observer_seconds':1950,'model_profile_mib':3072,
+        'no_reference_or_language_hints':True,'reference_download_only_after_both_prediction_seals':True,
+        'models_unchanged':True,'delivery':'none; exact versioned delivery licences unconfirmed'})
+    C.atomic(export/'SOURCE-INVENTORY.json',{'current_head':head,'sha256':baseline,'historical_receipts_rewritten':False})
+    env=dict(os.environ,PYTHONPATH=str(root/'src'),DJAI_CORPUS_REPOSITORY=str(root),HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
+    C.preflight_interpreter(Path(sys.executable),root,C.interpreter_identity(Path(sys.executable))[1])
+    sys.path.insert(0,str(root/'src'))
+    from djai.models import installed_model
+    from djai.stem_model import installed_stem_model
+    from djai.structure_model import installed_structure_model
+    from djai.intro_worker import installed_vocal_entry_models
+    if installed_model() is None or installed_stem_model() is None or installed_structure_model() is None:raise ValueError('Existing installed models required')
+    voice,words,_,_,backend=installed_vocal_entry_models()
+    C.atomic(export/'MODEL-INVENTORY.json',{'rhythm':C.checkpoint_inventory(installed_model()),'stems':C.checkpoint_inventory(installed_stem_model()),
+        'allinone':installed_structure_model(),'voice':voice,'words':words,'backend':backend})
+    refs=[row for row in catalog['references'] if row['case_id'] in CASES]
+    if catalog['fixed_denominator']!=6 or [row['case_id'] for row in refs]!=list(CASES):raise ValueError('Frozen two-case selection changed')
+    if any(row['known_embedded_rights_conflict'] is not None or row['license_family']!='BY-SA' or row['license_version'] is not None for row in refs):raise ValueError('Original processing/delivery scope changed')
+    rights=work/'publisher.csv';C.acquire(catalog['publisher_csv']['url'],rights,MAX_LEAF);B.bound(rights,catalog['publisher_csv'])
+    rights_rows=list(csv.DictReader(io.StringIO(rights.read_text(encoding='utf-8-sig'))))
+    results=[];seals=[];sources=set()
+    for row in refs:
+        prove();case=work/'cases'/row['case_id'];case.mkdir()
+        status={'case_id':row['case_id'],'status':'acquiring','professional_qualified':False}
+        source=case/'source.mp3'
+        try:
+            match=[r for r in rights_rows if r[catalog['publisher_key_column']]==row['publisher_key_value']]
+            if len(match)!=1 or B.family(match[0]['LicenseType'])!=row['license_family']:raise ValueError('Publisher rights row differs')
+            C.atomic(case/'rights.json',{'publisher_csv_sha256':digest(rights),'publisher_row':match[0],
+                'family':row['license_family'],'version':None,'delivery_authorized':False,'attribution':row['attribution']})
+            C.acquire(row['audio']['url'],source,40*1024**2);B.bound(source,row['audio'])
+            actual=digest(source);status['source_sha256']=actual
+            if actual in sources:raise ValueError('Duplicate actual recording')
+            sources.add(actual);C.atomic(case/'source-geometry.json',C.probe(source,minimum=90,maximum=600))
+            status['status']='engine'
+            command=[sys.executable,'-m','djai','prepare-intro',str(source),'--cue-policy','first_vocal',
+                     '--vocal-anchor-policy',POLICY,'--output',str(case/'output'),'--headroom-policy','final_peak_minus3_v1',
+                     '--vocal-pickup-policy','preserve_bounded_pickup','--export-mp3']
+            result,execution=C.run_cli(command,case,env);status['execution']=execution
+            if result is None:status.update(status='failed',failure_stage='engine')
+            else:
+                C.atomic(case/'public-result.json',result)
+                if result.get('preparation_status')=='unsupported':status.update(status='refused',reason=result.get('selection',{}).get('reason') or result.get('reason'))
+                elif result.get('preparation_status')!='prepared_experimental':raise ValueError('Unexpected engine result')
+                else:
+                    if result['source_sha256']!=actual or result.get('professional_qualified') is not False:raise ValueError('Source/quality association differs')
+                    C.verify_dependencies(result['dependencies_sha256'],case,(root/'models').resolve(strict=True))
+                    full,intro,preview=[C.within(result['audio'][role],case) for role in ('full','intro','preview')]
+                    if any(digest(p)!=result['output_sha256'][p.name] for p in (full,intro,preview)):raise ValueError('Output changed')
+                    separations=[json.loads(p.read_bytes()) for p in (case/'output').rglob('separation.json')]
+                    matches=[s for s in separations if s.get('source_sha256')==actual]
+                    if len(matches)!=1:raise ValueError('Canonical source not unique')
+                    canonical=C.within(matches[0]['canonical_path'],case)
+                    options=argparse.Namespace(source_status='published_current',headroom_policy='final_peak_minus3_v1',
+                        vocal_pickup_policy='preserve_bounded_pickup',current_source_path=str(source))
+                    gain=C.verify_output_policy(result,options,full)
+                    construction=result['construction']
+                    audit=observer.audit_intro(full,intro,canonical,result['cue_source_frame'],construction['phrase_frames'],
+                        construction['final_bar_start_frame'],body_gain_linear=gain)
+                    C.atomic(case/'independent-audit.json',audit)
+                    C.verify_audit_association(audit,result,full,intro,canonical,gain,uniform=True)
+                    C.atomic(case/'eight-bar-geometry.json',C.eight_geometry(result,intro))
+                    mapping=anchor_mapping(result);C.atomic(case/'independent-anchor-mapping.json',mapping)
+                    manifests=[m for p in (case/'output/analysis').rglob('intro.json')
+                        if (m:=json.loads(p.read_bytes())).get('evidence_kind')=='corroborated_vocal_phrase']
+                    if len(manifests)!=1 or manifests[0]['source_sha256']!=actual:raise ValueError('Fresh vocal evidence not unique/source-bound')
+                    evidence=manifests[0];activity=result['selection']['cue_selection']['vocal_activity']
+                    if activity['first_word']!=evidence['transcription']['lexical_projection']['words'][0]:raise ValueError('Original first-word estimate changed')
+                    raw_voice=C.within(evidence['reports']['voice']['path'],case)
+                    if digest(raw_voice)!=evidence['reports']['voice']['sha256']:raise ValueError('Raw voice report changed')
+                    voice_report=json.loads(raw_voice.read_bytes())
+                    earliest=first_positive(voice_report,evidence['sample_rate_hz'],evidence['frames'],evidence['transcription']['coverage_end_frame'])
+                    witness=activity['earliest_positive_voice_witness']
+                    if (earliest!=witness['interval'] or witness['voice_report_sha256']!=digest(raw_voice)
+                            or earliest!=activity['corroborating_voice_interval'] or witness['short_positive_events_retained'] is not True
+                            or earliest['end_frame']-earliest['start_frame']<math.ceil(.15*evidence['sample_rate_hz'])):
+                        raise ValueError('Earlier positive/short source event was hidden or anchor witness changed')
+                    C.atomic(case/'independent-earliest-positive.json',{'status':'passed_original_score_clock_replay',
+                        'voice_report_sha256':digest(raw_voice),'earliest_positive_interval':earliest,'threshold':.51,
+                        'comparison':'strictly_greater','short_events_were_not_deleted':True,'first_phonation_qualified':False})
+                    from djai.intro_preparation import audit_intro_handoff,verify_intro_publication
+                    verify_intro_publication(result,full.parent,source)
+                    handoff=audit_intro_handoff(full,result['cue_output_frame']);C.atomic(case/'fresh-handoff.json',handoff)
+                    if handoff['status']!='passed_engineering_policy' or handoff['meter']['summary']['true_peak_dbfs']>-3:raise ValueError('Fresh peak/handoff failed')
+                    from djai.quality import loudness,_decoded_sample_peak
+                    mp3=C.within(result['audio']['mp3'],case)
+                    if digest(mp3)!=result['output_sha256'][mp3.name]:raise ValueError('MP3 changed')
+                    samples=_decoded_sample_peak(mp3)
+                    measured=loudness(mp3,samples['frames']/samples['sample_rate_hz'])
+                    C.atomic(case/'fresh-mp3-levels.json',{'sample_decode':samples,'meter':measured})
+                    import soundfile as sf
+                    native=sf.info(full)
+                    if (measured.get('status')!='measured' or measured.get('true_peak_dbfs',math.inf)>-3
+                            or samples['sample_peak_linear']>10**(-3/20) or samples['frames']!=native.frames
+                            or samples['sample_rate_hz']!=native.samplerate):raise ValueError('Fresh MP3 geometry/peak failed')
+                    status.update(status='rendered_engineering_only',physical_audit_passed=True,
+                        word_span_mapping_passed=True,earliest_positive_witness_passed=True,
+                        source_cue_seconds=result['cue_source_frame']/result['sample_rate_hz'],
+                        returned_audio=False,delivery_reason='Exact versioned delivery licence unconfirmed')
+        except Exception as error:
+            status.update(status='acquisition_failure' if status['status']=='acquiring' else 'failed',
+                error_type=type(error).__name__,error='Bounded acquisition/engine/audit failure; original logs and model reports retained')
+        finally:
+            if source.exists():
+                status['source_unchanged']=digest(source)==status.get('source_sha256')
+                if status.get('source_sha256') and not status['source_unchanged']:raise ValueError('Source changed')
+            prove();C.atomic(case/'CASE-SUMMARY.json',status)
+            files={p.relative_to(case).as_posix():digest(p) for p in sorted(case.rglob('*')) if p.is_file() and p.suffix.lower() in ('.json','.log')}
+            seals.append({'case_id':row['case_id'],'prediction_files':files});results.append(status)
+    seal=work/'BOTH-PREDICTIONS-SEALED.json'
+    C.atomic(seal,{'cases':seals,'configuration_sha256':digest(export/'CONFIGURATION.json'),'fixed_denominator':2})
+    seal_hash=digest(seal);scores=[]
+    for row,status,sealed in zip(refs,results,seals):
+        case=work/'cases'/row['case_id']
+        if any(digest(case/name)!=h for name,h in sealed['prediction_files'].items()):raise ValueError('Sealed prediction changed')
+        score={'case_id':row['case_id'],'engine_status':status['status'],'reference_metric_status':'not_requested'}
+        if args.reference_metrics:
+            try:
+                reference=work/'references'/(row['case_id']+'.csv')
+                C.acquire(row['word_annotation']['url'],reference,MAX_LEAF);B.bound(reference,row['word_annotation'])
+                truth=B.first_reference(reference.read_bytes(),predictions_sealed=True)
+                score.update(reference_metric_status='available',reference_sha256=digest(reference),human_first_word=truth,
+                    reference_scope='Known exposed lexical proxy, not first phonation; encoded/player/native delay uncalibrated')
+                if (case/'public-result.json').exists():
+                    result=json.loads((case/'public-result.json').read_bytes())
+                    activity=result.get('selection',{}).get('cue_selection',{}).get('vocal_activity')
+                    if activity:
+                        rate=result['sample_rate_hz'];original=activity['first_word']['start_frame']/rate
+                        acoustic=activity['onset_frame']/rate
+                        score.update(original_ASR_word_onset_seconds=original,acoustic_source_onset_seconds=acoustic,
+                            original_ASR_signed_lexical_proxy_error_seconds=original-truth['start_seconds'],
+                            acoustic_signed_lexical_proxy_error_seconds=acoustic-truth['start_seconds'],
+                            counted_bar_source_seconds=result['cue_source_frame']/rate)
+                C.copy_checked(reference,export/'references'/reference.name,work)
+            except (OSError,ValueError,KeyError) as error:
+                score.update(reference_metric_status='unavailable',reference_error_type=type(error).__name__)
+        scores.append(score)
+    prove()
+    if digest(seal)!=seal_hash:raise ValueError('Two-case prediction seal changed')
+    used=sum(p.stat().st_size for p in export.rglob('*') if p.is_file())
+    for case in sorted((work/'cases').iterdir()):
+        for path in sorted(case.rglob('*')):
+            if not path.is_file() or path.suffix.lower() not in ('.json','.log'):continue
+            if path.stat().st_size>MAX_LEAF or used+path.stat().st_size>MAX_METADATA:raise ValueError('Metadata bound exceeded')
+            used+=path.stat().st_size;C.copy_checked(path,export/'evidence'/case.name/path.relative_to(case),case)
+    C.copy_checked(seal,export/seal.name,work)
+    engineering=all(r['status']=='rendered_engineering_only' for r in results) and len(results)==2
+    summary={'status':'regression_completed','fixed_denominator':2,'selected_known_cases':list(CASES),'head':head,
+        'source_parent':PARENT,'source_parent_full_CI_qualification':'pending','merge_clearance':False,'parent_catalog_sha256':CATALOG_SHA,'cases':results,'scores':scores,
+        'both_prediction_seal_sha256':seal_hash,'references_downloaded_and_parsed_only_after_both_seals':True,
+        'regression_engineering_passed':engineering,'no_threshold_or_offset_fitted':True,
+        'audio_returned':False,'six_case_parent_catalog_unchanged':True,'other_four_cases_not_run':True,
+        'scope_limits':['Two known cause-selected development regressions, not unseen/generalization evidence',
+            'Original lexical spans, voice crossing and counted cue remain distinct model estimates',
+            'Protected source contribution overlaps donor/effect; isolated output pre-roll PCM identity is not claimed',
+            'Eight bar labels and first phonation lack independent annotations',
+            'Exact MP3 identity bound; encoded/player/native reference delay remains uncalibrated',
+            'Prior same-type installed-model provenance is not a new execution receipt'],
+        'musical_or_professional_qualified':False,'completion_does_not_imply_two_passes':True}
+    encoded=(json.dumps(summary,indent=2,sort_keys=True,allow_nan=False)+'\n').encode('utf8')
+    if len(encoded)>MAX_LEAF or sum(p.stat().st_size for p in export.rglob('*') if p.is_file())+len(encoded)>MAX_METADATA:raise ValueError('Final metadata bound exceeded')
+    C.atomic(export/'SUMMARY.json',summary)
+    prove();print(json.dumps({'regression_completed':True,'cases':2,'returned_audio':False,'engineering_passed':engineering,'statuses':[r['status'] for r in results]}));return 0
+
+
+if __name__=='__main__':raise SystemExit(main())

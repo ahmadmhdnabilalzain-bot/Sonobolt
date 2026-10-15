@@ -1010,7 +1010,7 @@
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "b3998e8d2eb36305988acc33c9aeccf74d1a98172fa547a3a1433d3d52311399"
+      "sha256": "066a89f60409abfce426e4ea38356d8ce575e0d4e136e32175cce3c66929691b"
     },
     {
       "bytes": 552,
@@ -1193,9 +1193,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41298,
+      "bytes": 41341,
       "path": "src/djai/cli.py",
-      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+      "sha256": "8dc0e665cc00bbdb628f954107617def2101aef80ecd25721eba7f777b066234"
     },
     {
       "bytes": 13080,
@@ -1323,9 +1323,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 94032,
+      "bytes": 99175,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+      "sha256": "5c22ff5f9955235d99570336c1c09b797e381f6283c05dadbb6eb158cc57da52"
     },
     {
       "bytes": 15802,
@@ -1333,9 +1333,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 36601,
+      "bytes": 40942,
       "path": "src/djai/intro_selection.py",
-      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+      "sha256": "c38e900697de59bfc46f7eec3f69610eb872e23476da513178981d2c013043ce"
     },
     {
       "bytes": 15753,
@@ -2212,7 +2212,7 @@
     {
       "bytes": 71883,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+      "sha256": "bab9361170d55708617da92b19fcd685156cdd62be91b27ecb33df9dfdda17c5"
     },
     {
       "bytes": 3124,
@@ -2722,7 +2722,7 @@
     {
       "bytes": 99647,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+      "sha256": "6e6b106e5a9599a340ab2f714930c48d9ef87024a83decf9061de4a342213734"
     },
     {
       "bytes": 23535,
@@ -2967,7 +2967,7 @@
     {
       "bytes": 102873,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "a361e8152cf66ef53c329d4e2fb86403c948ea7d40af25e89eef80d784c9b23f"
+      "sha256": "fa81dffe9be14b7c8de4dcc1ab8fcc67311c6c81b61b81f42f9eebb7b677f4e1"
     },
     {
       "bytes": 2188,
@@ -3143,6 +3143,136 @@
       "bytes": 136092,
       "path": "development/ci-acoustic-anchor-current-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
       "sha256": "ae1fc08132645fc4874b0f75159585c8ce1b95684a1cb9c6c18e1c0ab67b1fce"
+    },
+    {
+      "bytes": 50790,
+      "path": "development/ci-acoustic-voice-v2-current-successor/PREDECESSOR-MANIFEST.json",
+      "sha256": "7f223746ebbfd126977ef63116e9da3d10f0e2720e0aaeacacfe200d796c8f19"
+    },
+    {
+      "bytes": 536,
+      "path": "development/ci-acoustic-voice-v2-current-successor/README.md",
+      "sha256": "16f1bb2fd9396eb019c4e278c4ad45de01531a9f86b05816c898046991cc7574"
+    },
+    {
+      "bytes": 39722,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/.github/workflows/verify.yml.txt",
+      "sha256": "aa6d6f974ef0c0bc3592d692d88d5403df8e701ba5480d05196bab64fe156063"
+    },
+    {
+      "bytes": 26789,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/acoustic-phrase-anchor-natural-regression/runner.py.txt",
+      "sha256": "50113df788cae12f6159c724a6302a428cbe74a26f9f65f9f58a207920e370ef"
+    },
+    {
+      "bytes": 71883,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt",
+      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+    },
+    {
+      "bytes": 99647,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt",
+      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+    },
+    {
+      "bytes": 102873,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "a361e8152cf66ef53c329d4e2fb86403c948ea7d40af25e89eef80d784c9b23f"
+    },
+    {
+      "bytes": 58001,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "a4f8c5dbc5746ca5588fafd78d081df5b1e945502e1773adb27da8da15b1236f"
+    },
+    {
+      "bytes": 78281,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "d2980e8057a1736b6d2a6a439a1356edd3601cc5268aac2417b6249aaf398cd0"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 49264,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "cf753548e0af732817d59fa9a82de1d70837b441d2b2827d3b56ac3b870d69b8"
+    },
+    {
+      "bytes": 50984,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt",
+      "sha256": "2f909a129760e9461f6da57951105ec8252618cafe69954645f451b6f399fed7"
+    },
+    {
+      "bytes": 12935,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/discovery-current-ci-candidate/prepare_epoch.py.txt",
+      "sha256": "b3998e8d2eb36305988acc33c9aeccf74d1a98172fa547a3a1433d3d52311399"
+    },
+    {
+      "bytes": 52503,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "24c5681a3c4760683abc2d3b7c3d972e2e2ba3896e68fcd7e0370c7b3c8fd07c"
+    },
+    {
+      "bytes": 43427,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "8c575d4e5b59b618bd7ce2ed3cf0acc8272f5d23e08b26c66463bc7911295709"
+    },
+    {
+      "bytes": 65448,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "5e5b8d3600b83d00aba58bc001f248627bd785cc36e7dbc0dd7e455e9fd9525c"
+    },
+    {
+      "bytes": 373803,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "0462ea96f57f58c13b1044dcf07a289bdebbe96dbaf1cbf285502d21fc035da2"
+    },
+    {
+      "bytes": 10780,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "b1dc0d5bc5999cb0f448b3ee77e42a631381aeae0f3fef4d7e7f1d0158b08e6a"
+    },
+    {
+      "bytes": 27026,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+      "sha256": "6f1dca6b7af19c586643cae93b26cb53ae5a70d2751b1dd3f4bb010537379363"
+    },
+    {
+      "bytes": 136092,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "d7f3a68fed595a2117ba11fcf6e725d1721ed7b32717ea38872534c505cdcbd1"
+    },
+    {
+      "bytes": 41298,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/cli.py.txt",
+      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+    },
+    {
+      "bytes": 94032,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/intro_preparation.py.txt",
+      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+    },
+    {
+      "bytes": 36601,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/intro_selection.py.txt",
+      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
     },
     {
       "bytes": 55068,
@@ -3562,7 +3692,7 @@
     {
       "bytes": 50984,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "2f909a129760e9461f6da57951105ec8252618cafe69954645f451b6f399fed7"
+      "sha256": "7b25a4f36895cc78a3f87ade0cf62faf448f9d0052849263fb8e7537fd1c4dc4"
     },
     {
       "bytes": 9498,
@@ -3572,7 +3702,7 @@
     {
       "bytes": 12935,
       "path": "development/discovery-current-ci-candidate/prepare_epoch.py",
-      "sha256": "b3998e8d2eb36305988acc33c9aeccf74d1a98172fa547a3a1433d3d52311399"
+      "sha256": "066a89f60409abfce426e4ea38356d8ce575e0d4e136e32175cce3c66929691b"
     },
     {
       "bytes": 552,
@@ -3632,17 +3762,17 @@
     {
       "bytes": 52503,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "24c5681a3c4760683abc2d3b7c3d972e2e2ba3896e68fcd7e0370c7b3c8fd07c"
+      "sha256": "d61ca4cd502f1fdfae41b2d4bdcb673f96c4618f05c2cfa721f391dd6b6e0720"
     },
     {
       "bytes": 43427,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "8c575d4e5b59b618bd7ce2ed3cf0acc8272f5d23e08b26c66463bc7911295709"
+      "sha256": "321f8f17201ecfcb607de21091f589eab394b2f2cec33954d2ab8ab745f42ecb"
     },
     {
       "bytes": 27026,
       "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "6f1dca6b7af19c586643cae93b26cb53ae5a70d2751b1dd3f4bb010537379363"
+      "sha256": "979e9f87b15d0802efce5431e253aeeb15533d08e17340918981fc67cdc50895"
     },
     {
       "bytes": 11087,
@@ -3652,7 +3782,7 @@
     {
       "bytes": 136092,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "d7f3a68fed595a2117ba11fcf6e725d1721ed7b32717ea38872534c505cdcbd1"
+      "sha256": "699d2e860a261dab104affc59df7533eda45a5d500b09beffb5eb549bc0e87ab"
     },
     {
       "bytes": 128323,
@@ -3790,9 +3920,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41298,
+      "bytes": 41341,
       "path": "src/djai/cli.py",
-      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+      "sha256": "8dc0e665cc00bbdb628f954107617def2101aef80ecd25721eba7f777b066234"
     },
     {
       "bytes": 13080,
@@ -3920,9 +4050,9 @@
       "sha256": "cf6749571bbeadef327d4dae3233d6871a4b2ee567d35fdf2a15477323db4576"
     },
     {
-      "bytes": 94032,
+      "bytes": 99175,
       "path": "src/djai/intro_preparation.py",
-      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+      "sha256": "5c22ff5f9955235d99570336c1c09b797e381f6283c05dadbb6eb158cc57da52"
     },
     {
       "bytes": 15802,
@@ -3930,9 +4060,9 @@
       "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
     },
     {
-      "bytes": 36601,
+      "bytes": 40942,
       "path": "src/djai/intro_selection.py",
-      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+      "sha256": "c38e900697de59bfc46f7eec3f69610eb872e23476da513178981d2c013043ce"
     },
     {
       "bytes": 15753,
@@ -4985,7 +5115,7 @@
       "sha256": "b56478bb437964e24b71b26cd4226285757e9ade7bf7bcf3758ee7291f0c8f4a"
     }
   ],
-  "current_closure_count": 655,
+  "current_closure_count": 681,
   "historical_manifest_reference": {
     "bytes": 199999,
     "path": "development/adjacent-set-ci-admission-candidate/PUBLICATION-MANIFEST.json",
@@ -7014,6 +7144,136 @@
       "sha256": "ae1fc08132645fc4874b0f75159585c8ce1b95684a1cb9c6c18e1c0ab67b1fce"
     },
     {
+      "bytes": 50790,
+      "path": "development/ci-acoustic-voice-v2-current-successor/PREDECESSOR-MANIFEST.json",
+      "sha256": "7f223746ebbfd126977ef63116e9da3d10f0e2720e0aaeacacfe200d796c8f19"
+    },
+    {
+      "bytes": 536,
+      "path": "development/ci-acoustic-voice-v2-current-successor/README.md",
+      "sha256": "16f1bb2fd9396eb019c4e278c4ad45de01531a9f86b05816c898046991cc7574"
+    },
+    {
+      "bytes": 39722,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/.github/workflows/verify.yml.txt",
+      "sha256": "aa6d6f974ef0c0bc3592d692d88d5403df8e701ba5480d05196bab64fe156063"
+    },
+    {
+      "bytes": 26789,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/acoustic-phrase-anchor-natural-regression/runner.py.txt",
+      "sha256": "50113df788cae12f6159c724a6302a428cbe74a26f9f65f9f58a207920e370ef"
+    },
+    {
+      "bytes": 71883,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+    },
+    {
+      "bytes": 24473,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-LIBRARY-PINS.json.txt",
+      "sha256": "5f6e5dab6c9c4de3a8f5993211524d9aa0f8903650c3e0bd548af24539167bd4"
+    },
+    {
+      "bytes": 99647,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+    },
+    {
+      "bytes": 2188,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-PREREQUISITE.json.txt",
+      "sha256": "630af3ffe0b7aaa925338b30a14f49ec7c8eb19ed8a484c0393d817f04cc87bc"
+    },
+    {
+      "bytes": 102873,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "a361e8152cf66ef53c329d4e2fb86403c948ea7d40af25e89eef80d784c9b23f"
+    },
+    {
+      "bytes": 58001,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-arabic-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "a4f8c5dbc5746ca5588fafd78d081df5b1e945502e1773adb27da8da15b1236f"
+    },
+    {
+      "bytes": 78281,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "d2980e8057a1736b6d2a6a439a1356edd3601cc5268aac2417b6249aaf398cd0"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/publisher-reference-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 3212,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-connected-stems25-current-candidate/transition-diagnostic-CURRENT-SOURCE-PINS.json.txt",
+      "sha256": "d147f8cb7dc86d001d20b7228484c9eb445d1acf8a0c7e46fb08aa73094cfe63"
+    },
+    {
+      "bytes": 49264,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/ci-selector-stems25-current-candidate/CURRENT-SOURCE-ORIGIN.json.txt",
+      "sha256": "cf753548e0af732817d59fa9a82de1d70837b441d2b2827d3b56ac3b870d69b8"
+    },
+    {
+      "bytes": 50984,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json.txt",
+      "sha256": "2f909a129760e9461f6da57951105ec8252618cafe69954645f451b6f399fed7"
+    },
+    {
+      "bytes": 12935,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/discovery-current-ci-candidate/prepare_epoch.py.txt",
+      "sha256": "b3998e8d2eb36305988acc33c9aeccf74d1a98172fa547a3a1433d3d52311399"
+    },
+    {
+      "bytes": 52503,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json.txt",
+      "sha256": "24c5681a3c4760683abc2d3b7c3d972e2e2ba3896e68fcd7e0370c7b3c8fd07c"
+    },
+    {
+      "bytes": 43427,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "8c575d4e5b59b618bd7ce2ed3cf0acc8272f5d23e08b26c66463bc7911295709"
+    },
+    {
+      "bytes": 65448,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/POLICY.json.txt",
+      "sha256": "5e5b8d3600b83d00aba58bc001f248627bd785cc36e7dbc0dd7e455e9fd9525c"
+    },
+    {
+      "bytes": 373803,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json.txt",
+      "sha256": "0462ea96f57f58c13b1044dcf07a289bdebbe96dbaf1cbf285502d21fc035da2"
+    },
+    {
+      "bytes": 10780,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/discover_and_qualify.py.txt",
+      "sha256": "b1dc0d5bc5999cb0f448b3ee77e42a631381aeae0f3fef4d7e7f1d0158b08e6a"
+    },
+    {
+      "bytes": 27026,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-ci-candidate/prepare_current_ci.py.txt",
+      "sha256": "6f1dca6b7af19c586643cae93b26cb53ae5a70d2751b1dd3f4bb010537379363"
+    },
+    {
+      "bytes": 136092,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+      "sha256": "d7f3a68fed595a2117ba11fcf6e725d1721ed7b32717ea38872534c505cdcbd1"
+    },
+    {
+      "bytes": 41298,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/cli.py.txt",
+      "sha256": "6f72b9a48c1e3a87a80ac36a569addd155b039b422f9d55f280ffc25baeb3414"
+    },
+    {
+      "bytes": 94032,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/intro_preparation.py.txt",
+      "sha256": "7d86dfb17b9585aa9d941d8055a7763c52bf082ace240b35b0a1ba5e0f186697"
+    },
+    {
+      "bytes": 36601,
+      "path": "development/ci-acoustic-voice-v2-current-successor/predecessor/src/djai/intro_selection.py.txt",
+      "sha256": "89debe8cf6f9e315830b4d55d2bcaed05698bfbf9a3f563e4ec0b14b668aedd0"
+    },
+    {
       "bytes": 55068,
       "path": "development/ci-current121134-admission-successor/PREDECESSOR-MANIFEST.json",
       "sha256": "5ab6a5b2cf65470ccc5a0d3b1691dd526f1ce6472f44b304a54f6d5eeab0d5b7"
@@ -7431,7 +7691,7 @@
     {
       "bytes": 50984,
       "path": "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json",
-      "sha256": "2f909a129760e9461f6da57951105ec8252618cafe69954645f451b6f399fed7"
+      "sha256": "7b25a4f36895cc78a3f87ade0cf62faf448f9d0052849263fb8e7537fd1c4dc4"
     },
     {
       "bytes": 9498,
@@ -7441,22 +7701,22 @@
     {
       "bytes": 52503,
       "path": "development/pyin-production-ci-candidate/CONTROL-SOURCE-ORIGIN.json",
-      "sha256": "24c5681a3c4760683abc2d3b7c3d972e2e2ba3896e68fcd7e0370c7b3c8fd07c"
+      "sha256": "d61ca4cd502f1fdfae41b2d4bdcb673f96c4618f05c2cfa721f391dd6b6e0720"
     },
     {
       "bytes": 43427,
       "path": "development/pyin-production-ci-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "8c575d4e5b59b618bd7ce2ed3cf0acc8272f5d23e08b26c66463bc7911295709"
+      "sha256": "321f8f17201ecfcb607de21091f589eab394b2f2cec33954d2ab8ab745f42ecb"
     },
     {
       "bytes": 27026,
       "path": "development/pyin-production-ci-candidate/prepare_current_ci.py",
-      "sha256": "6f1dca6b7af19c586643cae93b26cb53ae5a70d2751b1dd3f4bb010537379363"
+      "sha256": "979e9f87b15d0802efce5431e253aeeb15533d08e17340918981fc67cdc50895"
     },
     {
       "bytes": 136092,
       "path": "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json",
-      "sha256": "d7f3a68fed595a2117ba11fcf6e725d1721ed7b32717ea38872534c505cdcbd1"
+      "sha256": "699d2e860a261dab104affc59df7533eda45a5d500b09beffb5eb549bc0e87ab"
     },
     {
       "bytes": 128323,
@@ -7882,7 +8142,7 @@
     {
       "bytes": 71883,
       "path": "development/adjacent-tempo-set-performance-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "8ec69dc7d46cd51ebc4fa7aa128c5a360aaadf9ae87f2e5dd02a2589c8234f11"
+      "sha256": "bab9361170d55708617da92b19fcd685156cdd62be91b27ecb33df9dfdda17c5"
     },
     {
       "bytes": 24473,
@@ -7892,7 +8152,7 @@
     {
       "bytes": 99647,
       "path": "development/adjacent-tempo-set-performance-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "c9695bdbc6c8d84f6dbc257200eaefac6cc11ea24c4dea1898304e505d78b3f0"
+      "sha256": "6e6b106e5a9599a340ab2f714930c48d9ef87024a83decf9061de4a342213734"
     },
     {
       "bytes": 2188,
@@ -7902,7 +8162,7 @@
     {
       "bytes": 102873,
       "path": "development/adjacent-tempo-set-twenty-subprocess-candidate/CURRENT-SOURCE-ORIGIN.json",
-      "sha256": "a361e8152cf66ef53c329d4e2fb86403c948ea7d40af25e89eef80d784c9b23f"
+      "sha256": "fa81dffe9be14b7c8de4dcc1ab8fcc67311c6c81b61b81f42f9eebb7b677f4e1"
     }
   ],
   "replay_targets": [
