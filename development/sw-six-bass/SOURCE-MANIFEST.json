@@ -1,0 +1,32 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/sw-six-bass.yml": {
+      "bytes": 14091,
+      "sha256": "08c92d11b64ba60fafb663f88543ab51e77be6b70781e5b996762c6d0625e73f"
+    },
+    "development/sw-six-bass/README.md": {
+      "bytes": 6960,
+      "sha256": "a85a7f8171799877c59d62b436c410051b1d2003e4d5d3ac1ca56ba1096d270c"
+    },
+    "development/sw-six-bass/SOURCE.json": {
+      "bytes": 20440,
+      "sha256": "1c4497d102a4d4c37a4e3e8e1e05f2e69d267b1a7afa8bf5f9a09bf29af6bb8a"
+    },
+    "development/sw-six-bass/run_sw_guard.py": {
+      "bytes": 6037,
+      "sha256": "0bc5638918601b446362bf12fe31d7655aaed05b528d02506ad112f6f980eb77"
+    },
+    "development/sw-six-bass/runner.py": {
+      "bytes": 19250,
+      "sha256": "8527a226ec3e260344f29f968ecfb0e0942bdb66ed87e84bb0c2b0616cb42097"
+    },
+    "development/sw-six-bass/test_runner.py": {
+      "bytes": 15602,
+      "sha256": "6528cc859ad32b2345f70c84de7b24a8603054e03b5e2c5fb4f371f003171eb8"
+    }
+  },
+  "parent": "49ff75317c32c7d0fa45c6c48db73b9ea57805d2",
+  "schema": "sw-six-bass-seven-file-source-manifest-v1",
+  "scope": "One pinned alternative six-head model, all raw heads sealed before scoring bass index0 on fixedV01V03V04V06;900s4096MiBCPU2 declared, source/assets original6003072; research-only weight licence unknown, no activation or quality claim"
+}
