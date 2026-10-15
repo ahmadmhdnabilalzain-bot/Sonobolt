@@ -237,7 +237,7 @@ def native(path):
     import soundfile as sf
     info = sf.info(path)
     if (info.samplerate != 44100 or info.channels != 2 or info.frames != FRAMES
-            or info.format != "WAV" or info.subtype not in ("PCM_16", "PCM_24", "PCM_32", "FLOAT")):
+            or info.format not in ("WAV", "WAVEX") or info.subtype not in ("PCM_16", "PCM_24", "PCM_32", "FLOAT")):
         raise ValueError("native_WAV_clock_or_encoding_differs")
     values, rate = sf.read(path, dtype="float32", always_2d=True)
     if rate != 44100 or values.shape != (FRAMES, 2) or not np.isfinite(values).all():

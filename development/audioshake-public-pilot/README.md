@@ -67,10 +67,21 @@ validated_completed_target_cost_sum. Original failed prediction metadata is
 never rewritten as success. API completion and CLI0 are not quality acceptance;
 read applicable_screen_passed separately. Unknown errors remain safely typed.
 
-19prospective controls retain original17 behavior with the cost expectation
+20prospective controls retain original17 behavior with the cost expectation
 updated and add optional-total acceptance plus bound restore/GET-only resume,
 conversion-mismatch beforetaskGET and noPOST seams. DirectORION/freshWEB refusal
 is exercised in the existing case control. Real local controlled WAV tests run
 only in future cloud CI. No target imports/tests/audio/API ran during authoring.
 No raw13/model/media/account/upload/job actions were taken locally. Root and
 independent peer own source review, publication and actual recovery.
+
+## Native WAVEX container compatibility
+
+Actual ORION bass header from run38734094021 is valid WAVE_FORMAT_EXTENSIBLE
+PCM24, stereo44100Hz/1323000frames. Native validation now accepts WAVEX as well
+as WAV, with every clock/channel/frame/subtype/finite check unchanged. No
+resampling, padding, gain, clipping, delay or scoring change. One added
+cloud-only saved WAVEX PCM24 control checks exact representable PCM/gain and
+correct native clock, then wrong-clock refusal. Actual retained evidence is
+header-only; no SoundFile/audio decode ran locally. Old refusal remains
+preserved, and no paid task is repeated.

@@ -210,6 +210,25 @@ def test_native_wrong_clock_nonfinite_and_clipping_refuse_before_upload(tmp_path
         D.native(source)
 
 
+def test_saved_WAVEX_PCM24_preserves_native_PCM_gain_and_refuses_wrong_clock(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    values = np.empty((D.FRAMES, 2), dtype=np.float32)
+    values[:, 0] = .25
+    values[:, 1] = -.5
+    path = tmp_path / "provider-WAVEX.wav"
+    sf.write(path, values, 44100, format="WAVEX", subtype="PCM_24")
+    assert sf.info(path).format == "WAVEX"
+    actual, row = D.native(path)
+    assert np.array_equal(actual, values)
+    assert row["sample_rate_hz"] == 44100 and row["channels"] == 2 and row["frames"] == D.FRAMES
+    assert row["subtype"] == "PCM_24" and np.max(np.abs(actual)) == .5
+    wrong = tmp_path / "wrong-clock-WAVEX.wav"
+    sf.write(wrong, values, 48000, format="WAVEX", subtype="PCM_24")
+    with pytest.raises(ValueError, match="native_WAV_clock_or_encoding_differs"):
+        D.native(wrong)
+
+
 def test_case_second_attempt_refuses_before_paid_POST(tmp_path, monkeypatch):
     ledger = tmp_path / "ledger"
     client = FakeClient(models())

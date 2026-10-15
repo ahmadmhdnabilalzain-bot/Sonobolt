@@ -43,6 +43,37 @@
     "WEB_CRAWLER"
   ],
   "commercial_or_quality_approval": false,
+  "container_compatibility_correction": {
+    "actual_run": 38734094021,
+    "allowed_containers": [
+      "WAV",
+      "WAVEX"
+    ],
+    "direct_parent": "134a79fbbead673d291390e3934f53ca4e8f48ae",
+    "header_evidence": {
+      "artifact": {
+        "bytes": 2712664,
+        "id": 11972355115,
+        "sha256": "28cf0a3808f1d6d2829a98ad0ceb0f6ea0ced196dc681bdabb887181f4e4977d"
+      },
+      "head": "134a79fbbead673d291390e3934f53ca4e8f48ae",
+      "member": {
+        "bytes": 7938102,
+        "path": "ORION/bass.wav",
+        "sha256": "1eade484b8125750d02a92c25ee12e35cd7a512fa2f8dfc91953c154a1540808"
+      },
+      "optional_header_summary": {
+        "bytes": 1324,
+        "sha256": "0a50042bd02c8caa6f0f7b493233cb729617e1fb874bcc4364a58fbe1de8bfd8"
+      },
+      "run_attempt": 1,
+      "run_id": 38734094021,
+      "scope": "Retained original ZIP CRC and native RIFF headers only; no local audio decoding or DSP."
+    },
+    "header_only_actual_evidence_no_local_decode": true,
+    "native_clock_channels_frames_subtypes_and_finite_requirements_unchanged": true,
+    "reason": "Actual provider PCM24 WAVE_FORMAT_EXTENSIBLE fmt40/subformatPCM1 has correct44100/stereo/1323000frames. Admit equivalent libsndfile WAVEX container, no conversion."
+  },
   "criteria": {
     "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
     "before_first_measurement": true,
@@ -159,7 +190,7 @@
   "original_pilot_source": "898a9f32ec0858c5762fb3e37735997eae9a9d4c",
   "parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
   "prior_saved_SW_combined_metric": "Unfitted diagnostic on same matching GTsum; no new forward or adaptive provider selection",
-  "prospective_controls": 19,
+  "prospective_controls": 20,
   "provider_API_calls_executed": false,
   "published_rates": {
     "bass": 1,

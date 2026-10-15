@@ -46,12 +46,12 @@ jobs:
           git=lambda *a:subprocess.check_output(['git',*a])
           head=os.environ['GITHUB_SHA'];parent='5edda3ee3be500c25f90038ef6a70705eedabeff';prefix='development/audioshake-public-pilot/'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
-          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()=='366173bef94a3570d733c524a4ae281f5f0b3a11'
+          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()=='134a79fbbead673d291390e3934f53ca4e8f48ae'
           if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
           else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/audioshake-combined-recovery-20261015'
           mp=prefix+'SOURCE-MANIFEST.json';m=json.loads(pathlib.Path(mp).read_bytes());s=json.loads(pathlib.Path(prefix+'SOURCE.json').read_bytes())
           assert m['parent']==s.get('parent',s.get('candidate_parent'))==parent and m['canonical_source_changed'] is False
-          assert m['direct_parent']=='366173bef94a3570d733c524a4ae281f5f0b3a11'  # parent above remains the canonical source-profile ancestor
+          assert m['direct_parent']=='134a79fbbead673d291390e3934f53ca4e8f48ae'  # parent above remains the canonical source-profile ancestor
           expected={prefix+n for n in ('runner.py','test_runner.py','SOURCE.json','README.md')}|{'.github/workflows/audioshake-public-pilot.yml'}
           assert set(m['files'])==expected and set(git('diff','--name-only',parent,head).decode().splitlines())==expected|{mp}
           for n,r in m['files'].items():
@@ -74,12 +74,12 @@ jobs:
           env -u AUDIOSHAKE_PILOT_API_KEY python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
           python -B -m pytest -q --import-mode=importlib -o addopts=''
           development/audioshake-public-pilot/test_runner.py --junitxml=verification/audioshake-source-tests.xml
-      - name: Require19 controls and original source guard
+      - name: Require20 controls and original source guard
         shell: python
         run: |
           import hashlib,json,pathlib,xml.etree.ElementTree as ET
           cases=list(ET.parse('verification/audioshake-source-tests.xml').getroot().iter('testcase'))
-          assert len(cases)==19 and len({(c.get('classname'),c.get('name')) for c in cases})==19
+          assert len(cases)==20 and len({(c.get('classname'),c.get('name')) for c in cases})==20
           assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
           files=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(files)==1
           p=files[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
