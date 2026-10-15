@@ -20,6 +20,62 @@ import soundfile as sf
 
 RATE = 44100
 ROLES = ('source', 'drums', 'bass', 'other', 'vocals')
+OWNED_REASON_CODES = frozenset({
+    'decoded_native_clock_changed', 'distinct_real_source_and_stem_paths_required',
+    'donor_geometry_mismatch', 'downbeat_indices_invalid', 'downbeat_not_observed_on_beat',
+    'five_real_local_input_roles_required', 'input_changed_during_render',
+    'input_file_identity_mismatch', 'intro_and_outro_edit_regions_overlap',
+    'invalid_native_stereo_PCM', 'local_path_and_sha256_only', 'no_active_drum_donor',
+    'no_four_bar_sustained_vocal_cue', 'no_stable_active_four_or_eight_bar_donor',
+    'no_supported_sustained_vocal_activity', 'original_body_not_preserved_under_single_global_gain',
+    'pre_master_reference_handoff_not_accepted', 'reused_source_identity_changed',
+    'rhythm_events_invalid', 'rhythm_file_identity_mismatch', 'rhythm_native_event_collision',
+    'rhythm_source_binding_invalid', 'rhythm_unavailable',
+    'saved_handoff_exceeds_existing_3LU_policy', 'saved_true_peak_ceiling_failed',
+    'source_and_stem_native_geometry_mismatch_no_crop_or_pad', 'source_duration_outside_pilot_bound',
+    'sweep_identity_mismatch', 'unsupported_explicit_review_policy',
+    'unsupported_native_rate_or_channels_no_resampling', 'unsupported_or_inconsistent_observed_meter',
+    'vocal_pickup_does_not_fit_final_intro_bar',
+})
+DIAGNOSTIC_SOURCE_PATHS = (
+    'development/playlist24-engine/runner.py',
+    'development/playlist24-engine/reference_handoff.py',
+    'development/mvsep-intro-loop/runner.py', 'development/mvsep-outro-loop/runner.py',
+    'src/djai/intro_audio.py', 'src/djai/intro_preparation.py', 'src/djai/quality.py',
+    'src/djai/jobs.py', 'src/djai/intro_rhythm_worker.py', 'src/djai/models.py',
+    'src/djai/audio.py', 'src/djai/cache.py',
+)
+
+
+def failure_details(error):
+    """Project one trusted source location; never copy messages or frame locals."""
+    own=Path(__file__).resolve()
+    repo=own.parents[2]
+    trusted={(repo/relative).resolve():relative for relative in DIAGNOSTIC_SOURCE_PATHS}
+    # Tests/importlib may name this source differently. The public label remains
+    # fixed to its repository role, never its actual local path.
+    trusted[own]='development/playlist24-engine/runner.py'
+    tb=error.__traceback__;last=None;location=None;traversed=0
+    while tb is not None and traversed<128:
+        last=tb;code=tb.tb_frame.f_code
+        try:
+            relative=trusted.get(Path(code.co_filename).resolve())
+        except (OSError,ValueError):
+            relative=None
+        name=code.co_name
+        if relative and type(tb.tb_lineno) is int and tb.tb_lineno>0 and len(name)<=80 and (name.isidentifier() or name=='<module>'):
+            location={'file':relative,'function':name,'line':tb.tb_lineno,'is_origin':tb.tb_next is None}
+        tb=tb.tb_next;traversed+=1
+    reason=None
+    if (tb is None and last is not None and type(error) is ValueError
+            and len(error.args)==1 and type(error.args[0]) is str
+            and error.args[0] in OWNED_REASON_CODES):
+        try:
+            if Path(last.tb_frame.f_code.co_filename).resolve()==own:
+                reason=error.args[0]
+        except (OSError,ValueError):
+            pass
+    return {'reason_code':reason,'location':location}
 
 
 def identity(path):
@@ -452,13 +508,10 @@ def main():
         print(json.dumps({'status':'rendered_engineering_candidate'}))
         return 0
     except Exception as error:
-        # Input paths and arbitrary decoder/provider exception strings stay out
-        # of logs; retained public reason codes are bounded to this module.
-        # Unknown exceptions can contain private data even when their text is
-        # only alphanumeric. Keep the type; do not publish unowned strings.
-        reason=None
+        # No exception text, arguments, locals or arbitrary filesystem paths
+        # enter a receipt. Reasons additionally require a local literal origin.
         failure={'status':'failed','exception_type':type(error).__name__,
-            'reason_code':reason,'musical_acceptance':False}
+            **failure_details(error),'musical_acceptance':False}
         if args.work_root.is_dir() and not (args.work_root/'FAILED.json').exists():
             save_json(args.work_root/'FAILED.json',failure)
         print(json.dumps(failure))

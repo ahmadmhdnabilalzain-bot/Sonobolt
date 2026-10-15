@@ -93,16 +93,21 @@ def test_success_requires_reference_candidate_and_exact_atomic_export_copies(tmp
     assert {p.name for p in published.iterdir()}=={'full.wav','full.mp3','RESULT.json'}
     for name in ('full.wav','full.mp3','RESULT.json'):
         assert B.identity(published/name)==B.identity(source/name)
+        assert (published/name).stat().st_dev==(source/name).stat().st_dev
+        assert (published/name).stat().st_ino==(source/name).stat().st_ino
+    assert case['publication_method']=='same_filesystem_immutable_hardlinks'
+    assert case['published_file_identities']=={name:B.identity(published/name)
+        for name in ('full.wav','full.mp3','RESULT.json')}
     assert case['result_identity']==B.identity(published/'RESULT.json')
     assert case['exports']=={name:B.identity(published/name) for name in ('full.wav','full.mp3')}
     assert not (root/'01/verified-export-pending').exists()
-    copy=B.shutil.copyfile
-    def incomplete_copy(source,destination):
-        if Path(destination).name=='full.mp3':raise OSError('synthetic copy failure')
-        return copy(source,destination)
-    for name in ('expert_claim','changed_export','copy_failure'):
+    link=B.os.link
+    def incomplete_link(source,destination,**kwargs):
+        if Path(destination).name=='full.mp3':raise OSError('synthetic link failure')
+        return link(source,destination,**kwargs)
+    for name in ('expert_claim','changed_export','link_failure'):
         mode['name']=name
-        monkeypatch.setattr(B.shutil,'copyfile',incomplete_copy if name=='copy_failure' else copy)
+        monkeypatch.setattr(B.os,'link',incomplete_link if name=='link_failure' else link)
         badroot=tmp_path/name;bad=B.run(artifact,pins,badroot,1)
         assert bad['engineering_candidates']==0 and bad['refused_tracks']==1
         assert bad['cases'][0]['status']=='refused_or_failed'

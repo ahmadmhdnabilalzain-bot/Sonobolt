@@ -7,7 +7,7 @@ private transfer manifest, without filenames, URLs or recordings in Git.
 
 ## Admission and execution
 
-1. Require61 exact controls and the successful existing-stem engineering pilot
+1. Require67 exact controls and the successful existing-stem engineering pilot
    38777079875 at90561145.
 2. Require the fixed private GitHub artifact ID, run/head, name, size and digest;
    check its complete ZIP hash, all member CRCs, bounded size, regular-file
@@ -24,8 +24,10 @@ private transfer manifest, without filenames, URLs or recordings in Git.
 6. Explicitly select reference_engineering. Require reference construction
    before any final master, then one constant gain, source-body preservation,
    unchanged inputs and finite saved WAV/MP3 peaks at or below-3dB.
-7. Copy only verified RESULT-bearing candidates into a separate staging folder,
-   verify all identities and atomically publish each complete set. Partial or
+7. Publish only verified RESULT-bearing candidates into a separate staging folder,
+   verify all identities and atomically publish each complete set. Staging uses
+   immutable same-filesystem hardlinks, retaining both paths without a second
+   physical WAV copy. Partial or
    failed diagnostic exports stay out of the deliverable artifact.
 
 All DSP, model installation, decoding and target checks run on Ubicloud. The
@@ -37,8 +39,10 @@ existing internal supervised worker. No new model family is introduced.
 ## Scratch space and failure reporting
 
 Each case admits at least3GiB available scratch space. After retaining reports,
-only seven explicitly named normalized WAV buffers, the raw render WAV and the
-two copied master intermediates may be removed. Native MP3s, the extracted
+only seven explicitly named normalized WAV buffers, five generic decoded WAV
+buffers, the raw render WAV and the two copied master intermediates may be
+removed. A cleanup plan records all identities before deletion; per-case free
+space is retained before processing and before/after cleanup. Native MP3s, the extracted
 acquisition artifact, originals, all reports and candidate exports remain.
 Cleanup refuses symlinks and resolved escapes. These cloud buffers are
 replayable from the preserved acquisition artifact; their identities are

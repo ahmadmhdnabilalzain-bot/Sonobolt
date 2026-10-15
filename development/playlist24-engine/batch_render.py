@@ -8,6 +8,16 @@ import re
 import shutil
 import subprocess
 
+MINIMUM_SCRATCH_FREE_BYTES=3*1024**3
+REPLAYABLE_RELATIVE_PATHS=(
+    'analysis/common/source.wav','analysis/common/vocals.wav','analysis/common/bass.wav',
+    'analysis/common/drums.wav','analysis/common/guitar.wav','analysis/common/piano.wav',
+    'analysis/common/other.wav',
+    'render/source-decoded.wav','render/drums-decoded.wav','render/bass-decoded.wav',
+    'render/other-decoded.wav','render/vocals-decoded.wav',
+    'render/unmastered.wav','render/master/mastered.wav','render/master/mastered.mp3',
+)
+
 
 def identity(path):
     with Path(path).open('rb') as stream:
@@ -26,18 +36,27 @@ def guarded(arguments):
 
 def cleanup_owned_intermediates(case):
     """Drop replayable decoded buffers, never native MP3s or verified exports."""
+    case=Path(case)
+    if case.is_symlink():raise ValueError('owned_case_must_not_be_symlink')
     case=case.resolve(strict=True);targets=[]
-    for role in ('source','vocals','bass','drums','guitar','piano','other'):
-        targets.append(case/'analysis/common'/(role+'.wav'))
-    targets.append(case/'render/unmastered.wav')
-    for name in ('mastered.wav','mastered.mp3'):
-        targets.append(case/'render/master'/name)
-    removed=[]
-    for path in targets:
+    # Validate the complete allowlist before deleting even the first buffer.
+    for relative in REPLAYABLE_RELATIVE_PATHS:
+        path=case/relative
         if path.is_symlink():raise ValueError('owned_buffer_must_not_be_symlink')
         if not path.exists():continue
         if not path.resolve(strict=True).is_relative_to(case):raise ValueError('owned_buffer_escape')
-        row={'relative_path':path.relative_to(case).as_posix(),**identity(path)}
+        if not path.is_file():raise ValueError('owned_buffer_not_regular_file')
+        targets.append((path,{'relative_path':relative,**identity(path)}))
+    if targets:
+        save(case/'CLEANUP-PLAN.json',{'schema':'playlist24-owned-replayable-cleanup-plan-v1',
+            'status':'planned_owned_replayable_file_removal','files':[row for _,row in targets],
+            'native_inputs_reports_exports_or_candidates_in_plan':False})
+    removed=[]
+    for path,row in targets:
+        if path.is_symlink() or not path.resolve(strict=True).is_relative_to(case):
+            raise ValueError('owned_buffer_boundary_changed_before_cleanup')
+        if identity(path)!={key:row[key] for key in ('bytes','sha256')}:
+            raise ValueError('owned_buffer_changed_before_cleanup')
         path.unlink();removed.append(row)
     return removed
 
@@ -61,7 +80,10 @@ def run(artifact_root,expected_path,root,maximum):
                 'status':'not_started','musical_acceptance':False,'professional_qualified':False}
         phase='disk_admission'
         try:
-            if shutil.disk_usage(root).free<3*1024**3:raise ValueError('serial_scratch_headroom_insufficient')
+            result['disk_space']={'minimum_free_bytes_required':MINIMUM_SCRATCH_FREE_BYTES,
+                'free_bytes_before_case':shutil.disk_usage(root).free}
+            if result['disk_space']['free_bytes_before_case']<MINIMUM_SCRATCH_FREE_BYTES:
+                raise ValueError('serial_scratch_headroom_insufficient')
             phase='saved_stem_recovery_and_normalized_rhythm'
             code=guarded(['development/playlist24-engine/launch.py','--artifact-root',str(artifact_root),
                 '--work-root',str(case/'analysis'),'--order',str(order),
@@ -86,21 +108,33 @@ def run(artifact_root,expected_path,root,maximum):
             for name in ('full.wav','full.mp3'):
                 if identity(export/name)!={k:report['exports'][name][k] for k in ('bytes','sha256')}:
                     raise ValueError('candidate_export_changed')
+            publication_identities={name:identity(export/name) for name in ('full.wav','full.mp3','RESULT.json')}
             pending=case/'verified-export-pending';pending.mkdir()
             for name in ('full.wav','full.mp3','RESULT.json'):
-                shutil.copyfile(export/name,pending/name)
-                if identity(pending/name)!=identity(export/name):raise ValueError('verified_candidate_copy_changed')
+                source=export/name
+                if (source.is_symlink() or not source.is_file()
+                        or source.resolve(strict=True)!=case.resolve(strict=True)/'render/export'/name):
+                    raise ValueError('candidate_export_must_be_owned_regular_file')
+                os.link(source,pending/name,follow_symlinks=False)
+                if identity(pending/name)!=publication_identities[name] or identity(source)!=publication_identities[name]:
+                    raise ValueError('verified_candidate_link_identity_changed')
             published=root/'verified-candidates'/f'{order:02d}';published.parent.mkdir(exist_ok=True)
             pending.rename(published)
             result.update(status='saved_reference_engineering_candidate',
-                result_identity=identity(export/'RESULT.json'),exports={name:identity(export/name) for name in ('full.wav','full.mp3')})
+                result_identity=identity(export/'RESULT.json'),exports={name:identity(export/name) for name in ('full.wav','full.mp3')},
+                publication_method='same_filesystem_immutable_hardlinks',published_file_identities=publication_identities)
         except Exception as error:
             result.update(status='refused_or_failed',failed_phase=phase,exception_type=type(error).__name__)
         finally:
             # Original downloaded artifact, all recovered native MP3s and every
             # report stay untouched. Only the enumerated disposable PCM buffers
             # are removed; all source material remains available for a replay.
+            result.setdefault('disk_space',{'minimum_free_bytes_required':MINIMUM_SCRATCH_FREE_BYTES})
+            result['disk_space']['free_bytes_before_cleanup']=shutil.disk_usage(root).free
             result['removed_replayable_intermediates']=cleanup_owned_intermediates(case)
+            result['disk_space']['free_bytes_after_cleanup']=shutil.disk_usage(root).free
+            result['disk_space']['removed_replayable_file_bytes']=sum(
+                item['bytes'] for item in result['removed_replayable_intermediates'])
         save(case/'CASE-RESULT.json',result);results.append(result)
         print(json.dumps({'order':order,'status':result['status'],'target':maximum}),flush=True)
     passed=sum(x['status']=='saved_reference_engineering_candidate' for x in results)

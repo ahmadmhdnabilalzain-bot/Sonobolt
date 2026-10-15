@@ -7206,3 +7206,26 @@ media/model work. Only fully verified candidate copies are advertised. Source
 refusals, alignment limits and false musical/professional acceptance flags stay
 explicit; source review is not an actual30 render or merge clearance. No local
 target builds, audio processing or model installation occurred in preparation.
+
+
+## Decoded-buffer cleanup and failure observability - 15 October 2026
+
+Actual38778282140 passed61 controls and runtime/admission;3candidates2/5/9
+were saved. Seven render attempts refused before reference.20cases11-30 never
+started: five generic decoded FLOAT buffers accumulated and exhausted the
+unchanged3GiB disk admission floor. Those20 are NOT tested musical failures.
+Native originals, acquisition and candidates remain preserved.
+
+The repair accounts for all15 explicit replayable buffers, records a cleanup
+plan before deletion and records free space before/after every case. It also
+exposes only closed owned error reasons and bounded trusted-source locations;
+arbitrary messages and private paths stay excluded. Compact evidence now
+retains the source-bound rhythm JSON. Three cleanup and three diagnostic
+controls add to61 for67. No audio construction, mastering or acceptance
+threshold changes; the next full30 actual run remains required. No merge
+or ready claim. Source preparation involved no local target/audio execution.
+
+Verified staging uses immutable same-filesystem hardlinks with identity checks
+and atomic rename; both export and published paths remain, with no extra
+physical WAV duplication and no copying fallback. Three existing wrapper
+controls are minimally updated for that publication mechanism.
