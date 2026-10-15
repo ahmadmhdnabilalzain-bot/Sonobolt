@@ -7738,3 +7738,24 @@ A focused positive/negative loader control runs first, followed by the same
 public-only synthetic model probe. No private archive is transferred here.
 Only after that actual finite output succeeds may the two real songs be retried.
 Musical accuracy, full30 readiness and merge clearance remain unverified.
+
+## Retry of two demixed timing comparisons after the narrow loader correction
+
+The first private comparison38813096336 produced no posterior or cue result.
+Public checkpoint-only inspection38814868025 identified the exact cause:
+the valid publisher outer OrderedDict was rejected by an exactdict predicate.
+The successor5db2fa9 admits only exactdict/OrderedDict while retaining restricted
+loading, finite tensors, strict architecture matching and all other code.
+
+This retry requires actual successful public compatibility run38815547907 at
+that exact successor before admitting any private input. Root publication and
+dispatch must also wait for independent verification of its focused control,
+original guards and finite synthetic output. This is a prerequisite, not an
+assumption of success. The same171 controls run fresh before saved media.
+
+Only12/17 and the already acquired native stems/reference grids are reused.
+The model, preprocessing, raw posterior retention, cue guard,600-second/3072-MiB
+case bounds and no-render/no-default-activation contract remain unchanged.
+No new separation request or service/audio destination is introduced. The
+actual real-feature model output, first-vocal estimates and musical phase
+remain unverified until this occurrence completes and is independently audited.
