@@ -7103,3 +7103,22 @@ was added. The repo remains private and the release remains draft. Metadata
 errors now expose only the numeric HTTP status, never response or exception text,
 so any remaining refusal can be diagnosed. A fresh39-control and actual intake
 run remains required. No successful intake, separation or musical pass is claimed.
+
+### Bounded serial full-song provider and saved-stem trial source
+
+The provider client and typed downloader have independent source reviews and
+18+10 prospective controls, joining39 existing controls for67 total. The client
+uses the already-enabled existing credit balance, model63 coefficient1 and
+unchanged whole originals, with max6credits/0.10USD per request. It saves an
+intent before its single POST and an accepted handle before further validation.
+Uncertain outcomes cannot automatically resubmit. The downloader verifies the
+returned original's exact hash before saving all six genuine stems. Native
+headers are observed, while decoded alignment and separation purity remain open.
+
+Only exact-head first-attempt manual dispatch can run the serial trial; pushes
+perform controls and read-only preflight/intake. A fresh dispatch after any prior
+manual trial refuses until its private ledger is restored and audited. Each
+provider/download command retains the existing resource guard. No purchases,
+Premium activation, source/media Git mutation, intro/outro generation or musical
+acceptance is claimed by this source. Successful acquisition would still require
+the separate generic analysis/render stage and actual engineering review.

@@ -2,6 +2,18 @@ name: Playlist 24 private intake source and read-only MVSEP preflight
 on:
   push:
     branches: [codex/playlist24-batch-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact independently reviewed source commit
+        required: true
+        type: string
+      maximum_tracks:
+        description: Bounded serial acquisition count
+        type: choice
+        options: ['1', '30']
+        default: '30'
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -17,7 +29,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubicloud-standard-2
-    timeout-minutes: 15
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,6 +40,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: Exact source, unchanged canonical trees and first attempt
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
         shell: python
         run: |
           import ast,hashlib,json,pathlib,subprocess,os
@@ -35,10 +49,12 @@ jobs:
           head=os.environ['GITHUB_SHA'];parent='7c65a9b5b8ff9b6fd94de4e866e95f794afdf484'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           assert os.environ['GITHUB_REF']=='refs/heads/codex/playlist24-batch-20261015'
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push'
           name='development/playlist24-batch/SOURCE-MANIFEST.json'
           m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==git('rev-parse','HEAD^').decode().strip() and m['baseline']==parent
-          assert m['controls']==39 and m['canonical_source_changed'] is False
+          assert m['controls']==67 and m['canonical_source_changed'] is False
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
           for path,row in m['files'].items():
               b=pathlib.Path(path).read_bytes()
@@ -56,13 +72,13 @@ jobs:
         run: >-
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
           python -B -m pytest -q --import-mode=importlib -o addopts=''
-          development/playlist24-batch/test_preflight.py development/playlist24-batch/test_intake.py --junitxml=verification/playlist24-tests.xml
-      - name: Confirm all 39 controls and original resource guard
+          development/playlist24-batch/test_preflight.py development/playlist24-batch/test_intake.py development/playlist24-batch/test_provider.py development/playlist24-batch/test_download_stems.py --junitxml=verification/playlist24-tests.xml
+      - name: Confirm all 67 controls and original resource guard
         shell: python
         run: |
           import hashlib,json,pathlib,xml.etree.ElementTree as ET
           cases=list(ET.parse('verification/playlist24-tests.xml').getroot().iter('testcase'))
-          assert len(cases)==39 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert len(cases)==67 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
           guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
           g=json.loads(guards[0].read_bytes())
           assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
@@ -107,6 +123,53 @@ jobs:
           for gpath in guards:
               g=json.loads(gpath.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
               for key in ('stdout','stderr'):assert hashlib.sha256(gpath.with_name(key+'.txt').read_bytes()).hexdigest()==g[key+'_sha256']
+      - name: Refuse a new empty ledger after an earlier manual trial
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json,os,subprocess
+          path='repos/ahmadmhdnabilalzain-bot/djai-engine/actions/workflows/playlist24-preflight.yml/runs?event=workflow_dispatch&per_page=100'
+          r=json.loads(subprocess.check_output(['gh','api',path]))
+          assert r['total_count']<=len(r['workflow_runs']),'Incomplete dispatch history: explicit reconciliation required'
+          current=int(os.environ['GITHUB_RUN_ID'])
+          same=[x for x in r['workflow_runs'] if x['head_branch']=='codex/playlist24-batch-20261015']
+          assert any(x['id']==current for x in same)
+          assert not any(x['id']!=current for x in same),'Previous trial exists: restore/audit its private ledger before continuation'
+      - name: Bounded serial acquisition using existing credits
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha && github.run_attempt == 1 }}
+        env:
+          MVSEP_API_KEY: ${{ secrets.MVSEP_API_KEY }}
+          MAXIMUM_TRACKS: ${{ inputs.maximum_tracks }}
+        run: >-
+          python -B development/playlist24-batch/batch_acquire.py
+          --intake-root "${{ runner.temp }}/playlist24-intake"
+          --work-root "${{ runner.temp }}/playlist24-acquisition"
+          --max-tracks "$MAXIMUM_TRACKS"
+      - name: Require the requested saved-stem count
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          MAXIMUM_TRACKS: ${{ inputs.maximum_tracks }}
+        shell: python
+        run: |
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'playlist24-acquisition'/'BATCH-RESULT.json'
+          r=json.loads(p.read_bytes());expected=int(os.environ['MAXIMUM_TRACKS'])
+          assert r['status']=='selected_stem_sets_acquired_native_decoding_pending'
+          assert r['complete_stem_sets']==expected and r['completed_orders']==list(range(1,expected+1))
+          assert r['intro_outro_rendered'] is False and r['musical_acceptance'] is False
+      - name: Preserve private acquisition state and saved stems
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-acquisition-private-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/playlist24-acquisition/
+            ${{ runner.temp }}/playlist24-intake/PRIVATE-LOCAL-INPUTS.json
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -114,6 +177,9 @@ jobs:
           path: |
             verification/playlist24-tests.xml
             verification/MVSEP-PREFLIGHT.json
+            ${{ runner.temp }}/playlist24-acquisition/BATCH-RESULT.json
+            ${{ runner.temp }}/playlist24-acquisition/PROGRESS-*.json
+            ${{ runner.temp }}/playlist24-acquisition/stems/*/STEMS-RESULT.json
             ${{ runner.temp }}/playlist24-intake/INTAKE-RESULT.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt
