@@ -404,6 +404,124 @@ def baseline_check(case, inferred, metrics, proxy, criteria_sha256):
             'prior_full_five_group_failure_retained': True}
 
 
+def support_union(intervals, frames):
+    """Preserve the full declared event support; no fitted onset or tail shortening."""
+    ordered = []
+    for interval in intervals:
+        if (not isinstance(interval, (tuple, list)) or len(interval) != 2
+                or any(type(v) is not int for v in interval)
+                or not 0 <= interval[0] < interval[1] <= frames):
+            raise ValueError('Complete native recorded support intervals required')
+        ordered.append(tuple(interval))
+    merged = []
+    for lo, hi in sorted(ordered):
+        if merged and lo <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    return merged
+
+
+def nonkick_diagnostic_screen(metric, criteria):
+    """Only the two original nonkick predicates; does not replace six component checks."""
+    if metric['latency_or_gain_fitted'] is not False or metric['reference_energy'] <= 0:
+        raise ValueError('Positive unfitted nonkick reference required')
+    for field in ('reference_energy', 'error_energy', 'target_absent_energy'):
+        if not math.isfinite(metric[field]) or metric[field] < 0:
+            raise ValueError('Finite nonnegative nonkick diagnostic energies required')
+    snr = metric['snr_db']
+    if metric['snr_status'] == 'finite' and (type(snr) not in (int, float) or not math.isfinite(snr)):
+        raise ValueError('Finite nonkick status requires finite raw SNR')
+    checks = {
+        'nonkick_percussion_snr': bool(metric['snr_status'] == 'exact_zero_error' or
+            metric['snr_status'] == 'finite' and snr >= criteria['positive_group_raw_snr_db_min']),
+        'nonkick_percussion_outside_support': bool(metric['target_absent_energy'] <=
+            criteria['positive_group_absent_energy_fraction_of_reference_max']*metric['reference_energy'])}
+    return {'checks': checks, 'nonkick_diagnostic_screen_pass': all(checks.values()),
+            'original_six_checks_waived': False, 'clean_or_professional_quality_accepted': False}
+
+
+def residual_complement_diagnostic(drums, variant, kick_reference, nonkick_reference,
+                                   kick_support, nonkick_support, criteria, measure_named):
+    """Post-model only: measure unfitted complement, actual residual cross terms and full drum error."""
+    import numpy as np
+    if (not isinstance(drums, np.ndarray) or drums.ndim != 2 or drums.shape[1] != 2 or len(drums) == 0):
+        raise ValueError('Native nonempty stereo drum geometry required')
+    arrays = [drums, variant['groups']['kick'], variant['groups']['nonkick_percussion'],
+              variant['residual'], kick_reference, nonkick_reference]
+    if any(not isinstance(a, np.ndarray) or a.shape != drums.shape
+           or a.dtype not in (np.dtype('float32'), np.dtype('float64')) or not np.isfinite(a).all()
+           for a in arrays):
+        raise ValueError('Finite equal-geometry FLOAT32/FLOAT64 diagnostics required')
+    frames = len(drums)
+    ks = support_union(kick_support, frames)
+    ns = support_union(nonkick_support, frames)
+    full_support = support_union([*ks, *ns], frames)
+    active = np.zeros(frames, dtype=bool)
+    for lo, hi in ns:
+        active[lo:hi] = True
+    d, k, n, residual, kr, nr = [a.astype(np.float64) for a in arrays]
+    complement = d-k
+    total_reference = kr+nr
+    headsum_error = n-nr
+    complement_error = complement-nr
+    def energy(a):
+        return float(np.sum(a*a))
+    def dot(a, b):
+        return float(np.sum(a*b))
+    # These are actual signed linear cross terms, not dB values or sums of energies alone.
+    cross = dot(headsum_error, residual)
+    outside_cross = dot(n[~active], residual[~active])
+    predicted_error = energy(headsum_error)+energy(residual)+2*cross
+    predicted_outside = energy(n[~active])+energy(residual[~active])+2*outside_cross
+    metric = measure_named(nonkick_reference, complement, nonkick_support, rate=44100)
+    headsum_metric = measure_named(nonkick_reference, variant['groups']['nonkick_percussion'],
+                                   nonkick_support, rate=44100)
+    total_metric = measure_named(total_reference, drums, full_support, rate=44100)
+    # Algebraic residual accumulation may differ by FLOAT64 roundoff. Report measured deltas;
+    # do not fit, force equality or infer that additive reconstruction proves source purity.
+    return {'schema': 'post-inference-residual-preserving-nonkick-diagnostic-v1',
+        'construction': 'FLOAT64(once_saved_FT_drums) - FLOAT64(isolated_component_kick)',
+        'total_drums_reference': 'FLOAT64(source_kick_reference) + FLOAT64(source_nonkick_reference)',
+        'headsum_nonkick': headsum_metric, 'complement_nonkick': metric,
+        'fullband_drums_vs_total_drums_reference': total_metric,
+        'assessment': nonkick_diagnostic_screen(metric, criteria),
+        'energy_units': 'Sum of squared linear samples across all native stereo frames; cross terms signed same units',
+        'energies': {'broad_drums': energy(d), 'isolated_kick': energy(k),
+            'headsum_nonkick': energy(n), 'drum_residual': energy(residual),
+            'complement_nonkick': energy(complement), 'kick_reference': energy(kr),
+            'nonkick_reference': energy(nr), 'total_drums_reference': energy(total_reference),
+            'headsum_reference_error': energy(headsum_error),
+            'complement_reference_error': energy(complement_error),
+            'residual_dot_nonkick_reference': dot(residual, nr),
+            'headsum_reference_error_dot_residual': cross,
+            'twice_headsum_reference_error_dot_residual': 2*cross,
+            'complement_error_from_decomposition': predicted_error,
+            'actual_minus_decomposed_error': energy(complement_error)-predicted_error},
+        'off_support': {'frames': int(np.sum(~active)),
+            'headsum_energy': energy(n[~active]), 'residual_energy': energy(residual[~active]),
+            'complement_energy': energy(complement[~active]),
+            'headsum_dot_residual': outside_cross, 'twice_headsum_dot_residual': 2*outside_cross,
+            'complement_energy_from_decomposition': predicted_outside,
+            'actual_minus_decomposed_energy': energy(complement[~active])-predicted_outside,
+            'reference_energy_outside_declared_support': energy(nr[~active])},
+        'algebra': {'complement_minus_headsum_plus_residual_max_abs':
+                       float(np.max(np.abs(complement-(n+residual)))),
+                    'kick_plus_complement_minus_broad_max_abs': float(np.max(np.abs((k+complement)-d))),
+                    'roundoff_adjustment_or_metric_fit': False,
+                    'reconstruction_implies_clean_quality': False},
+        'native_geometry': {'sample_rate_hz': 44100, 'frames': frames, 'channels': 2,
+                            'canonical_origin_frame': 0},
+        'full_drums_support_union': full_support,
+        'inference_or_extra_model_pass_performed_by_diagnostic': False,
+        'gold_sent_to_raw_inference': False, 'original_component_gate_statuses_replaced': False,
+        'limitations': ['Complement retains the broad drums estimate, including any bass/melodic bleed.',
+            'A drum residual is not an isolated instrument or automatic missing-nonkick truth.',
+            'Merged full-drum support crossings are descriptive, not new musical onset ground truth.',
+            'No gain/delay fitting, EQ, rescaling, trimming, threshold or original six-check change.',
+            'A nonkick diagnostic pass alone is not a full component, bass, five-group or professional pass.']}
+
+
 def measure(work, case, acquisition_path, asset_work):
     if case not in CASES:
         raise ValueError('Only original V03/V04 are admitted')
@@ -445,6 +563,11 @@ def measure(work, case, acquisition_path, asset_work):
             for head, audio in value['heads'].items()}
         assessments[name] = component_screen(metrics[name], proxy, criteria)
     baseline = baseline_check(case, inferred, metrics['old_six'], proxy, criteria_proof[2])
+    # Additional diagnostic only. All raw model functions, old/new metrics and six predicates above remain unchanged.
+    complement_diagnostics = {name: residual_complement_diagnostic(inferred['drums'], value,
+        data['group_references']['kick'], data['group_references']['nonkick_percussion'],
+        data['group_support']['kick'], data['group_support']['nonkick_percussion'],
+        criteria, T.measure_named) for name, value in inferred['variants'].items()}
     proofs += list(inferred['original_proofs'])
     path = work/'COMPONENT-PAIR-RESULT.json'
     result = {'schema': 'same-owned-ft-drums-two-component-measurement-v1', 'status': 'measured',
@@ -452,6 +575,8 @@ def measure(work, case, acquisition_path, asset_work):
         'metrics': metrics, 'per_head_diagnostics': diagnostics, 'assessment': assessments,
         'current_ft_drums_as_kick_proxy': proxy, 'baseline_reproduction': baseline,
         'paired_comparison_admitted': baseline['baseline_reproduced'],
+        'residual_complement_diagnostics': complement_diagnostics,
+        'original_headsum_six_check_statuses_retained': True,
         'criteria': criteria, 'criteria_sha256': criteria_proof[2],
         'original_input': data['input_record'], 'fixture': data['freeze'],
         'inference': inferred['provenance'], 'inference_provenance_sha256': R.sha(inferred['provenance_path']),

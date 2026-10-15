@@ -1,6 +1,6 @@
 {
   "schema": "same-owned-ft-drums-five-versus-six-components-source-v1",
-  "parent": "d2bddab77dde685be1e15d76039d2ec49d2db826",
+  "parent": "0435a6a261a0a33a0963534b112bf0fbe6128357",
   "cases": [
     "V03",
     "V04"
@@ -546,5 +546,21 @@
     "new_five_mdx": 1,
     "other_ft_targets": 0
   },
-  "global_five_group_quality_claim": false
+  "global_five_group_quality_claim": false,
+  "post_inference_diagnostic": {
+    "schema": "post-inference-residual-preserving-nonkick-diagnostic-v1",
+    "formula": "FLOAT64(broadDrums)-FLOAT64(componentKick)",
+    "true_total_drums_reference": "FLOAT64(recordedKickReference)+FLOAT64(recordedNonkickReference)",
+    "case_ids": [
+      "V03",
+      "V04"
+    ],
+    "model_or_raw_inference_function_changes": false,
+    "baseline_original_d2bd_all7_joins_required": true,
+    "existing_six_component_gates_replaced": false,
+    "additional_assessment": "Only original positive_group_raw_snr_db_min and positive_group_absent_energy_fraction_of_reference_max for complement nonkick; not overall component acceptance.",
+    "cross_terms": "Signed residual dot reference, headsum-reference-error dot residual, and off-support headsum dot residual in sum-of-squared-linear-sample units. Actual/decomposed errors and FLOAT64 differences reported, never force-fit.",
+    "new_inference_passes": 0,
+    "professional_or_clean_quality_claimed": false
+  }
 }

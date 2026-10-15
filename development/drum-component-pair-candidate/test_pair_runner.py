@@ -267,3 +267,100 @@ def test_helpers_refuse_altered_resource_profile_before_any_model_import(monkeyp
     monkeypatch.setattr(P, 'pin', lambda: source)
     with pytest.raises(ValueError, match='resource profile'):
         P.helpers()
+
+
+def diagnostic_measure(reference, estimate, support, *, rate):
+    """Independent tiny-array energy oracle for diagnostic plumbing, no audio/model calls."""
+    r = np.asarray(reference, dtype=np.float64)
+    e = np.asarray(estimate, dtype=np.float64)
+    active = np.zeros(len(r), dtype=bool)
+    for lo, hi in support:
+        active[lo:hi] = True
+    re = float(np.vdot(r, r))
+    error = e-r
+    ee = float(np.vdot(error, error))
+    return {'reference_energy': re, 'error_energy': ee,
+            'target_absent_energy': float(np.vdot(e[~active], e[~active])),
+            'snr_db': None if ee == 0 else float(10*np.log10(re/ee)),
+            'snr_status': 'exact_zero_error' if ee == 0 else 'finite',
+            'latency_or_gain_fitted': False, 'events': [], 'sample_rate_hz': rate}
+
+
+def diagnostic_arrays():
+    kick = np.array([[.125, .125], [0, 0], [.25, .25], [0, 0]], dtype=np.float32)
+    nonkick = np.array([[0, 0], [.5, .5], [0, 0], [.25, .25]], dtype=np.float32)
+    drums = kick+nonkick
+    n = nonkick.astype(np.float64)*.5
+    variant = {'groups': {'kick': kick.copy(), 'nonkick_percussion': n},
+               'residual': drums.astype(np.float64)-(n+kick.astype(np.float64))}
+    return drums, variant, kick, nonkick
+
+
+def test_complement_actual_cross_terms_are_linear_energy_units_not_snr_sums():
+    drums, variant, kick, nonkick = diagnostic_arrays()
+    got = P.residual_complement_diagnostic(drums, variant, kick, nonkick,
+        [[0, 1], [2, 3]], [[1, 2], [3, 4]], criteria(), diagnostic_measure)
+    energies = got['energies']
+    # Both stereo channels counted: half-error and residual each have0.15625 energy.
+    assert energies['headsum_reference_error'] == .15625
+    assert energies['drum_residual'] == .15625
+    assert energies['headsum_reference_error_dot_residual'] == -.15625
+    assert energies['twice_headsum_reference_error_dot_residual'] == -.3125
+    assert energies['residual_dot_nonkick_reference'] == .3125
+    assert energies['complement_reference_error'] == energies['complement_error_from_decomposition'] == 0
+    assert got['headsum_nonkick']['snr_db'] < 10
+    assert got['complement_nonkick']['snr_status'] == 'exact_zero_error'
+    assert got['fullband_drums_vs_total_drums_reference']['error_energy'] == 0
+    assert got['assessment']['nonkick_diagnostic_screen_pass'] is True
+    assert got['original_component_gate_statuses_replaced'] is False
+
+
+def test_exact_complete_kit_reconstruction_does_not_imply_clean_nonkick():
+    drums, variant, kick, nonkick = diagnostic_arrays()
+    drums[0] += np.float32(.5)  # Broad-stage contamination outside nonkick support.
+    variant['groups']['kick'] = np.zeros_like(kick)
+    variant['groups']['nonkick_percussion'] = drums.astype(np.float64)
+    variant['residual'] = np.zeros(drums.shape, np.float64)
+    got = P.residual_complement_diagnostic(drums, variant, kick, nonkick,
+        [[0, 1], [2, 3]], [[1, 2], [3, 4]], criteria(), diagnostic_measure)
+    assert got['algebra']['kick_plus_complement_minus_broad_max_abs'] == 0
+    assert got['algebra']['complement_minus_headsum_plus_residual_max_abs'] == 0
+    assert got['off_support']['complement_energy'] > .01*got['energies']['nonkick_reference']
+    assert got['assessment']['checks']['nonkick_percussion_outside_support'] is False
+    assert got['assessment']['nonkick_diagnostic_screen_pass'] is False
+    assert got['assessment']['clean_or_professional_quality_accepted'] is False
+
+
+def test_signed_off_support_cross_term_can_cancel_headsum_leakage():
+    drums, variant, kick, nonkick = diagnostic_arrays()
+    variant['groups']['nonkick_percussion'] = nonkick.astype(np.float64)
+    variant['groups']['nonkick_percussion'][0] = .5
+    variant['residual'] = drums.astype(np.float64)-(
+        variant['groups']['nonkick_percussion']+kick.astype(np.float64))
+    got = P.residual_complement_diagnostic(drums, variant, kick, nonkick,
+        [[0, 1], [2, 3]], [[1, 2], [3, 4]], criteria(), diagnostic_measure)
+    off = got['off_support']
+    assert off['headsum_energy'] == off['residual_energy'] == .5
+    assert off['headsum_dot_residual'] == -.5 and off['twice_headsum_dot_residual'] == -1
+    assert off['complement_energy'] == off['complement_energy_from_decomposition'] == 0
+    assert off['actual_minus_decomposed_energy'] == 0
+
+
+def test_diagnostic_preserves_input_and_refuses_bad_native_geometry_or_support():
+    drums, variant, kick, nonkick = diagnostic_arrays()
+    before = [a.copy() for a in (drums, variant['groups']['kick'],
+        variant['groups']['nonkick_percussion'], variant['residual'], kick, nonkick)]
+    P.residual_complement_diagnostic(drums, variant, kick, nonkick,
+        [[0, 1], [2, 3]], [[1, 2], [3, 4]], criteria(), diagnostic_measure)
+    after = (drums, variant['groups']['kick'], variant['groups']['nonkick_percussion'],
+             variant['residual'], kick, nonkick)
+    assert all(np.array_equal(a, b) for a, b in zip(before, after))
+    for support in ([[0, 5]], [[True, 2]], [[2, 1]]):
+        with pytest.raises(ValueError, match='support'):
+            P.residual_complement_diagnostic(drums, variant, kick, nonkick,
+                [[0, 1], [2, 3]], support, criteria(), diagnostic_measure)
+    invalid = copy.deepcopy(variant)
+    invalid['residual'] = invalid['residual'][:-1]
+    with pytest.raises(ValueError, match='geometry'):
+        P.residual_complement_diagnostic(drums, invalid, kick, nonkick,
+            [[0, 1], [2, 3]], [[1, 2], [3, 4]], criteria(), diagnostic_measure)

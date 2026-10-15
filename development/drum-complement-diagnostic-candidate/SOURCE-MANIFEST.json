@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/drum-complement-diagnostic.yml": {
+      "bytes": 12202,
+      "sha256": "c96635ad2f3cc210a1f305d784c1a59fe857b97b0c996ee25319b3ca575d40c7"
+    },
+    "development/drum-component-pair-candidate/README.md": {
+      "bytes": 8893,
+      "sha256": "10a59269500cdfa4b95f492b66a77f128e9d01c88d377f364df65e0a976cef24"
+    },
+    "development/drum-component-pair-candidate/SOURCE.json": {
+      "bytes": 26069,
+      "sha256": "ef539776e18be81f89874a819ec70641809f22f3ea1d17838f48193de97568ba"
+    },
+    "development/drum-component-pair-candidate/pair_runner.py": {
+      "bytes": 35388,
+      "sha256": "481431fb0c494e2f1c821374067cb24e731b98749aac75282bee7d62401bb2d2"
+    },
+    "development/drum-component-pair-candidate/test_pair_runner.py": {
+      "bytes": 18867,
+      "sha256": "325de5ca716020db0aedfb2da79727c37b7fe60a3dd1ab0dd18c1be1b3762a58"
+    }
+  },
+  "parent": "0435a6a261a0a33a0963534b112bf0fbe6128357",
+  "schema": "same-owned-ft-drums-complement-diagnostic-source-manifest-v1",
+  "scope": "Unchanged one-FT/two-MDX inference with original six checks and baseline reproduction; post-inference residual-complement and cross-term diagnostics only, fixed V03/V04; no five-group quality claim"
+}
