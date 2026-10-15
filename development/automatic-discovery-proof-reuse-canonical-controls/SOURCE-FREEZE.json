@@ -41,18 +41,18 @@
     {
       "bytes": 17297,
       "path": "development/automatic-discovery-proof-reuse-canonical-controls/test_discovery_proof_reuse.py",
-      "sha256": "12f7ee672802e8061979f95188100512acfab4e9c8e64ed5f672c9c222191447"
+      "sha256": "84ece087f415ad0ed6733166da014822f14f649c914f21806a19cb0338d9799e"
     }
   ],
   "parent_associations_not_rebased": true,
   "predecessor_reference": {
-    "bytes": 2030,
-    "path": "development/ci-current121134-admission-successor/predecessor/development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json.txt",
-    "sha256": "f7a589bd018c1e13f0d18d19848e3f22b2496849a12f1c16e806692bc3fbbebd"
+    "bytes": 2457,
+    "path": "development/installed-drum-refinement/predecessor/development/automatic-discovery-proof-reuse-canonical-controls/SOURCE-FREEZE.json.txt",
+    "sha256": "545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532"
   },
   "row_count": 7,
   "schema": "automatic-discovery-canonical-controls-source-freeze-v1",
   "status": "held_source_only_requires_root_current_epoch",
-  "successor_scope": "Current121/134 control population only; historical seven-row predecessor retained, no inherited execution.",
+  "successor_scope": "Current124/135 exact control population only; historical seven-row predecessor retained, all ten case bodies unchanged, no inherited execution.",
   "whole_current_epoch_is_required_separately": true
 }

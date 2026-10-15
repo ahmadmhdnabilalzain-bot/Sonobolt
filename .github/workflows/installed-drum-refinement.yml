@@ -1,0 +1,217 @@
+name: Installed saved-stem drum refinement
+on:
+  push:
+    branches: [codex/installed-drum-refinement-20261015]
+  workflow_dispatch:
+    inputs:
+      approved_source_sha:
+        description: Exact reviewed opt-in canonical refinement commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: installed-drum-refinement-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+  MKL_NUM_THREADS: '2'
+jobs:
+  source:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact parent, changed bodies and current124135 membership
+        env:
+          APPROVED_SHA: ${{ inputs.approved_source_sha }}
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path.cwd();head=os.environ['GITHUB_SHA'];parent='0e00f66bbe4535a97b37802ef5295d48ffaf69f3'
+          def git(*a):return subprocess.check_output(['git',*a])
+          assert git('rev-parse','HEAD').decode().strip()==head and git('rev-parse','HEAD^').decode().strip()==parent
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':assert os.environ['APPROVED_SHA']==head
+          else:assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/codex/installed-drum-refinement-20261015'
+          mp='development/installed-drum-refinement/SOURCE-MANIFEST.json';m=json.loads((root/mp).read_bytes());assert m['parent']==parent and m['canonical_source_changed'] is True
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{mp}
+          for name,row in m['files'].items():
+              b=(root/name).read_bytes();assert b==git('show',head+':'+name) and len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              if name.endswith('.py'):ast.parse(b)
+          assert m['canonical_counts']=={'src':124,'tests':135} and len(m['canonical_python'])==259
+          for scope,count in m['canonical_counts'].items():
+              names=[n for n in git('ls-tree','-r','--name-only',head,'--',scope).decode().splitlines() if n.endswith('.py')]
+              assert len(names)==count and set(names)=={n for n in m['canonical_python'] if n.startswith(scope+'/')}
+          for name,row in m['canonical_python'].items():
+              b=(root/name).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+          historical='development/pyin-production-ci-candidate/PUBLICATION-MANIFEST.json'
+          assert git('show',head+':'+historical)==git('show',parent+':'+historical)
+          assert m['old707_is_historical_not_current_qualification'] is True
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Pinned focused-control dependencies
+        run: python -m pip install -e '.[dev]' PyYAML==6.0.2
+      - name: New26 focused controls under original6003072
+        env:
+          PYTHONPATH: src
+        run: python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 -- python -B -m pytest -q --import-mode=importlib -o addopts='' tests/test_drum_refinement.py --junitxml=verification/installed-refinement-focused.xml
+      - name: Require all26 unique controls and original guard
+        shell: python
+        run: |
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/installed-refinement-focused.xml').getroot().iter('testcase'));assert len(cases)==26 and len({(c.get('classname'),c.get('name')) for c in cases})==26
+          assert not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==1
+          p=guards[0];g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True and len(g['source_hashes_at_launch'])==124
+          assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+          for name,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==h
+          for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installed-refinement-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/**
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+  installed:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approved_source_sha == github.sha }}
+    needs: source
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: openmirlab/mdxnet-infer
+          ref: cb4779eedeca4f55ba498df8e234e2b5f4b90aaf
+          path: .runtime/mdx-upstream
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Build actual wheel and independent installation
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip wheel --no-deps . --wheel-dir "$RUNNER_TEMP/djai-wheel"
+          python -m venv "$RUNNER_TEMP/installed-venv"
+          "$RUNNER_TEMP/installed-venv/bin/python" -m pip install "$RUNNER_TEMP"/djai-wheel/*.whl pytest==8.4.2 PyYAML==6.0.2
+          "$RUNNER_TEMP/installed-venv/bin/python" -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/installed-venv/bin/python" -m pip install beartype==0.14.1 einops==0.8.1 ml_collections==1.1.0 rotary_embedding_torch==0.3.5 tqdm==4.67.1 packaging==25.0 requests==2.32.3
+          "$RUNNER_TEMP/installed-venv/bin/python" -m pip install --no-deps .runtime/mdx-upstream
+          "$RUNNER_TEMP/installed-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/installed-packages.txt"
+          mkdir "$RUNNER_TEMP/installed-outside-checkout"
+          cp development/installed-drum-refinement/test_installed_wheel.py "$RUNNER_TEMP/installed-outside-checkout/test_installed_wheel.py"
+          python -c 'import os,pathlib,shutil; p=pathlib.Path(os.environ["RUNNER_TEMP"]); assert shutil.disk_usage(p).free>=4*1024**3'
+      - name: Three actual installed-wheel controls outside checkout under original guard
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/installed-outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/installed-venv/bin/python" -I -B "$GITHUB_WORKSPACE/scripts/run_guarded_check.py" --minimum-launch-mib 1536 -- "$RUNNER_TEMP/installed-venv/bin/python" -I -B -c 'import os,subprocess,sys; root=os.path.join(os.environ["RUNNER_TEMP"],"installed-outside-checkout"); sys.exit(subprocess.call([sys.executable,"-I","-B","-m","pytest","-q","-o","addopts=","test_installed_wheel.py","--junitxml=installed-wheel.xml"],cwd=root))'
+      - name: Retrieve original exact public ORION raw13 once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,stat,subprocess,zipfile
+          from pathlib import PurePosixPath
+          temp=pathlib.Path(os.environ['RUNNER_TEMP']);ref=json.loads(pathlib.Path('development/installed-drum-refinement/INTEGRATION-REFERENCE.json').read_bytes());e=ref['raw13']
+          ep='repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/artifacts/'+str(e['id']);m=json.loads(subprocess.check_output(['gh','api',ep]))
+          assert m['id']==e['id'] and m['name']==e['name'] and m['size_in_bytes']==e['bytes'] and m['digest']=='sha256:'+e['sha256'] and m['expired'] is False and m['workflow_run']['head_sha']==e['head'] and m['workflow_run']['id']==e['run_id']
+          zp=temp/'original-raw13.zip'
+          with zp.open('xb') as f:subprocess.run(['gh','api',ep+'/zip'],stdout=f,check=True,timeout=300)
+          assert zp.stat().st_size==e['bytes']
+          with zp.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==e['sha256']
+          dest=temp/'raw13';dest.mkdir(exist_ok=False)
+          with zipfile.ZipFile(zp) as z:
+              members=z.infolist();assert len(members)<=512 and len({i.filename for i in members})==len(members) and sum(i.file_size for i in members)<=150*1024**2 and z.testzip() is None
+              for i in members:
+                  n=i.filename;p=PurePosixPath(n);assert n and not p.is_absolute() and '\\' not in n and ':' not in n and not any(v in ('','.', '..') for v in n.split('/')) and not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16)
+                  target=dest.joinpath(*p.parts);target.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(i) as f,target.open('xb') as out:
+                      while b:=f.read(1024*1024):out.write(b)
+          # Reuse the exact prior admission only in this qualification setup. The installed API has no benchmark dependency.
+          import subprocess
+          admission="import importlib.util,json,pathlib,sys,time; p=pathlib.Path('development/coherent-five-group/provider.py'); s=importlib.util.spec_from_file_location('_saved_original_admission',p); P=importlib.util.module_from_spec(s); s.loader.exec_module(P); K,F,R,T,C,M=P.dependencies(); d=P.admit_raw(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]),'ORION',F,K,time.monotonic()); print(json.dumps(d['rows']))"
+          rows=json.loads(subprocess.check_output([str(temp/'installed-venv/bin/python'),'-I','-B','-c',admission,str(dest),str(zp)]))
+          canonical=dest/rows['constructed_input']['path'];raw=temp/'portable-six';raw.mkdir(exist_ok=False)
+          import shutil
+          for name in ('bass','drums','other','vocals','guitar','piano'):shutil.copyfile(dest/rows['raw_SW_'+name]['path'],raw/(name+'.wav'))
+          (temp/'installed-inputs.json').write_text(json.dumps({'canonical':str(canonical),'raw':str(raw),'seal':str(dest/'metadata/measurement/predictions/sw-six-raw/SW-SIX-RAW-SEALED.json'),'original':e,'all13_original_admitted':True},indent=2)+'\n')
+      - name: Explicit installed two-asset model command under original guard
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/installed-outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/installed-venv/bin/python" -I -B "$GITHUB_WORKSPACE/scripts/run_guarded_check.py" --minimum-launch-mib 1536 -- "$RUNNER_TEMP/installed-venv/bin/python" -I -B -m djai.cli install-drum-refinement-model --model-root "$RUNNER_TEMP/installed-model"
+      - name: Actual installed public CLI with offline inference and its own supervisor
+        shell: python
+        run: |
+          import json,os,pathlib,subprocess
+          temp=pathlib.Path(os.environ['RUNNER_TEMP']);a=json.loads((temp/'installed-inputs.json').read_bytes());env=dict(os.environ,HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1');env.pop('PYTHONPATH',None)
+          subprocess.run([str(temp/'installed-venv/bin/python'),'-I','-B','-m','djai.cli','refine-stems',a['canonical'],'--raw-seal',a['seal'],'--raw-directory',a['raw'],'--model-root',str(temp/'installed-model'),'--output',str(temp/'installed-refined'),'--timeout-seconds','600','--memory-mib','3072'],cwd=temp/'installed-outside-checkout',env=env,check=True)
+      - name: Exact prior PCM, fresh installed module origins and completed publication
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
+          temp=pathlib.Path(os.environ['RUNNER_TEMP']);ref=json.loads(pathlib.Path('development/installed-drum-refinement/INTEGRATION-REFERENCE.json').read_bytes());results=list((temp/'installed-refined').glob('job-*/drum-refinement.json'));assert len(results)==1;rp=results[0];r=json.loads(rp.read_bytes());destination=rp.parent
+          assert r['status']=='complete' and r['schema']=='saved-sw-six-five-group-refinement-v1' and len(r['outputs'])==13
+          assert r['model_inference_calls']=={'new_five_mdx':1,'SW6':0,'BSR':0,'FT':0,'old_six':0}
+          assert r['default_activation'] is False and r['quality_acceptance_claimed'] is False and r['normalization_gain_EQ_delay_or_head_selection'] is False and r['residuals_added_to_named_groups'] is False
+          for name,h in ref['expected_pcm_sha256'].items():assert r['outputs'][name]['decoded_pcm_sha256']==h,(name,r['outputs'][name]['decoded_pcm_sha256'],h)
+          for name,row in r['outputs'].items():
+              p=pathlib.Path(row['path']);assert p==destination/(name+'.wav')
+              with p.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==row['sha256']
+          cases=list(ET.parse(temp/'installed-outside-checkout/installed-wheel.xml').getroot().iter('testcase'));assert len(cases)==3 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          status=json.loads((destination/'job-status.json').read_bytes());assert status['status']=='complete' and status['cleanup_complete'] is True and r['supervision']['cleanup_complete'] is True
+          assert status['result_sha256']==hashlib.sha256(rp.read_bytes()).hexdigest() and status['limits']['timeout_seconds']==600 and status['limits']['memory_mib']==3072
+          assert status['resources']['peak_process_tree_rss_mib']<=3072 and status['resources']['elapsed_seconds']<=600
+          impl=r['supervision']['implementation_hashes'];assert len(impl)==124 and impl==status['implementation_hashes']
+          for name,h in impl.items():
+              p=pathlib.Path(name);assert p.is_relative_to(temp/'installed-venv') and '/site-packages/djai/' in p.as_posix() and hashlib.sha256(p.read_bytes()).hexdigest()==h
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==2
+          for p in guards:
+              g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True and len(g['source_hashes_at_launch'])==124
+              assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              for k in ('stdout','stderr'):assert hashlib.sha256(p.with_name(k+'.txt').read_bytes()).hexdigest()==g[k+'_sha256']
+          (temp/'INSTALLED-INTEGRATION-REVIEW.json').write_text(json.dumps({'head':os.environ['GITHUB_SHA'],'status':'PASS','installed_wheel_controls':3,'prior10_PCM_exact':True,'raw_outputs':13,'model_calls':r['model_inference_calls'],'applicable_prior_ORION_screen_retained':ref['prior_engineering_checks'],'quality_or_default_acceptance':False},indent=2)+'\n')
+      - name: Retain installed artifacts and guard reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installed-refinement-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/installed-outside-checkout/*.xml
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+            ${{ runner.temp }}/installed-refined/**/*.json
+            ${{ runner.temp }}/installed-refined/**/worker.log
+            ${{ runner.temp }}/installed-inputs.json
+            ${{ runner.temp }}/installed-model/manifest.json
+            ${{ runner.temp }}/installed-packages.txt
+            ${{ runner.temp }}/INSTALLED-INTEGRATION-REVIEW.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

@@ -98,7 +98,7 @@
     "development/pyin-production-integration-candidate/tests/conftest.py": {
       "bytes": 7244,
       "path": "development/pyin-production-integration-candidate/tests/conftest.py",
-      "sha256": "5e39f2959eac99c78342d88b2203bc53b44b81b6bf990e37126a82232229b6cf"
+      "sha256": "2144d6185518d396b6a2c4384ef9ab9aaf34b49666a61fc5a1ac11961e719dc6"
     },
     "development/pyin-production-integration-candidate/tests/test_exact_viterbi.py": {
       "bytes": 8917,
@@ -113,7 +113,7 @@
     "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py": {
       "bytes": 23354,
       "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
-      "sha256": "c077217fceffcd4386d0f2a1f7ca9721225398f4e810a5c3ed5c3eed3ef8970b"
+      "sha256": "c0fd4d347fe40ec733024481a435557772c586be9b5551ef8e802b238b29e053"
     }
   },
   "four_queue_body_refs": [
@@ -142,6 +142,11 @@
     "bytes": 128323,
     "path": "development/pyin-production-integration-candidate/SOURCE-ORIGIN.json",
     "sha256": "0672613c2c0b74305b1b812c4896018080b959a09546cf78625fa938e9c633ba"
+  },
+  "installed_refinement_predecessor_reference": {
+    "bytes": 136093,
+    "path": "development/installed-drum-refinement/predecessor/development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json.txt",
+    "sha256": "68ee7a7a7c51a3ba77aa52014e15437f682b39454219d5784d36333230af0b4b"
   },
   "integrity_fixture_successor": {
     "after": {
@@ -936,9 +941,9 @@
           "sha256": "ecd2d71606672ec8b8017032ac49c2bcb391500be4d151fe0df1c15733f08c79"
         },
         "tests/test_analysis_obligation_queue.py": {
-          "bytes": 24154,
+          "bytes": 26503,
           "path": "tests/test_analysis_obligation_queue.py",
-          "sha256": "d9a0f5c2009daee682f15ee865288592281249beb49cc4ec4a088be644f4b559"
+          "sha256": "e924e244af5c01dfcd1440b72dd8d764be34bbee762a0f6e9c95c144e013fd0e"
         },
         "tests/test_audio.py": {
           "bytes": 3900,
@@ -1064,6 +1069,11 @@
           "bytes": 8376,
           "path": "tests/test_downbeat_constraints.py",
           "sha256": "a39b76b1f790444bc9734a92690a2d57e5ab819026c5c8ee274ec919ea23dbd4"
+        },
+        "tests/test_drum_refinement.py": {
+          "bytes": 23293,
+          "path": "tests/test_drum_refinement.py",
+          "sha256": "fa4c147c558b5ba7dfd644bd0cc4321e926da3bd475c82ad7c2eb638c0eab730"
         },
         "tests/test_duration.py": {
           "bytes": 728,
@@ -1625,6 +1635,7 @@
         "tests/test_dedicated_voice_activity.py",
         "tests/test_demo.py",
         "tests/test_downbeat_constraints.py",
+        "tests/test_drum_refinement.py",
         "tests/test_duration.py",
         "tests/test_effects.py",
         "tests/test_engine.py",
@@ -2518,9 +2529,9 @@
           "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
         },
         "src/djai/cli.py": {
-          "bytes": 41489,
+          "bytes": 43040,
           "path": "src/djai/cli.py",
-          "sha256": "8c68e91c8a7bd3011ab59880a373066ec34967245e6a6b5503a0a4c8b79ffa93"
+          "sha256": "969d007ac4e3305d7c85322dce19f213f11b7814263679fe538401983f1166f0"
         },
         "src/djai/contracts.py": {
           "bytes": 13080,
@@ -2566,6 +2577,21 @@
           "bytes": 7823,
           "path": "src/djai/downbeat_constraints.py",
           "sha256": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa"
+        },
+        "src/djai/drum_refinement.py": {
+          "bytes": 5361,
+          "path": "src/djai/drum_refinement.py",
+          "sha256": "096a864b4d40c89b083c39d9c5bc17fa7611e21ae5cf3775824cb562b610bee4"
+        },
+        "src/djai/drum_refinement_model.py": {
+          "bytes": 13490,
+          "path": "src/djai/drum_refinement_model.py",
+          "sha256": "ac91b6f40e5e53597b3950ce6176a18d7b042a4f8ea8a398c0f86cb225213652"
+        },
+        "src/djai/drum_refinement_worker.py": {
+          "bytes": 24653,
+          "path": "src/djai/drum_refinement_worker.py",
+          "sha256": "297cf2b9062ad5011a5c72d594e35799decbf2c08ae34dde43d738f3dfacd09f"
         },
         "src/djai/duration.py": {
           "bytes": 2327,
@@ -2668,9 +2694,9 @@
           "sha256": "94447d66e8fd6e1113051e09431f93029130c3202de65111e9492fdaef76bb64"
         },
         "src/djai/jobs.py": {
-          "bytes": 29571,
+          "bytes": 30319,
           "path": "src/djai/jobs.py",
-          "sha256": "06a85e8f6e8b048a431531faaa00a081267528563d40facd651ec64d80041d8c"
+          "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
         },
         "src/djai/loop_regions.py": {
           "bytes": 19434,
@@ -3062,6 +3088,9 @@
         "src/djai/dedicated_voice_activity.py",
         "src/djai/demo.py",
         "src/djai/downbeat_constraints.py",
+        "src/djai/drum_refinement.py",
+        "src/djai/drum_refinement_model.py",
+        "src/djai/drum_refinement_worker.py",
         "src/djai/duration.py",
         "src/djai/effects.py",
         "src/djai/engine.py",
@@ -3169,19 +3198,19 @@
     "sha256": "1bf243ef1e82ca0a237a0e1ba0ad4bedec38917b7f276579c859d4c005ff77af"
   },
   "schema": "queue-current-pyin-canonical-admission-v1",
-  "semantics": "Canonical integrated epoch is projected116/126 and must match every row and member. Private mode uses literal historical whole epochs and subjects, updating only the two admitted setup rows. No per-file mixed epoch or old-result inheritance.",
+  "semantics": "Canonical integrated epoch is the exact prospective124/135 whole population and must match every row and member. Private mode retains literal historical whole epochs and subjects, updating only the two admitted setup rows. No per-file mixed epoch, historical qualification extension or inherited execution.",
   "setup_files": {
     "development/pyin-production-integration-candidate/tests/conftest.py": {
       "bytes": 7244,
       "path": "development/pyin-production-integration-candidate/tests/conftest.py",
-      "sha256": "5e39f2959eac99c78342d88b2203bc53b44b81b6bf990e37126a82232229b6cf"
+      "sha256": "2144d6185518d396b6a2c4384ef9ab9aaf34b49666a61fc5a1ac11961e719dc6"
     },
     "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py": {
       "bytes": 23354,
       "path": "development/pyin-production-integration-candidate/tests/test_pyin_implementation_closure.py",
-      "sha256": "c077217fceffcd4386d0f2a1f7ca9721225398f4e810a5c3ed5c3eed3ef8970b"
+      "sha256": "c0fd4d347fe40ec733024481a435557772c586be9b5551ef8e802b238b29e053"
     }
   },
-  "source_epoch": "current121_source134_tests",
+  "source_epoch": "current124_source135_tests",
   "status": "prospective_projected_epoch_not_installed"
 }

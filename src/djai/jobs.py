@@ -74,7 +74,7 @@ def _write_bound(path, value):
 
 
 def _implementation_paths():
-    return sorted({Path(__file__).resolve(), *Path(ROOT, 'src', 'djai').glob('*.py')})
+    return sorted({Path(__file__).resolve(), *Path(__file__).resolve().parent.glob('*.py')})
 
 
 class _ObservedTree:
@@ -191,7 +191,8 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                 'djai.clap_worker': 'similarity.json', 'djai.lyrics_policy_diagnostic_worker': 'lyrics-policy-diagnostic.json',
                 'djai.turbo_probe_worker': 'turbo-probe.json', 'djai.veracity_probe_worker': 'veracity-probe.json',
                 'djai.veracity_activity_worker': 'voice-activity.json', 'djai.intro_worker': 'intro.json',
-                'djai.intro_rhythm_worker': 'intro-rhythm.json'}
+                'djai.intro_rhythm_worker': 'intro-rhythm.json',
+                'djai.drum_refinement_worker': 'drum-refinement.json'}
     if _isolated is not None:
         if (not isinstance(_isolated,dict) or _isolated.get('policy') != 'direct-installed-spleeter-v1'
                 or module != 'djai.spleeter_worker' or result_name != 'separation.json'):
@@ -207,6 +208,14 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
     # The caller's allowance includes source/code/request preflight. Isolated
     # callers retain the earlier start captured before selected-runtime checks.
     started = time.monotonic() if _isolated is None else _isolated['started']
+    if module == 'djai.drum_refinement_worker':
+        from .drum_refinement import _budget, _limits
+        _limits(timeout_seconds, memory_mib)
+        if (parameters.get('timeout_seconds') != timeout_seconds
+                or parameters.get('memory_mib') != memory_mib):
+            raise WorkerIntegrityError('Refinement request and supervisor limits differ.')
+        started = parameters.get('started_monotonic')
+        _budget(started, timeout_seconds)
     path = path.resolve()
     try:
         identity = file_hash(path)
@@ -283,6 +292,9 @@ def run_worker(path: Path, output_root: Path, *, module: str, result_name: str, 
                     verify_vocal_entry_evidence_publication(result, destination, path)
                 else:
                     verify_intro_publication(result, destination/'prepared', path)
+            if result_hash is not None and module == 'djai.drum_refinement_worker':
+                from .drum_refinement_worker import verify_publication
+                verify_publication(job, result_path)
             if terminal_status_hash is not None:
                 terminal, current = _read_bound(status_path)
                 if current != terminal_status_hash or terminal != status:

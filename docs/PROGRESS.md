@@ -6954,3 +6954,10 @@ evidence remain available. At this source snapshot its 28 new tests, 16 V2
 regressions and 339 legacy cases are prospective; fresh cloud execution and a
 known-song mechanism regression are required. No new musical or merge
 qualification is claimed by this publication.
+
+
+## 15 October 2026: opt-in installed saved-stem refinement candidate
+
+Three package modules and two CLI commands connect saved native SW six-head stems to one source-pinned five-head drum model through the existing supervised worker. The wheel contains its pinned recipe resource; bass/vocals remain unchanged and residuals stay separate. The current source/test membership is explicitly 124/135. Narrow discovery and pYIN Base admissions retain their historical predecessors; the old adjacent 707 manifest remains historical and does not qualify this epoch.
+
+Status at publication: source reviewed; fresh focused controls, real wheel installation and public ORION inference/PCM equality remain pending. Existing SW bass/melody/percussion failures remain open. No default activation, clean-stem acceptance, commercial model-rights clearance or intro/cue qualification is claimed. Validation is in the installed-refinement workflow and draft PR evidence.

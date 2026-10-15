@@ -70,12 +70,12 @@ def subject(monkeypatch):
     epoch = json.loads(epoch_proof[2])
     assert epoch['schema'] == 'discovery-retention-current-canonical-epoch-v1'
     assert epoch['status'] == 'retained_current_canonical_epoch'
-    assert epoch['row_count'] == len(epoch['rows']) == 255
-    assert len({r['path'] for r in epoch['rows']}) == 255
+    assert epoch['row_count'] == len(epoch['rows']) == 259
+    assert len({r['path'] for r in epoch['rows']}) == 259
     members = lambda base: sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/base).rglob('*.py'))
     sources, tests = members('src/djai'), members('tests')
-    assert sources == epoch['production_source_members'] and len(sources) == 121
-    assert tests == epoch['permanent_test_members'] and len(tests) == 134
+    assert sources == epoch['production_source_members'] and len(sources) == 124
+    assert tests == epoch['permanent_test_members'] and len(tests) == 135
     assert {r['path'] for r in epoch['rows']} == set(sources+tests)
     assert epoch['changed_rows'] == [freeze['canonical_subject_reference']]
     held.append(epoch_proof)

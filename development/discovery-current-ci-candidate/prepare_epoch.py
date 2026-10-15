@@ -12,7 +12,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 MAX_FILE = 16 * 1024 * 1024
-TEMPLATE_SHA256 = "47b4f28d32d2104f6d06887a49bf21a610bd2151d145f512aa4fa065226c3179"
+TEMPLATE_SHA256 = "239de9aad72d7f384415d845422747d17fcae37ea0c2040bc8363bfb090da199"
 def require(value, message):
     if not value:
         raise ValueError(message)
@@ -199,22 +199,22 @@ def main():
     template = decode(template_raw)
     require(template['schema'] == 'discovery-retention-current-canonical-epoch-v1'
             and template['status'] == 'retained_current_canonical_epoch'
-            and len(template['rows']) == template['row_count'] == 255,
+            and len(template['rows']) == template['row_count'] == 259,
             'Exact current template required.')
     def membership():
         sources = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'src/djai').rglob('*.py'))
         tests = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT/'tests').rglob('*.py'))
-        require(sources == template['production_source_members'] and len(sources) == 121
-                and tests == template['permanent_test_members'] and len(tests) == 134,
-                'Whole canonical121/134 membership differs.')
+        require(sources == template['production_source_members'] and len(sources) == 124
+                and tests == template['permanent_test_members'] and len(tests) == 135,
+                'Whole canonical124/135 membership differs.')
         require({r['path'] for r in template['rows']} == set(sources + tests)
-                and len({r['path'] for r in template['rows']}) == 255,
+                and len({r['path'] for r in template['rows']}) == 259,
                 'Complete current canonical rows required.')
     membership()
     proofs = [self_proof, template_proof] + snapshot(ROOT, template['rows'])
     control = ROOT/'development/automatic-discovery-proof-reuse-canonical-controls'
     frozen_raw, frozen_proof = capture(control/'SOURCE-FREEZE.json')
-    require(hashlib.sha256(frozen_raw).hexdigest() == '545aeedbcf3cd8fb27d8f02819ed51b1a1b351d6eeb8389e53cce52fc0de0532',
+    require(hashlib.sha256(frozen_raw).hexdigest() == '2f35c02d02a75007e23afb6716f0cae24be0c0569bb8db148ecc015665754d86',
             'Unchanged seven-row control freeze required.')
     freeze = decode(frozen_raw)
     require(len(freeze['owned_files']) + len(freeze['external_files']) == freeze['row_count'] == 7,

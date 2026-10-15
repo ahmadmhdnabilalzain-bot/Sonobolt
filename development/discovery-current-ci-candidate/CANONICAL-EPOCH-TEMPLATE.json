@@ -35,6 +35,7 @@
     "tests/test_dedicated_voice_activity.py",
     "tests/test_demo.py",
     "tests/test_downbeat_constraints.py",
+    "tests/test_drum_refinement.py",
     "tests/test_duration.py",
     "tests/test_effects.py",
     "tests/test_engine.py",
@@ -171,6 +172,9 @@
     "src/djai/dedicated_voice_activity.py",
     "src/djai/demo.py",
     "src/djai/downbeat_constraints.py",
+    "src/djai/drum_refinement.py",
+    "src/djai/drum_refinement_model.py",
+    "src/djai/drum_refinement_worker.py",
     "src/djai/duration.py",
     "src/djai/effects.py",
     "src/djai/engine.py",
@@ -265,7 +269,7 @@
     "src/djai/word_overlap.py",
     "src/djai/worker_publication.py"
   ],
-  "row_count": 255,
+  "row_count": 259,
   "rows": [
     {
       "bytes": 101,
@@ -358,9 +362,9 @@
       "sha256": "ca8de75e7b6b344fa7e412fcccae4b211a5fd560bfa478313383c54f25a186df"
     },
     {
-      "bytes": 41489,
+      "bytes": 43040,
       "path": "src/djai/cli.py",
-      "sha256": "8c68e91c8a7bd3011ab59880a373066ec34967245e6a6b5503a0a4c8b79ffa93"
+      "sha256": "969d007ac4e3305d7c85322dce19f213f11b7814263679fe538401983f1166f0"
     },
     {
       "bytes": 13080,
@@ -406,6 +410,21 @@
       "bytes": 7823,
       "path": "src/djai/downbeat_constraints.py",
       "sha256": "6867917f9b9c7507d8df7e534f51086461cdee43a748ab64811347ab78edacaa"
+    },
+    {
+      "bytes": 5361,
+      "path": "src/djai/drum_refinement.py",
+      "sha256": "096a864b4d40c89b083c39d9c5bc17fa7611e21ae5cf3775824cb562b610bee4"
+    },
+    {
+      "bytes": 13490,
+      "path": "src/djai/drum_refinement_model.py",
+      "sha256": "ac91b6f40e5e53597b3950ce6176a18d7b042a4f8ea8a398c0f86cb225213652"
+    },
+    {
+      "bytes": 24653,
+      "path": "src/djai/drum_refinement_worker.py",
+      "sha256": "297cf2b9062ad5011a5c72d594e35799decbf2c08ae34dde43d738f3dfacd09f"
     },
     {
       "bytes": 2327,
@@ -508,9 +527,9 @@
       "sha256": "94447d66e8fd6e1113051e09431f93029130c3202de65111e9492fdaef76bb64"
     },
     {
-      "bytes": 29571,
+      "bytes": 30319,
       "path": "src/djai/jobs.py",
-      "sha256": "06a85e8f6e8b048a431531faaa00a081267528563d40facd651ec64d80041d8c"
+      "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
     },
     {
       "bytes": 19434,
@@ -883,9 +902,9 @@
       "sha256": "ecd2d71606672ec8b8017032ac49c2bcb391500be4d151fe0df1c15733f08c79"
     },
     {
-      "bytes": 24154,
+      "bytes": 26503,
       "path": "tests/test_analysis_obligation_queue.py",
-      "sha256": "d9a0f5c2009daee682f15ee865288592281249beb49cc4ec4a088be644f4b559"
+      "sha256": "e924e244af5c01dfcd1440b72dd8d764be34bbee762a0f6e9c95c144e013fd0e"
     },
     {
       "bytes": 3900,
@@ -1011,6 +1030,11 @@
       "bytes": 8376,
       "path": "tests/test_downbeat_constraints.py",
       "sha256": "a39b76b1f790444bc9734a92690a2d57e5ab819026c5c8ee274ec919ea23dbd4"
+    },
+    {
+      "bytes": 23293,
+      "path": "tests/test_drum_refinement.py",
+      "sha256": "fa4c147c558b5ba7dfd644bd0cc4321e926da3bd475c82ad7c2eb638c0eab730"
     },
     {
       "bytes": 728,

@@ -1,0 +1,59 @@
+{
+  "case": "ORION",
+  "expected_pcm_sha256": {
+    "group-bass": "86f513b1f94139b5b4675fbe37ba6da3cbcaac786800595bd923ea9b2b95ed37",
+    "group-kick": "fa22c549c639e62920d9f0bcc7240415cef45d9383121a0b8199a7b460c17160",
+    "group-melodic": "672c2c0358a74dda367cef130622febc35005c08bcfa5c20040e2cec45a49026",
+    "group-nonkick_percussion": "dc4e14741e37a629eca512a3b146d5270aa202d90c65eba9440bf0d1a1f3716a",
+    "group-vocals": "9aaa008c8e0cef0e09f27bab4731b25aaeeb4b911fb76f70c72114e2fd5dd892",
+    "head-cymbals": "9fb7f34e79cc684302414ca24bb6431a79bf15d8fe84245e667f822ebdfb7123",
+    "head-hh": "19b688af8f7f3f5a2e5d0b01a92f75a9aaada49f46b5d9d3a80bf59212c7fd5b",
+    "head-kick": "fa22c549c639e62920d9f0bcc7240415cef45d9383121a0b8199a7b460c17160",
+    "head-snare": "b5e4702c8d8af16740cb3d960b01448f1bb5bac097778b1f324910e72eeb83b6",
+    "head-toms": "b964196473951c101efc7db07b2ef6fb87d9241d888f089c8bb537b85a3e78bc"
+  },
+  "full_song_or_professional_acceptance": false,
+  "prior_engineering_checks": {
+    "applicable_screen_passed": true,
+    "checks": {
+      "bass_snr": true,
+      "combined_zero_targets": true,
+      "kick_improvement_vs_current_SW_drums": true,
+      "kick_snr": true,
+      "melodic_snr": true,
+      "nonkick_percussion_snr": true
+    },
+    "full_original_screen_evaluated": false,
+    "individual_attack_or_hat_evaluated": false,
+    "off_support_vacuous_not_passed": true,
+    "professional_quality_accepted": false
+  },
+  "producer_head": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "producer_run_id": 38707008902,
+  "quality_acceptance": false,
+  "raw13": {
+    "bytes": 99896780,
+    "head": "e3ad740899c5987492bc5fea11d72851dbda5a17",
+    "id": 11957648188,
+    "name": "coherent-bass-comparison-raw13-ORION-38703723144-1",
+    "run_attempt": 1,
+    "run_id": 38703723144,
+    "sha256": "77784b506a2b584157b7da2195c9a0cd32a426c36e1daec201e7f1672290a1fd"
+  },
+  "raw13_roles": {
+    "GT_bass": "fixture/reference-bass.wav",
+    "GT_kick": "fixture/reference-kick.wav",
+    "GT_melodic": "fixture/reference-melodic.wav",
+    "GT_nonkick_percussion": "fixture/reference-nonkick_percussion.wav",
+    "GT_vocals": "fixture/reference-vocals.wav",
+    "constructed_input": "fixture/original-constructed-first30.wav",
+    "raw_FT_bass": "predictions/ft-child/ft-bass-raw/bass.wav",
+    "raw_SW_bass": "predictions/sw-six-raw/bass.wav",
+    "raw_SW_drums": "predictions/sw-six-raw/drums.wav",
+    "raw_SW_guitar": "predictions/sw-six-raw/guitar.wav",
+    "raw_SW_other": "predictions/sw-six-raw/other.wav",
+    "raw_SW_piano": "predictions/sw-six-raw/piano.wav",
+    "raw_SW_vocals": "predictions/sw-six-raw/vocals.wav"
+  },
+  "schema": "installed-refinement-fixed-public-reference-v1"
+}
