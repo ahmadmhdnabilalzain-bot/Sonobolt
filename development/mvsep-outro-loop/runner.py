@@ -97,6 +97,7 @@ def select_tail_entry(tail_report, bed_frames, *, entry_source_frame=None):
     eligible = [i for i in range(1,len(anchors)) if anchors[i] < frames
         and frames-anchors[i] <= bed_frames and 2 <= anchors[i]-anchors[i-1] <= bed_frames]
     override = entry_source_frame is not None
+    fade_onset_frame = None
     if override:
         if type(entry_source_frame) is not int or entry_source_frame not in [anchors[i] for i in eligible]:
             raise ValueError('diagnostic_entry_not_supported_or_tail_does_not_fit')
@@ -113,10 +114,14 @@ def select_tail_entry(tail_report, bed_frames, *, entry_source_frame=None):
             if math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.) > 0
             and max(levels[i:i+2]) <= (math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.))*threshold]
         if fade:
-            chosen = fade[0]
+            onset = fade[0]
+            # The fade onset begins the transition bar, not the counted bed.
+            # Use its immediate following observed downbeat; never search later.
+            fade_onset_frame = anchors[onset]
+            chosen = onset+1
             if chosen not in eligible:
-                raise ValueError('observed_fade_onset_does_not_fit_complete_original_tail')
-            reason = 'earliest_observed_anchor_before_sustained_3dB_fade'
+                raise ValueError('observed_fade_transition_does_not_fit_complete_original_tail')
+            reason = 'earliest_sustained_fade_start_then_next_observed_entry'
         else:
             reference = max(math.sqrt((levels[i]**2+levels[i+1]**2)/2.) for i in range(len(levels)-3))
             if reference <= 0 or min(levels[-2:]) <= reference*threshold:
@@ -125,6 +130,7 @@ def select_tail_entry(tail_report, bed_frames, *, entry_source_frame=None):
                 raise ValueError('no_observed_tail_entry_fits_complete_original_tail')
             chosen, reason = eligible[-1], 'latest_supported_observed_anchor_energetic_ending_fallback'
     return {'entry_frame':anchors[chosen], 'previous_bar_frame':anchors[chosen-1],
+        'fade_onset_frame':fade_onset_frame,
         'selection_reason':reason, 'explicit_diagnostic_override':override,
         'selection_is_not_phrase_classification':True, 'global_constant_BPM_used':False,
         'complete_original_tail_fits_bed':True}

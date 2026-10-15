@@ -193,7 +193,8 @@ def test_tail_selection_uses_observed_native_anchors_and_fits_complete_tail():
     anchors = list(range(0, 1025, 128))
     report = D.analyze_tail(source, drums, other, vocals, 8000, observed_downbeats_frames=anchors)
     selection = D.select_tail_entry(report, 256)
-    assert selection['entry_frame'] == 768 and selection['previous_bar_frame'] == 640
+    assert selection['entry_frame'] == 896 and selection['previous_bar_frame'] == 768
+    assert selection['fade_onset_frame'] == 768
     assert len(source) - selection['entry_frame'] <= 256
     assert selection['explicit_diagnostic_override'] is False
     assert before == [x.tobytes() for x in (source, drums, other, vocals)]
@@ -210,7 +211,7 @@ def test_explicit_tail_override_cannot_fabricate_anchor_or_truncate_original_tai
             D.select_tail_entry(report, 512, entry_source_frame=unsupported)
 
 
-def test_sustained_fade_selects_onset_not_later_tiny_declines_or_quiet_fallback():
+def test_sustained_fade_starts_transition_then_uses_exactly_next_bar_not_quiet_fallback():
     # The first four bars are energetic; the last four remain substantially quieter.
     # Small later decreases must not move the handoff deeper into the existing fade.
     levels = np.repeat(np.asarray([1., 1., 1., 1., .5, .49, .48, .47], np.float32), 128)
@@ -218,13 +219,47 @@ def test_sustained_fade_selects_onset_not_later_tiny_declines_or_quiet_fallback(
     report = D.analyze_tail(source, source.copy(), np.zeros_like(source), np.zeros_like(source), 8000,
                             observed_downbeats_frames=list(range(0, 1025, 128)))
     selection = D.select_tail_entry(report, 512)
-    assert selection['entry_frame'] == 512 and selection['previous_bar_frame'] == 384
-    assert selection['selection_reason'] == 'earliest_observed_anchor_before_sustained_3dB_fade'
+    assert selection['entry_frame'] == 640 and selection['previous_bar_frame'] == 512
+    assert selection['fade_onset_frame'] == 512
+    assert selection['selection_reason'] == 'earliest_sustained_fade_start_then_next_observed_entry'
     assert selection['explicit_diagnostic_override'] is False
     assert selection['global_constant_BPM_used'] is False
-    # A shorter bed cannot justify skipping the real fade onset and replacing only its quiet end.
+    # A shorter bed cannot skip the immediate entry after the first sustained fade.
+    # Later anchors would fit, but moving there would abandon the measured transition start.
     with pytest.raises(ValueError):
         D.select_tail_entry(report, 128)
+
+
+def test_measured_El_Haraka_fade_is_transition_start_and_complete_native_tail_fits_next_bar():
+    # Immutable bar measurements from failed AUTO run38754018097 (no synthesized audio).
+    # TAIL-MEASUREMENTS.original.json SHA256:
+    # 2e0efd16ba97f2102dc17c42edab87b56822ff20188b279bee4c357fef61d327
+    anchors = [6588540, 6697026, 6804630, 6913116, 7020720, 7128324,
+               7235928, 7344414, 7452900, 7560504, 7668108, 7776594]
+    rms = [0.19862015923199408, 0.19662699444612589, 0.19463363728458807,
+           0.1375089750335373, 0.13490881125574186, 0.14284970461023144,
+           0.13665300846984232, 0.17966909883685886, 0.17524000244526827,
+           0.174973026586704, 0.05681113556353606]
+    report = dict(source_frames=7827840, observed_downbeats_frames=anchors,
+                  bars=[dict(start_frame=start, end_frame=end, source_rms=level)
+                        for start, end, level in zip(anchors, anchors[1:], rms)])
+    selection = D.select_tail_entry(report, 862596)
+    assert selection['fade_onset_frame'] == 6913116
+    assert selection['previous_bar_frame'] == 6913116
+    assert selection['entry_frame'] == 7020720
+    assert selection['selection_reason'] == 'earliest_sustained_fade_start_then_next_observed_entry'
+    assert selection['explicit_diagnostic_override'] is False
+    assert selection['global_constant_BPM_used'] is False
+    assert selection['complete_original_tail_fits_bed'] is True
+    # The observed transition is one native donor-width bar; no global-tempo rounding.
+    assert selection['entry_frame'] - selection['previous_bar_frame'] == 107604
+    assert report['source_frames'] - selection['entry_frame'] == 807120
+    assert selection['entry_frame'] + 862596 - report['source_frames'] == 55476
+    assert selection['entry_frame'] + 862596 - 4410 >= report['source_frames']
+    # A bed one frame too short must refuse, although a later observed anchor would fit.
+    # It must not slide the transition later merely to satisfy tail containment.
+    with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
+        D.select_tail_entry(report, 807119)
 
 
 def test_one_final_saved_WAV_MP3_gain_preserves_complete_outro_PCM(tmp_path):

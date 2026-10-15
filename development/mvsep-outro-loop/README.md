@@ -47,10 +47,12 @@ and all original remaining frames must fit inside the eight-bar bed. AUTO scans
 all retained anchors that have two complete preceding and two complete following
 bars. A sustained fade begins when both following source-bar RMS values are at
 least3dB below the quadratic mean of the two preceding bar RMS values (positive reference;
-comparison inclusive at3dB). It chooses the earliest such observed anchor, so tiny
-later decreases cannot push the transition into a fade already in progress.
-If that earliest onset cannot fit the entire original tail, it refuses rather
-than using a later quiet anchor. With no such onset, an energetic-ending fallback
+comparison inclusive at3dB). The earliest such anchor is the transition START
+(`fade_onset_frame` and `previous_bar_frame`), so tiny later decreases cannot
+push the transition into a fade already in progress. The immediately following
+observed downbeat is the counted eight-bar entry (`entry_frame`). The existing
+kernel crossfades across this one preceding bar. If that immediate entry cannot
+fit the entire original tail, it refuses instead of searching any later anchor. With no such onset, an energetic-ending fallback
 may use the latest eligible anchor only when both final measured bars remain
 above minus3dB relative to the strongest earlier two-bar quadratic RMS. Otherwise
 an already-quiet or gradual tail with no supported onset refuses. Fewer than
@@ -133,3 +135,17 @@ metamorphic unity-vocal preservation through EOF, exact pre-edit prefix, observe
 bar and fit refusals, native/nonfinite/effect bounds and one final common gain.
 Their independent proposal records the final case count; no local target test
 execution is implied by source AST checks.
+
+## Corrected entry semantics after the first AUTO measurement
+
+The original run38754018097 retained measured tail energies and refused before
+rendering. Its selector treated the detected fade start as the counted entry,
+although the kernel actually transitions over the bar BEFORE that entry. This
+successor corrects that semantic mismatch only. The observed156.76s fade start
+is the transition start; the next observed159.20s downbeat is the counted entry.
+This is arithmetic from retained metadata, not a new render or listening claim.
+The threshold, earliest-onset search, native anchors, bed length, complete vocal
+tail, assembly, single master, resource limits and quality refusals are unchanged.
+For energetic fallback or an explicit diagnostic entry, fade_onset_frame is null;
+those modes do not claim to have found a fade onset. The prior refusal remains
+historical evidence, with no diagnostic override used to bypass it.

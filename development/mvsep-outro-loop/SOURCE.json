@@ -27,6 +27,15 @@
   ],
   "ending_fade_frames": 4410,
   "ending_fade_may_touch_original_vocal_frames": false,
+  "entry_semantic_correction_evidence": {
+    "compact_bytes": 9654,
+    "compact_sha256": "ab5211b00ccbe6cab439f0acdbbae9e419a26926f85fa58fe6aa895905cbb487",
+    "head": "8ab8d0ed51363d7988e63c6cf3a3d990780555f1",
+    "original_refusal_preserved": true,
+    "raw_measurement_sha256": "2e0efd16ba97f2102dc17c42edab87b56822ff20188b279bee4c357fef61d327",
+    "run_id": 38754018097,
+    "scope": "metadata_and_source_semantics_only_no_new_audio_measurement"
+  },
   "existing_handoff_maximum_M_and_S_delta_LU": 3.0,
   "grid_origin": {
     "full_grid_is_not_a_constant_BPM_extrapolation": true,
@@ -62,14 +71,14 @@
     "tail-preview.wav",
     "RESULT.json"
   ],
-  "parent": "287f1c955b5e90a9e471433eb7562bfa95d7a6df",
+  "parent": "8ab8d0ed51363d7988e63c6cf3a3d990780555f1",
   "permanent_test_count": 135,
   "private_URL_environment": "DJAI_MVSEP_OUTRO_INPUTS",
   "prospective_tests": {
     "inherited_intro": 17,
-    "new": 19,
-    "separate_author": "architecture_path",
-    "total": 36
+    "new": 20,
+    "separate_author": "outro_entry_regressions",
+    "total": 37
   },
   "provider_job_identifiers_committed": false,
   "required_outer_guard": {
@@ -201,7 +210,9 @@
   ],
   "tail_selection": {
     "comparison": "both_complete_forward_bars_RMS_less_than_or_equal_reference_times_10_power_minus_3_over_20",
+    "counted_entry": "immediate_observed_downbeat_after_detected_fade_onset",
     "explicit_entry_override": "diagnostic_only_must_still_be_observed_and_fit_complete_original_tail",
+    "fade_onset_frame": "previous_bar_frame_for_detected_fade_otherwise_null",
     "fallback": "latest_eligible_observed_anchor_only_without_significant_fade_or_quiet_tail_evidence",
     "following_confirmation_bars": 2,
     "forward_drop_dB": 3.0,
@@ -210,9 +221,9 @@
     "preceding_reference": "quadratic_RMS_of_two_source_bar_RMS_values",
     "preceding_reference_bars": 2,
     "quiet_tail_check": "last_two_bars_must_each_exceed_minus_3dB_of_strongest_earlier_two_bar_quadratic_RMS",
-    "rule": "earliest_global_observed_anchor_before_sustained_forward_fade",
+    "rule": "earliest_global_sustained_fade_onset_is_transition_start_then_immediate_following_observed_entry",
     "threshold_tuning": false,
-    "unsupported_earliest_fade_onset": "refuse_no_later_quiet_tail_fallback"
+    "unsupported_earliest_fade_onset": "refuse_if_immediate_following_entry_cannot_fit_no_later_search"
   },
   "vocal_preservation": {
     "component": "saved_original_MVSEP_vocal_stem_estimate",
