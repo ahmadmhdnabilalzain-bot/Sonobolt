@@ -80,7 +80,7 @@ jobs:
           development/mvsep-intro-loop/test_runner.py development/mvsep-outro-loop/test_runner.py --junitxml=verification/mvsep-outro-tests.xml
       - name: Require all prospective controls and original guard
         env:
-          EXPECTED_CONTROLS: '38'
+          EXPECTED_CONTROLS: '42'
         shell: python
         run: |
           import hashlib,json,os,pathlib,xml.etree.ElementTree as ET
@@ -149,7 +149,8 @@ jobs:
           choice=a['selection'];assert choice['explicit_diagnostic_override'] is False and choice['selection_is_not_phrase_classification'] is True and choice['global_constant_BPM_used'] is False and choice['complete_original_tail_fits_bed'] is True
           entry,previous=choice['entry_frame'],choice['previous_bar_frame'];assert type(entry) is int and type(previous) is int and 0<=previous<entry<a['source_frames']
           anchors=a['observed_downbeats_frames'];assert entry in anchors and anchors.index(entry)>0 and anchors[anchors.index(entry)-1]==previous
-          onset=choice['fade_onset_frame'];assert (onset==previous and choice['selection_reason']=='earliest_sustained_fade_start_then_next_observed_entry') if onset is not None else choice['selection_reason']=='latest_supported_observed_anchor_energetic_ending_fallback'
+          partial=a['terminal_partial'];assert partial['start_frame']==anchors[-1] and partial['end_frame']==a['source_frames'] and partial['frames']==a['source_frames']-anchors[-1] and partial['is_complete_observed_bar'] is False
+          onset=choice['fade_onset_frame'];assert (onset==previous and choice['selection_reason']=='earliest_terminal_fade_start_then_next_observed_entry') if onset is not None else choice['selection_reason']=='latest_supported_observed_anchor_energetic_ending_fallback'
           if mode=='render':
               export=work/'export';r=json.loads((export/'RESULT.json').read_bytes())
               assert r['schema']=='saved-stem-intro-outro-case-v1' and r['status']=='rendered_engineering_candidate' and r['published_musical_quality'] is False

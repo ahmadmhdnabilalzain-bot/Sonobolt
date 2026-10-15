@@ -43,24 +43,35 @@ reports source/drums/other/vocals RMS, sample peaks, and the strongest50ms RMS
 rise location where a positive rise exists. A rise is not a phonation onset.
 
 An eligible entry must be an observed downbeat with its preceding observed bar,
-and all original remaining frames must fit inside the eight-bar bed. AUTO scans
-all retained anchors that have two complete preceding and two complete following
-bars. A sustained fade begins when both following source-bar RMS values are at
-least3dB below the quadratic mean of the two preceding bar RMS values (positive reference;
-comparison inclusive at3dB). The earliest such anchor is the transition START
-(`fade_onset_frame` and `previous_bar_frame`), so tiny later decreases cannot
-push the transition into a fade already in progress. The immediately following
-observed downbeat is the counted eight-bar entry (`entry_frame`). The existing
-kernel crossfades across this one preceding bar. If that immediate entry cannot
-fit the entire original tail, it refuses instead of searching any later anchor. With no such onset, an energetic-ending fallback
-may use the latest eligible anchor only when both final measured bars remain
-above minus3dB relative to the strongest earlier two-bar quadratic RMS. Otherwise
-an already-quiet or gradual tail with no supported onset refuses. Fewer than
-four complete bars or an all-zero reference cannot support AUTO selection.
-This is one declared engineering heuristic, not a music-production standard, not verse, last-word,
-lead-vocal or phrase classification, and has not been tuned on measured song
-energy. The fixed case uses retained late anchors, not an arbitrary whole-song
-search. An explicit diagnostic override remains separate and labelled.
+and all original remaining frames must fit inside the eight-bar bed. AUTO uses
+the same3dB threshold against the quadratic RMS reference of the two preceding
+complete bars, but now requires the drop to persist through EVERY subsequent
+complete interval and the separately measured last-anchor-to-EOF partial.
+A temporary drop followed by an energetic rebound is not a terminal fade.
+
+`terminal_partial` has native start/end frames, frame count, duration, per-role
+RMS/peak/energy-rise observations and source_rms, with is_complete_observed_bar
+false. It does not add a grid anchor or invent a complete bar. When the final
+observed anchor equals EOF it is explicitly empty, with null RMS/peak values.
+Otherwise a missing, malformed or contradictory partial refuses selection.
+
+Confirmation requires either at least two complete low intervals, or one
+complete low interval followed by a measured EOF partial lasting at least0.4s.
+The0.4s minimum is an explicit engineering evidence-duration policy based on
+the existing meter window; it is not proof of a second bar, phrase or phonation.
+With no following partial, one complete low bar alone cannot confirm a fade.
+The earliest qualifying terminal onset is the transition START (fade_onset_frame
+and previous_bar_frame). Its immediately following observed anchor is entry_frame.
+If that entry cannot fit the full original tail, it refuses without searching
+later. fade_confirmation reports which of the two evidence forms was used.
+
+Without a terminal fade, the latest-anchor energetic fallback is permitted only
+when ALL measured tail intervals, including a nonempty EOF partial, remain above
+minus3dB of the strongest two-complete-interval quadratic reference. An earlier
+quiet break cannot be bypassed by that fallback. No adequate nonzero evidence
+means refusal. A diagnostic override remains explicit, supported and labelled;
+it is not used by the primary render. This rule is an arrangement estimate,
+not a production standard or a musical-section, last-word or voice-absence label.
 The observed preceding-bar width must be within3% of the accepted bed's median
 bar width before render; actual widths and that support are reported. Nothing
 time-stretches the source or assumes every observed bar has equal duration.
@@ -169,3 +180,13 @@ The prefix/body result is saved before its corresponding refusal. Both measured
 handoff reports are saved before the unchanged3LU status gate. No second meter
 is run for these receipts, and no raw exception strings or private URLs enter
 them. A refusal still fails the run and does not approve its retained audio.
+
+## Terminal-persistence correction after measured handoff refusal
+
+The preceding diagnostic proved prefix/body equality, while the selected outro
+handoff failed its unchanged momentary3LU policy. Retained complete-bar energies
+also show the earlier two-bar drop later rebounding. This successor changes
+timing evidence only, measuring the previously omitted native EOF partial and
+requiring terminal persistence. It does not assume a particular later entry or
+that a new render will pass. Donor, bed gain, vocal unity through EOF, audio
+assembly, one master, original3LU gate and all diagnostic snapshots stay unchanged.

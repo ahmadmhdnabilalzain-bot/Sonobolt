@@ -221,7 +221,7 @@ def test_sustained_fade_starts_transition_then_uses_exactly_next_bar_not_quiet_f
     selection = D.select_tail_entry(report, 512)
     assert selection['entry_frame'] == 640 and selection['previous_bar_frame'] == 512
     assert selection['fade_onset_frame'] == 512
-    assert selection['selection_reason'] == 'earliest_sustained_fade_start_then_next_observed_entry'
+    assert selection['selection_reason'] == 'earliest_terminal_fade_start_then_next_observed_entry'
     assert selection['explicit_diagnostic_override'] is False
     assert selection['global_constant_BPM_used'] is False
     # A shorter bed cannot skip the immediate entry after the first sustained fade.
@@ -230,7 +230,7 @@ def test_sustained_fade_starts_transition_then_uses_exactly_next_bar_not_quiet_f
         D.select_tail_entry(report, 128)
 
 
-def test_measured_El_Haraka_fade_is_transition_start_and_complete_native_tail_fits_next_bar():
+def test_retained_El_Haraka_full_bars_cannot_be_accepted_without_measured_EOF_partial():
     # Immutable bar measurements from failed AUTO run38754018097 (no synthesized audio).
     # TAIL-MEASUREMENTS.original.json SHA256:
     # 2e0efd16ba97f2102dc17c42edab87b56822ff20188b279bee4c357fef61d327
@@ -240,26 +240,15 @@ def test_measured_El_Haraka_fade_is_transition_start_and_complete_native_tail_fi
            0.1375089750335373, 0.13490881125574186, 0.14284970461023144,
            0.13665300846984232, 0.17966909883685886, 0.17524000244526827,
            0.174973026586704, 0.05681113556353606]
-    report = dict(source_frames=7827840, observed_downbeats_frames=anchors,
+    report = dict(rate=44100, source_frames=7827840, observed_downbeats_frames=anchors,
                   bars=[dict(start_frame=start, end_frame=end, source_rms=level)
                         for start, end, level in zip(anchors, anchors[1:], rms)])
-    selection = D.select_tail_entry(report, 862596)
-    assert selection['fade_onset_frame'] == 6913116
-    assert selection['previous_bar_frame'] == 6913116
-    assert selection['entry_frame'] == 7020720
-    assert selection['selection_reason'] == 'earliest_sustained_fade_start_then_next_observed_entry'
-    assert selection['explicit_diagnostic_override'] is False
-    assert selection['global_constant_BPM_used'] is False
-    assert selection['complete_original_tail_fits_bed'] is True
-    # The observed transition is one native donor-width bar; no global-tempo rounding.
-    assert selection['entry_frame'] - selection['previous_bar_frame'] == 107604
-    assert report['source_frames'] - selection['entry_frame'] == 807120
-    assert selection['entry_frame'] + 862596 - report['source_frames'] == 55476
-    assert selection['entry_frame'] + 862596 - 4410 >= report['source_frames']
-    # A bed one frame too short must refuse, although a later observed anchor would fit.
-    # It must not slide the transition later merely to satisfy tail containment.
-    with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
-        D.select_tail_entry(report, 807119)
+    # The old run never measured the partial interval7776594..7827840.
+    # Full-bar RMS includes a rebound, so it cannot certify the ending by itself.
+    # Do not invent this song's missing EOF RMS just to make the selector accept it.
+    assert 'terminal_partial' not in report
+    with pytest.raises(ValueError, match='terminal_partial_evidence_missing_or_invalid'):
+        D.select_tail_entry(report, 862596)
 
 
 def test_one_final_saved_WAV_MP3_gain_preserves_complete_outro_PCM(tmp_path):
@@ -393,3 +382,81 @@ def test_failed_handoff_retains_immutable_numeric_snapshots_without_success_or_d
     assert (root/'export/full.wav').is_file() and (root/'export/full.mp3').is_file()
     for path in (root/'export/RESULT.json', root/'export/outro.wav', root/'export/tail-preview.wav'):
         assert not path.exists()
+
+
+def terminal_tail_fixture(levels, *, partial_frames=3200, partial_level=.5):
+    # Native8kHz stereo, .5-second complete intervals; EOF evidence is separate.
+    complete = np.repeat(np.asarray(levels, np.float32), 4000)
+    samples = np.concatenate((complete, np.full(partial_frames, partial_level, np.float32)))
+    source = np.column_stack((samples, samples)).astype(np.float32)
+    anchors = list(range(0, len(complete)+1, 4000))
+    report = D.analyze_tail(source, source.copy(), np.zeros_like(source), np.zeros_like(source), 8000,
+                            observed_downbeats_frames=anchors)
+    return source, anchors, report
+
+
+def test_analyze_tail_measures_partial_EOF_without_inventing_complete_bar_or_anchor():
+    source, anchors, report = terminal_tail_fixture([1., 1., 1., .5])
+    partial = report['terminal_partial']
+    assert report['observed_downbeats_frames'] == anchors
+    assert len(report['bars']) == len(anchors)-1
+    assert partial['start_frame'] == anchors[-1] == 16000
+    assert partial['end_frame'] == len(source) == 19200
+    assert partial['frames'] == 3200 and partial['duration_seconds'] == .4
+    assert partial['is_complete_observed_bar'] is False and partial['status'] == 'measured'
+    assert partial['source_rms'] == partial['roles']['source']['rms'] == .5
+    assert partial['roles']['source']['sample_peak'] == .5
+    assert len(source) not in report['observed_downbeats_frames']
+    _, empty_anchors, empty = terminal_tail_fixture([1., 1., .5, .5], partial_frames=0)
+    assert empty['terminal_partial']['status'] == 'empty_at_observed_EOF'
+    assert empty['terminal_partial']['frames'] == 0
+    assert empty['terminal_partial']['duration_seconds'] == 0.
+    assert empty['terminal_partial']['source_rms'] is None
+    assert empty['observed_downbeats_frames'] == empty_anchors
+    selection = D.select_tail_entry(empty, 8000)
+    assert selection['fade_onset_frame'] == 8000 and selection['entry_frame'] == 12000
+    assert selection['fade_confirmation'] == 'two_complete_intervals'
+
+
+def test_terminal_fade_ignores_temporary_dip_rebound_and_never_searches_later_to_fit():
+    # The early low pair is followed by a high rebound. Only the later fade persists.
+    source, anchors, report = terminal_tail_fixture([1., 1., .5, .5, 1., .5, .5])
+    selection = D.select_tail_entry(report, 16000)
+    assert selection['fade_onset_frame'] == selection['previous_bar_frame'] == 20000
+    assert selection['entry_frame'] == 24000
+    assert selection['selection_reason'] == 'earliest_terminal_fade_start_then_next_observed_entry'
+    assert selection['fade_confirmation'] == 'two_complete_intervals'
+    assert selection['explicit_diagnostic_override'] is False
+    assert selection['global_constant_BPM_used'] is False
+    assert len(source)-selection['entry_frame'] == 7200
+    # A later observed entry28000 could fit, but must not replace the selected onset.
+    with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
+        D.select_tail_entry(report, 7199)
+
+
+def test_one_complete_terminal_fade_requires_400ms_of_noncontradictory_EOF_evidence():
+    _, _, report = terminal_tail_fixture([1., 1., 1., .5], partial_frames=3200)
+    selection = D.select_tail_entry(report, 8000)
+    assert selection['previous_bar_frame'] == selection['fade_onset_frame'] == 12000
+    assert selection['entry_frame'] == 16000
+    assert selection['fade_confirmation'] == 'one_complete_interval_plus_EOF_partial_at_least_400ms'
+    for kwargs in (dict(partial_frames=3199), dict(partial_level=1.), dict(partial_frames=0)):
+        _, _, unsupported = terminal_tail_fixture([1., 1., 1., .5], **kwargs)
+        with pytest.raises(ValueError, match='no_supported_terminal_fade_or_energetic_tail'):
+            D.select_tail_entry(unsupported, 8000)
+
+
+def test_missing_or_malformed_terminal_partial_evidence_refuses_before_selection():
+    _, _, report = terminal_tail_fixture([1., 1., 1., .5])
+    mutations = [('start_frame', 16001), ('end_frame', 19199), ('frames', 3199),
+                 ('duration_seconds', .5), ('is_complete_observed_bar', True),
+                 ('status', 'invented_complete_bar'), ('source_rms', float('nan'))]
+    absent = json.loads(json.dumps(report))
+    absent.pop('terminal_partial')
+    with pytest.raises(ValueError, match='terminal_partial_evidence_missing_or_invalid'):
+        D.select_tail_entry(absent, 8000)
+    for key, value in mutations:
+        malformed = json.loads(json.dumps(report))
+        malformed['terminal_partial'][key] = value
+        with pytest.raises(ValueError, match='terminal_partial_evidence_missing_or_invalid'):
+            D.select_tail_entry(malformed, 8000)

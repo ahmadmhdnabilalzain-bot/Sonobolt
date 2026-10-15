@@ -55,24 +55,29 @@ def analyze_tail(source, drums, other, vocals, rate, *, observed_downbeats_frame
             or type(rate) is not int or not 8000 <= rate <= 192000):
         raise ValueError('tail_native_geometry_mismatch')
     anchors = observed_anchors(observed_downbeats_frames, len(source))
-    bars = []
-    for start, end in zip(anchors, anchors[1:]):
+    intervals = []
+    for start, end in list(zip(anchors, anchors[1:]))+[(anchors[-1],len(source))]:
         row = {'start_frame': start, 'end_frame': end, 'roles': {}}
         for role, value in arrays.items():
             part = value[start:end].astype(np.float64)
-            rms = float(np.sqrt(np.mean(part*part)))
+            rms = float(np.sqrt(np.mean(part*part))) if len(part) else None
             window = max(1, round(rate*.05))
             levels = [float(np.sqrt(np.mean(part[i:i+window]**2))) for i in range(0,len(part),window)]
             rise = np.diff(levels)
-            row['roles'][role] = {'rms': rms, 'sample_peak': float(np.max(np.abs(part))),
+            row['roles'][role] = {'rms': rms, 'sample_peak': float(np.max(np.abs(part))) if len(part) else None,
                 'strongest_50ms_RMS_rise_frame': start+(int(np.argmax(rise))+1)*window
                     if len(rise) and float(np.max(rise)) > 0 else None,
                 'rise_is_not_phonation_or_phrase_truth': True}
         row['source_rms'] = row['roles']['source']['rms']
-        bars.append(row)
+        intervals.append(row)
+    remaining = len(source)-anchors[-1]
+    terminal_partial = {**intervals[-1], 'frames':remaining,'duration_seconds':remaining/rate,
+        'is_complete_observed_bar':False,
+        'status':'measured' if remaining else 'empty_at_observed_EOF'}
+    bars = intervals[:-1]
     return {'schema': 'observed-tail-bar-energy-v1', 'status':'tail_analysis_complete',
         'rate': rate, 'source_frames':len(source),
-        'observed_downbeats_frames':anchors, 'bars':bars,
+        'observed_downbeats_frames':anchors, 'bars':bars, 'terminal_partial':terminal_partial,
         'original_vocal_stem_PCM_sha256':pcm_hash(vocals),
         'selection_is_not_phrase_classification':True,
         'limitations':['RMS changes and strongest energy rises do not identify lyrics or exact vocal activity.',
@@ -94,43 +99,65 @@ def select_tail_entry(tail_report, bed_frames, *, entry_source_frame=None):
                 or type(row['source_rms']) not in (int,float) or not math.isfinite(row['source_rms'])
                 or row['source_rms'] < 0):
             raise ValueError('tail_bar_evidence_invalid')
+    partial = tail_report.get('terminal_partial')
+    rate = tail_report.get('rate')
+    partial_frames = frames-anchors[-1]
+    if (not isinstance(partial,dict) or type(rate) is not int or not 8000 <= rate <= 192000
+            or type(partial.get('start_frame')) is not int or type(partial.get('end_frame')) is not int
+            or partial.get('start_frame') != anchors[-1] or partial.get('end_frame') != frames
+            or type(partial.get('frames')) is not int or partial['frames'] != partial_frames
+            or type(partial.get('duration_seconds')) not in (int,float)
+            or not math.isfinite(partial['duration_seconds'])
+            or partial['duration_seconds'] != partial_frames/rate
+            or partial.get('is_complete_observed_bar') is not False
+            or partial.get('status') != ('measured' if partial_frames else 'empty_at_observed_EOF')
+            or (partial_frames and (type(partial.get('source_rms')) not in (int,float)
+                or not math.isfinite(partial['source_rms']) or partial['source_rms'] < 0))
+            or (not partial_frames and partial.get('source_rms') is not None)):
+        raise ValueError('terminal_partial_evidence_missing_or_invalid')
+    terminal_levels = [partial['source_rms']] if partial_frames else []
     eligible = [i for i in range(1,len(anchors)) if anchors[i] < frames
         and frames-anchors[i] <= bed_frames and 2 <= anchors[i]-anchors[i-1] <= bed_frames]
     override = entry_source_frame is not None
     fade_onset_frame = None
+    fade_confirmation = None
     if override:
         if type(entry_source_frame) is not int or entry_source_frame not in [anchors[i] for i in eligible]:
             raise ValueError('diagnostic_entry_not_supported_or_tail_does_not_fit')
         chosen = anchors.index(entry_source_frame)
         reason = 'explicit_diagnostic_observed_anchor_estimate'
     else:
-        if len(bars) < 4:
-            raise ValueError('two_before_and_two_after_bar_evidence_required')
+        if len(bars) < 3:
+            raise ValueError('two_before_and_complete_forward_terminal_evidence_required')
         levels = [row['source_rms'] for row in bars]
         threshold = 10.**(-3./20.)
-        # Use the quadratic RMS reference of the two preceding bars. Both forward
-        # bars must sustain the drop; a tiny later decline cannot move onset.
-        fade = [i for i in range(2,len(bars)-1)
-            if math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.) > 0
-            and max(levels[i:i+2]) <= (math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.))*threshold]
+        fade = []
+        for i in range(2,len(levels)):
+            complete = len(levels)-i
+            confirmation = ('two_complete_intervals' if complete >= 2 else
+                'one_complete_interval_plus_EOF_partial_at_least_400ms'
+                if complete == 1 and partial_frames/rate >= .4 else None)
+            reference = math.sqrt((levels[i-2]**2+levels[i-1]**2)/2.)
+            # A temporary break is not terminal: every remaining measured
+            # complete interval AND the separately measured EOF partial must stay low.
+            if confirmation and reference > 0 and max(levels[i:]+terminal_levels) <= reference*threshold:
+                fade.append((i,confirmation))
         if fade:
-            onset = fade[0]
-            # The fade onset begins the transition bar, not the counted bed.
-            # Use its immediate following observed downbeat; never search later.
+            onset,fade_confirmation = fade[0]
             fade_onset_frame = anchors[onset]
             chosen = onset+1
             if chosen not in eligible:
                 raise ValueError('observed_fade_transition_does_not_fit_complete_original_tail')
-            reason = 'earliest_sustained_fade_start_then_next_observed_entry'
+            reason = 'earliest_terminal_fade_start_then_next_observed_entry'
         else:
-            reference = max(math.sqrt((levels[i]**2+levels[i+1]**2)/2.) for i in range(len(levels)-3))
-            if reference <= 0 or min(levels[-2:]) <= reference*threshold:
-                raise ValueError('quiet_tail_without_supported_fade_onset')
+            reference = max(math.sqrt((levels[i]**2+levels[i+1]**2)/2.) for i in range(len(levels)-1))
+            if reference <= 0 or min(levels+terminal_levels) <= reference*threshold:
+                raise ValueError('no_supported_terminal_fade_or_energetic_tail')
             if not eligible:
                 raise ValueError('no_observed_tail_entry_fits_complete_original_tail')
             chosen, reason = eligible[-1], 'latest_supported_observed_anchor_energetic_ending_fallback'
     return {'entry_frame':anchors[chosen], 'previous_bar_frame':anchors[chosen-1],
-        'fade_onset_frame':fade_onset_frame,
+        'fade_onset_frame':fade_onset_frame, 'fade_confirmation':fade_confirmation,
         'selection_reason':reason, 'explicit_diagnostic_override':override,
         'selection_is_not_phrase_classification':True, 'global_constant_BPM_used':False,
         'complete_original_tail_fits_bed':True}
