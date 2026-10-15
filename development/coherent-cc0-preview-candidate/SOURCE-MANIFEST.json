@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/coherent-cc0-preview.yml": {
+      "bytes": 13727,
+      "sha256": "155444aee10141ac2a7a4a4035dd54ba6340da0b3d808e321ae55fd8a30d0eb2"
+    },
+    "development/coherent-cc0-preview-candidate/README.md": {
+      "bytes": 7984,
+      "sha256": "72648404b335d7038419d5b9ee10e0e70a67d68f7f88e78f37881ee434f2df44"
+    },
+    "development/coherent-cc0-preview-candidate/SOURCES.json": {
+      "bytes": 11345,
+      "sha256": "f3783d240e6d4b44cde3d631c02a2f6576a120c6c775320f307f01c8ea794653"
+    },
+    "development/coherent-cc0-preview-candidate/fixture.py": {
+      "bytes": 19820,
+      "sha256": "a1c171beada88b19d0ba17ccab7bc371a40230e3611c0b021f83fa26f20f4905"
+    },
+    "development/coherent-cc0-preview-candidate/test_fixture.py": {
+      "bytes": 14406,
+      "sha256": "f5cd2b9d2d7d531248ee4427eb080970b7ad743314ea2bb18fb10cb2a89584c1"
+    }
+  },
+  "parent": "49ff75317c32c7d0fa45c6c48db73b9ea57805d2",
+  "schema": "coherent-public-cc0-preview-source-manifest-v1",
+  "scope": "Two fixed public CC0 five-layer HQ preview kits; whole native streams retained and genuine common first30s controlledsum; no models, originalmaster/hat/vocalpositive/genre/quality claims"
+}

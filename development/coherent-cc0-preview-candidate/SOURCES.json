@@ -1,0 +1,272 @@
+{
+  "schema": "two-coherent-cc0-hq-preview-source-v1",
+  "parent": "49ff75317c32c7d0fa45c6c48db73b9ea57805d2",
+  "cases": {
+    "ORION": {
+      "name": "Orion",
+      "pack_id": 34410,
+      "pack_url": "https://freesound.org/people/deadrobotmusic/packs/34410/",
+      "publisher": "deadrobotmusic",
+      "original_declared_seconds": 60.0,
+      "members": {
+        "kick": {
+          "sound_id": 623303,
+          "title": "Orion Kick",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623303/",
+          "pack_id": 34410,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34410/"
+          ],
+          "page_html_bytes": 37796,
+          "page_html_sha256": "6477b22502c964c194ae95c0f3c60b671bf1309638dc3db720119a5d9ed4c451",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623303_11532701-hq.mp3",
+          "declared_original_duration_seconds": 60.0
+        },
+        "bass": {
+          "sound_id": 623300,
+          "title": "Orion Bass",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623300/",
+          "pack_id": 34410,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34410/"
+          ],
+          "page_html_bytes": 37759,
+          "page_html_sha256": "21e0e53ce165de25880ccefc9863b8d95bb81b2a4b498056b0b36c152b8be1fc",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623300_11532701-hq.mp3",
+          "declared_original_duration_seconds": 60.0
+        },
+        "snare": {
+          "sound_id": 623306,
+          "title": "Orion Snare",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623306/",
+          "pack_id": 34410,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34410/"
+          ],
+          "page_html_bytes": 37808,
+          "page_html_sha256": "84456bf0c71ee3a609c1d7e59ebafb1a867d25efc23801a18f4db27dee0124fd",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623306_11532701-hq.mp3",
+          "declared_original_duration_seconds": 60.0
+        },
+        "percussion": {
+          "sound_id": 623301,
+          "title": "Orion Percussion",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623301/",
+          "pack_id": 34410,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34410/"
+          ],
+          "page_html_bytes": 37831,
+          "page_html_sha256": "57371344d60948d0b0ffb7e7c7cc41f64cea27d9c1cacc9dfd1f47bad4dd6620",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623301_11532701-hq.mp3",
+          "declared_original_duration_seconds": 60.0
+        },
+        "main_synth": {
+          "sound_id": 623302,
+          "title": "Orion Main Synth",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623302/",
+          "pack_id": 34410,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34410/"
+          ],
+          "page_html_bytes": 39290,
+          "page_html_sha256": "e7d17575fa388d1875995251c3e3b87305a050736db997b118ad7e58be876afc",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623302_11532701-hq.mp3",
+          "declared_original_duration_seconds": 60.0
+        }
+      }
+    },
+    "WEB_CRAWLER": {
+      "name": "Web Crawler",
+      "pack_id": 34406,
+      "pack_url": "https://freesound.org/people/deadrobotmusic/packs/34406/",
+      "publisher": "deadrobotmusic",
+      "original_declared_seconds": 41.3793,
+      "members": {
+        "kick": {
+          "sound_id": 623186,
+          "title": "Web Crawler Kick",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623186/",
+          "pack_id": 34406,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34406/"
+          ],
+          "page_html_bytes": 37857,
+          "page_html_sha256": "0e05dfe97d0952b8e2ccc886c69825f633b9068151671b684f3a1e7373ac76f0",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623186_11532701-hq.mp3",
+          "declared_original_duration_seconds": 41.3793
+        },
+        "bass": {
+          "sound_id": 623189,
+          "title": "Web Crawler Bass",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623189/",
+          "pack_id": 34406,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34406/"
+          ],
+          "page_html_bytes": 44121,
+          "page_html_sha256": "00bda6b50d5cc05b95cad256ce558eff5bff7c77e51e9a911e780910073138d8",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623189_11532701-hq.mp3",
+          "declared_original_duration_seconds": 41.3793
+        },
+        "snare": {
+          "sound_id": 623191,
+          "title": "Web Crawler Snare",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623191/",
+          "pack_id": 34406,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34406/"
+          ],
+          "page_html_bytes": 37832,
+          "page_html_sha256": "f026bee6b78deb4fc8b4547945009968d131320180bb99faa9ad736ac5be4386",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623191_11532701-hq.mp3",
+          "declared_original_duration_seconds": 41.3793
+        },
+        "percussion": {
+          "sound_id": 623192,
+          "title": "Web Crawler Percussion",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623192/",
+          "pack_id": 34406,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34406/"
+          ],
+          "page_html_bytes": 37895,
+          "page_html_sha256": "70f7b2767c6a12654bc56ac13415a24e4584d2c396dc045d9a8eac269b0c88a4",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623192_11532701-hq.mp3",
+          "declared_original_duration_seconds": 41.3793
+        },
+        "main_synth": {
+          "sound_id": 623193,
+          "title": "Web Crawler Main Synth",
+          "page_url": "https://freesound.org/people/deadrobotmusic/sounds/623193/",
+          "pack_id": 34406,
+          "pack_membership_links": [
+            "/people/deadrobotmusic/packs/34406/"
+          ],
+          "page_html_bytes": 37929,
+          "page_html_sha256": "290abc88a1d045657242c84b974c838afe268bb0f2dcf79950fa8d4a9be3790c",
+          "cc0_license_links": [
+            "http://creativecommons.org/publicdomain/zero/1.0/"
+          ],
+          "public_hq_preview_mp3_url": "https://cdn.freesound.org/previews/623/623193_11532701-hq.mp3",
+          "declared_original_duration_seconds": 41.3793
+        }
+      }
+    }
+  },
+  "case_order": [
+    "ORION",
+    "WEB_CRAWLER"
+  ],
+  "roles": [
+    "kick",
+    "bass",
+    "snare",
+    "percussion",
+    "main_synth"
+  ],
+  "native_admission": {
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "test_seconds": 30,
+    "test_frames": 1323000,
+    "max_full_preview_seconds": 90,
+    "resample": false,
+    "pad": false,
+    "time_alignment_fit": false,
+    "per_layer_gain": 1.0
+  },
+  "limits": {
+    "metadata_per_request_bytes": 2097152,
+    "media_per_request_bytes": 8388608,
+    "request_seconds": 120,
+    "whole_acquire_seconds": 300,
+    "whole_build_seconds": 300,
+    "metadata_total_bytes": 16777216,
+    "media_total_bytes": 83886080,
+    "decode_process_seconds": 90
+  },
+  "research_witnesses": {
+    "AUDIT.json": {
+      "path": ".runtime/coherent-cc0-kit-audit/AUDIT.json",
+      "bytes": 4935,
+      "sha256": "13b59aa41d2f111fcc69a3293e06296cf811f5a18eb597574657cf2562b63d4a"
+    },
+    "METADATA-INVENTORY.json": {
+      "path": ".runtime/coherent-cc0-kit-audit/METADATA-INVENTORY.json",
+      "bytes": 30462,
+      "sha256": "112af416b962844eb16b55c21ba9b8bf88f01e29e333f351288b53a331d3558a"
+    }
+  },
+  "public_preview_documentation": {
+    "url": "https://freesound.org/docs/api/overview.html",
+    "file": "official-api-overview.html",
+    "bytes": 19835,
+    "sha256": "6f2b7dfd15bb72fa6b90028f0eb7148d94511eb75d39f80f4cb15e852add4c3a",
+    "finding": "Automatically generated MP3/OGG previews differ from original uploaded files; preview retrieval does not require OAuth2, original API download requires OAuth2."
+  },
+  "criteria": {
+    "path": "development/stem-variety-runner-candidate/CRITERIA.json",
+    "bytes": 980,
+    "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734",
+    "value": {
+      "schema": "fixed-five-group-variety-screen-v1",
+      "before_first_measurement": true,
+      "positive_group_raw_snr_db_min": 10,
+      "positive_group_absent_energy_fraction_of_reference_max": 0.01,
+      "combined_zero_target_energy_fraction_of_actual_mixture_max": 0.01,
+      "kick_attack_crossing_absolute_error_seconds_max": 0.01,
+      "kick_improvement_vs_current_broad_drums_db_min": 3,
+      "improvement_applies_when": "Both kick and nonkick_percussion reference energies are positive; single-kick retention is evaluated by absolute reconstruction and bleed, not removal of nonexistent percussion.",
+      "attack_applies_when": "Kick reference energy is positive; every declared kick reference crossing must be present and preserved within10ms under unchanged fixed reference-relative200ms crossing diagnostic.",
+      "groups": [
+        "vocals",
+        "melodic",
+        "bass",
+        "kick",
+        "nonkick_percussion"
+      ],
+      "fitting_EQ_per_group_normalization": false,
+      "perceptual_or_universal_acceptance": false
+    }
+  },
+  "no_login_auth_original_download_or_model": true,
+  "media_sha256": "Unavailable from publisher metadata; freeze observed HTTPS bytes before decoding, never invent expected media digest.",
+  "rights": "Current publisher CC0 declaration per sound; snapshot and refresh semantic witness; no independent third-party-rights guarantee.",
+  "support_semantics": "Each selected lane contributes native first30s; full-window contribution support, no validated individual-hit onset or off-support silence truth.",
+  "qualification": {
+    "original_master": false,
+    "isolated_hat_GT": false,
+    "vocal_GT": false,
+    "genre_or_unseen": false,
+    "professional": false
+  },
+  "media_acquired_or_decoded": false
+}
