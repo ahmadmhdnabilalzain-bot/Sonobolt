@@ -1,0 +1,27 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/joint-rhythm-reallocation.yml": {
+      "bytes": 19727,
+      "sha256": "74ba3c57a8db700f4dff4a7073d1b143cd3ee38124e706baef1c677c8b2a7f37"
+    },
+    "development/joint-rhythm-reallocation/README.md": {
+      "bytes": 5678,
+      "sha256": "1ff1aa57b2108af89ef3130f34ba0f48168cd6149344afe967480dd623d26040"
+    },
+    "development/joint-rhythm-reallocation/SOURCE.json": {
+      "bytes": 11648,
+      "sha256": "23b4d0d3e52eaca487b9769b544c241ff0f529bb9fcbb5070e4cb0024b973a8b"
+    },
+    "development/joint-rhythm-reallocation/provider.py": {
+      "bytes": 21671,
+      "sha256": "83deebae176ea818617329726e499027ab61aef63154dd083a276be52fcf5e14"
+    },
+    "development/joint-rhythm-reallocation/test_provider.py": {
+      "bytes": 16799,
+      "sha256": "c4a5abcae0b4a8c9ba1eeb8a7ee45bd244abaf3e1d7715848cfb1baeb99060b8"
+    }
+  },
+  "parent": "0e00f66bbe4535a97b37802ef5295d48ffaf69f3",
+  "schema": "reviewed-six-path-auxiliary-source-manifest-v1"
+}
