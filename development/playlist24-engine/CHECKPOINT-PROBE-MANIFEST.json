@@ -1,0 +1,17 @@
+{
+  "files": {
+    ".github/workflows/playlist24-checkpoint-compatibility.yml": {
+      "bytes": 3273,
+      "sha256": "411c9cca0f0b1cfc045172a8d97df3de7a112ff6e809dd1ed0d7d03d3b9fbc84"
+    },
+    "development/playlist24-engine/probe_demixed_checkpoint.py": {
+      "bytes": 5880,
+      "sha256": "68f636aecfba5f57e594737b5ab3543bd1e8f4f0db5c1a1c12f99a0de72f9781"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 658025,
+      "sha256": "fa56d565355347e1d26874aace3ed6cc645070cc6371f6687b632506f796e341"
+    }
+  },
+  "parent": "12bcdbb091f834fae95b171b23b0105d4433b077"
+}

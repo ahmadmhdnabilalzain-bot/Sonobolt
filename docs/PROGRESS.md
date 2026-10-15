@@ -7698,3 +7698,25 @@ successor repairs that metadata without relaxing qualification predicates.
 Required legitimate integration qualification remains incomplete. No merge
 clearance, full30 completion, professional hearing or production activation is
 claimed by this diagnostic publication.
+
+## Bounded public-checkpoint compatibility diagnosis (2026-10-16)
+
+Demixed run38813096336 at12bcdbb passed171 controls, exact saved-stem and
+reference-grid archive admission, and fixed public checkpoint acquisition.
+Both cases12/17 then refused with ValueError in the phase covering model
+loading/windowed forward. No posterior, peak or cue result was produced.
+Both failures occurred below27seconds and499MiB; resource caps were not hit.
+That phase alone does not identify the exact rejecting operation.
+
+This recovery uses only the same public pinned checkpoint and synthetic model
+features. It transfers no recordings and performs no separation or rendering.
+Restricted weights_only=True inspection records public container/key/tensor
+shape/finiteness metadata, then calls the unchanged strict model loader and
+one actual synthetic forward. Source-owned failure codes/locations distinguish
+container compatibility from forward shape/finite behavior. There is no unsafe
+loader fallback or silent relaxation of model/input/finite contracts.
+
+The existing600-second/3072-MiB original guard bounds the single probe. Only
+metadata and guard streams are retained; weights/features are excluded. A
+successful diagnostic does not establish musical timing, cue correctness,
+professional listening, full30 completion, qualification or merge clearance.
