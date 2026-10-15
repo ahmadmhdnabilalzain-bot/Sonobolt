@@ -177,10 +177,10 @@ def environment_unchanged(state, R, C):
 
 
 def validate_package(package, klass, is_tensor):
-    if (not isinstance(package, dict) or set(package) != {'klass', 'args', 'kwargs', 'state', 'training_args'}
+    if (not isinstance(package, dict) or set(package) != {'klass', 'args', 'kwargs', 'state', 'training_args', 'metrics'}
             or package['klass'] is not klass or not isinstance(package['args'], (list, tuple))
             or not isinstance(package['kwargs'], dict) or not all(type(k) is str for k in package['kwargs'])
-            or not isinstance(package['training_args'], dict)):
+            or not isinstance(package['training_args'], dict) or type(package['metrics']) is not tuple):
         raise ValueError('Unsupported exact official HTDemucs package schema/class')
     state = package['state']
     if (not isinstance(state, dict) or not state or '__quantized' in state
@@ -247,7 +247,9 @@ def load_target(state, target, R, C):
     args, kwargs, values = validate_package(package, HTDemucs, lambda v: isinstance(v, torch.Tensor))
     metadata = {'args': json_metadata(args), 'kwargs': json_metadata(kwargs),
                 'unsafe_global_names': sorted(set(torch.serialization.get_unsafe_globals_in_checkpoint(path))),
-                'safe_load_weights_only': True, 'safe_load_mmap': True, 'strict_state_dict': True}
+                'safe_load_weights_only': True, 'safe_load_mmap': True, 'strict_state_dict': True,
+                'admitted_package_key_names': sorted(package), 'unused_metrics_type': 'builtins.tuple',
+                'unused_metrics_consumed': False}
     model = None
     try:
         model = HTDemucs(*args, **kwargs)

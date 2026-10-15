@@ -41,7 +41,7 @@ def test_invalid_head_or_restoration_refuses(fault):
 @pytest.mark.parametrize('fault', ['class', 'extra', 'args', 'kwargs', 'training', 'empty', 'quantized', 'nontensor'])
 def test_safe_package_refuses_unreviewed_schemas_without_fallback(fault):
     klass, tensor = object(), object()
-    package = {'klass': klass, 'args': [], 'kwargs': {}, 'state': {'weight': tensor}, 'training_args': {}}
+    package = {'klass': klass, 'args': [], 'kwargs': {}, 'state': {'weight': tensor}, 'training_args': {}, 'metrics': ()}
     if fault == 'class': package['klass'] = object()
     elif fault == 'extra': package['unknown'] = 'unreviewed'
     elif fault == 'args': package['args'] = {'not': 'positional'}
@@ -57,7 +57,7 @@ def test_safe_package_refuses_unreviewed_schemas_without_fallback(fault):
 def test_exact_tensor_package_and_fraction_metadata_have_no_string_fallback():
     klass, tensor = object(), object()
     package = {'klass': klass, 'args': (['drums', 'bass', 'other', 'vocals'],),
-               'kwargs': {'segment': Fraction(39, 5)}, 'state': {'weight': tensor}, 'training_args': {}}
+               'kwargs': {'segment': Fraction(39, 5)}, 'state': {'weight': tensor}, 'training_args': {}, 'metrics': ()}
     args, kwargs, state = FT.validate_package(package, klass, lambda v: v is tensor)
     assert args == package['args'] and kwargs is package['kwargs'] and state is package['state']
     assert FT.json_metadata(kwargs) == {'segment': {'fraction_numerator': 39, 'fraction_denominator': 5}}
@@ -159,3 +159,31 @@ def test_asset_membership_and_frozen_screen_are_explicit():
     assert row['original_five_group_criteria']['kick_improvement_vs_current_broad_drums_db_min'] == 3
     assert row['inference']['shifts'] == 0 and row['inference']['overlap'] == .25
     assert row['profile']['timeout_seconds'] == 900
+
+
+def test_observed_unused_metrics_tuple_is_not_consumed_or_exported():
+    class DoNotInspect:
+        def __repr__(self): raise AssertionError('unused metrics value was represented')
+        def __str__(self): raise AssertionError('unused metrics value was stringified')
+        def __iter__(self): raise AssertionError('unused metrics value was iterated')
+    klass, tensor = object(), object()
+    args, kwargs, state = [], {}, {'weight': tensor}
+    package = {'klass': klass, 'args': args, 'kwargs': kwargs, 'state': state,
+               'training_args': {}, 'metrics': (DoNotInspect(),)}
+    result = FT.validate_package(package, klass, lambda v: v is tensor)
+    assert len(result) == 3 and result[0] is args and result[1] is kwargs and result[2] is state
+    package['metrics'] = ()
+    assert FT.validate_package(package, klass, lambda v: v is tensor) == result
+
+
+def test_missing_wrong_type_or_extra_observed_schema_fields_are_refused():
+    klass, tensor = object(), object()
+    package = {'klass': klass, 'args': [], 'kwargs': {}, 'state': {'weight': tensor},
+               'training_args': {}, 'metrics': ()}
+    for value in (None, [], {}, 'not a tuple', True):
+        with pytest.raises(ValueError, match='Unsupported exact official HTDemucs package schema'):
+            FT.validate_package({**package, 'metrics': value}, klass, lambda v: v is tensor)
+    missing = {k: v for k, v in package.items() if k != 'metrics'}
+    for invalid in (missing, {**package, 'unknown': ()}):
+        with pytest.raises(ValueError, match='Unsupported exact official HTDemucs package schema'):
+            FT.validate_package(invalid, klass, lambda v: v is tensor)

@@ -1,6 +1,6 @@
 # Official four-target HTDemucs-FT to MDX: fixed reference comparison
 
-This is an inactive research candidate based directly on `b058587f12ff23a448e8bc1fc5534ea66cb12309`. The application121, permanent test134, historical comparisons and all original five-group criteria remain unchanged. No local application/test/audio/model execution has occurred. A source review or successful resource guard cannot establish clean instruments.
+This is an inactive research candidate based directly on `0d4bae0be29d1ee0a05ecb98d6487d1db41b591f`. The application121, permanent test134, historical comparisons and all original five-group criteria remain unchanged. No local application/test/audio/model execution has occurred. A source review or successful resource guard cannot establish clean instruments.
 
 ## One model-family comparison
 
@@ -35,6 +35,13 @@ Results: `FT-CASCADE-RESULT.json`, `status=measured`, model calls `{htdemucs_ft:
 
 ## Prospective software controls and rights
 
-Twenty-four source-counted controls cover each one-hot head/shared affine inverse, invalid geometry/nonfinite/restoration, exact safe schema and quantization refusals, typed Fraction metadata, exact7.8s Fraction acceptance and greater-than-bound refusal, three checksum gates, real canonical OLA/tail with variable23-frame software predictions, sequential model release, unchanged original deadline, early case refusal and frozen criterion membership. Their tensor seam is explicitly synthetic; these tests need no weights or Torch installation and cannot claim learned separation quality. They are unexecuted locally. Root owns the actual source/guard/workflow/publication and cloud run after independent review.
+Twenty-six source-counted controls cover each one-hot head/shared affine inverse, invalid geometry/nonfinite/restoration, exact safe schema and quantization refusals, typed Fraction metadata, exact7.8s Fraction acceptance and greater-than-bound refusal, three checksum gates, real canonical OLA/tail with variable23-frame software predictions, sequential model release, unchanged original deadline, early case refusal and frozen criterion membership. Their tensor seam is explicitly synthetic; these tests need no weights or Torch installation and cannot claim learned separation quality. They are unexecuted locally. Root owns the actual source/guard/workflow/publication and cloud run after independent review.
 
 Official Demucs code is MIT. The maintainer's scientific-purpose weights statement predates HT FT; no asset-specific later commercial grant was established. MDX weight commercial terms are likewise unestablished. This is research-only evidence, not product/commercial activation or a promise that another model will repair the observed failure.
+
+
+## Actual package-schema compatibility correction
+
+Original trial38675159000 refused before any learned forward. The restricted metadata-only probe38676414890 at02c9230d inspected ALL4 original packages: exact six keys `klass,args,kwargs,state,training_args,metrics`; `metrics` is a built-in tuple. The expected official class, empty positional tuple, dictionary kwargs/training metadata,533/533 tensor state and nonquantized shape passed. SOURCE.json binds the actual report/source/run/independent review and locally observed checkpoint hashes. These hashes are actual file witnesses, not newly claimed publisher fullSHA checksums.
+
+This successor requires exactly those SIX keys and `type(metrics) is tuple`; missingmetrics, othermetrics types and any additional field refuse. The tuple's contents are never inspected, iterated, serialized, used for scoring or passed to the constructor. Nested metrics schema is UNKNOWN and unnecessary. All original globals/class/args/kwargs/training/state safety checks, weights_only/mmap/strictload, models/math/chunks/normalization/native proofs/criteria/resource profile remain unchanged. Admission records keynames, literal unusedtuple type and nonconsumption, never tuple values. Two additional prospective controls test ignored opaque metrics and strict missing/type/unknown-field refusal; combined original102 plus26 is128. They are unexecuted locally. This corrects a witnessed loading-schema incompatibility, not a separation-quality failure or a claim of future success.

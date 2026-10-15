@@ -1,6 +1,6 @@
 {
   "schema": "official-four-target-htdemucs-ft-mdx-comparison-source-v1",
-  "parent": "b058587f12ff23a448e8bc1fc5534ea66cb12309",
+  "parent": "0d4bae0be29d1ee0a05ecb98d6487d1db41b591f",
   "cases": [
     "V03",
     "V04"
@@ -245,5 +245,88 @@
   },
   "source_only": true,
   "quality_acceptance_claimed": false,
-  "original_failed_results_and_predicates_unchanged": true
+  "original_failed_results_and_predicates_unchanged": true,
+  "observed_package_schema_compatibility": {
+    "actual_run": 38676414890,
+    "probe_head": "02c9230d18ae4f36680904a5369340d3d13cc169",
+    "actual_report": {
+      "sha256": "73f04132209bffca34755f18430cec66b1cb5083604b9da0c124f27109cbb909",
+      "bytes": 156967,
+      "original_member": "_temp/ft-schema-probe/SCHEMA-PROBE-RESULT.json"
+    },
+    "independent_actual_review": {
+      "bytes": 145849,
+      "sha256": "be219dba58de97a8772e3da448b3f2ed7fa425e65ceeb2ed69b9084294ab7940"
+    },
+    "run_record": {
+      "bytes": 16745,
+      "sha256": "373142e4e2192f0fb22fb5d49774914eda7fc4daa641f979713db895b506e05b"
+    },
+    "four_observed_rows": {
+      "bass": {
+        "observed_package_string_key_names": [
+          "klass",
+          "args",
+          "kwargs",
+          "state",
+          "training_args",
+          "metrics"
+        ],
+        "unused_metrics_type": "builtins.tuple",
+        "observed_checkpoint_sha256": "e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6",
+        "digest_origin": "Actual restricted probe local file SHA; not a publisher full-SHA assertion"
+      },
+      "drums": {
+        "observed_package_string_key_names": [
+          "klass",
+          "args",
+          "kwargs",
+          "state",
+          "training_args",
+          "metrics"
+        ],
+        "unused_metrics_type": "builtins.tuple",
+        "observed_checkpoint_sha256": "ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066",
+        "digest_origin": "Actual restricted probe local file SHA; not a publisher full-SHA assertion"
+      },
+      "other": {
+        "observed_package_string_key_names": [
+          "klass",
+          "args",
+          "kwargs",
+          "state",
+          "training_args",
+          "metrics"
+        ],
+        "unused_metrics_type": "builtins.tuple",
+        "observed_checkpoint_sha256": "ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2",
+        "digest_origin": "Actual restricted probe local file SHA; not a publisher full-SHA assertion"
+      },
+      "vocals": {
+        "observed_package_string_key_names": [
+          "klass",
+          "args",
+          "kwargs",
+          "state",
+          "training_args",
+          "metrics"
+        ],
+        "unused_metrics_type": "builtins.tuple",
+        "observed_checkpoint_sha256": "f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49",
+        "digest_origin": "Actual restricted probe local file SHA; not a publisher full-SHA assertion"
+      }
+    },
+    "exact_schema": [
+      "klass",
+      "args",
+      "kwargs",
+      "state",
+      "training_args",
+      "metrics"
+    ],
+    "metrics_type": "Exact builtins.tuple only; no content iteration/serialization/use",
+    "nested_metrics_shape_known": false,
+    "metrics_values_are_accuracy_or_admission_authority": false,
+    "all_other_package_globals_class_args_training_state_and_model_math_unchanged": true
+  }
 }
