@@ -1,0 +1,436 @@
+"""General saved-stem playlist pilot: measured hypotheses, never listening proof.
+
+Acquisition is a separate caller responsibility. Only already saved source, four
+real native-clock stems, a source-bound rhythm report and a licensed sweep enter
+this adapter. No API key, URL, provider submission or model download is accepted.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+import shutil
+import subprocess
+
+import numpy as np
+import soundfile as sf
+
+RATE = 44100
+ROLES = ('source', 'drums', 'bass', 'other', 'vocals')
+
+
+def identity(path):
+    path = Path(path)
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    return {'bytes': path.stat().st_size, 'sha256': digest}
+
+
+def save_json(path, data):
+    with Path(path).open('x', encoding='utf-8', newline='\n') as stream:
+        json.dump(data, stream, indent=2, sort_keys=True, allow_nan=False)
+        stream.write('\n')
+
+
+def validate_pcm(value):
+    if (not isinstance(value, np.ndarray) or value.dtype != np.float32
+            or value.ndim != 2 or value.shape[1] != 2 or not len(value)
+            or not np.isfinite(value).all() or np.max(np.abs(value)) > 1e6):
+        raise ValueError('invalid_native_stereo_PCM')
+    return value
+
+
+def grid_from_rhythm(report, source_sha256, frames, rate=RATE):
+    """Retain observed meter; do not manufacture a uniform BPM clock."""
+    if (type(frames) is not int or frames < 2 or type(rate) is not int
+            or not 8000 <= rate <= 192000 or not isinstance(report, dict)
+            or report.get('status') != 'complete'
+            or report.get('source_sha256') != source_sha256):
+        raise ValueError('rhythm_source_binding_invalid')
+    rhythm = report.get('analysis', {}).get('rhythm', {})
+    if rhythm.get('status') != 'estimated':
+        raise ValueError('rhythm_unavailable')
+    events = []
+    for name in ('beats_seconds', 'downbeats_seconds'):
+        values = rhythm.get(name)
+        if (not isinstance(values, list) or not 2 <= len(values) <= 100000
+                or any(type(x) not in (int, float) or not math.isfinite(x)
+                       or not 0 <= x <= frames/rate for x in values)
+                or any(b <= a for a, b in zip(values, values[1:]))):
+            raise ValueError('rhythm_events_invalid')
+        native = [round(x*rate) for x in values]
+        if any(b <= a for a, b in zip(native, native[1:])):
+            raise ValueError('rhythm_native_event_collision')
+        events.append(native)
+    beats, downbeats = events
+    indices = []
+    for event in downbeats:
+        nearest = int(np.argmin(np.abs(np.asarray(beats, dtype=np.int64)-event)))
+        # Upstream publishes downbeats projected onto beats. Reject a new snap.
+        if abs(beats[nearest]-event) > 1:
+            raise ValueError('downbeat_not_observed_on_beat')
+        indices.append(nearest)
+    if any(b <= a for a, b in zip(indices, indices[1:])):
+        raise ValueError('downbeat_indices_invalid')
+    spacings = [b-a for a,b in zip(indices,indices[1:])]
+    meter = max(set(spacings),key=spacings.count)
+    if len(indices) < 9 or meter not in (3,4,6) or spacings.count(meter)/len(spacings)<.9:
+        raise ValueError('unsupported_or_inconsistent_observed_meter')
+    return {'status': 'estimated', 'sample_rate_hz': rate, 'time_origin_seconds': 0,
+        'beats_per_bar': meter, 'beat_frames': beats, 'downbeat_indices': indices,
+        'downbeat_frames': [beats[x] for x in indices],
+        'source_sha256': source_sha256, 'method': rhythm.get('method'),
+        'meter_authority': 'observed_beat_spacing_model_hypothesis_not_time_signature',
+        'professional_qualified': False}
+
+
+def _rms(value):
+    return float(np.sqrt(np.mean(np.square(value, dtype=np.float64)))) if len(value) else 0.
+
+
+def select_vocal_cue(vocals, grid, rate=RATE):
+    """Require a four-bar activity run, allowing syllabic/breath gaps.
+
+    This is a separated-stem activity estimate, not ASR, word verification or
+    proof of absent leakage. A single short vocal tag is deliberately insufficient.
+    """
+    validate_pcm(vocals)
+    anchors = grid['downbeat_frames']
+    hop = max(1, round(.05*rate))
+    energies = np.asarray([_rms(vocals[i:i+hop]) for i in range(0,len(vocals),hop)])
+    strongest = float(np.quantile(energies, .99))
+    threshold = max(10**(-45/20), strongest*10**(-24/20))
+    if strongest < threshold:
+        raise ValueError('no_supported_sustained_vocal_activity')
+    active = energies >= threshold
+    candidates = []
+    meter=grid['beats_per_bar']
+    for index in range(len(anchors)-4):
+        if grid['downbeat_indices'][index:index+5] != list(range(
+                grid['downbeat_indices'][index], grid['downbeat_indices'][index]+4*meter+1,meter)):
+            continue
+        fractions = []
+        for a,b in zip(anchors[index:index+4], anchors[index+1:index+5]):
+            segment = active[a//hop:max(a//hop+1, math.ceil(b/hop))]
+            fractions.append(float(np.mean(segment)))
+        start, end = anchors[index], anchors[index+4]
+        segment = active[start//hop:math.ceil(end/hop)]
+        active_seconds = float(np.sum(segment))*hop/rate
+        if (sum(x >= .25 for x in fractions) < 3 or np.mean(segment) < .35
+                or active_seconds < 3.):
+            continue
+        # Backtrack within this first observed bar to the earliest active 50ms
+        # cell. The selected source cue remains an observed bar, with at most
+        # one complete preceding-bar pickup preserved in the intro.
+        hits = np.flatnonzero(active[start//hop:math.ceil(anchors[index+1]/hop)])
+        if not len(hits):
+            continue
+        onset = max(start, (start//hop+int(hits[0]))*hop)
+        beat_width = float(np.median(np.diff(grid['beat_frames'])))
+        if onset-start <= beat_width*.5:
+            cue_index = index
+        else:
+            cue_index = index+1
+        cue = anchors[cue_index]
+        previous = anchors[cue_index-1] if cue_index else None
+        if cue < 0 or (previous is not None and onset < previous):
+            continue
+        candidates.append({'cue_source_frame':cue, 'onset_frame':onset,
+            'previous_bar_frame':previous, 'four_bar_activity_fractions':fractions,
+            'active_seconds_in_four_bars':active_seconds,
+            'threshold_rms':threshold, 'strongest_99th_percentile_window_rms':strongest,
+            'status':'estimated', 'word_onset_verified':False,
+            'method':'50ms separated-vocals RMS, relative24dB/absolute45dB floor, sustained4bar occupancy',
+            'pickup_frames':max(0,cue-onset), 'one_bar_pickup_available':previous is not None})
+    if not candidates:
+        raise ValueError('no_four_bar_sustained_vocal_cue')
+    return candidates[0]
+
+
+def _fingerprint(value, bins=64):
+    """A phase-independent short energy contour; ranking, not listening score."""
+    parts = np.array_split(value, bins)
+    vector = np.asarray([_rms(part) for part in parts])
+    norm = float(np.linalg.norm(vector))
+    return vector/norm if norm > 1e-12 else vector
+
+
+def _spectral_fingerprint(value):
+    """Compare accompaniment pitch/timbre distributions as a bounded heuristic."""
+    signal=np.mean(value,axis=1,dtype=np.float64)
+    width=4096
+    if len(signal)<width:
+        signal=np.pad(signal,(0,width-len(signal)))
+    positions=np.linspace(0,len(signal)-width,min(64,max(1,len(signal)//width))).astype(int)
+    window=np.hanning(width)
+    spectrum=np.mean([np.abs(np.fft.rfft(signal[pos:pos+width]*window))
+                      for pos in positions],axis=0)
+    norm=float(np.linalg.norm(spectrum))
+    return spectrum/norm if norm>1e-12 else spectrum
+
+
+def select_donor(drums, other, grid, rate=RATE):
+    validate_pcm(drums); validate_pcm(other)
+    if drums.shape != other.shape:
+        raise ValueError('donor_geometry_mismatch')
+    anchors = grid['downbeat_frames']
+    energies = [_rms(drums[a:b]) for a,b in zip(anchors,anchors[1:])]
+    reference = max(energies, default=0.)
+    if reference < 1e-6:
+        raise ValueError('no_active_drum_donor')
+    candidates = {8:[],4:[]}
+    meter=grid['beats_per_bar']
+    for count in (8,4):
+        for index in range(len(anchors)-count):
+            indices = grid['downbeat_indices'][index:index+count+1]
+            if indices != list(range(indices[0],indices[0]+count*meter+1,meter)):
+                continue
+            bounds = anchors[index:index+count+1]
+            offsets = [x-bounds[0] for x in bounds]
+            widths = np.diff(offsets)
+            if np.max(np.abs(widths/np.median(widths)-1)) > .03:
+                continue
+            rms_bars = energies[index:index+count]
+            if min(rms_bars) < reference*.2 or max(rms_bars)/max(min(rms_bars),1e-12)>2.:
+                continue
+            fingerprints = [_fingerprint(drums[a:b]) for a,b in zip(bounds,bounds[1:])]
+            # An eight-bar donor must repeat its first four-bar rhythm in its
+            # second half; otherwise the coherent four-bar option is used twice.
+            repeat_similarity = (min(float(np.dot(fingerprints[i],fingerprints[i+4]))
+                                     for i in range(4)) if count == 8 else None)
+            if count == 8 and repeat_similarity < .85:
+                continue
+            start,end = bounds[0],bounds[-1]
+            drum_rms,other_rms = _rms(drums[start:end]),_rms(other[start:end])
+            other_similarity=None
+            if count==8:
+                first,second=other[start:bounds[4]],other[bounds[4]:end]
+                first_rms,second_rms=_rms(first),_rms(second)
+                other_similarity=float(np.dot(_spectral_fingerprint(first),_spectral_fingerprint(second)))
+                # Strongly changing melody is precisely what makes an intro
+                # difficult to blend. Prefer one4bar phrase repeated rather than
+                # accept different melodic halves on an identical drum pattern.
+                if (max(first_rms,second_rms)>drum_rms*.01 and
+                        (other_similarity<.95 or max(first_rms,second_rms)>
+                         1.5*max(min(first_rms,second_rms),1e-12))):
+                    continue
+            score = other_rms/max(drum_rms,1e-12)+float(np.std(rms_bars)/np.mean(rms_bars))
+            candidates[count].append({'source_start_frame':start,'source_end_frame':end,
+                'bar_offsets_frames':offsets,'repeat':1 if count==8 else 2,
+                'score':score,'score_kind':'heuristic_lower_accompaniment_and_drum_level_variation',
+                'eight_bar_rhythm_repeat_cosine_minimum':repeat_similarity,
+                'eight_bar_other_spectrum_repeat_cosine':other_similarity,
+                'drum_rms':drum_rms,'other_rms':other_rms,
+                'status':'estimated','vocal_absence_established':False})
+    chosen = candidates[8] or candidates[4]
+    if not chosen:
+        raise ValueError('no_stable_active_four_or_eight_bar_donor')
+    return min(chosen,key=lambda row:(row['score'],row['source_start_frame']))
+
+
+def load_adapter(repo, name):
+    path = Path(repo)/'development'/name/'runner.py'
+    spec = importlib.util.spec_from_file_location(name.replace('-','_'),path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def verify_reused_source(repo):
+    spec=json.loads(Path(__file__).with_name('SOURCE.json').read_text(encoding='utf-8'))
+    for relative,expected in spec['reused_files'].items():
+        if identity(Path(repo)/relative)!=expected:
+            raise ValueError('reused_source_identity_changed')
+    return spec
+
+
+def decode(path, destination):
+    probe = subprocess.run(['ffprobe','-v','error','-protocol_whitelist','file,pipe',
+        '-select_streams','a:0','-show_entries','stream=sample_rate,channels',
+        '-of','json',str(path)],capture_output=True,timeout=30,check=True)
+    streams = json.loads(probe.stdout)['streams']
+    if len(streams)!=1 or (int(streams[0]['sample_rate']),streams[0]['channels'])!=(RATE,2):
+        raise ValueError('unsupported_native_rate_or_channels_no_resampling')
+    subprocess.run(['ffmpeg','-nostdin','-hide_banner','-v','error','-xerror',
+        '-protocol_whitelist','file,pipe','-i',str(path),'-map','0:a:0','-vn',
+        '-map_metadata','-1','-c:a','pcm_f32le','-n',str(destination)],
+        capture_output=True,timeout=180,check=True)
+    value,rate = sf.read(destination,dtype='float32',always_2d=True)
+    if rate!=RATE:
+        raise ValueError('decoded_native_clock_changed')
+    return validate_pcm(value)
+
+
+def render_saved(job, root):
+    """Prepare an intro+outro candidate from five local files; no provider calls."""
+    from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
+    from djai.intro_preparation import match_intro_levels, audit_intro_handoff
+    from djai.quality import master_peak_copy, loudness
+    root = Path(root)
+    root.mkdir(parents=True,exist_ok=False)
+    repo = Path(__file__).resolve().parents[2]
+    verify_reused_source(repo)
+    intro = load_adapter(repo,'mvsep-intro-loop')
+    outro = load_adapter(repo,'mvsep-outro-loop')
+    rows = job.get('inputs')
+    if not isinstance(rows,dict) or set(rows)!=set(ROLES):
+        raise ValueError('five_real_local_input_roles_required')
+    paths,identities,arrays = {},{},{}
+    for role,row in rows.items():
+        if not isinstance(row,dict) or set(row)!={'path','sha256'}:
+            raise ValueError('local_path_and_sha256_only')
+        path = Path(row['path']).resolve(strict=True)
+        if not path.is_file() or identity(path)['sha256']!=row['sha256']:
+            raise ValueError('input_file_identity_mismatch')
+        paths[role]=path
+        identities[role]=identity(path)
+    if len(set(paths.values()))!=5:
+        raise ValueError('distinct_real_source_and_stem_paths_required')
+    for role,path in paths.items():
+        arrays[role]=decode(path,root/(role+'-decoded.wav'))
+    source,drums,other,vocals = (arrays[x] for x in ('source','drums','other','vocals'))
+    if any(value.shape!=source.shape for value in arrays.values()):
+        raise ValueError('source_and_stem_native_geometry_mismatch_no_crop_or_pad')
+    if not 20*RATE<=len(source)<=1200*RATE:
+        raise ValueError('source_duration_outside_pilot_bound')
+    rhythm_row=job.get('rhythm')
+    if rhythm_row:
+        rhythm_path=Path(rhythm_row['path']).resolve(strict=True)
+        if identity(rhythm_path)['sha256']!=rhythm_row['sha256']:
+            raise ValueError('rhythm_file_identity_mismatch')
+        report=json.loads(rhythm_path.read_text(encoding='utf-8'))
+    else:
+        from djai.jobs import run_worker
+        report=run_worker(paths['source'],root/'rhythm',module='djai.intro_rhythm_worker',
+            result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
+            timeout_seconds=600,memory_mib=3072)
+    grid=grid_from_rhythm(report,identities['source']['sha256'],len(source))
+    save_json(root/'GRID.json',grid)
+    cue=select_vocal_cue(vocals,grid)
+    save_json(root/'CUE.json',cue)
+    donor=select_donor(drums,other,grid)
+    save_json(root/'DONOR.json',donor)
+    start,end=donor['source_start_frame'],donor['source_end_frame']
+    base,construction=intro.pair_intro(drums[start:end],other[start:end],RATE,donor['bar_offsets_frames'])
+    final_bar=construction['final_bar_start_frame']
+    sweep_row=job.get('sweep')
+    if sweep_row:
+        sweep_path=Path(sweep_row['path']).resolve(strict=True)
+        if identity(sweep_path)['sha256']!=sweep_row['sha256']:
+            raise ValueError('sweep_identity_mismatch')
+        sweep,sweep_rate=sf.read(sweep_path,dtype='float32',always_2d=True)
+        effect,effect_info=intro.fit_whoosh(sweep,sweep_rate,len(base),final_bar)
+    else:
+        effect,effect_info=source_drum_sweep(drums[start:end],RATE,len(base),final_bar)
+    cue_frame=cue['cue_source_frame']
+    base,effect,levels=match_intro_levels(base,effect,source[cue_frame:cue_frame+len(base)],RATE,
+        defer_output_headroom=True)
+    protected=max(round(.1*RATE),cue['pickup_frames'])
+    if protected>len(base)-final_bar:
+        raise ValueError('vocal_pickup_does_not_fit_final_intro_bar')
+    if cue_frame>=len(base)-final_bar:
+        raw_intro,junction=intro.join_pair(base,effect,source,other,cue_frame,final_bar,protected)
+    else:
+        # A song may open immediately with singing. There is no preceding
+        # complete source bar to invent; retain only its actual saved pickup.
+        from djai.intro_audio import assemble_prefix
+        prefix,junction=assemble_prefix(base,effect,source[:cue_frame],final_bar,
+            base_fade_frames=min(round(.05*RATE),len(base)-final_bar))
+        raw_intro=np.concatenate((prefix,source[cue_frame:]))
+        junction.update(source_cue_frame=cue_frame,source_pickup_available_frames=cue_frame,
+            original_body_PCM_identity_before_global_gain=True,
+            method='actual_short_opening_pickup_no_fabricated_source_preroll')
+    tail=outro.analyze_tail(source,drums,other,vocals,RATE,
+        observed_downbeats_frames=grid['downbeat_frames'][-13:])
+    save_json(root/'TAIL-MEASUREMENTS.json',tail)
+    selection=outro.select_tail_entry(tail,len(base))
+    tail_width=selection['entry_frame']-selection['previous_bar_frame']
+    tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
+        source_drum_sweep(drums[start:end],RATE,tail_width,0))
+    # Same actual selected bed, no original fullmix vocal pickup in this copy.
+    offsets=donor['bar_offsets_frames']
+    if donor['repeat']==2:
+        offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
+    remaining=selection['entry_frame']+len(base)-len(source)
+    raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
+        entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+        observed_downbeats_frames=grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+        end_fade_frames=min(round(.1*RATE),remaining))
+    if selection['previous_bar_frame']<=cue_frame:
+        raise ValueError('intro_and_outro_edit_regions_overlap')
+    raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
+    sf.write(root/'unmastered.wav',raw,RATE,subtype='FLOAT')
+    mastering=master_peak_copy(root/'unmastered.wav',root/'master',ceiling_dbfs=-3.,
+        export_mp3=True,normalize_peak=True)
+    export=root/'export'; export.mkdir()
+    for key,name in (('wav_path','full.wav'),('mp3_path','full.mp3')):
+        shutil.copyfile(mastering[key],export/name)
+    saved,saved_rate=sf.read(export/'full.wav',dtype='float32',always_2d=True)
+    gain=mastering['applied_gain_linear']
+    body_end=selection['previous_bar_frame']
+    expected=apply_uniform_output_gain(source[cue_frame:body_end],gain,allow_boost=True)
+    actual=saved[len(base):len(base)+body_end-cue_frame]
+    if saved_rate!=RATE or not np.array_equal(actual,expected):
+        raise ValueError('original_body_not_preserved_under_single_global_gain')
+    for role,path in paths.items():
+        if identity(path)!=identities[role]:
+            raise ValueError('input_changed_during_render')
+    verify_reused_source(repo)
+    outro_output_frame=len(base)+selection['entry_frame']-cue_frame
+    handoffs={name:audit_intro_handoff(export/'full.wav',frame)
+        for name,frame in (('intro',len(base)),('outro',outro_output_frame))}
+    if any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
+        raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
+    exports={}
+    for name in ('full.wav','full.mp3'):
+        path=export/name
+        meter=loudness(path,sf.info(path).duration)
+        if (type(meter.get('true_peak_dbfs')) not in (int,float)
+                or not math.isfinite(meter['true_peak_dbfs']) or meter['true_peak_dbfs']>-3.):
+            raise ValueError('saved_true_peak_ceiling_failed')
+        exports[name]={**identity(path),'meter':meter}
+    result={'schema':'playlist-saved-stems-intro-outro-v1','status':'rendered_engineering_candidate',
+        'inputs':identities,'source_frames':len(source),'sample_rate_hz':RATE,
+        'output_frames':len(saved),'cue':cue,'donor':donor,'construction':construction,
+        'effect':effect_info,'levels':levels,'junction':junction,'outro_selection':selection,
+        'outro_join':tail_join,'outro_effect':tail_effect_info,'mastering':mastering,
+        'handoffs':handoffs,'exports':exports,'original_body_verified_frames':len(expected),
+        'single_uniform_gain_no_compression':True,'musical_acceptance':False,
+        'professional_audio_review_passed':False,'vocal_absence_established':False,
+        'limitations':['Rhythm and sustained-vocal cue are estimates, not calibrated music truth.',
+            'Saved MVSEP stems may contain leakage; this adapter cannot certify absence.',
+            'Technical gates and donor heuristics do not establish professional listening quality.',
+            'Only native44100Hz stereo and consistent observed3,4or6beats/bar are admitted.',
+            'Observed6beats/bar does not assert6/8; meter labels require independent verification.']}
+    save_json(export/'RESULT.json',result)
+    return result
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--job',type=Path,required=True)
+    parser.add_argument('--work-root',type=Path,required=True)
+    args=parser.parse_args()
+    try:
+        render_saved(json.loads(args.job.read_text(encoding='utf-8')),args.work_root)
+        print(json.dumps({'status':'rendered_engineering_candidate'}))
+        return 0
+    except Exception as error:
+        # Input paths and arbitrary decoder/provider exception strings stay out
+        # of logs; retained public reason codes are bounded to this module.
+        # Unknown exceptions can contain private data even when their text is
+        # only alphanumeric. Keep the type; do not publish unowned strings.
+        reason=None
+        failure={'status':'failed','exception_type':type(error).__name__,
+            'reason_code':reason,'musical_acceptance':False}
+        if args.work_root.is_dir() and not (args.work_root/'FAILED.json').exists():
+            save_json(args.work_root/'FAILED.json',failure)
+        print(json.dumps(failure))
+        return 2
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

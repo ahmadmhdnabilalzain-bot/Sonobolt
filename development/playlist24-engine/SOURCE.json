@@ -1,0 +1,54 @@
+{
+  "baseline_head": "7c65a9b5b8ff9b6fd94de4e866e95f794afdf484",
+  "fake_stems_allowed": false,
+  "limitations": [
+    "No target test or DSP was executed during this source preparation.",
+    "Fresh cloud tests and actual30song outputs remain required."
+  ],
+  "network_acquisition_in_adapter": false,
+  "professional_qualified": false,
+  "reused_files": {
+    "development/mvsep-intro-loop/runner.py": {
+      "bytes": 17113,
+      "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
+    },
+    "development/mvsep-outro-loop/runner.py": {
+      "bytes": 23709,
+      "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
+    },
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/cache.py": {
+      "bytes": 4677,
+      "sha256": "40d47a4eb40c1b676800858afbbe3e3af52fc2ad6b22c42851244657b0eb5a07"
+    },
+    "src/djai/intro_audio.py": {
+      "bytes": 18302,
+      "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 111129,
+      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+    },
+    "src/djai/intro_rhythm_worker.py": {
+      "bytes": 15802,
+      "sha256": "8fce73b669cbe13e74a1ad58a77fb04c5329c6ce4bc17d9de21515c839f32fd6"
+    },
+    "src/djai/jobs.py": {
+      "bytes": 30319,
+      "sha256": "4eed8b1b96cef629dd89effed4d5f2e7d066592f6305b2b2b0fbd0c08f4d7794"
+    },
+    "src/djai/models.py": {
+      "bytes": 5324,
+      "sha256": "f88a4db17c53df518c4f6cb1cb5dbcb3ebe7aa45334433aed7d926fedba77858"
+    },
+    "src/djai/quality.py": {
+      "bytes": 22008,
+      "sha256": "9aec95daac3536498708668d16f786ce76774cecef2bea0ef2d9c248adee2289"
+    }
+  },
+  "schema": "playlist24-saved-stem-adapter-source-v1",
+  "target_execution": "Ubicloud_only"
+}

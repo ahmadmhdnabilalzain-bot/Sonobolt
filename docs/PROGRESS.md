@@ -7135,3 +7135,22 @@ started, cancelled, successful, failed, missing or uncertain provider-step state
 continue to refuse and require the saved ledger. This is recovery from an
 observed pre-submission refusal, not a retry of a possibly submitted recording.
 No provider/client/downloader/driver logic, spend boundary or source audio changed.
+
+## Reusable saved-stem preparation and common sample-clock admission
+
+The staged bridge accepts real source/drums/bass/other/vocals, estimates a
+source-bound observed grid and sustained four-bar vocal cue, selects eight
+coherent donor bars or repeats four, and reuses existing D+O treatment/join/
+mastering kernels.18 independent controls cover its connected behavior and
+refusals. A separate whole-file normalizer preserves all seven acquired native
+files, produces44100Hz FLOAT copies without crop/pad/gain/tempo changes, records
+rational frame geometry, and refuses unequal final lengths.12 controls cover
+its geometry and failure boundaries. A bounded sum-six-stems cross-correlation
+is report-only, applies no shift and cannot establish perceptual alignment.
+
+This source has no acquisition/provider API. It does not establish real30-track
+grid/cue/intro quality, decoded alignment or musical acceptance. Current outro
+reuse still includes the held absolute-loudness gate and must not be called
+qualified. Source30-control execution, native real-media admission and integrated
+rendering remain required. Canonical src/tests are unchanged; no model is
+installed or audio processed by this source publication, and no merge clears.
