@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/mixed-input-drum-diagnostic.yml": {
+      "bytes": 9549,
+      "sha256": "b4dd2cfa219d18df197b9ebf0e4455b860e9ef1966e52e71faf8892116e9c957"
+    },
+    "development/mixed-input-drum-diagnostic-candidate/README.md": {
+      "bytes": 4730,
+      "sha256": "8b0b7ba27de2ba1650ca6eed285d0e9c08b72c76b13eab3ee456bde45985c1bf"
+    },
+    "development/mixed-input-drum-diagnostic-candidate/SOURCE.json": {
+      "bytes": 3463,
+      "sha256": "7aba69589ae39dbe08780c50e3d31d358351d06624f4a323b1eb7c9dc4021992"
+    },
+    "development/mixed-input-drum-diagnostic-candidate/mixed_drum_runner.py": {
+      "bytes": 14534,
+      "sha256": "5433a4b33b26c8629f7ea67552957e875b3b62573a592e1b92cb88d6fa5fdebf"
+    },
+    "development/mixed-input-drum-diagnostic-candidate/test_mixed_drum_runner.py": {
+      "bytes": 6238,
+      "sha256": "2bf8204ca014883118dcb34d6bcffc75f57203a5470b9e3ea5e548977345484f"
+    }
+  },
+  "parent": "4b7b3523050db95e6aa74ec6dd34dc2d99bdb99c",
+  "schema": "mixed-input-mdx-diagnostic-source-manifest-v1",
+  "scope": "Two fixed recorded full-mixed-input MDX kick diagnostics; no production five-group acceptance"
+}
