@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/ft-bass-only.yml": {
+      "bytes": 12826,
+      "sha256": "85e1bc0e1b46d6f0fc08f57a57dcffcc9c9ca3390422624aeb067d0192937314"
+    },
+    "development/ft-bass-only/README.md": {
+      "bytes": 7906,
+      "sha256": "473cc41dbd70bc1985266e14854e0a6beefee2e66b4ce8f51650814fb87defad"
+    },
+    "development/ft-bass-only/SOURCE.json": {
+      "bytes": 25630,
+      "sha256": "d1ed0f319e641eee9fdcfa45df9716ec69cccb4e6aedb8857305670b41aaaba4"
+    },
+    "development/ft-bass-only/runner.py": {
+      "bytes": 32942,
+      "sha256": "8f19d50c1aeedeaa034694cc47209191157948bc8fdc901d407271719457fefc"
+    },
+    "development/ft-bass-only/test_runner.py": {
+      "bytes": 24616,
+      "sha256": "528d7c25963a48600fe95f5afc2419c390f698d71113549d0fbc789f5f398f77"
+    }
+  },
+  "parent": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+  "schema": "fixed-official-ft-bass-only-source-manifest-v1",
+  "scope": "Three fixed CC0 recorded-source bass-only probes V01/V03/V06; one official bass-target checkpoint pass, all original600 guards; no full-five-group or general musical qualification"
+}
