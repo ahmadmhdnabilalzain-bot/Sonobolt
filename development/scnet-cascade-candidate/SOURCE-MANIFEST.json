@@ -1,0 +1,32 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/scnet-cascade.yml": {
+      "bytes": 9482,
+      "sha256": "855ab5566c29b8c3e7631d770649885874786171eb437f341c041e2d781730ca"
+    },
+    "development/scnet-cascade-candidate/README.md": {
+      "bytes": 5616,
+      "sha256": "7bc6d0229eaf8408dfe577775b054ac08bf3d2b7718777504f7d1e526689de79"
+    },
+    "development/scnet-cascade-candidate/SOURCE.json": {
+      "bytes": 5221,
+      "sha256": "f23c98c7ccf2beaf81e042c7093c48ff9defafe7900aadc175b1ee85e43e1acf"
+    },
+    "development/scnet-cascade-candidate/run_scnet_guard.py": {
+      "bytes": 5925,
+      "sha256": "4e7a949c1bc28a15994384877207e28a88ac20f7ae6bc7b9e70bbadf56fbe1d4"
+    },
+    "development/scnet-cascade-candidate/scnet_runner.py": {
+      "bytes": 16328,
+      "sha256": "c33b60d85f3fb50cb8db6f618c3bae16767692a519fed3d1046dbb42ef562ae8"
+    },
+    "development/scnet-cascade-candidate/test_scnet_runner.py": {
+      "bytes": 5238,
+      "sha256": "e8c5443d50ddc1e492fe3854ccb2a53d40b6f580829e7e30b61b16fc6415fe94"
+    }
+  },
+  "parent": "f815cd2ab9caad39714c1fc13ffd6befdeebee56",
+  "schema": "scnet-cascade-candidate-source-manifest-v1",
+  "scope": "One paired author SCNet to MDX same-reference comparison; no musical acceptance"
+}

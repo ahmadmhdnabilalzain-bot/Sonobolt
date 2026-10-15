@@ -1,0 +1,129 @@
+{
+  "schema": "controlled-scnet-mdx-total-cascade-v1",
+  "status": "SOURCE_ONLY_UNEXECUTED",
+  "parent": "f815cd2ab9caad39714c1fc13ffd6befdeebee56",
+  "assets": {
+    "checkpoint": {
+      "filename": "model_scnet_ep_36_sdr_10.0891.ckpt",
+      "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.15/model_scnet_ep_36_sdr_10.0891.ckpt",
+      "bytes": 214063778,
+      "sha256": "ac25975f0f5704f3d1a3c3c251505b7a0f417a22eafe82773440ee4f7e14b74f",
+      "release_asset_id": 265031018,
+      "expected_digest_origin": "Official GitHub release API SHA256"
+    },
+    "config": {
+      "filename": "config_musdb18_scnet_xl_more_wide_v5.yaml",
+      "url": "https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.15/config_musdb18_scnet_xl_more_wide_v5.yaml",
+      "bytes": 5906,
+      "sha256": "54ddcb8aeeae85c8d0e148741e7d87b0fbd38bd21cffa5d59ba124fe1e672f40",
+      "release_asset_id": 265030957,
+      "expected_digest_origin": "Official GitHub release API SHA256"
+    }
+  },
+  "mdx_assets": {
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt": {
+      "bytes": 437652699,
+      "sha256": "d2a4aa53eb584d21eead358a4e66d1882ad182911be018f052b5da73be9096d0",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt"
+    },
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml": {
+      "bytes": 2417,
+      "sha256": "17d1649a227f841165bdb4c11a42082898192a1ea3ceab7e7e0b9293d6589dd6",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml"
+    }
+  },
+  "author_code": {
+    "repository": "https://github.com/ZFTurbo/Music-Source-Separation-Training",
+    "revision": "5a3e16d1f7e6ac489bddbeb25069595527e170ce",
+    "root": ".runtime/scnet-upstream",
+    "model": "models.scnet.SCNet",
+    "demix": "utils.model_utils.demix(model_type=scnet)",
+    "all_models_scnet_files_and_demix_LICENSE_before_after": true,
+    "original_architecture": "https://github.com/StarryTong/SCNet",
+    "source_license": "MIT; retain source LICENSE and original attribution",
+    "checkpoint_commercial_license": "NOASSERTION research-only"
+  },
+  "mdx_code": {
+    "revision": "cb4779eedeca4f55ba498df8e234e2b5f4b90aaf",
+    "root": ".runtime/mdx-upstream",
+    "input": "Exact original saved SCNet drums file+PCM+physical owner",
+    "six_names": [
+      "kick",
+      "snare",
+      "toms",
+      "hh",
+      "ride",
+      "crash"
+    ],
+    "batch_size": 1,
+    "overlap": 4
+  },
+  "paired_scnet_recipe": {
+    "sources": [
+      "drums",
+      "bass",
+      "other",
+      "vocals"
+    ],
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "chunk_size": 485100,
+    "num_overlap": 4,
+    "dims": [
+      4,
+      64,
+      128,
+      256
+    ],
+    "num_dplayer": 8,
+    "nfft": 4096,
+    "hop_size": 1024,
+    "win_size": 4096,
+    "trained_STFT_normalized": true,
+    "training_waveform_normalize": false,
+    "inference_waveform_normalize": false,
+    "cpu_overrides_only": {
+      "device": "cpu",
+      "dtype": "float32",
+      "inference_batch_size": 1,
+      "training_use_amp": false
+    }
+  },
+  "safe_loading": "Original admitted file SHA/owner then weights_only=True,mmap=True,CPU,nonempty tensor mapping and strict state; no unsafe full-pickle fallback",
+  "frozen_helpers": {
+    "reusable_inference.py": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c",
+    "cascade_runner.py": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233",
+    "teacher_constructor_source_sha256": "eab1259857afdef79801f5a02224d5e466c9694a8bbba565c9301db65357481e",
+    "scope": "Save/proof/reference/ready-session/MDX loader library reuse only; no BSR/HDEMUCS call or model admission"
+  },
+  "profile": {
+    "name": "FULLCHAIN900",
+    "timeout_seconds": 900,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "cpu_threads": 2,
+    "one_total_measurement_launch": true
+  },
+  "model_inference_calls": {
+    "scnet": 1,
+    "drumsep": 1,
+    "bs_roformer": 0,
+    "hdemucs": 0
+  },
+  "engineering_criteria": {
+    "final_kick_raw_snr_db_min": 10,
+    "final_kick_improvement_over_CURRENT_scnet_drums_proxy_db_min": 3,
+    "final_kick_absent_energy_fraction_of_kick_reference_max": 0.01,
+    "all12_kick_crossings_absolute_error_seconds_max": 0.01,
+    "scnet_bass_raw_snr_db_min": 10,
+    "scnet_bass_absent_energy_fraction_of_bass_reference_max": 0.01,
+    "combined_empty_vocals_other_fraction_of_actual_mixture_energy_max": 0.01
+  },
+  "reference": "Exact same four recorded raw/native/protocol/source constructor and30s placements/gain; all saved refs before inference. No prior whole-WAV/decoded-PCM equality claim.",
+  "output": "SCNET-CASCADE-RESULT.json measured but quality_acceptance_claimed false; compact JSON and raw saved WAV identities, no listening export",
+  "normalization_EQ_new_filters_gain_latency_fitting_permutation": false,
+  "upstream_nonfinite_sanitization_retained": true,
+  "prospective_new_controls": 3,
+  "no_local_target_execution": true
+}
