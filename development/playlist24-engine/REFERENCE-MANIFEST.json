@@ -1,0 +1,35 @@
+{
+  "controls": 43,
+  "files": {
+    ".github/workflows/reference-handoff.yml": {
+      "bytes": 6554,
+      "sha256": "99253127cb32315979b74758244c14a5e4dff3fcddfdb2cac626201ab9e4c2cf"
+    },
+    "development/playlist24-engine/REFERENCE-HANDOFF.md": {
+      "bytes": 4563,
+      "sha256": "706bc0061dd440413576100e38c84f7e67f7fb749b65e47d37796fe5bac307ee"
+    },
+    "development/playlist24-engine/REFERENCE-PILOT.md": {
+      "bytes": 4731,
+      "sha256": "a12c5782a8f1fd5720ba3e31be6fcf88c6b4dee67d400a3b279e956d1c56c8d7"
+    },
+    "development/playlist24-engine/pilot.py": {
+      "bytes": 12695,
+      "sha256": "37b65ed9ea7c69e4cad73b4f78a46bf80317afd574f85651b4699b5abbb44c14"
+    },
+    "development/playlist24-engine/reference_handoff.py": {
+      "bytes": 13061,
+      "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
+    },
+    "development/playlist24-engine/test_reference_handoff.py": {
+      "bytes": 8527,
+      "sha256": "c0b6dc654845fd13bee95b46454edd05c5fc30ef435be1989c4cf5375ec01f1c"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 624351,
+      "sha256": "08509fe9448f53c2210ab061b28984ccd463d3deff562505cac6a573d795e464"
+    }
+  },
+  "parent": "631b7ab6ec22b0aacfdd79b549454c16a34c1688",
+  "schema": "reference-handoff-cloud-pilot-source-v1"
+}

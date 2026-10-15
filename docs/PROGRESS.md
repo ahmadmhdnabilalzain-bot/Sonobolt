@@ -7154,3 +7154,28 @@ reuse still includes the held absolute-loudness gate and must not be called
 qualified. Source30-control execution, native real-media admission and integrated
 rendering remain required. Canonical src/tests are unchanged; no model is
 installed or audio processed by this source publication, and no merge clears.
+
+
+## Reference-based outro engineering pilot - 15 October 2026
+
+An actual diagnostic showed that the older absolute adjacent-window3LU rule
+rejects accepted repeated intro music and untouched original song sections.
+Run38771123845 retains all eight observations and their original failures.
+That historical failure is not reclassified or erased.
+
+This additive trial independently reconstructs the declared pre-master outro,
+checks preservation, clock, gaps, phase, discontinuities and a conservative
+whole-bar dry-music energy floor. The floor is a project heuristic using
+the smaller of source-minus-vocals and same-phase donor energy, not an EBU
+editing standard or proof of perceived smoothness. Supplied grids, donor
+choices and separated stems remain estimates.
+
+The trial first requires30 existing preparation/normalization controls plus
+13 independent reference controls, then reuses the existing authorized
+El Haraka source/stems with one fixed modest sweep, no new separation.
+A candidate export requires the reference construction, one final constant
+gain, complete-body preservation and fresh WAV/MP3 true peaks at or below
+-3dB. Absolute M/S observations remain advisory with original status.
+
+Source preparation alone does not prove actual execution, musical quality,
+professional judgment, all-track readiness or merge clearance.

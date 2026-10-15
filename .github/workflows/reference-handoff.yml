@@ -1,0 +1,113 @@
+name: Verify reference handoff and actual saved-stem candidate
+on:
+  push:
+    branches: [codex/reference-handoff-20261015]
+permissions:
+  contents: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  trial:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact additive reviewed trial and unchanged canonical files
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='631b7ab6ec22b0aacfdd79b549454c16a34c1688'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          name='development/playlist24-engine/REFERENCE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
+          assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(b)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          reused=json.loads(pathlib.Path('development/playlist24-engine/SOURCE.json').read_bytes())
+          for p,row in reused['reused_files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Existing pinned minimal verification runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+      - name: Existing30 plus thirteen independent reference controls
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_runner.py development/playlist24-engine/test_normalize.py
+          development/playlist24-engine/test_reference_handoff.py
+          --junitxml=verification/reference-handoff-tests.xml
+      - name: Require all43 exact outcomes
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/reference-handoff-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==43 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+      - name: Actual existing El Haraka stems fixed modest effect and one final gain
+        env:
+          PYTHONPATH: src
+          DJAI_MVSEP_OUTRO_INPUTS: ${{ secrets.MVSEP_ELHARAKA_OUTRO_INPUTS_JSON }}
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/playlist24-engine/pilot.py
+          --work-root "${{ runner.temp }}/reference-handoff"
+      - name: Require saved reference candidate and original guards
+        shell: python
+        run: |
+          import hashlib,json,math,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'reference-handoff'
+          r=json.loads((root/'export/RESULT.json').read_bytes())
+          assert r['status']=='rendered_reference_engineering_candidate'
+          assert r['musical_acceptance'] is False and r['professional_qualified'] is False
+          assert r['one_final_master_call'] is True
+          assert r['saved_PCM_audit']['prefix_gain_equivalence'] is True and r['saved_PCM_audit']['body_gain_equivalence'] is True
+          reference=json.loads((root/'analysis/REFERENCE-REVIEW.json').read_bytes())
+          assert reference['accepted'] is True and reference['status']=='passed_reference_engineering_contract'
+          for name in ('full.wav','full.mp3'):
+              row=r['exports'][name];b=(root/'export'/name).read_bytes()
+              assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              peak=row['meter']['true_peak_dbfs'];assert type(peak) in (int,float) and math.isfinite(peak) and peak<=-3.
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'));assert len(guards)==2
+          for p in guards:
+              g=json.loads(p.read_bytes());assert g['status']=='complete' and g['returncode']==0 and g['source_inventory_unchanged'] is True
+              assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              assert len(g['source_hashes_at_launch'])==124
+              for n,h in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h
+              for side in ('stdout','stderr'):assert hashlib.sha256(p.with_name(side+'.txt').read_bytes()).hexdigest()==g[side+'_sha256']
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reference-handoff-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/reference-handoff-tests.xml
+            ${{ runner.temp }}/reference-handoff/analysis/*.json
+            ${{ runner.temp }}/reference-handoff/export/RESULT.json
+            ${{ runner.temp }}/reference-handoff/PILOT-FAILED.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+      - if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reference-handoff-private-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reference-handoff/export/*
+          retention-days: 14
+          if-no-files-found: error
