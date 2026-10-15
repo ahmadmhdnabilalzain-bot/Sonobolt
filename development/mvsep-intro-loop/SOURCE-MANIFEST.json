@@ -1,0 +1,36 @@
+{
+  "canonical_source_changed": false,
+  "canonical_source_parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "files": {
+    ".github/workflows/mvsep-intro-loop.yml": {
+      "bytes": 11761,
+      "sha256": "3809ef8263769d06628f5d10c884a49548800efd74a08e27408bbc02a8d1c8e7"
+    },
+    "development/mvsep-intro-loop/README.md": {
+      "bytes": 6404,
+      "sha256": "be1d35914d18cd3337b382f2ae1ddfb39c46e708a25858bdffa136e1b25060f1"
+    },
+    "development/mvsep-intro-loop/SOURCE.json": {
+      "bytes": 3695,
+      "sha256": "de0e95203e69dad0fefd4ee6b735b21981dd0cb21410257da5019d88846aa748"
+    },
+    "development/mvsep-intro-loop/runner.py": {
+      "bytes": 17041,
+      "sha256": "3d5fd632e7bf1b92ade697dd5a044d06ca7bf624ef68f95e18b5f634830639eb"
+    },
+    "development/mvsep-intro-loop/test_runner.py": {
+      "bytes": 8573,
+      "sha256": "a98a02b0fec3c7ff59ea816a93270397a3309760c6269d2595080b3928819f24"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 600625,
+      "sha256": "6da099331af0f30f18022af01f7614715288204b5015158c1405aa499159deb4"
+    },
+    "third_party/CC0-TRANSITION-ASSETS.md": {
+      "bytes": 2168,
+      "sha256": "93fbdae2fce7fa168f4833186c684036f32885568ddf3298366359addf3c245a"
+    }
+  },
+  "parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "schema": "reviewed-eight-path-saved-stem-preview-v1"
+}
