@@ -145,10 +145,10 @@ def select_tail_entry(tail_report, bed_frames, *, entry_source_frame=None):
         if fade:
             onset,fade_confirmation = fade[0]
             fade_onset_frame = anchors[onset]
-            chosen = onset+1
+            chosen = onset
             if chosen not in eligible:
                 raise ValueError('observed_fade_transition_does_not_fit_complete_original_tail')
-            reason = 'earliest_terminal_fade_start_then_next_observed_entry'
+            reason = 'earliest_terminal_fade_entry_after_preceding_observed_transition'
         else:
             reference = max(math.sqrt((levels[i]**2+levels[i+1]**2)/2.) for i in range(len(levels)-1))
             if reference <= 0 or min(levels+terminal_levels) <= reference*threshold:

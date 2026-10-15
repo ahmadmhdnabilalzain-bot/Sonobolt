@@ -60,10 +60,11 @@ complete low interval followed by a measured EOF partial lasting at least0.4s.
 The0.4s minimum is an explicit engineering evidence-duration policy based on
 the existing meter window; it is not proof of a second bar, phrase or phonation.
 With no following partial, one complete low bar alone cannot confirm a fade.
-The earliest qualifying terminal onset is the transition START (fade_onset_frame
-and previous_bar_frame). Its immediately following observed anchor is entry_frame.
-If that entry cannot fit the full original tail, it refuses without searching
-later. fade_confirmation reports which of the two evidence forms was used.
+The earliest qualifying terminal onset is the counted outro ENTRY (fade_onset_frame
+and entry_frame). The immediately preceding observed bar is the transition, so
+the loop replaces the song as its terminal fade begins, instead of waiting until
+the next already quiet bar. If that entry cannot fit the complete original tail,
+it refuses without searching later. fade_confirmation distinguishes the evidence forms.
 
 Without a terminal fade, the latest-anchor energetic fallback is permitted only
 when ALL measured tail intervals, including a nonempty EOF partial, remain above
@@ -190,3 +191,14 @@ timing evidence only, measuring the previously omitted native EOF partial and
 requiring terminal persistence. It does not assume a particular later entry or
 that a new render will pass. Donor, bed gain, vocal unity through EOF, audio
 assembly, one master, original3LU gate and all diagnostic snapshots stay unchanged.
+
+## Retire the transition-after-fade mapping
+
+The earlier onset-to-transition-start mapping described in the historical notes
+above is superseded. The measured terminal run selected the true ending but
+started its blend inside the already quiet bar; saved handoffs failed by10.9LU
+momentary and6.7LU short-term. This revision uses the energetic preceding bar
+for the crossfade and the same qualified terminal onset as the counted entry.
+All terminal-persistence, EOF, complete-tail and observed-grid requirements
+remain. The bed, effects, kernel, vocal unity, single master and3LU limit remain
+unchanged. A new actual saved render is required; no successful handoff is assumed.

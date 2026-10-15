@@ -193,7 +193,7 @@ def test_tail_selection_uses_observed_native_anchors_and_fits_complete_tail():
     anchors = list(range(0, 1025, 128))
     report = D.analyze_tail(source, drums, other, vocals, 8000, observed_downbeats_frames=anchors)
     selection = D.select_tail_entry(report, 256)
-    assert selection['entry_frame'] == 896 and selection['previous_bar_frame'] == 768
+    assert selection['entry_frame'] == 768 and selection['previous_bar_frame'] == 640
     assert selection['fade_onset_frame'] == 768
     assert len(source) - selection['entry_frame'] <= 256
     assert selection['explicit_diagnostic_override'] is False
@@ -211,7 +211,7 @@ def test_explicit_tail_override_cannot_fabricate_anchor_or_truncate_original_tai
             D.select_tail_entry(report, 512, entry_source_frame=unsupported)
 
 
-def test_sustained_fade_starts_transition_then_uses_exactly_next_bar_not_quiet_fallback():
+def test_sustained_fade_entry_follows_preceding_bar_transition_without_quiet_fallback():
     # The first four bars are energetic; the last four remain substantially quieter.
     # Small later decreases must not move the handoff deeper into the existing fade.
     levels = np.repeat(np.asarray([1., 1., 1., 1., .5, .49, .48, .47], np.float32), 128)
@@ -219,12 +219,12 @@ def test_sustained_fade_starts_transition_then_uses_exactly_next_bar_not_quiet_f
     report = D.analyze_tail(source, source.copy(), np.zeros_like(source), np.zeros_like(source), 8000,
                             observed_downbeats_frames=list(range(0, 1025, 128)))
     selection = D.select_tail_entry(report, 512)
-    assert selection['entry_frame'] == 640 and selection['previous_bar_frame'] == 512
+    assert selection['entry_frame'] == 512 and selection['previous_bar_frame'] == 384
     assert selection['fade_onset_frame'] == 512
-    assert selection['selection_reason'] == 'earliest_terminal_fade_start_then_next_observed_entry'
+    assert selection['selection_reason'] == 'earliest_terminal_fade_entry_after_preceding_observed_transition'
     assert selection['explicit_diagnostic_override'] is False
     assert selection['global_constant_BPM_used'] is False
-    # A shorter bed cannot skip the immediate entry after the first sustained fade.
+    # A shorter bed cannot move entry past the first qualified terminal fade onset.
     # Later anchors would fit, but moving there would abandon the measured transition start.
     with pytest.raises(ValueError):
         D.select_tail_entry(report, 128)
@@ -414,7 +414,8 @@ def test_analyze_tail_measures_partial_EOF_without_inventing_complete_bar_or_anc
     assert empty['terminal_partial']['source_rms'] is None
     assert empty['observed_downbeats_frames'] == empty_anchors
     selection = D.select_tail_entry(empty, 8000)
-    assert selection['fade_onset_frame'] == 8000 and selection['entry_frame'] == 12000
+    assert selection['fade_onset_frame'] == selection['entry_frame'] == 8000
+    assert selection['previous_bar_frame'] == 4000
     assert selection['fade_confirmation'] == 'two_complete_intervals'
 
 
@@ -422,23 +423,23 @@ def test_terminal_fade_ignores_temporary_dip_rebound_and_never_searches_later_to
     # The early low pair is followed by a high rebound. Only the later fade persists.
     source, anchors, report = terminal_tail_fixture([1., 1., .5, .5, 1., .5, .5])
     selection = D.select_tail_entry(report, 16000)
-    assert selection['fade_onset_frame'] == selection['previous_bar_frame'] == 20000
-    assert selection['entry_frame'] == 24000
-    assert selection['selection_reason'] == 'earliest_terminal_fade_start_then_next_observed_entry'
+    assert selection['fade_onset_frame'] == selection['entry_frame'] == 20000
+    assert selection['previous_bar_frame'] == 16000
+    assert selection['selection_reason'] == 'earliest_terminal_fade_entry_after_preceding_observed_transition'
     assert selection['fade_confirmation'] == 'two_complete_intervals'
     assert selection['explicit_diagnostic_override'] is False
     assert selection['global_constant_BPM_used'] is False
-    assert len(source)-selection['entry_frame'] == 7200
-    # A later observed entry28000 could fit, but must not replace the selected onset.
+    assert len(source)-selection['entry_frame'] == 11200
+    # A later observed entry24000 could fit, but must not replace the selected onset.
     with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
-        D.select_tail_entry(report, 7199)
+        D.select_tail_entry(report, 11199)
 
 
 def test_one_complete_terminal_fade_requires_400ms_of_noncontradictory_EOF_evidence():
     _, _, report = terminal_tail_fixture([1., 1., 1., .5], partial_frames=3200)
     selection = D.select_tail_entry(report, 8000)
-    assert selection['previous_bar_frame'] == selection['fade_onset_frame'] == 12000
-    assert selection['entry_frame'] == 16000
+    assert selection['entry_frame'] == selection['fade_onset_frame'] == 12000
+    assert selection['previous_bar_frame'] == 8000
     assert selection['fade_confirmation'] == 'one_complete_interval_plus_EOF_partial_at_least_400ms'
     for kwargs in (dict(partial_frames=3199), dict(partial_level=1.), dict(partial_frames=0)):
         _, _, unsupported = terminal_tail_fixture([1., 1., 1., .5], **kwargs)
@@ -460,3 +461,72 @@ def test_missing_or_malformed_terminal_partial_evidence_refuses_before_selection
         malformed['terminal_partial'][key] = value
         with pytest.raises(ValueError, match='terminal_partial_evidence_missing_or_invalid'):
             D.select_tail_entry(malformed, 8000)
+
+
+def test_measured_El_Haraka_terminal_fade_is_entry_and_transition_finishes_before_quiet_bar():
+    # Real run38760176243 TAIL-MEASUREMENTS.json SHA256:
+    # a41390ce30424b1570fdf6b1f553aa879a2a1e775ec84cf89a64e362c00699da
+    # This fixture includes the actually measured EOF partial; no RMS is invented.
+    report = {'rate': 44100,
+ 'source_frames': 7827840,
+ 'observed_downbeats_frames': [6588540,
+                               6697026,
+                               6804630,
+                               6913116,
+                               7020720,
+                               7128324,
+                               7235928,
+                               7344414,
+                               7452900,
+                               7560504,
+                               7668108,
+                               7776594],
+ 'terminal_partial': {'duration_seconds': 1.1620408163265306,
+                      'end_frame': 7827840,
+                      'frames': 51246,
+                      'is_complete_observed_bar': False,
+                      'roles': {'drums': {'rise_is_not_phonation_or_phrase_truth': True,
+                                          'rms': 3.505224683692591e-06,
+                                          'sample_peak': 0.00012041569425491616,
+                                          'strongest_50ms_RMS_rise_frame': 7789824},
+                                'other': {'rise_is_not_phonation_or_phrase_truth': True,
+                                          'rms': 0.022963194188182916,
+                                          'sample_peak': 0.32860755920410156,
+                                          'strongest_50ms_RMS_rise_frame': 7796439},
+                                'source': {'rise_is_not_phonation_or_phrase_truth': True,
+                                           'rms': 0.03634934881127505,
+                                           'sample_peak': 0.3349602520465851,
+                                           'strongest_50ms_RMS_rise_frame': 7789824},
+                                'vocals': {'rise_is_not_phonation_or_phrase_truth': True,
+                                           'rms': 0.0281271724772799,
+                                           'sample_peak': 0.2889268100261688,
+                                           'strongest_50ms_RMS_rise_frame': 7789824}},
+                      'source_rms': 0.03634934881127505,
+                      'start_frame': 7776594,
+                      'status': 'measured'},
+ 'bars': [{'start_frame': 6588540, 'end_frame': 6697026, 'source_rms': 0.19862015923199408},
+          {'start_frame': 6697026, 'end_frame': 6804630, 'source_rms': 0.19662699444612589},
+          {'start_frame': 6804630, 'end_frame': 6913116, 'source_rms': 0.19463363728458807},
+          {'start_frame': 6913116, 'end_frame': 7020720, 'source_rms': 0.1375089750335373},
+          {'start_frame': 7020720, 'end_frame': 7128324, 'source_rms': 0.13490881125574186},
+          {'start_frame': 7128324, 'end_frame': 7235928, 'source_rms': 0.14284970461023144},
+          {'start_frame': 7235928, 'end_frame': 7344414, 'source_rms': 0.13665300846984232},
+          {'start_frame': 7344414, 'end_frame': 7452900, 'source_rms': 0.17966909883685886},
+          {'start_frame': 7452900, 'end_frame': 7560504, 'source_rms': 0.17524000244526827},
+          {'start_frame': 7560504, 'end_frame': 7668108, 'source_rms': 0.174973026586704},
+          {'start_frame': 7668108, 'end_frame': 7776594, 'source_rms': 0.05681113556353606}]}
+    selection = D.select_tail_entry(report, 862596)
+    assert selection['fade_onset_frame'] == selection['entry_frame'] == 7668108
+    assert selection['previous_bar_frame'] == 7560504
+    assert selection['entry_frame'] - selection['previous_bar_frame'] == 107604
+    assert selection['fade_confirmation'] == 'one_complete_interval_plus_EOF_partial_at_least_400ms'
+    assert selection['selection_reason'] == 'earliest_terminal_fade_entry_after_preceding_observed_transition'
+    assert selection['explicit_diagnostic_override'] is False
+    assert selection['global_constant_BPM_used'] is False
+    assert selection['complete_original_tail_fits_bed'] is True
+    assert report['source_frames'] - selection['entry_frame'] == 159732
+    assert selection['entry_frame'] + 862596 - report['source_frames'] == 702864
+    assert selection['entry_frame'] + 862596 - 4410 >= report['source_frames']
+    # A later observed anchor would fit159731, but must not override the first onset.
+    with pytest.raises(ValueError, match='observed_fade_transition_does_not_fit_complete_original_tail'):
+        D.select_tail_entry(report, 159731)
