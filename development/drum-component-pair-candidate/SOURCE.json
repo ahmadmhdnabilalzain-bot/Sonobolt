@@ -1,0 +1,550 @@
+{
+  "schema": "same-owned-ft-drums-five-versus-six-components-source-v1",
+  "parent": "d2bddab77dde685be1e15d76039d2ec49d2db826",
+  "cases": [
+    "V03",
+    "V04"
+  ],
+  "profile": {
+    "name": "COMPONENT_PAIR900",
+    "timeout_seconds": 900,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "cpu_threads": 2
+  },
+  "helper_files": {
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/bsr-reusable-candidate/SOURCE.json": {
+      "bytes": 1895,
+      "sha256": "aff9c4aceb02b0215b50f347dcb196897cebc23676c50318bd4fad00050d29a9"
+    },
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-cascade-candidate/SOURCE.json": {
+      "bytes": 5583,
+      "sha256": "6f4504133984c73ef0b7c419db91ac3f5ac8adad365cbcfd04136648dc73ec90"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/kit-stem-separation-candidate/adapter.py": {
+      "bytes": 5928,
+      "sha256": "a30d3554ecf8c101682285c31f2347f1ccf8b07ea736123bbb4ddff42197c1a4"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-runner-candidate/variety_runner.py": {
+      "bytes": 9213,
+      "sha256": "a5c630e4d8d65254e933a5408630853929aaebf98c5212bd540831ec7155a0e4"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "src/djai/htdemucs_model.py": {
+      "bytes": 5423,
+      "sha256": "50f3eea971867e72df69dc916fe0705d1f6896ad1f58e2b3b85ea7c56db2167f"
+    },
+    "src/djai/htdemucs_worker.py": {
+      "bytes": 7480,
+      "sha256": "2b70b2dae5529a95f4d77ce5ec02a991cb55e0b18d16cbd44ea3822ff23f5d7b"
+    },
+    "development/htdemucs-ft-cascade-candidate/ft_runner.py": {
+      "bytes": 26664,
+      "sha256": "9a7caf22907109838c81c8854aed06b205806d0c07b7174c2eeab2465f4fa6fe"
+    },
+    "development/htdemucs-ft-cascade-candidate/SOURCE.json": {
+      "bytes": 12802,
+      "sha256": "9d4d53fbecc4b647b4e9387b7f48299d74dcf7732b99754880214a2ca100784a"
+    }
+  },
+  "ft_drums_asset": {
+    "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th",
+    "filename": "f7e0c4bc-ba3fe64a.th",
+    "bytes": 84141271,
+    "md5": "c8979620b8652217a87cb705c44c88c1",
+    "sha256_prefix": "ba3fe64a",
+    "expected_full_sha256": null,
+    "digest_authority": "Official S3 size/MD5 metadata and filename SHA256 prefix; full SHA frozen locally before tensor loading"
+  },
+  "old_mdx_assets": {
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt": {
+      "bytes": 437652699,
+      "sha256": "d2a4aa53eb584d21eead358a4e66d1882ad182911be018f052b5da73be9096d0",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.ckpt",
+      "digest_origin": "Existing frozen source witness, not a new publisher checksum assertion"
+    },
+    "aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml": {
+      "bytes": 2417,
+      "sha256": "17d1649a227f841165bdb4c11a42082898192a1ea3ceab7e7e0b9293d6589dd6",
+      "url": "https://github.com/openmirlab/mdxnet-infer/releases/download/weights-drumsep-v1/aufr33-jarredou_DrumSep_model_mdx23c_ep_141_sdr_10.8059.yaml",
+      "digest_origin": "Existing frozen source witness, not a new publisher checksum assertion"
+    }
+  },
+  "new_five_assets": {
+    "checkpoint": {
+      "filename": "drumsep_5stems_mdx23c_jarredou.ckpt",
+      "url": "https://huggingface.co/xavriley/source_separation_mirror/resolve/da6dc5af5458a296e04cbf52b97babced90eb908/drumsep_5stems_mdx23c_jarredou.ckpt",
+      "bytes": 437648758,
+      "sha256": "1f8e636fb674b88a52c8399fde9a4ebe2b72b065ca07eed4e03ab1c9f0bfb2e0"
+    },
+    "config": {
+      "filename": "config_mdx23c_drumsep2025.yaml",
+      "url": "https://huggingface.co/xavriley/source_separation_mirror/resolve/da6dc5af5458a296e04cbf52b97babced90eb908/config_mdx23c_drumsep2025.yaml",
+      "bytes": 1284,
+      "sha256": "d2962f43d6682e8ea84e77fb50a2680e4641ba1749ee95f8ea6e96bba3278944"
+    }
+  },
+  "new_config": {
+    "audio": {
+      "chunk_size": 523776,
+      "dim_f": 1024,
+      "dim_t": 1024,
+      "hop_length": 512,
+      "n_fft": 2048,
+      "num_channels": 2,
+      "sample_rate": 44100,
+      "min_mean_abs": 0.0
+    },
+    "model": {
+      "act": "gelu",
+      "bottleneck_factor": 4,
+      "growth": 128,
+      "norm": "InstanceNorm",
+      "num_blocks_per_scale": 2,
+      "num_channels": 128,
+      "num_scales": 5,
+      "num_subbands": 4,
+      "scale": [
+        2,
+        2
+      ]
+    },
+    "inference": {
+      "extension": "flac",
+      "batch_size": 2,
+      "dim_t": 512,
+      "num_overlap": 4,
+      "normalize": false
+    },
+    "instruments": [
+      "kick",
+      "snare",
+      "toms",
+      "hh",
+      "cymbals"
+    ]
+  },
+  "baseline_actual": {
+    "V03": {
+      "actual_run": 38677486986,
+      "head": "d2bddab77dde685be1e15d76039d2ec49d2db826",
+      "original_result_sha256": "93cd1c6173e79f8a1ee21b08de18aaf31f805e78b3f4a2f8dbe582f5c769ffe4",
+      "original_pcm_sha256": "60f9b88af5eaf4e1a9e816a556e562723fea9f6c68496d9a6ffe10018be22320",
+      "normalization": {
+        "mean": 7.659764719658156e-06,
+        "std": 0.002947459860965314,
+        "epsilon": 1e-08,
+        "scale": 0.002947469860965314
+      },
+      "normalized_pcm_sha256": "1b5372b63397fed7bcaf35560ad81489064eadc2b027c59a2e3c39c1d9f6868e",
+      "output_pcm_sha256": {
+        "broad-drums": "45c6c30542cf79dcfeb634f24ba33ca8481724a868ae5f550a4b444ad88a2999",
+        "head-kick": "d4f50e74f4c2cab38b64f35c5657c14af45de5337d35012404d2aa9752fb499c",
+        "head-snare": "9d4f43e2096feec932615c8f013fb7896eef8d4f3b8b1fc743c9a7e484bb78af",
+        "head-toms": "1180508eb7da27b822895195ff1942f2de13563fec92bd810e96bcdb885206b6",
+        "head-hh": "f5baa86af5c7421519456e9a93ba90ec72cfb6ecaf95a10bd778db4cdaa4286c",
+        "head-ride": "73a1133c7fc458e0e8f7874e00bf3802249017d44d002eda8f0e20ff72537fc8",
+        "head-crash": "9ef2361b588dd8e486b50c569691bd4a40b1a2e9c5baff054a2879f573adf1a6",
+        "group-kick": "d4f50e74f4c2cab38b64f35c5657c14af45de5337d35012404d2aa9752fb499c",
+        "group-nonkick_percussion": "028de966c3baaff449f7d7199aa097e046713f0c8855b6ca151cb458d6dc07eb"
+      },
+      "metrics": {
+        "kick": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00037640887068912573,
+          "error_energy": 0.7207955697659936,
+          "events": [
+            {
+              "attack_delay_frames": 200,
+              "attack_delay_seconds": 0.0045351473922902496,
+              "estimate_attack_crossing_frame": 1439,
+              "reference_attack_crossing_frame": 1239,
+              "reference_threshold": 0.004896321957293023,
+              "source_event_end_frame": 483389,
+              "source_event_start_frame": 0,
+              "tail_error_energy": 1.617212436077203e-06,
+              "tail_estimate_energy": 3.6029346101963986e-10,
+              "tail_reference_energy": 1.6333360690623522e-06
+            },
+            {
+              "attack_delay_frames": -399,
+              "attack_delay_seconds": -0.009047619047619047,
+              "estimate_attack_crossing_frame": 530040,
+              "reference_attack_crossing_frame": 530439,
+              "reference_threshold": 0.004896321957293023,
+              "source_event_end_frame": 1012589,
+              "source_event_start_frame": 529200,
+              "tail_error_energy": 1.6344988539298592e-06,
+              "tail_estimate_energy": 3.6009721694761234e-10,
+              "tail_reference_energy": 1.6333360690623522e-06
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 12.575902884098468,
+          "sample_rate_hz": 44100,
+          "snr_db": 12.417270662511424,
+          "snr_status": "finite",
+          "target_absent_energy": 5.9498336541589276e-08,
+          "target_absent_frames": 356222
+        },
+        "nonkick_percussion": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00011766999118408586,
+          "error_energy": 0.039680753644612175,
+          "events": [
+            {
+              "attack_delay_frames": 0,
+              "attack_delay_seconds": 0.0,
+              "estimate_attack_crossing_frame": 132688,
+              "reference_attack_crossing_frame": 132688,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 174083,
+              "source_event_start_frame": 132300,
+              "tail_error_energy": 9.743798200524705e-05,
+              "tail_estimate_energy": 9.694527094727306e-05,
+              "tail_reference_energy": 7.824739441275597e-06
+            },
+            {
+              "attack_delay_frames": 1,
+              "attack_delay_seconds": 2.2675736961451248e-05,
+              "estimate_attack_crossing_frame": 397289,
+              "reference_attack_crossing_frame": 397288,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 438683,
+              "source_event_start_frame": 396900,
+              "tail_error_energy": 6.6010422177887615e-06,
+              "tail_estimate_energy": 3.3229081061420434e-07,
+              "tail_reference_energy": 7.824739441275597e-06
+            },
+            {
+              "attack_delay_frames": -11,
+              "attack_delay_seconds": -0.00024943310657596373,
+              "estimate_attack_crossing_frame": 661877,
+              "reference_attack_crossing_frame": 661888,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 703283,
+              "source_event_start_frame": 661500,
+              "tail_error_energy": 0.00016232910736213766,
+              "tail_estimate_energy": 0.00016261735845722228,
+              "tail_reference_energy": 7.824739441275597e-06
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 0.3380592312896624,
+          "sample_rate_hz": 44100,
+          "snr_db": 9.304128876081482,
+          "snr_status": "finite",
+          "target_absent_energy": 0.035229781523378266,
+          "target_absent_frames": 1197651
+        }
+      },
+      "drums_as_kick_proxy": {
+        "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+        "envelope_rmse": 0.0004747986711933922,
+        "error_energy": 0.9738084520379479,
+        "estimate_is_isolated_kick": false,
+        "events": [
+          {
+            "attack_delay_frames": 81,
+            "attack_delay_seconds": 0.001836734693877551,
+            "estimate_attack_crossing_frame": 1320,
+            "reference_attack_crossing_frame": 1239,
+            "reference_threshold": 0.004896321957293023,
+            "source_event_end_frame": 483389,
+            "source_event_start_frame": 0,
+            "tail_error_energy": 2.3190859469913733e-06,
+            "tail_estimate_energy": 9.586628890184418e-07,
+            "tail_reference_energy": 1.6333360690623522e-06
+          },
+          {
+            "attack_delay_frames": -405,
+            "attack_delay_seconds": -0.009183673469387756,
+            "estimate_attack_crossing_frame": 530034,
+            "reference_attack_crossing_frame": 530439,
+            "reference_threshold": 0.004896321957293023,
+            "source_event_end_frame": 1012589,
+            "source_event_start_frame": 529200,
+            "tail_error_energy": 2.13974677518604e-06,
+            "tail_estimate_energy": 4.839858392540077e-07,
+            "tail_reference_energy": 1.6333360690623522e-06
+          }
+        ],
+        "latency_or_gain_fitted": false,
+        "reference_energy": 12.575902884098468,
+        "sample_rate_hz": 44100,
+        "snr_db": 11.110656352951473,
+        "snr_status": "finite",
+        "target_absent_energy": 2.1219072726118738e-05,
+        "target_absent_frames": 356222
+      },
+      "criteria_sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734",
+      "full_five_group_prior_pass": false
+    },
+    "V04": {
+      "actual_run": 38677486986,
+      "head": "d2bddab77dde685be1e15d76039d2ec49d2db826",
+      "original_result_sha256": "e98bb1886589864729a7df9f36ce8e8447ca20e97f5a3f6a4a4c752a2048a0a1",
+      "original_pcm_sha256": "8c4597f6eb873e00b9d6f4beda9213368a22b6668dd3861b27f48fa28f7b1629",
+      "normalization": {
+        "mean": 1.28515032053174e-06,
+        "std": 0.0016471430981313347,
+        "epsilon": 1e-08,
+        "scale": 0.0016471530981313346
+      },
+      "normalized_pcm_sha256": "372721e7f3afef3c61ff3e3a68cbe33a86f0f808d5db3f2c502eea287f1d9494",
+      "output_pcm_sha256": {
+        "broad-drums": "f3d799fc561c74e00213f99821cc9c522fe39f1556ef9b304d08fce853898384",
+        "head-kick": "282eadc2388218a9ba790a46d641d9eba0fb54a639d2c808cfbb615144e242c7",
+        "head-snare": "58c7132cc1689cf067d93f2a183366f4c73d55c093cb182049bf57ac57b9a9e8",
+        "head-toms": "748ddf1ce6b6b2d707419471eb26913bf58b5debe8696f50331f973fb23e8dca",
+        "head-hh": "a431da35edfb9c2654d5fff9726a5e730f4c9ec0512b4119468afac55917d49b",
+        "head-ride": "292047f773b521dc37dbc02ce2a79ed20ee36db0cdca2a9fe8bc7243e5011529",
+        "head-crash": "c787de8f272c6242f12ecd0958b630e320e3984499780c273a98f3fad4fd0bb7",
+        "group-kick": "282eadc2388218a9ba790a46d641d9eba0fb54a639d2c808cfbb615144e242c7",
+        "group-nonkick_percussion": "59ea06cd35ac50abecbddabea6b3ff7344254117402b62432ec4776c5b5d86b9"
+      },
+      "metrics": {
+        "kick": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00019286177272740039,
+          "error_energy": 0.16357638670367491,
+          "events": [
+            {
+              "attack_delay_frames": 5,
+              "attack_delay_seconds": 0.00011337868480725624,
+              "estimate_attack_crossing_frame": 92521,
+              "reference_attack_crossing_frame": 92516,
+              "reference_threshold": 0.003956391415283225,
+              "source_event_end_frame": 216273,
+              "source_event_start_frame": 88200,
+              "tail_error_energy": 3.614535800042389e-05,
+              "tail_estimate_energy": 4.526821764704115e-09,
+              "tail_reference_energy": 3.664385640322898e-05
+            },
+            {
+              "attack_delay_frames": 112,
+              "attack_delay_seconds": 0.0025396825396825397,
+              "estimate_attack_crossing_frame": 357228,
+              "reference_attack_crossing_frame": 357116,
+              "reference_threshold": 0.003956391415283225,
+              "source_event_end_frame": 480873,
+              "source_event_start_frame": 352800,
+              "tail_error_energy": 3.401058047931497e-05,
+              "tail_estimate_energy": 8.840589042880076e-08,
+              "tail_reference_energy": 3.664385640322898e-05
+            },
+            {
+              "attack_delay_frames": 7,
+              "attack_delay_seconds": 0.00015873015873015873,
+              "estimate_attack_crossing_frame": 621723,
+              "reference_attack_crossing_frame": 621716,
+              "reference_threshold": 0.003956391415283225,
+              "source_event_end_frame": 745473,
+              "source_event_start_frame": 617400,
+              "tail_error_energy": 3.522135113973322e-05,
+              "tail_estimate_energy": 2.4031537762277108e-08,
+              "tail_reference_energy": 3.664385640322898e-05
+            },
+            {
+              "attack_delay_frames": 113,
+              "attack_delay_seconds": 0.002562358276643991,
+              "estimate_attack_crossing_frame": 886429,
+              "reference_attack_crossing_frame": 886316,
+              "reference_threshold": 0.003956391415283225,
+              "source_event_end_frame": 1010073,
+              "source_event_start_frame": 882000,
+              "tail_error_energy": 3.24837097512312e-05,
+              "tail_estimate_energy": 1.891390324554483e-07,
+              "tail_reference_energy": 3.664385640322898e-05
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 5.161818273699772,
+          "sample_rate_hz": 44100,
+          "snr_db": 14.990821000848875,
+          "snr_status": "finite",
+          "target_absent_energy": 2.3249864459929503e-07,
+          "target_absent_frames": 810708
+        },
+        "nonkick_percussion": {
+          "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+          "envelope_rmse": 0.00018616415005214725,
+          "error_energy": 0.10021773531015656,
+          "events": [
+            {
+              "attack_delay_frames": 1,
+              "attack_delay_seconds": 2.2675736961451248e-05,
+              "estimate_attack_crossing_frame": 132689,
+              "reference_attack_crossing_frame": 132688,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 174083,
+              "source_event_start_frame": 132300,
+              "tail_error_energy": 0.00028607254115006417,
+              "tail_estimate_energy": 0.00028172947003973764,
+              "tail_reference_energy": 7.824739441275597e-06
+            },
+            {
+              "attack_delay_frames": 0,
+              "attack_delay_seconds": 0.0,
+              "estimate_attack_crossing_frame": 397288,
+              "reference_attack_crossing_frame": 397288,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 438683,
+              "source_event_start_frame": 396900,
+              "tail_error_energy": 0.0002519021494259919,
+              "tail_estimate_energy": 0.0002496368633265567,
+              "tail_reference_energy": 7.824739441275597e-06
+            },
+            {
+              "attack_delay_frames": 1,
+              "attack_delay_seconds": 2.2675736961451248e-05,
+              "estimate_attack_crossing_frame": 661889,
+              "reference_attack_crossing_frame": 661888,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 703283,
+              "source_event_start_frame": 661500,
+              "tail_error_energy": 0.0002659768491351301,
+              "tail_estimate_energy": 0.0002615040507344706,
+              "tail_reference_energy": 7.824739441275597e-06
+            },
+            {
+              "attack_delay_frames": 1,
+              "attack_delay_seconds": 2.2675736961451248e-05,
+              "estimate_attack_crossing_frame": 926489,
+              "reference_attack_crossing_frame": 926488,
+              "reference_threshold": 0.0012842692069301405,
+              "source_event_end_frame": 967883,
+              "source_event_start_frame": 926100,
+              "tail_error_energy": 0.00023280030015349393,
+              "tail_estimate_energy": 0.00023157702135029803,
+              "tail_reference_energy": 7.824739441275597e-06
+            }
+          ],
+          "latency_or_gain_fitted": false,
+          "reference_energy": 0.4507456417195499,
+          "sample_rate_hz": 44100,
+          "snr_db": 6.529869517383322,
+          "snr_status": "finite",
+          "target_absent_energy": 0.08670155433808391,
+          "target_absent_frames": 1155868
+        }
+      },
+      "drums_as_kick_proxy": {
+        "attack_scope": "Fixed reference-relative energy crossing, not fitted latency or semantic onset; overlapping tails may make crossing ambiguous",
+        "envelope_rmse": 0.0003830159594857214,
+        "error_energy": 0.4816703119955399,
+        "estimate_is_isolated_kick": false,
+        "events": [
+          {
+            "attack_delay_frames": -3,
+            "attack_delay_seconds": -6.802721088435374e-05,
+            "estimate_attack_crossing_frame": 92513,
+            "reference_attack_crossing_frame": 92516,
+            "reference_threshold": 0.003956391415283225,
+            "source_event_end_frame": 216273,
+            "source_event_start_frame": 88200,
+            "tail_error_energy": 1.4104102219496523e-05,
+            "tail_estimate_energy": 1.0540886864743001e-05,
+            "tail_reference_energy": 3.664385640322898e-05
+          },
+          {
+            "attack_delay_frames": 0,
+            "attack_delay_seconds": 0.0,
+            "estimate_attack_crossing_frame": 357116,
+            "reference_attack_crossing_frame": 357116,
+            "reference_threshold": 0.003956391415283225,
+            "source_event_end_frame": 480873,
+            "source_event_start_frame": 352800,
+            "tail_error_energy": 9.739473990031535e-07,
+            "tail_estimate_energy": 3.139335207839911e-05,
+            "tail_reference_energy": 3.664385640322898e-05
+          },
+          {
+            "attack_delay_frames": -1,
+            "attack_delay_seconds": -2.2675736961451248e-05,
+            "estimate_attack_crossing_frame": 621715,
+            "reference_attack_crossing_frame": 621716,
+            "reference_threshold": 0.003956391415283225,
+            "source_event_end_frame": 745473,
+            "source_event_start_frame": 617400,
+            "tail_error_energy": 1.7633691513445984e-05,
+            "tail_estimate_energy": 6.300560177368116e-06,
+            "tail_reference_energy": 3.664385640322898e-05
+          },
+          {
+            "attack_delay_frames": -2,
+            "attack_delay_seconds": -4.5351473922902495e-05,
+            "estimate_attack_crossing_frame": 886314,
+            "reference_attack_crossing_frame": 886316,
+            "reference_threshold": 0.003956391415283225,
+            "source_event_end_frame": 1010073,
+            "source_event_start_frame": 882000,
+            "tail_error_energy": 4.513313835860632e-07,
+            "tail_estimate_energy": 3.341898767218804e-05,
+            "tail_reference_energy": 3.664385640322898e-05
+          }
+        ],
+        "latency_or_gain_fitted": false,
+        "reference_energy": 5.161818273699772,
+        "sample_rate_hz": 44100,
+        "snr_db": 10.30052831592942,
+        "snr_status": "finite",
+        "target_absent_energy": 0.0001024276246033723,
+        "target_absent_frames": 810708
+      },
+      "criteria_sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734",
+      "full_five_group_prior_pass": false
+    }
+  },
+  "resource_override": {
+    "inference_batch_size": 1,
+    "config_inference_batch_size_new": 2,
+    "device": "cpu",
+    "dtype": "float32",
+    "reason": "Explicit single-batch resource trial; paired architecture/chunk/overlap/normalization unchanged."
+  },
+  "research_provenance": {
+    "mirror_revision": "da6dc5af5458a296e04cbf52b97babced90eb908",
+    "independent_mirror_revision": "5b9ca857a4da576df5a75b651bc10b418904a511",
+    "original_author_release_status": 404,
+    "original_author_weight_license_established": false,
+    "commercial_weight_eligibility": "UNESTABLISHED",
+    "mirror_MIT_is_not_author_grant": true,
+    "research_record_sha256": "d8a8401895f4e8f36332964ff2954429056701c728dea910cb95346a59835156"
+  },
+  "model_inference_calls": {
+    "htdemucs_ft_drums": 1,
+    "old_six_mdx": 1,
+    "new_five_mdx": 1,
+    "other_ft_targets": 0
+  },
+  "global_five_group_quality_claim": false
+}

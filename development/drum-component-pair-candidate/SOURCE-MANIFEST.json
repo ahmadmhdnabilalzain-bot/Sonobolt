@@ -1,0 +1,32 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/drum-component-pair.yml": {
+      "bytes": 11309,
+      "sha256": "f0d5d9f1fe4b9143b218b74b472e1caef8ca0cf5c88f00ef3e3ea84f1545b4bb"
+    },
+    "development/drum-component-pair-candidate/README.md": {
+      "bytes": 6378,
+      "sha256": "e7a9002ccd7d94c48c382cf42758159cd9ebbb46e23222e73b023f3bd2491fed"
+    },
+    "development/drum-component-pair-candidate/SOURCE.json": {
+      "bytes": 25048,
+      "sha256": "bf40f171527ae6b540f36f44e937316fd8a6f3263743ce2fddc0a29db1eed04b"
+    },
+    "development/drum-component-pair-candidate/pair_runner.py": {
+      "bytes": 27195,
+      "sha256": "3ec514bd3b757df9b244122a705343f4f79e3d2b759fcdab8a2acf228836053f"
+    },
+    "development/drum-component-pair-candidate/run_component_pair_guard.py": {
+      "bytes": 5929,
+      "sha256": "1f7f68cad35b67febf3ca50fafeaeeca24ba9dc86d55a4c1572cdf1587cb73e8"
+    },
+    "development/drum-component-pair-candidate/test_pair_runner.py": {
+      "bytes": 13372,
+      "sha256": "b7ac0c0074300cb2efc590ecaec226b9e2872fc07716d43930b7838a4571623d"
+    }
+  },
+  "parent": "d2bddab77dde685be1e15d76039d2ec49d2db826",
+  "schema": "same-owned-ft-drums-component-pair-source-manifest-v1",
+  "scope": "One FT drums pass followed by old six-head and new five-head MDX on the identical owned drums input; fixed V03/V04, baseline reproduction and new component screen only; no five-group quality claim"
+}
