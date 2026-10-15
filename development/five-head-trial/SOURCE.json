@@ -1,0 +1,465 @@
+{
+  "borrowed_preview_export": {
+    "SOURCE_sha256": "e10807259d6b487d606b76ed1127be49130db4d4a0f7d981ab89fe679f179a34",
+    "adaptations": "Exact copied function ASTs except one root-authorized common_gain target -3.2 -> -3.9; no sibling natural module import; new own raw provider and result schemas.",
+    "bytes": 16874,
+    "functions": [
+      "owned_record",
+      "acquire_native_clip",
+      "candidates",
+      "candidate_records",
+      "measured_peak",
+      "meter_saved",
+      "common_gain",
+      "validate_delivery",
+      "export_common"
+    ],
+    "head": "cb8d01c205465e66a136db782e3a6ddf2ba02608",
+    "path": "development/bsr-natural-preview-candidate/natural_preview.py",
+    "sha256": "3c18e9975e7d24b8630ce10c5a0a5cc65a106e0a67d5dc91052f189d847a378d"
+  },
+  "branch_composition": "Four unchanged accepted provider inputs + four trial inputs + root workflow + source manifest = ten new Git paths on447; no absent sibling module dependency.",
+  "commercial_weight_rights_established": false,
+  "default_activation": false,
+  "delivery": {
+    "audio_order": [
+      "reference",
+      "vocals",
+      "melodic",
+      "bass",
+      "kick",
+      "nonkick_percussion",
+      "snare",
+      "hi_hat",
+      "drum_residual",
+      "broad_residual"
+    ],
+    "common_nonboosting_target_dbfs": -3.9,
+    "file_count": 10,
+    "fresh_complete_saved_file_peak_ceiling_dbfs": -3,
+    "separate_perstem_normalization_EQ_compression_limiting": false
+  },
+  "enclosing_guard": {
+    "actual_guard_profile_name": "full-bsr-mdx-cascade-900s-v1",
+    "cpu_threads": 2,
+    "floor_mib": 256,
+    "memory_mib": 3072,
+    "minimum_launch_mib": 1536,
+    "operation_alias_not_guard_rename": "FIVE_HEAD900",
+    "path": "development/bsr-cascade-candidate/run_cascade_guard.py",
+    "prior_600sec_fullchain_pass_claimed": false,
+    "sha256": "1a0e9cb72ba469c89bc0e501b09144194bfb8ccde4a5f248bcf4576b105d3e35",
+    "timeout_seconds": 900
+  },
+  "fixed_trial_denominator": 2,
+  "helper_files": {
+    "development/bsr-cascade-candidate/SOURCE.json": {
+      "bytes": 5583,
+      "sha256": "6f4504133984c73ef0b7c419db91ac3f5ac8adad365cbcfd04136648dc73ec90"
+    },
+    "development/bsr-cascade-candidate/cascade_runner.py": {
+      "bytes": 22926,
+      "sha256": "e0cd68697b1bcc85dc693f12ab60997cd757af6d5d5da259737e386a8698a233"
+    },
+    "development/bsr-cascade-candidate/run_cascade_guard.py": {
+      "bytes": 6039,
+      "sha256": "1a0e9cb72ba469c89bc0e501b09144194bfb8ccde4a5f248bcf4576b105d3e35"
+    },
+    "development/bsr-reusable-candidate/SOURCE.json": {
+      "bytes": 1895,
+      "sha256": "aff9c4aceb02b0215b50f347dcb196897cebc23676c50318bd4fad00050d29a9"
+    },
+    "development/bsr-reusable-candidate/reusable_inference.py": {
+      "bytes": 14733,
+      "sha256": "153fb8d153233dbf0aa4aa0a7cffa1cf280cec2955c97a2113a830823f8c8a0c"
+    },
+    "development/kit-stem-separation-candidate/adapter.py": {
+      "bytes": 5928,
+      "sha256": "a30d3554ecf8c101682285c31f2347f1ccf8b07ea736123bbb4ddff42197c1a4"
+    },
+    "development/kit-stem-separation-candidate/runner.py": {
+      "bytes": 13997,
+      "sha256": "df266ba6d1951d29d438239949578f45cc2aa74ed32618fdc13195d82e24b284"
+    },
+    "development/kit-stem-separation-candidate/teacher.py": {
+      "bytes": 30632,
+      "sha256": "4304d9874a4240a9338d9d89f51522aa6e9c7b4887a4369bb92cfc6a0facc643"
+    },
+    "development/stem-variety-candidate/SOURCES.json": {
+      "bytes": 15576,
+      "sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "development/stem-variety-candidate/fixture.py": {
+      "bytes": 28122,
+      "sha256": "cf898d40138dbc2950110d3759047259fff67617a511cec3371c6c1b4a41eb10"
+    },
+    "development/stem-variety-runner-candidate/CRITERIA.json": {
+      "bytes": 980,
+      "sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734"
+    },
+    "development/stem-variety-runner-candidate/variety_runner.py": {
+      "bytes": 9213,
+      "sha256": "a5c630e4d8d65254e933a5408630853929aaebf98c5212bd540831ec7155a0e4"
+    },
+    "src/djai/quality.py": {
+      "bytes": 21174,
+      "sha256": "f7c78d6cce2293f7ebde7bfbaf7e20ea67309906e8a91511a689da74d65abd7d"
+    }
+  },
+  "model_inference_calls_per_case": {
+    "bs_roformer": 1,
+    "hdemucs": 0,
+    "htdemucs_ft": 0,
+    "new_five_mdx": 1,
+    "old_six_mdx": 0
+  },
+  "natural_or_professional_isolation_qualified": false,
+  "new_thresholds_or_source121_or_permanent_tests_changes": false,
+  "original_BSR_variety_eight_recipe_results_retained": {
+    "all_failed_acquisition_and_tail_attempts_retained": true,
+    "latest_per_recipe_fail": 4,
+    "latest_per_recipe_pass": 4,
+    "not_eight_natural_songs_or_genres": true
+  },
+  "parent": "44701d3ee28d7b18ce6ae3e69645066dd246b76f",
+  "prior_V08": {
+    "attempt": 2,
+    "broad_drums_pcm": "995c69957c36608799903439e949c68a12c708e8c1f78d1940c44b154ca3078b",
+    "criteria_sha256": "b6ad5dc7d3fbc353f867f38b79643b70e969977db2759a755fc4b129cec42734",
+    "identity": {
+      "case": {
+        "duration_seconds": 40,
+        "events": [
+          {
+            "gain": 0.125,
+            "source": "V2",
+            "starts_seconds": [
+              0
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "P2",
+            "starts_seconds": [
+              0,
+              12
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "P4",
+            "starts_seconds": [
+              6,
+              18
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "K3",
+            "starts_seconds": [
+              2,
+              8,
+              14,
+              20
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "S2",
+            "starts_seconds": [
+              3,
+              9,
+              15,
+              21
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "HO",
+            "starts_seconds": [
+              6,
+              18
+            ]
+          },
+          {
+            "gain": 0.125,
+            "source": "BS",
+            "starts_seconds": [
+              0,
+              12
+            ]
+          }
+        ],
+        "id": "V08",
+        "recipe_holdout": true
+      },
+      "duration_seconds": 40,
+      "group_pcm": {
+        "bass": "d5635a1c5343b215db6625c30ea604da13ba87e131c66c3eecacb7ccefb0d7fe",
+        "kick": "f7b8efdb2cc26dc724b1374affe0290fa6c1ba455b4d5ef1c75075466c392736",
+        "melodic": "3935013ca005b02137fb6da12d7bbd0be247ac0607099b7a717b64655795a7b9",
+        "nonkick_percussion": "37f55740c66d7f441e04c439905bc4da61a3b7cfefd220e9958f2aea39c973ac",
+        "vocals": "a8dad905b9090c666c0c80d1da7a43ca46d1e2136211d4a1a088c4850fc24c3a"
+      },
+      "group_source_membership": {
+        "bass": [
+          "BS"
+        ],
+        "kick": [
+          "K3"
+        ],
+        "melodic": [
+          "P2",
+          "P4"
+        ],
+        "nonkick_percussion": [
+          "S2",
+          "HO"
+        ],
+        "vocals": [
+          "V2"
+        ]
+      },
+      "group_support": {
+        "bass": [
+          [
+            0,
+            248064
+          ],
+          [
+            529200,
+            777264
+          ]
+        ],
+        "kick": [
+          [
+            88200,
+            216273
+          ],
+          [
+            352800,
+            480873
+          ],
+          [
+            617400,
+            745473
+          ],
+          [
+            882000,
+            1010073
+          ]
+        ],
+        "melodic": [
+          [
+            0,
+            505035
+          ],
+          [
+            264600,
+            644592
+          ],
+          [
+            529200,
+            1034235
+          ],
+          [
+            793800,
+            1173792
+          ]
+        ],
+        "nonkick_percussion": [
+          [
+            132300,
+            174083
+          ],
+          [
+            264600,
+            521227
+          ],
+          [
+            396900,
+            438683
+          ],
+          [
+            661500,
+            703283
+          ],
+          [
+            793800,
+            1050427
+          ],
+          [
+            926100,
+            967883
+          ]
+        ],
+        "vocals": [
+          [
+            0,
+            1552673
+          ]
+        ]
+      },
+      "input_pcm": "9ba17eeb07580704031a2e8c0d4ecb58a548545504f0ecca9f33dade8f98ddee",
+      "native_frame_mapping": {
+        "BS": {
+          "frames_after_explicit_resampling": 248064,
+          "gain": 0.125,
+          "mono_duplicated": true,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+          "target_rate": 44100
+        },
+        "HO": {
+          "frames_after_explicit_resampling": 256627,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+          "target_rate": 44100
+        },
+        "K3": {
+          "frames_after_explicit_resampling": 128073,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+          "target_rate": 44100
+        },
+        "P2": {
+          "frames_after_explicit_resampling": 505035,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "dd86bee6908c8550560b8c6f50c34eb9373455d24165dc6b624f33f329f72359",
+          "target_rate": 44100
+        },
+        "P4": {
+          "frames_after_explicit_resampling": 379992,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "aa029d46969323712de3b609509a305e9c78fa5f11f8baece9809de82b49293d",
+          "target_rate": 44100
+        },
+        "S2": {
+          "frames_after_explicit_resampling": 41783,
+          "gain": 0.125,
+          "mono_duplicated": false,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+          "target_rate": 44100
+        },
+        "V2": {
+          "frames_after_explicit_resampling": 1552673,
+          "gain": 0.125,
+          "mono_duplicated": true,
+          "native_rate": 44100,
+          "resample_down": 1,
+          "resample_up": 1,
+          "source_offset_frames": 0,
+          "source_sha256": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519",
+          "target_rate": 44100
+        }
+      },
+      "source_inventory": {
+        "BS": "55dd5b42a0546bba5e0a4631f6a138185e2318052fdaf01bd9ada4e7c3429b00",
+        "HO": "fa492ec14cc6924b43ad5fcf9e9a0f406d926998835bde2eb5847cd15ad25be7",
+        "K3": "7b8702ec8eeb6efef65d6e50282ab766ea867b7027f242f67d252e02add7537e",
+        "P2": "dd86bee6908c8550560b8c6f50c34eb9373455d24165dc6b624f33f329f72359",
+        "P4": "aa029d46969323712de3b609509a305e9c78fa5f11f8baece9809de82b49293d",
+        "S2": "b642a1f62dff918c1df607b655e728b06f7cf7d93e9c11ad28c40953dc4e4726",
+        "V2": "8dcc99c3b08a9a5800b793e3d65cccfb4464961f15cf8ccde25bd4c8b853d519"
+      },
+      "sources_json_sha256": "61c7b41eacf18812aed6dff35f33ac62e897a03d9a1cfcd0c8a8767a1decddd1"
+    },
+    "input_mix_energy": 870.7433424978801,
+    "original_all_checks_passed": true,
+    "original_engineering_checks": 13,
+    "original_proxy_snr_db": 1.2204624868185323,
+    "prior_container_hash_equality_required": false,
+    "prior_proxy_reused": false,
+    "result_bytes": 102554,
+    "result_sha256": "c853b7efde486cea3ec1fc65b85092a932b85a13642648d5e5fa75df053bae64",
+    "run_id": 38669349747
+  },
+  "profile": {
+    "cpu_threads": 2,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "name": "FIVE_HEAD900",
+    "process_tree_memory_mib": 3072,
+    "timeout_seconds": 900
+  },
+  "provider_files": {
+    "development/five-head-reusable-candidate/README.md": {
+      "bytes": 7144,
+      "sha256": "e7be97c1016854e25fe235fca7ba942e00c0635ed12db7eaa57bdafcf7029d8a"
+    },
+    "development/five-head-reusable-candidate/SOURCE.json": {
+      "bytes": 9122,
+      "sha256": "1cd7095a079b64ea81cdc2261d0563674d200b954537f7acfe516efe80f70bd9"
+    },
+    "development/five-head-reusable-candidate/provider.py": {
+      "bytes": 21186,
+      "sha256": "4b2f336b98f384b2f9ba39a7c2521ff9ea368832304f8860ad90883f969e8a09"
+    },
+    "development/five-head-reusable-candidate/test_provider.py": {
+      "bytes": 15181,
+      "sha256": "4780582edf289e438c935092061cee76fcd6c69d10a2d442c88e87203bf37371"
+    }
+  },
+  "provider_independent_peer_sha256": "0f6707135ae59133b3febeb25da0c4cab20380db3f8bc7e3cd1cc360c9d3ec84",
+  "provider_source_proposal_sha256": "5c53304b3ca3bbf837b0e7b2fff5d185949d898c4e48c78c552253676bc9401b",
+  "raw_output_sealing_before_gold_or_gain": true,
+  "recording": {
+    "bytes": 5672448,
+    "license": "CC-BY-3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "modifications": "Native decoded first30seconds, published BSR/MDX separation, one common nonboosting delivery gain.",
+    "name": "Rxbyn - Bad Side",
+    "publisher_url": "https://www.jamendo.com/track/1556580/bad-side",
+    "sha256": "24090af9ca4886bb0551f7c1896c249af3311cce1c585092054ed5c428834d44",
+    "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/mp3/Rxbyn_-_Bad_Side.mp3"
+  },
+  "schema": "fixed-V08-and-public-native-preview-five-head-trial-source-v1",
+  "setup_guard_seconds": 600,
+  "source_acquisition_guard_seconds": 600,
+  "status": "SOURCE_ONLY_UNEXECUTED_OPT_IN_TRIAL",
+  "trials": [
+    {
+      "case": "V08",
+      "duration_seconds": 40,
+      "frames": 1764000,
+      "kind": "controlled_remix_recorded_samples_not_natural_song",
+      "mode": "measure",
+      "quality_gate": "exact original13 five-group engineering checks; no new thresholds"
+    },
+    {
+      "case": "Rxbyn_Bad_Side_native_0_30",
+      "duration_seconds": 30,
+      "frames": 1323000,
+      "kind": "one public natural music excerpt, no isolation ground truth",
+      "mode": "preview",
+      "quality_gate": "technical native/source/file/ownership/common-gain+fresh-complete-file-peak checks only, NOT clean isolation"
+    }
+  ]
+}
