@@ -1,0 +1,217 @@
+name: Render all30 using reviewed retained stage observations
+on:
+  push:
+    branches: [codex/playlist24-retained-cohort-20261016]
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  batch:
+    runs-on: ubicloud-standard-2
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact additive source and unchanged canonical implementation
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='301e5964831fd0442e402966cf4931b14446694d'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          name='development/playlist24-engine/RETAINED-COHORT-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
+          assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(b)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          reused=json.loads(pathlib.Path('development/playlist24-engine/SOURCE.json').read_bytes())
+          for p,row in reused['reused_files'].items():
+              b=pathlib.Path(p).read_bytes();assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Existing pinned minimal controls runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+          python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e .
+      - name: All206 inherited and independent publisher decoder controls
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_runner.py development/playlist24-engine/test_normalize.py
+          development/playlist24-engine/test_reference_handoff.py development/playlist24-engine/test_pilot_dependencies.py
+          development/playlist24-engine/test_launch.py development/playlist24-engine/test_reference_policy.py
+          development/playlist24-engine/test_batch_render.py development/playlist24-engine/test_disk_repair.py
+          development/playlist24-engine/test_failure_diagnostics.py development/playlist24-engine/test_tail_transition.py
+          development/playlist24-engine/test_admit_transport.py development/playlist24-engine/test_tail_candidates.py development/playlist24-engine/test_drums_rhythm_comparison.py development/playlist24-engine/test_tail_endpoint_probe.py development/playlist24-engine/test_final0_profile.py development/playlist24-engine/test_ending_pulse.py development/playlist24-engine/test_ending_integration.py development/playlist24-engine/test_final0_render_profile.py development/playlist24-engine/test_terminal_endpoint.py development/playlist24-engine/test_local_grid.py development/playlist24-engine/test_cue_refusal_diagnostics.py development/playlist24-engine/test_admit_local_grid_artifact.py development/playlist24-engine/test_diagnose_demixed.py development/playlist24-engine/test_retained_demixed_render.py development/playlist24-engine/test_admit_demixed_render_artifact.py development/playlist24-engine/test_separate_tail_clock.py development/playlist24-engine/test_retained_beatthis.py development/playlist24-engine/test_official_decoder.py --junitxml=verification/playlist24-retained-tests.xml
+      - name: Require206 exact controls before all30 saved media
+        shell: python
+        run: |
+          import xml.etree.ElementTree as ET
+          cases=list(ET.parse('verification/playlist24-retained-tests.xml').getroot().iter('testcase'))
+          assert len(cases)==206 and len({(c.get('classname'),c.get('name')) for c in cases})==206 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+      - name: Admit reviewed complete BeatThis observations without new inference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -B development/playlist24-engine/admit_retained_beatthis_metadata.py
+          --work-root "${{ runner.temp }}/retained-cohort-evidence"
+      - name: Admit the already qualified Demixed fallback observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -B development/playlist24-engine/admit_demixed_render_artifact.py
+          --work-root "${{ runner.temp }}/retained-cohort-demixed"
+      - name: Admit original saved native stems without any provider request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -B development/playlist24-engine/admit_artifact.py "${{ runner.temp }}/saved-stem-transport"
+      - name: Serial complete30 baseline with every refusal retained
+        id: cohort
+        env:
+          PYTHONPATH: src
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        shell: python
+        run: |
+          import hashlib,json,math,os,pathlib,shutil,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);engine=pathlib.Path('development/playlist24-engine')
+          authority=engine/'RETAINED-BEATTHIS-AUTHORITY.json';demixed=engine/'DEMIXED-RENDER-EVIDENCE.json'
+          a=json.loads(authority.read_bytes());d=json.loads(demixed.read_bytes());expected=json.loads((engine/'EXPECTED-SOURCES.json').read_bytes())['files']
+          assert sorted(map(int,a['cases']))==[x['order'] for x in expected]==list(range(1,31))
+          def identity(path):
+              with path.open('rb') as stream:return {'bytes':path.stat().st_size,'sha256':hashlib.file_digest(stream,'sha256').hexdigest()}
+          def save_group(rows):
+              payload={'schema':'playlist24-complete-retained-cohort-v1','cases':rows,'requested_cases':30,
+                  'engineering_candidates':sum(x['status']=='rendered_engineering_candidate' for x in rows),
+                  'all30_passed':len(rows)==30 and all(x['status']=='rendered_engineering_candidate' for x in rows),
+                  'provider_requests':0,'inference_calls':0,'musical_acceptance':False,'professional_qualified':False}
+              (root/'RETAINED-COHORT-GROUP.json').write_text(json.dumps(payload,indent=2)+'\n')
+          cleanup="import importlib.util,pathlib,sys; p=pathlib.Path('development/playlist24-engine/batch_render.py'); s=importlib.util.spec_from_file_location('cohort_afterexit',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); case=pathlib.Path(sys.argv[1]); print(len(m.cleanup_owned_intermediates(case)) if case.exists() else 0)"
+          rows=[]
+          for order in range(1,31):
+              row={'order':order,'status':'refused','attempts':[],'musical_acceptance':False}
+              variants=[('beatthis','render_retained_beatthis.py','RETAINED-BEATTHIS-RESULT.json','rendered_retained_beatthis_engineering_candidate',
+                  ['--evidence-root',str(root/'retained-cohort-evidence'),'--evidence-authority',str(authority)])]
+              if str(order) in d['cases']:
+                  variants.append(('demixed','render_demixed_retained.py','RETAINED-DEMIXED-RESULT.json','rendered_retained_demixed_engineering_candidate',
+                      ['--diagnostic-root',str(root/'retained-cohort-demixed/extracted'),'--diagnostic-admission',str(root/'retained-cohort-demixed/ADMISSION.json'),
+                       '--evidence-authority',str(demixed),'--grid-policy','local_observed','--tail-policy','terminal_endpoint']))
+              for kind,module,result_name,success,args in variants:
+                  assert shutil.disk_usage(root).free>=3*1024**3
+                  case=root/'retained-cohort-renders'/f'{order:02d}'/kind
+                  command=['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B',str(engine/module),
+                      '--artifact-root',str(root/'saved-stem-transport/extracted'),'--expected-sources',str(engine/'EXPECTED-SOURCES.json'),
+                      '--work-root',str(case),'--order',str(order),*args]
+                  code=subprocess.run(command,check=False).returncode
+                  cleaned=subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
+                      'python','-B','-c',cleanup,str(case)],check=False).returncode
+                  attempt={'kind':kind,'render_guard_exit':code,'afterexit_cleanup_guard':cleaned}
+                  report=case/result_name
+                  if report.exists():attempt['result_identity']=identity(report)
+                  if code==0 and cleaned==0:
+                      r=json.loads(report.read_bytes());assert r['status']==success and r['order']==order
+                      assert r['musical_acceptance'] is r['professional_qualified'] is False
+                      result=case/'render/export/RESULT.json';assert identity(result)==r['result_identity']
+                      verified=json.loads(result.read_bytes())
+                      assert verified['status']=='rendered_engineering_candidate' and verified['reference_handoff']['accepted'] is True
+                      assert verified['single_uniform_gain_no_compression'] is True
+                      assert verified['musical_acceptance'] is verified['professional_audio_review_passed'] is False
+                      assert set(r['exports'])=={'full.wav','full.mp3'}
+                      exports={}
+                      for name,pin in r['exports'].items():
+                          path=case/'render/export'/name
+                          assert path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(case.resolve()) and identity(path)==pin
+                          meter=verified['exports'][name]['meter']['true_peak_dbfs']
+                          assert type(meter) in (int,float) and math.isfinite(meter) and meter<=-3.
+                          exports[name]=pin
+                      destination=root/'retained-cohort-verified-audio'/f'{order:02d}'
+                      pending=root/'retained-cohort-audio-pending'/f'{order:02d}';pending.mkdir(parents=True,exist_ok=False)
+                      try:
+                          for name,pin in exports.items():
+                              os.link(case/'render/export'/name,pending/name,follow_symlinks=False)
+                              assert not (pending/name).is_symlink() and identity(pending/name)==pin
+                          destination.parent.mkdir(parents=True,exist_ok=True)
+                          assert not destination.exists() and not destination.is_symlink()
+                          os.rename(pending,destination)
+                      except Exception:
+                          for name,pin in exports.items():
+                              path=pending/name
+                              if path.is_file() and not path.is_symlink() and identity(path)==pin:path.unlink()
+                          if pending.is_dir() and not any(pending.iterdir()):pending.rmdir()
+                          raise
+                      row.update(status='rendered_engineering_candidate',selected_kind=kind,exports=exports)
+                  row['attempts'].append(attempt)
+                  if row['status']=='rendered_engineering_candidate':break
+              rows.append(row);save_group(rows);print(json.dumps(row),flush=True)
+          assert len(rows)==30
+          guards=list(pathlib.Path('.runtime/verification').glob('guarded-*/result.json'))
+          assert len(guards)==1+2*sum(len(x['attempts']) for x in rows)
+          for path in guards:
+              g=json.loads(path.read_bytes());assert g['limits']=={'process_tree_mib':3072,'available_floor_mib':256,'deadline_seconds':600,'minimum_launch_mib':1536}
+              assert len(g['source_hashes_at_launch'])==124
+              for name,digest in g['source_hashes_at_launch'].items():assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==digest
+              if g['status']=='complete' and g['returncode']==0:
+                  assert g['source_inventory_unchanged'] is True
+                  for side in ('stdout','stderr'):assert identity(path.with_name(side+'.txt'))['sha256']==g[side+'_sha256']
+          for row in rows:
+              if row['status']=='rendered_engineering_candidate':
+                  destination=root/'retained-cohort-verified-audio'/f"{row['order']:02d}"
+                  assert set(p.name for p in destination.iterdir())==set(row['exports'])
+                  for name,pin in row['exports'].items():assert not (destination/name).is_symlink() and identity(destination/name)==pin
+          save_group(rows)
+          with pathlib.Path(os.environ['GITHUB_OUTPUT']).open('a',encoding='utf8') as stream:print('verified_audio_ready=true',file=stream)
+      - if: ${{ always() && steps.cohort.outputs.verified_audio_ready == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-retained-cohort-verified-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/retained-cohort-verified-audio/
+          retention-days: 14
+          if-no-files-found: warn
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-retained-cohort-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/playlist24-retained-tests.xml
+            ${{ runner.temp }}/retained-cohort-evidence/*/ADMISSION*.json
+            ${{ runner.temp }}/retained-cohort-demixed/*.json
+            ${{ runner.temp }}/saved-stem-transport/*.json
+            ${{ runner.temp }}/RETAINED-COHORT-GROUP.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/*RESULT.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/*BINDING.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/*RHYTHM.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/CLEANUP-PLAN.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/analysis/common/NORMALIZATION-RESULT.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/analysis/common/*GEOMETRY.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/render/*.json
+            ${{ runner.temp }}/retained-cohort-renders/*/*/render/export/*.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Require every one of30 before claiming cohort completion
+        if: always()
+        shell: python
+        run: |
+          import json,os,pathlib
+          r=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'RETAINED-COHORT-GROUP.json').read_bytes())
+          assert r['all30_passed'] is True and r['engineering_candidates']==30 and len(r['cases'])==30

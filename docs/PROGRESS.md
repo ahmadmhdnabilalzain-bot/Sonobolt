@@ -7895,3 +7895,21 @@ Eight independent controls join198 inherited controls before two separate
 600-second/3072-MiB guarded cases on Ubicloud. A successful mechanism diagnostic
 does not establish musical phase, word timing, professional review, an accepted
 audio candidate, full30 readiness or merge clearance.
+
+## Fresh complete30 baseline with retained analysis and explicit refusals
+
+The retained08 pilot passed198 controls and its original three guarded stages;
+independent actual evidence joined its source/body/EOF/reference/peak checks.
+The complete catalogue now has independently reviewed retained analysis data:
+16 final0 and14 small0 intros, with30 same-source small0 ending estimates.
+This fixed uniform rule avoids per-order algorithm patches. Original failed
+batch contexts remain distinct from their completed analysis jobs.
+
+The unchanged adapters now execute one fresh serial30-case baseline under
+individual resource guards. A previously qualified Demixed route is tried only
+where the committed fallback authority actually supplies one. Every attempt
+and refusal remains visible. Only guarded successful candidates with exact
+saved hashes, accepted references and finite minus3dB peaks enter the private
+audio artifact; an incomplete cohort still makes the workflow fail. No model,
+inference or provider request occurs.206 controls gate all media admission.
+These are engineering checks, not musical approval or a claim of30 passes.
