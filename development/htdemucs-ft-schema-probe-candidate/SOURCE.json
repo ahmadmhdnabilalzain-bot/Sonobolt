@@ -1,0 +1,57 @@
+{
+  "schema": "restricted-official-four-FT-schema-probe-source-v1",
+  "parent": "0d4bae0be29d1ee0a05ecb98d6487d1db41b591f",
+  "frozen_FT_files": {
+    "development/htdemucs-ft-cascade-candidate/ft_runner.py": {
+      "bytes": 26458,
+      "sha256": "b6c0c3f18b57d474ff4c48d5ada8c751609a48f198139f36886940f3491f08b9"
+    },
+    "development/htdemucs-ft-cascade-candidate/SOURCE.json": {
+      "bytes": 9866,
+      "sha256": "e67f53c658c98c13510c09e3af4e6791c1ba74e11589814d99c3f62591bcd259"
+    }
+  },
+  "assets": "Unchanged FT.assets/FT.admit: exact original4sizes/MD5/SHA8 and originalMDX pins; observed fullSHA and originalphysicalproofs frozen before safe loading",
+  "restricted_loader": {
+    "allowlist_names": [
+      "demucs.htdemucs.HTDemucs",
+      "fractions.Fraction",
+      "numpy.core.multiarray.scalar",
+      "numpy.dtype"
+    ],
+    "dynamic_dtype_allowlist": "Same exact numpy.dtypes.Float64DType as original canonical loader",
+    "weights_only": true,
+    "mmap": true,
+    "map_location": "cpu",
+    "unrestricted_fallback": false,
+    "unknown_globals_refused_before_load": true
+  },
+  "inspection": [
+    "Top-level exact string keynames and key/value types, nonstring-key types",
+    "klass exact official identity plus module/qualname only for the known expected class",
+    "args type/length/itemtypes; kwargs type/keynames/valuetypes",
+    "training_args presence/type without arbitrary config contents",
+    "state dictionary count/keytypes/string keynames/tensor count/alltensor/non-tensor types/quantized marker",
+    "Unknown objects represented by a fixed type label, never arbitrary str/repr or value serialization"
+  ],
+  "model_construction_calls": 0,
+  "model_inference_calls": {
+    "htdemucs_ft": 0,
+    "drumsep": 0,
+    "bs_roformer": 0,
+    "scnet": 0,
+    "hdemucs_high": 0
+  },
+  "tensor_values_or_audio_exported": false,
+  "profile": {
+    "name": "FT_SCHEMA_PROBE600",
+    "timeout_seconds": 600,
+    "process_tree_memory_mib": 3072,
+    "floor_mib": 256,
+    "minimum_launch_mib": 1536,
+    "cpu_threads": 2
+  },
+  "schema_admission_or_production_changed": false,
+  "quality_acceptance_claimed": false,
+  "operations_locally": "Only source/AST/JSON/hash/Git metadata; no imports/tests/models/audio/download/install/dispatch"
+}

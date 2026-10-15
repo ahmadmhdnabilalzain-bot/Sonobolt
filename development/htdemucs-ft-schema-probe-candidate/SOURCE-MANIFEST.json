@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/htdemucs-ft-schema-probe.yml": {
+      "bytes": 9411,
+      "sha256": "f24936987d61f2e75a7c96fed752f049d3cad8cd3e51ea975388139085be5c29"
+    },
+    "development/htdemucs-ft-schema-probe-candidate/README.md": {
+      "bytes": 4201,
+      "sha256": "9403ff57271b615eb95ef0165bb2e7e835508d047fd4ac374e0b4c00ba6c2ed1"
+    },
+    "development/htdemucs-ft-schema-probe-candidate/SOURCE.json": {
+      "bytes": 2273,
+      "sha256": "06334f2c5dc37e73fc30f151e694c944a47ffacf2f2ac401f5bccbacd009efdc"
+    },
+    "development/htdemucs-ft-schema-probe-candidate/schema_probe.py": {
+      "bytes": 9903,
+      "sha256": "c658f0fd8e83ec7e08de291acacfbf4f9bd8968e7d815ebc6e34851e50d6f26d"
+    },
+    "development/htdemucs-ft-schema-probe-candidate/test_schema_probe.py": {
+      "bytes": 6031,
+      "sha256": "3771eaba7c44d1a8dc4c20b2fe79f7fdca93afa3bc3f5cab96dce5b90d654ee8"
+    }
+  },
+  "parent": "0d4bae0be29d1ee0a05ecb98d6487d1db41b591f",
+  "schema": "restricted-ft-schema-source-manifest-v1",
+  "scope": "Inspect exact original restricted-load package shapes; no model construction or inference"
+}
