@@ -1,0 +1,27 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/audioshake-public-pilot.yml": {
+      "bytes": 20017,
+      "sha256": "cf10f746bc973ab06782c64299c9365dda4e0443aee624b558702b3eded74c00"
+    },
+    "development/audioshake-public-pilot/README.md": {
+      "bytes": 4874,
+      "sha256": "897d538b83501622d26fae398b9d6064fef70bc87d01e3f387834e0e300ca5c8"
+    },
+    "development/audioshake-public-pilot/SOURCE.json": {
+      "bytes": 8526,
+      "sha256": "a0dcce7a2d4243bae2f1de340b8a36e1bb44e62dc457c0b6a80e23a909af896a"
+    },
+    "development/audioshake-public-pilot/runner.py": {
+      "bytes": 31646,
+      "sha256": "755d2d55a64fbf88d48022402ca562be1578468b47ae43ff079945a4bb8e3b1e"
+    },
+    "development/audioshake-public-pilot/test_runner.py": {
+      "bytes": 16554,
+      "sha256": "87406b0df98c34e6f330ae33365b35992ca655e52238ae3d79cf53963f73fe7b"
+    }
+  },
+  "parent": "5edda3ee3be500c25f90038ef6a70705eedabeff",
+  "schema": "reviewed-six-path-auxiliary-source-manifest-v1"
+}
