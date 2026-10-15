@@ -1,0 +1,28 @@
+{
+  "canonical_source_changed": false,
+  "files": {
+    ".github/workflows/ft-bass-hpss.yml": {
+      "bytes": 13440,
+      "sha256": "fe1b644ff05c8f06e94f8df9655074b18e9868418e9675d88e17e3cf2bd738e3"
+    },
+    "development/ft-bass-hpss/README.md": {
+      "bytes": 5442,
+      "sha256": "e78379bdbee4ac5ab303b9d14a18d7ed449a508228c3cdf1c8fa1770d45eaa61"
+    },
+    "development/ft-bass-hpss/SOURCE.json": {
+      "bytes": 22006,
+      "sha256": "9fb657ed4993bc36dff705b9c6f979553d8ab1da9efb6dc9c5b435315ded7cee"
+    },
+    "development/ft-bass-hpss/runner.py": {
+      "bytes": 13581,
+      "sha256": "5308a55a225fa1c8e587446cc723d3f0b2acf6a9ad7b47b9f4232b1b09b8cf2d"
+    },
+    "development/ft-bass-hpss/test_runner.py": {
+      "bytes": 11722,
+      "sha256": "b40e87a10ab877e55fdd6ae0f615fe13744bc3b1dce5629c9b575f3a01c797eb"
+    }
+  },
+  "parent": "49ff75317c32c7d0fa45c6c48db73b9ea57805d2",
+  "schema": "fixed-raw-ft-hpss-bass-source-manifest-v1",
+  "scope": "Four fixed CC0 recorded-source probes V01/V03/V04/V06; one unchanged official FT bass checkpoint pass plus one fixed HPSS transform, original600 guards; raw failures retained; no full-five-group or general musical qualification"
+}
