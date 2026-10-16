@@ -145,7 +145,9 @@ def test_renderer_compatibility_binds_exact_literal_and_preserves_every_other_AS
     literal.parent.mkdir(parents=True)
     literal.write_bytes((HERE/record['literal_predecessor']['path']).read_bytes())
     current = folder/'runner.py'
-    current.write_bytes((HERE/'runner.py').read_bytes())
+    historical = (HERE/'literal-predecessors/runner-with-separate-tail.py.txt').read_bytes()
+    assert {'bytes':len(historical), 'sha256':hashlib.sha256(historical).hexdigest()} == record['editing_renderer']
+    current.write_bytes(historical)
     config = folder/'SEPARATE-TAIL-COMPATIBILITY.json'
     put(config, record)
     before = {name:dict(bytes=1, sha256='a'*64) for name in
@@ -160,6 +162,13 @@ def test_renderer_compatibility_binds_exact_literal_and_preserves_every_other_AS
     assert result['literal_predecessor_identity'] == C.identity(literal)
     assert result['new_render_behavior_is_not_legacy_actual_qualification'] is True
     assert C.renderer_compatibility(before, before) is None
+    current.write_bytes((HERE/'runner.py').read_bytes())
+    published = copy.deepcopy(after)
+    published['runner'] = C.identity(current)
+    assert published['runner'] != record['editing_renderer']
+    with pytest.raises(ValueError, match='compatibility_record_invalid'):
+        C.renderer_compatibility(before, published)
+    current.write_bytes(historical)
     bad = copy.deepcopy(after)
     bad['launch']['sha256'] = '0'*64
     with pytest.raises(ValueError, match='provenance_changed'):

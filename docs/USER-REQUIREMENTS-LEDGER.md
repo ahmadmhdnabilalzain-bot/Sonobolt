@@ -255,3 +255,12 @@ separate from after-third-chorus edits and current-head acceptance. The next
 one-case current-source replay reuses both saved clocks and the old successful
 terminal_endpoint profile. Source-only publication or green controls cannot
 substitute for fresh exported audio, independent verification or listening.
+
+
+DJAI-035/036 verification correction: run38858161847 stopped at97P/1F before
+audio admission. Repair the historical test's fixture epoch while preserving
+the immutable compatibility contract and rejection of changed current source.
+Do not treat that failed run as an audio judgment, remove a failing control,
+or grant current-head acceptance from the earlier source-only review. The
+same bounded existing-pickup workflow must pass fresh controls and actual
+export/readback/independent verification on its successor head.

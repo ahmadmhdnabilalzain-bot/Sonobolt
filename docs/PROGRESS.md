@@ -8554,3 +8554,24 @@ The historical cue9.20s preserves original8.60-9.20s pickup beneath intro bar8;
 moving it merely to contain an acoustic word peak would change that arrangement.
 Fresh controls, source/PCM readback, rendering and independent actual review
 on the successor head remain pending. No merge or professional acceptance.
+
+
+## 16 October: repair a historical compatibility-test fixture
+
+Current-source pickup replay38858161847 at49835b90 passed97 of98 unique
+controls, with no errors or skips. It stopped before metadata/native admission
+or any audio render. Its historical renderer-compatibility positive fixture
+incorrectly copied the current54225-byte renderer into a contract that pins
+the earlier41810-byte editing renderer. The unchanged compatibility helper
+correctly refused that identity; the source review had missed this fixture
+epoch assumption. The always-run finish refusal was an expected cascade.
+
+The correction supplies the exact pinned historical editing source as a
+nonexecuted text fixture for that historical-contract test. The production
+compatibility record and helper stay unchanged, as do the other seven controls
+and the existing rejection assertions. The test also requires rejection of
+the actual current renderer under that old contract. No renderer, cue, endpoint,
+mastering or audio guard is changed; the same98-control caller reruns the
+existing case05 arrangement with fresh source authority. The original failed
+actual receipt is preserved in evidence/playlist24/20261016. Fresh controls,
+real output, independent review and exact-head source CI remain required.

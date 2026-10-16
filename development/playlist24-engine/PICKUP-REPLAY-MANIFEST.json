@@ -2,38 +2,30 @@
   "files": {
     ".github/workflows/playlist24-existing-pickup.yml": {
       "bytes": 31337,
-      "sha256": "d930008158071e3a87a1f28d709e167deb9cf7b82cf2a4425e05ac1c885092a3"
+      "sha256": "44b8ac67cd4e0ce800a21c9b526f1eb642b6c6d0d76232730c2acf247763fbd5"
+    },
+    "development/playlist24-engine/literal-predecessors/runner-with-separate-tail.py.txt": {
+      "bytes": 41810,
+      "sha256": "26607006cb9e25c570a53a518ac71fcb077e7e2e44cb6340e4203920d5edcce6"
+    },
+    "development/playlist24-engine/test_separate_tail_clock.py": {
+      "bytes": 23368,
+      "sha256": "6b3c57a66ef6d15e44d685f59c769b5109441054187ef3ab6ba76d954c9cdf06"
     },
     "docs/PROGRESS.md": {
-      "bytes": 710147,
-      "sha256": "7dad2a8d98455c14abf5ed148c8fb6f9ea40dc8bdaa113ad2390fd944cda70f2"
+      "bytes": 711423,
+      "sha256": "d4c97e83c5b3d7ce354edf106e2062b94a99b2bbe719acb1e7fe1d0dd0a5652e"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 24201,
-      "sha256": "789331a766927a9c43f7787211d0b1a5ee19affe78ad3da8a0a8ba0c931696e2"
+      "bytes": 24724,
+      "sha256": "4b79f37ae9528c3602ddbd7e7c3217b34e58ea4137ccf33a329d272d412c5347"
     },
-    "evidence/playlist24/20261016/case05-opening-interpretation.json": {
-      "bytes": 13589,
-      "sha256": "42f136bdfd761d6979fddb689cddfc85cf3fbf9c7cf13a5e3f69bcde8197d0f0"
-    },
-    "evidence/playlist24/20261016/forced-opening-38855413655-actual-review.json": {
-      "bytes": 15449,
-      "sha256": "caee36c9753c93f147ff25ee5992a32504e0acf86a0f74852357985d7a03f60f"
-    },
-    "evidence/playlist24/20261016/outro-physical-38855413620-actual-review.json": {
-      "bytes": 16939,
-      "sha256": "a41e9917db209f7ef3ec5e116824c9a560d7e1e721e42df1ec19222f8443abac"
-    },
-    "evidence/playlist24/20261016/retained-fullsong-cohort-audio-availability.json": {
-      "bytes": 1308,
-      "sha256": "dee414ec80c95f7916224925d6b2e51d2016a95cd2317cf748d194e90367a1ca"
-    },
-    "evidence/playlist24/20261016/retained-fullsong-cohort-inventory.json": {
-      "bytes": 28013,
-      "sha256": "956f233f4b0e9d47de9583f7cb9c9edae06bc3f7b78d7bbfb10beebb3a1db811"
+    "evidence/playlist24/20261016/pickup-replay-38858161847-control-refusal.json": {
+      "bytes": 7569,
+      "sha256": "0a9fbf65e155eb40482d177784f9c7842e167e08e7a0d9a68f6c2f4881b31f52"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "482a5af1c379b3e48d36a09b13034e46053d7b70"
+  "parent": "49835b90e6444dff860c486ca44b2edaa2b2dfd5"
 }
