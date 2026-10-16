@@ -1,4 +1,4 @@
-name: Verify automatic generated-outro continuity on the retained case14 profile
+name: Verify automatic generated-outro continuity on the retained case05 long-opening profile
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
@@ -9,7 +9,7 @@ permissions:
 env:
   PYTHONDONTWRITEBYTECODE: '1'
   PYTHONUTF8: '1'
-  REPLAY_ORDER: '14'
+  REPLAY_ORDER: '05'
 jobs:
   replay_render:
     runs-on: ubicloud-standard-4
@@ -28,7 +28,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='f1d109fd903898ac2d2565d39548167f1eb4564f';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
+          parent='0ff2895b3a13465d657d4fc6429bb267c855b61e';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -78,7 +78,7 @@ jobs:
           assert all(int(s.attrib.get(k,'0'))==0 for s in suites for k in ('errors','failures','skipped'))
           assert all(not any(c.find(k) is not None for k in ('error','failure','skipped')) for c in cases)
           pathlib.Path('verification/clock-replay-controls.json').write_text(json.dumps({'controls':180,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest()},indent=2)+'\n')
-      - name: Admit the exact historical case14 success and independent seven-role restoration metadata
+      - name: Admit the retained case05 source clocks and ordinary zero-gain pilot baseline
         env:
           GH_TOKEN: ${{ github.token }}
         shell: python
@@ -87,8 +87,8 @@ jobs:
           repo='repos/ahmadmhdnabilalzain-bot/djai-engine/';root=pathlib.Path(os.environ['RUNNER_TEMP'])/'clock-replay-evidence';root.mkdir(exist_ok=False);receipts=[]
           for scope,artifact,size,digest,run,head,name in (
               ('cohort',12016242746,6683966,'891e58004ec2e7660f9fd6399666fc872cda158e56098ff4caef193446334f7c',38826009227,'e3e6b833ffa2c7542909546a4420332650ef299a','playlist24-retained-cohort-metadata-38826009227-1'),
-              ('metric',12022466680,192622,'c404b00a5bcdec9be6ff19191825cffc3b67919e412b2b714ee2e270e96b60ac',38842723430,'cb4ba880bd224f55c1f7c4742323bb4840413ff5','playlist24-generic-metric-8,9,10,11,12,13,14-38842723430-1'),
-              ('baseline14',12047584822,455036,'ac439ed16766172f9ea960786a477f3dee5bbe29a17521116e2889aacac75844',38906346780,'45ed43f6accdcff28c318f0946c76638a30c36ce','playlist24-retained-clock-metadata-14-38906346780-1')):
+              ('metric',12021947548,186177,'6cc636c8039c05dc1bec28c56cc44eb325f348ee7d844b8b71a2605e22e14466',38842723430,'cb4ba880bd224f55c1f7c4742323bb4840413ff5','playlist24-generic-metric-1,2,3,4,5,6,7-38842723430-1'),
+              ('baseline05',12043456095,1729008,'9393003f22182fa5739424f91e9c51ef0169d6011733dfcb277ae3a6f895e9da',38893452323,'28595e8af216fa27ee1bbcaac2c20d17c9800a59','playlist24-generated-outro-gain-metadata-05-38893452323-1')):
               meta=json.loads(subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)],timeout=60))
               assert meta['id']==artifact and meta['size_in_bytes']==size and meta['expired'] is False and meta['digest']=='sha256:'+digest
               assert meta['workflow_run']['id']==run and meta['workflow_run']['head_sha']==head and meta['name']==name
@@ -103,12 +103,12 @@ jobs:
                       assert p.parts and not p.is_absolute() and '..' not in p.parts and '\\' not in row.filename and ':' not in row.filename
                       assert row.filename not in seen and not stat.S_ISLNK(row.external_attr>>16);seen.add(row.filename)
                       if row.is_dir():continue
-                      assert (p.suffix.lower() in ('.json','.xml','.txt') and row.file_size<32*1024**2 or scope=='baseline14' and row.filename=='_temp/clock-replay/SHORT-OPENING-METER.jsonl' and row.file_size<=256*1024)
+                      assert p.suffix.lower() in ('.json','.xml','.txt') and row.file_size<32*1024**2
                       target=dest.joinpath(*p.parts);target.parent.mkdir(parents=True,exist_ok=True)
                       with target.open('xb') as f:f.write(archive.read(row))
               receipts.append({'artifact':artifact,'producer':meta['workflow_run'],'bytes':size,'sha256':digest,'all_CRC_passed':True,'members':len(rows),'scope':scope})
           (root/'ADMISSION.json').write_text(json.dumps({'artifacts':receipts,'audio_or_models_downloaded':False},indent=2)+'\n')
-      - name: Validate the genuine short opening and historical small0 stage clocks before native admission
+      - name: Validate the genuine long opening pickup and historical small0 stage clocks before native admission
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
         shell: python
@@ -121,7 +121,7 @@ jobs:
           order=int(os.environ['REPLAY_ORDER']);old=e/f'cohort/_temp/retained-cohort-renders/{order:02d}/beatthis'
           rows=[p for p in (e/'metric').rglob('GENERIC-METRIC-RESULT.json') if read(p)['order']==order];assert len(rows)==1;case=rows[0].parent
           paths={'rhythm':old/'RHYTHM.json','outro_rhythm':old/'OUTRO-RHYTHM.json','binding':old/'RETAINED-BEATTHIS-BINDING.json','prior_success':old/'RETAINED-BEATTHIS-RESULT.json','cohort_normalization':old/'analysis/common/NORMALIZATION-RESULT.json','prior_cue':old/'render/CUE.json','prior_donor':old/'render/DONOR.json','prior_grid':old/'render/GRID.json','baseline_result':old/'render/export/RESULT.json','normalization':case/'analysis/common/NORMALIZATION-RESULT.json','recovery':case/'analysis/RECOVERY-RESULT.json'}
-          expected={'rhythm': {'bytes': 196368, 'sha256': '2b0b9babd30f829b4196efd90aeb5eb63011ad5a8b7ba8adfdd8ec891c3d39fd'}, 'outro_rhythm': {'bytes': 196368, 'sha256': '2b0b9babd30f829b4196efd90aeb5eb63011ad5a8b7ba8adfdd8ec891c3d39fd'}, 'binding': {'bytes': 8366, 'sha256': 'a111f1799853ff4deff384848ce5dc15bb8d19fdb22f0853bcaa7b9d879f76dd'}, 'prior_success': {'bytes': 3689, 'sha256': '763358c0741dd4090138448588cb8d8eb9f895d8580bbda6e3adaf5895242182'}, 'cohort_normalization': {'bytes': 10482, 'sha256': 'cf88dc227a86ffed18f5d777a1535125b3d6e6fb41841ba55df492524f20cfde'}, 'prior_cue': {'bytes': 963, 'sha256': 'f8b25868a8faa762393f3df11a60bbfcddf20b1e69a51924741760c6f0ebe0d1'}, 'prior_donor': {'bytes': 579, 'sha256': '27b25b76b41d3595d1421ed7511a378aa7167e84c62b83a313d028501efa9013'}, 'prior_grid': {'bytes': 142571, 'sha256': 'c6f3146d4ecf56c47baf712a5944b97f478130b4d0f588370dbabb26ca1654b5'}, 'baseline_result': {'bytes': 729650, 'sha256': '97ccc0b6d5be90e00b2bae986a321126f2ed6c79d27789d21e63fdf4a8dc99e1'}, 'normalization': {'bytes': 10482, 'sha256': 'cf88dc227a86ffed18f5d777a1535125b3d6e6fb41841ba55df492524f20cfde'}, 'recovery': {'bytes': 3655, 'sha256': '14cd95a952b7befde287995fd16b848cbcf8a6b5bc5ae48c3d0e01439e1eeee9'}}
+          expected={'rhythm': {'bytes': 219341, 'sha256': '18b43f8ad3c22a14650eb82f38257324da22aecbee12e8017835e7b031288fd8'}, 'outro_rhythm': {'bytes': 219341, 'sha256': '18b43f8ad3c22a14650eb82f38257324da22aecbee12e8017835e7b031288fd8'}, 'binding': {'bytes': 8373, 'sha256': 'db345561ba69bc27ad833574859c879db810deb8f2d2b72c8c58a913651015dc'}, 'prior_success': {'bytes': 3690, 'sha256': 'c8c84a044d4f2f1a4e495001a857b5823605a3ed0625e28a3c38bbc21239a243'}, 'cohort_normalization': {'bytes': 10486, 'sha256': 'efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0'}, 'prior_cue': {'bytes': 971, 'sha256': '773f17231503e7a9b2c4541a5c9b153f19eeb7cab2c34c7db7e6b51dcc8f01da'}, 'prior_donor': {'bytes': 584, 'sha256': '9ed7e5a74c5d2ff7534e034edf810b8e5f1d446833ea0fbff4d7f06638a4b278'}, 'prior_grid': {'bytes': 160649, 'sha256': '0c0d110cd9f3b058dafc6f774a6b89f957ce001cf2054daf9db611d688115cf7'}, 'baseline_result': {'bytes': 822697, 'sha256': '207d4877e45f273f0102c8c61ee47bd43592eca6d420fd0aacf6dd1e02dabb3e'}, 'normalization': {'bytes': 10486, 'sha256': 'efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0'}, 'recovery': {'bytes': 3654, 'sha256': '685cea91851311169e62902d2b4e8943e80168b731e3812a0f75b755a94d0496'}}
           assert all(not p.is_symlink() and p.is_file() and R.identity(p)==expected[k] for k,p in paths.items())
           before={p:R.identity(p) for p in (rows[0],*paths.values())};n=read(paths['normalization']);binding=read(paths['binding']);rhythm=read(paths['rhythm']);ending=read(paths['outro_rhythm']);prior=read(paths['prior_success']);baseline=read(paths['baseline_result']);donor=read(paths['prior_donor']);oldcue=read(paths['prior_cue'])
           authority=pathlib.Path('development/playlist24-engine/EXPECTED-SOURCES.json');before[authority]=R.identity(authority);originals=[r for r in read(authority)['files'] if r['order']==order];assert len(originals)==1;original={k:originals[0][k] for k in ('bytes','sha256')}
@@ -147,18 +147,19 @@ jobs:
           offsets=donor['bar_offsets_frames'];count=8 if donor['repeat']==1 else 4;assert donor['repeat'] in (1,2) and len(offsets)==count+1 and offsets[0]==0 and all(type(v) is int for v in offsets) and all(b>a for a,b in zip(offsets,offsets[1:]))
           bars=offsets if count==8 else offsets+[offsets[-1]+v for v in offsets[1:]]
           assert len(bars)==9 and baseline['construction']['intro_frames']==bars[-1] and baseline['construction']['final_bar_start_frame']==bars[-2]
-          assert 0<=oldcue['cue_source_frame']<bars[-1]-bars[-2] and baseline['junction']['method']=='actual_short_opening_pickup_no_fabricated_source_preroll' and 'short_opening_handoff' not in baseline
+          assert oldcue['cue_source_frame']>=bars[-1]-bars[-2] and oldcue['pickup_frames']>0 and oldcue['pickup_frames']==oldcue['cue_source_frame']-oldcue['onset_frame'] and 'short_opening_handoff' not in baseline
           assert baseline['junction']['source_cue_frame']==oldcue['cue_source_frame'] and baseline['junction']['cue_output_frame']==bars[-1] and baseline['junction']['inserted_gap_frames']==0
-          assert baseline['junction']['original_body_PCM_identity_before_global_gain'] is True
+          assert baseline['junction']['post_cue_PCM_identity_before_uniform_gain'] is True and baseline['junction']['original_mix_pickup_separate_from_two_stem_base'] is True
           for side in ('intro','outro'):
-              levels=baseline['handoffs'][side];assert levels['status']=='failed' and levels['maximum_boundary_delta_lu']==3.
-              assert all(type(levels[k]) in (int,float) and math.isfinite(levels[k]) for k in ('momentary_delta_lu','short_term_delta_lu')) and any(abs(levels[k])>3. for k in ('momentary_delta_lu','short_term_delta_lu'))
+              levels=baseline['handoffs'][side];assert levels['status']==('passed_engineering_policy' if side=='intro' else 'failed') and levels['maximum_boundary_delta_lu']==3.
+              assert all(type(levels[k]) in (int,float) and math.isfinite(levels[k]) for k in ('momentary_delta_lu','short_term_delta_lu'))
+              assert (all(abs(levels[k])<=3. for k in ('momentary_delta_lu','short_term_delta_lu')) if side=='intro' else any(abs(levels[k])>3. for k in ('momentary_delta_lu','short_term_delta_lu')))
           assert baseline['reference_handoff']['accepted'] is True and baseline['reference_handoff']['preservation']['vocal_component_retained_through_source_frame']==n['common_frames']
           assert binding['inference_calls']==binding['provider_requests']==0 and binding['historical_model_installation_not_required'] is True
           baseline_record={'producer_run':38826009227,'producer_head':'e3e6b833ffa2c7542909546a4420332650ef299a','artifact_id':12016242746,'result_identity':expected['baseline_result'],'original_source':original,'intro_status':baseline['handoffs']['intro']['status'],'momentary_delta_lu':baseline['handoffs']['intro']['momentary_delta_lu'],'short_term_delta_lu':baseline['handoffs']['intro']['short_term_delta_lu'],'outro_advisory':{k:baseline['handoffs']['outro'][k] for k in ('status','momentary_delta_lu','short_term_delta_lu')},'historical_engineering_success_not_musical_approval':True,'current_audio_equality_or_musical_acceptance_claimed':False}
-          baseline_root=e/'baseline14/_temp/clock-replay'
-          zero_path=baseline_root/'render/export/RESULT.json';zero_job=baseline_root/'PRIVATE-CLOCK-JOB.json';zero_n=baseline_root/'analysis/common/NORMALIZATION-RESULT.json'
-          zero_pins={'result':{'bytes':734356,'sha256':'beece60e7cd26003be38f436b64dcada0f651141b61040f11c26b4a5a1b014b5'},'job':{'bytes':1441,'sha256':'c1b8f20ed105f474edee89b96de5a14a26d4dde3eca48569e90827d512afdd4b'},'normalization':expected['normalization']}
+          baseline_root=e/'baseline05/_temp'
+          zero_path=baseline_root/'gain-pilot/trials/baseline/render/export/RESULT.json';zero_job=baseline_root/'gain-pilot/trials/baseline/JOB.json';zero_n=baseline_root/'pickup-replay/analysis/common/NORMALIZATION-RESULT.json'
+          zero_pins={'result': {'bytes': 822661, 'sha256': '9e5be3cab31784fd2713679171ed5d6087f96892c692b1a51cdddf2dbe58970f'}, 'job': {'bytes': 1448, 'sha256': '213d1b0eadb1d11bcfce0cfb3841a4e74b03e5ab711aa4031d5b21571d0aaead'}, 'normalization': {'bytes': 10486, 'sha256': 'efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0'}}
           for name,path in (('result',zero_path),('job',zero_job),('normalization',zero_n)):
               assert not path.is_symlink() and R.identity(path)==zero_pins[name];before[path]=R.identity(path)
           zero=read(zero_path);zjob=read(zero_job)
@@ -170,13 +171,13 @@ jobs:
           assert zjob['rhythm']['sha256']==expected['rhythm']['sha256'] and zjob['outro_rhythm']['sha256']==expected['outro_rhythm']['sha256'] and zjob['outro_rhythm']['grid_policy']=='local_observed'
           assert zero['cue']==oldcue and zero['donor']==donor and zero['outro_selection']==baseline['outro_selection']
           assert zero['outro_clock']['rhythm_identity']==expected['outro_rhythm'] and zero['outro_clock']['intro_rhythm_identity']==expected['rhythm']
-          assert zero['short_opening_handoff']['saved_M_S_passed'] is True and zero['junction']['level_review']['status']=='passed_relative_levels_pending_output_headroom'
+          assert 'short_opening_handoff' not in zero and 'level_review' not in zero['junction'] and zero['junction']['post_cue_PCM_identity_before_uniform_gain'] is True and zero['junction']['original_mix_pickup_separate_from_two_stem_base'] is True
           assert zero['handoffs']['intro']['status']=='passed_engineering_policy' and zero['handoffs']['outro']['status']=='failed'
           assert all(type(zero['handoffs'][kind][key]) in (int,float) and math.isfinite(zero['handoffs'][kind][key]) for kind in ('intro','outro') for key in ('momentary_delta_lu','short_term_delta_lu'))
           assert all(abs(zero['handoffs']['intro'][key])<=3. for key in ('momentary_delta_lu','short_term_delta_lu')) and any(abs(zero['handoffs']['outro'][key])>3. for key in ('momentary_delta_lu','short_term_delta_lu'))
-          zero_record={'producer_run':38906346780,'producer_head':'45ed43f6accdcff28c318f0946c76638a30c36ce','artifact_id':12047584822,'result_identity':zero_pins['result'],'job_identity':zero_pins['job'],'no_manual_gain_or_automatic_outro_policy_in_baseline':True,'intro':zero['handoffs']['intro'],'outro':zero['handoffs']['outro'],'master_gain_linear':zero['mastering']['applied_gain_linear'],'original_source':original,'metadata_only_not_fresh_audio_verification':True}
+          zero_record={'producer_run':38893452323,'producer_head':'28595e8af216fa27ee1bbcaac2c20d17c9800a59','artifact_id':12043456095,'result_identity':zero_pins['result'],'job_identity':zero_pins['job'],'no_manual_gain_or_automatic_outro_policy_in_baseline':True,'intro':zero['handoffs']['intro'],'outro':zero['handoffs']['outro'],'master_gain_linear':zero['mastering']['applied_gain_linear'],'original_source':original,'metadata_only_not_fresh_audio_verification':True}
           assert all(R.identity(p)==v for p,v in before.items())
-          R.save_json(root/'CLOCK-PREFLIGHT.json',{'order':order,'source':original,'prior_short_opening_baseline':baseline_record,'zero_gain_baseline':zero_record,'zero_gain_baseline_paths':{'result':str(zero_path),'job':str(zero_job),'normalization':str(zero_n)},'paths':{k:str(p) for k,p in paths.items()},'identities':expected,'source_readback':[{'path':str(p),**v} for p,v in before.items()],'grid':grid,'prior_success_record':{'status':prior['status'],'result_identity':prior['result_identity'],'binding_identity':prior['binding_identity']},'prior_outro_advisory':baseline_record['outro_advisory'],'retained_small0_clock':{'both_stages_identical':True,'historical_profile':'small0','runtime_pass_inferred':False},'current_requested_tail_policy':'terminal_endpoint','stage_clocks_unchanged_from_historical_success':True,'retained_model_output_provenance':rhythm['candidate_analysis'],'new_model_inference_requested':False,'forced_alignment_used_by_renderer':False,'after_third_chorus_candidate':False,'musical_acceptance':False,'professional_audio_review_passed':False})
+          R.save_json(root/'CLOCK-PREFLIGHT.json',{'order':order,'source':original,'prior_long_opening_baseline':baseline_record,'zero_gain_baseline':zero_record,'zero_gain_baseline_paths':{'result':str(zero_path),'job':str(zero_job),'normalization':str(zero_n)},'paths':{k:str(p) for k,p in paths.items()},'identities':expected,'source_readback':[{'path':str(p),**v} for p,v in before.items()],'grid':grid,'prior_success_record':{'status':prior['status'],'result_identity':prior['result_identity'],'binding_identity':prior['binding_identity']},'prior_outro_advisory':baseline_record['outro_advisory'],'retained_small0_clock':{'both_stages_identical':True,'historical_profile':'small0','runtime_pass_inferred':False},'current_requested_tail_policy':'terminal_endpoint','stage_clocks_unchanged_from_historical_success':True,'retained_model_output_provenance':rhythm['candidate_analysis'],'new_model_inference_requested':False,'forced_alignment_used_by_renderer':False,'after_third_chorus_candidate':False,'musical_acceptance':False,'professional_audio_review_passed':False})
           """
           subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code],check=True)
       - name: Admit only selected case original and stems against independent saved metadata
@@ -353,29 +354,14 @@ jobs:
               intro=q['construction']['intro_frames'];finalbar=q['construction']['final_bar_start_frame'];junction=q['junction']
               assert len(bars)==9 and bars[-1]==intro and q['construction']['selected_source_bar_offsets_frames']==offsets and finalbar==bars[-2]
               assert junction['cue_output_frame']==intro and junction['source_cue_frame']==cue['cue_source_frame'] and junction['inserted_gap_frames']==0
-              short=q['short_opening_handoff'];assert short['policy']=='automatic_measured_short_opening_v1'
-              assert short['candidate_method']=='bounded_production_prefix_review_with_in_bar_refinement' and short['fresh_saved_WAV_required'] is short['saved_M_S_passed'] is True
-              assert short['maximum_absolute_delta_lu']==3. and short['source_body_gain_before_global']==1. and short['inserted_gap_frames']==0 and short['professional_qualified'] is False
-              reviewed=junction['level_review'];attempts=reviewed['attempts'];assert reviewed['status']=='passed_relative_levels_pending_output_headroom' and reviewed['professional_qualified'] is False
-              assert type(attempts) is list and 9<len(attempts)<=14 and attempts[-1]['status']==reviewed['status']
-              assert all(row['status']=='failed' for row in attempts[:9])
-              assert type(reviewed['accepted_base_fade_frames']) is int and 1<=reviewed['accepted_base_fade_frames']<intro-finalbar
-              assert reviewed['accepted_base_fade_frames']==junction['base_fade_frames']==attempts[-1]['base_fade_frames']
-              assert type(reviewed['accepted_final_beat_gain_db']) in (int,float) and math.isfinite(reviewed['accepted_final_beat_gain_db']) and reviewed['accepted_final_beat_gain_db']==0.
-              assert reviewed['accepted_final_beat_gain_db']==attempts[-1]['final_beat_gain_db']
-              assert all(type(attempts[-1][k]) in (int,float) and math.isfinite(attempts[-1][k]) and abs(attempts[-1][k])<=3. for k in ('momentary_delta_lu','short_term_delta_lu'))
-              assert junction['base_before_final_bar_sample_identity'] is True and junction['trimmed_preroll_frames']==0
+              assert 'short_opening_handoff' not in q and 'level_review' not in junction
+              assert cue['cue_source_frame']>=intro-finalbar and cue['pickup_frames']>0
+              assert junction['base_before_final_bar_sample_identity'] is True
               onset_output=intro-cue['pickup_frames'];assert finalbar<=onset_output<=intro
-              if junction.get('method')=='actual_short_opening_pickup_no_fabricated_source_preroll':
-                  assert cue['cue_source_frame']<intro-finalbar and junction['original_body_PCM_identity_before_global_gain'] is True
-                  assert junction['source_pickup_available_frames']==cue['cue_source_frame']
-                  assert junction['preroll_frames']==cue['cue_source_frame'] and junction['preroll_start_output_frame']==intro-junction['preroll_frames']
-                  assert junction['source_pickup_head_fade_frames']<=junction['preroll_frames']
-              else:
-                  assert junction['original_mix_pickup_separate_from_two_stem_base'] is True
-                  assert junction['post_cue_PCM_identity_before_uniform_gain'] is True and junction['source_body_PCM_sha256']==junction['joined_body_PCM_sha256']
-                  assert junction['source_preroll_start_frame']<=cue['onset_frame'] and junction['preroll_start_output_frame']+junction['source_pickup_head_fade_frames']<=onset_output
-                  melody=junction['melody_entry'];assert melody['protected_tail_frames']>=cue['pickup_frames'] and melody['fade_frames']<=junction['preroll_frames']-cue['pickup_frames'] and melody['melody_gain_end']==1.0
+              assert junction['original_mix_pickup_separate_from_two_stem_base'] is True
+              assert junction['post_cue_PCM_identity_before_uniform_gain'] is True and junction['source_body_PCM_sha256']==junction['joined_body_PCM_sha256']
+              assert junction['source_preroll_start_frame']<=cue['onset_frame'] and junction['preroll_start_output_frame']+junction['source_pickup_head_fade_frames']<=onset_output
+              melody=junction['melody_entry'];assert melody['protected_tail_frames']>=cue['pickup_frames'] and melody['fade_frames']<=junction['preroll_frames']-cue['pickup_frames'] and melody['melody_gain_end']==1.0
               selection=q['outro_selection'];entry=selection['entry_frame'];previous=selection['previous_bar_frame'];sourcecue=cue['cue_source_frame'];join=q['outro_join'];reference=q['reference_handoff']
               assert 0<=sourcecue<previous<entry<frames<=entry+intro and selection['complete_original_tail_fits_bed'] is True and selection['explicit_diagnostic_override'] is False and selection['policy']=='ending_pulse_terminal_endpoint_v2' and selection['policy_version']==2
               assert q['output_frames']==intro+entry+intro-sourcecue and q['original_body_verified_frames']==previous-sourcecue
@@ -466,7 +452,7 @@ jobs:
               for role,row in n['files'].items():
                   path=work/'analysis/common'/(role+'.wav');assert not path.is_symlink() and R.identity(path)==row['output_identity']
               assert all(R.identity(row['path'])=={k:row[k] for k in ('bytes','sha256')} for row in p['source_readback']);R.verify_reused_source(pathlib.Path.cwd())
-              result={'schema':'retained_clock_current_source_replay_v1','status':'saved_retained_clock_full_EOF_engineering_candidate','order':int(os.environ['REPLAY_ORDER']),'current_source_head':os.environ['GITHUB_SHA'],'source':p['source'],'exports':q['exports'],'intro_frames':intro,'intro_duration_seconds':intro/rate,'constructed_eight_bar_boundaries_frames':bars,'cue':cue,'donor':donor,'actual_outro_selection':selection,'actual_handoff_advisories':q['handoffs'],'automatic_short_opening_handoff':q['short_opening_handoff'],'measured_prefix_review':junction['level_review'],'independent_saved_intro_M_S':independent_intro,'independent_saved_outro_M_S':independent_outro,'automatic_outro_level':q['automatic_outro_level'],'zero_gain_baseline':p['zero_gain_baseline'],'final_master_gain_vs_zero_baseline':{'baseline_gain_linear':zero['mastering']['applied_gain_linear'],'current_gain_linear':master['applied_gain_linear'],'ratio':master['applied_gain_linear']/zero['mastering']['applied_gain_linear'],'difference_db':20*math.log10(master['applied_gain_linear']/zero['mastering']['applied_gain_linear']),'source_body_dynamics_processed':False},'prior_short_opening_baseline':p['prior_short_opening_baseline'],'source_body_dynamics_processed':False,'pickup_original_source_range_frames':[cue['onset_frame'],cue['cue_source_frame']],'pickup_output_range_frames':[onset_output,intro],'original_pickup_fullmix_sample_identity':junction.get('source_original_last_protected_pickup_exact'),'protected_pickup_component_under_existing_kernel':cue['pickup_frames']>0,'actual_source_preroll_frames':junction['preroll_frames'],'short_opening_existing_path':junction.get('method')=='actual_short_opening_pickup_no_fabricated_source_preroll','saved_body_PCM_independently_rechecked':True,'new_model_inference_requested':False,'forced_alignment_used_by_renderer':False,'labelled_word_or_section_policy_used':False,'original_EOF_source_frame':frames,'original_EOF_output_frame':intro+frames-sourcecue,'unchanged_original_fullmix_source_range_frames':[sourcecue,previous],'saved_vocal_component_unity_through_original_EOF_declared_reference_passed':True,'original_fullmix_unity_through_EOF':False,'prior_success_record':p['prior_success_record'],'prior_outro_advisory':p['prior_outro_advisory'],'current_tail_policy':q['tail_policy'],'retained_small0_stage_clocks_unchanged':True,'both_stage_clocks_use_same_measured_small0_report':True,'original_successful_clock_and_baseline_advisories_preserved':True,'prior_output_or_tail_geometry_equality_claimed':False,'after_third_chorus_candidate':False,'third_chorus_outro_pass':False,'musical_acceptance':False,'professional_audio_review_passed':False,'limitations':['Cue/onset and ending remain current separated-stem/grid estimates, not word or musical-phase truth.','The same source-bound retained small0 reports are used for both stage clocks; historical intro and outro advisory failures remain visible.','The historical engineering result binds the old inputs only. The current renderer computes every cue, donor and ending again; no times or old output equivalence are injected.','Only actual saved source preroll is retained; a measured vocal pickup may be absent. Preroll mixing is not source-alone sample identity.','Final source instruments transition to reused bed while saved vocals continue through original EOF.','Full saved WAV and MP3 intro AND outro M/S each pass the unchanged experimental3LU policy; reference, original source body/vocals, uniform gain and peak gates remain mandatory. No music-taste approval is implied.','No new model, semantic after-Chorus3 pass or professional listening acceptance is claimed.']}
+              result={'schema':'retained_clock_current_source_replay_v1','status':'saved_retained_clock_full_EOF_engineering_candidate','order':int(os.environ['REPLAY_ORDER']),'current_source_head':os.environ['GITHUB_SHA'],'source':p['source'],'exports':q['exports'],'intro_frames':intro,'intro_duration_seconds':intro/rate,'constructed_eight_bar_boundaries_frames':bars,'cue':cue,'donor':donor,'actual_outro_selection':selection,'actual_handoff_advisories':q['handoffs'],'opening_handoff_profile':'existing_long_opening_protected_pickup','independent_saved_intro_M_S':independent_intro,'independent_saved_outro_M_S':independent_outro,'automatic_outro_level':q['automatic_outro_level'],'zero_gain_baseline':p['zero_gain_baseline'],'final_master_gain_vs_zero_baseline':{'baseline_gain_linear':zero['mastering']['applied_gain_linear'],'current_gain_linear':master['applied_gain_linear'],'ratio':master['applied_gain_linear']/zero['mastering']['applied_gain_linear'],'difference_db':20*math.log10(master['applied_gain_linear']/zero['mastering']['applied_gain_linear']),'source_body_dynamics_processed':False},'prior_long_opening_baseline':p['prior_long_opening_baseline'],'source_body_dynamics_processed':False,'pickup_original_source_range_frames':[cue['onset_frame'],cue['cue_source_frame']],'pickup_output_range_frames':[onset_output,intro],'original_pickup_fullmix_sample_identity':junction.get('source_original_last_protected_pickup_exact'),'protected_pickup_component_under_existing_kernel':cue['pickup_frames']>0,'actual_source_preroll_frames':junction['preroll_frames'],'short_opening_existing_path':junction.get('method')=='actual_short_opening_pickup_no_fabricated_source_preroll','saved_body_PCM_independently_rechecked':True,'new_model_inference_requested':False,'forced_alignment_used_by_renderer':False,'labelled_word_or_section_policy_used':False,'original_EOF_source_frame':frames,'original_EOF_output_frame':intro+frames-sourcecue,'unchanged_original_fullmix_source_range_frames':[sourcecue,previous],'saved_vocal_component_unity_through_original_EOF_declared_reference_passed':True,'original_fullmix_unity_through_EOF':False,'prior_success_record':p['prior_success_record'],'prior_outro_advisory':p['prior_outro_advisory'],'current_tail_policy':q['tail_policy'],'retained_small0_stage_clocks_unchanged':True,'both_stage_clocks_use_same_measured_small0_report':True,'original_successful_clock_and_baseline_advisories_preserved':True,'prior_output_or_tail_geometry_equality_claimed':False,'after_third_chorus_candidate':False,'third_chorus_outro_pass':False,'musical_acceptance':False,'professional_audio_review_passed':False,'limitations':['Cue/onset and ending remain current separated-stem/grid estimates, not word or musical-phase truth.','The same source-bound retained small0 reports are used for both stage clocks; historical intro and outro advisory failures remain visible.','The historical engineering result binds the old inputs only. The current renderer computes every cue, donor and ending again; no times or old output equivalence are injected.','Only actual saved source preroll is retained; a measured vocal pickup may be absent. Preroll mixing is not source-alone sample identity.','Final source instruments transition to reused bed while saved vocals continue through original EOF.','Full saved WAV and MP3 intro AND outro M/S each pass the unchanged experimental3LU policy; reference, original source body/vocals, uniform gain and peak gates remain mandatory. No music-taste approval is implied.','No new model, semantic after-Chorus3 pass or professional listening acceptance is claimed.']}
           except Exception as error:failure=type(error).__name__
           finally:
               removed=B.cleanup_owned_intermediates(work) if work.exists() else []
@@ -492,9 +478,9 @@ jobs:
             ${{ runner.temp }}/CLOCK-INTRO-HANDOFF-MP3.json
             ${{ runner.temp }}/CLOCK-OUTRO-HANDOFF-WAV.json
             ${{ runner.temp }}/CLOCK-OUTRO-HANDOFF-MP3.json
-            ${{ runner.temp }}/clock-replay-evidence/cohort/_temp/retained-cohort-renders/14/beatthis/render/export/RESULT.json
-            ${{ runner.temp }}/clock-replay-evidence/baseline14/_temp/clock-replay/render/export/RESULT.json
-            ${{ runner.temp }}/clock-replay-evidence/baseline14/_temp/clock-replay/PRIVATE-CLOCK-JOB.json
+            ${{ runner.temp }}/clock-replay-evidence/cohort/_temp/retained-cohort-renders/05/beatthis/render/export/RESULT.json
+            ${{ runner.temp }}/clock-replay-evidence/baseline05/_temp/gain-pilot/trials/baseline/render/export/RESULT.json
+            ${{ runner.temp }}/clock-replay-evidence/baseline05/_temp/gain-pilot/trials/baseline/JOB.json
             ${{ runner.temp }}/clock-replay/render/export/viewer/VIEW-MANIFEST.json
             verification/clock-replay-tests.xml
             verification/clock-replay-controls.json

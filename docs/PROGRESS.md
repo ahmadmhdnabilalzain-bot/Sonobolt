@@ -8925,3 +8925,31 @@ modify the renderer, SOURCE45, tests, canonical code or audio. The same180
 controls and complete actual saved-output gates remain mandatory. The purpose
 is a localized refusal or an independently verified normal result, not a
 presumed transport repair. Fresh cloud execution remains required.
+
+
+## Retain the case14 gain-only refusal and test the unchanged policy on case05
+
+Diagnostic run38914442842 passed180 controls, selected-native admission and
+seven-role restoration. The earlier native refusal did not reproduce, so its
+cause remains unconfirmed. Actual case14 then refused all13 tested outro-copy
+gains: M moved only-5.2to-5.0LU while S moved-1.5to+1.9LU. Every component
+reference passed, and trial0 raw PCM matched the original zero-gain baseline.
+No final master, current export or actual-song pass was produced. The owned
+refusal and complete diagnosis remain retained; exact-head Linux/Windows
+source CI38914446227 passed separately.
+
+Surrounding100ms readings recover rapidly and contain another similar dip.
+They support, but do not prove by listening, a recurring groove dip at the
+specific momentary observation. Increasing uniform generated-bed gain does
+not fix that relative pattern. No gain-range extension, dynamic flattening,
+FX edit, threshold relaxation or new musical approval is introduced.
+
+The same unchanged renderer and180 controls now transfer to case05, whose
+ordinary long-opening zero-gain baseline passed intro M/S+1.7/+0.6LU and
+failed outro-2.8/-7.3LU. An earlier explicit+6dB trial passed its WAV advisory,
+which motivates this test but does not establish automatic selection or MP3
+success. The new job has only inputs/rhythm/outro_rhythm; it injects no gain,
+cue or timing. Both saved formats must independently pass both joins, source
+body/vocal-EOF/reference/one-master/peak/viewer/readback/cleanup gates. Fresh
+execution is required. Case14 remains refused and professional listening,
+full-playlist and after-third-chorus acceptance remain unproven.

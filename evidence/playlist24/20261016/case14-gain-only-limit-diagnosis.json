@@ -1,0 +1,399 @@
+{
+  "schema": "djai-automatic-outro-case14-gain-only-diagnosis-v1",
+  "status": "ACTUAL_ENGINEERING_REFUSAL_NOT_RENDERED_OR_MASTERED",
+  "current_run": {
+    "id": 38914442842,
+    "repository_id": 1408814680,
+    "head_repository_id": 1408814680,
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "0ff2895b3a13465d657d4fc6429bb267c855b61e"
+  },
+  "current_official_compact": {
+    "id": 12051573522,
+    "name": "playlist24-retained-clock-metadata-14-38914442842-1",
+    "size_in_bytes": 414111,
+    "digest": "sha256:e33c44e6fdbe31866517d54db0d6f0cd931c353e5ffc302f13d31ef81191f887"
+  },
+  "baseline_run": {
+    "id": 38906346780,
+    "repository_id": 1408814680,
+    "head_repository_id": 1408814680,
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "45ed43f6accdcff28c318f0946c76638a30c36ce"
+  },
+  "baseline_official_compact": {
+    "id": 12047584822,
+    "name": "playlist24-retained-clock-metadata-14-38906346780-1",
+    "size_in_bytes": 455036,
+    "digest": "sha256:ac439ed16766172f9ea960786a477f3dee5bbe29a17521116e2889aacac75844"
+  },
+  "source_proposal": {
+    "path": "automatic-outro-level-source/SOURCE-PROPOSAL-v2.json",
+    "bytes": 6554,
+    "sha256": "1f07aa80e0edc67713ed6bf23b9e54ff1073f8d0ffc29fb82cee45884e02dd83"
+  },
+  "runner": {
+    "path": "automatic-outro-level-source/proposed/development/playlist24-engine/runner.py",
+    "bytes": 69238,
+    "sha256": "91613a9642fb1e3a6b8f7e9b8c6549dbdf904d708ba429b5ebb3b6fe9cae68c3"
+  },
+  "metadata_inputs": [
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/extracted/_temp/clock-replay/render/AUTOMATIC-OUTRO-LEVEL.json",
+      "bytes": 9516,
+      "sha256": "c6fc22fb774eddcacbd91961b1d29da00efd2819cbe3d0dc3771fda20c318eb2"
+    },
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/extracted/_temp/clock-replay/render/FAILED.json",
+      "bytes": 296,
+      "sha256": "d9d6f645de1d220392ae0e43fd17709c9a7e6dc6c9662058cb09a11ae091c5c1"
+    },
+    {
+      "path": "short-opening-refinement-actual-independent/metadata/extracted/_temp/clock-replay/render/export/RESULT.json",
+      "bytes": 734356,
+      "sha256": "beece60e7cd26003be38f436b64dcada0f651141b61040f11c26b4a5a1b014b5"
+    },
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/extracted/_temp/clock-replay/render/DONOR.json",
+      "bytes": 579,
+      "sha256": "27b25b76b41d3595d1421ed7511a378aa7167e84c62b83a313d028501efa9013"
+    },
+    {
+      "path": "short-opening-refinement-actual-independent/metadata/extracted/_temp/clock-replay/render/DONOR.json",
+      "bytes": 579,
+      "sha256": "27b25b76b41d3595d1421ed7511a378aa7167e84c62b83a313d028501efa9013"
+    },
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/extracted/_temp/clock-replay/render/CUE.json",
+      "bytes": 963,
+      "sha256": "f8b25868a8faa762393f3df11a60bbfcddf20b1e69a51924741760c6f0ebe0d1"
+    },
+    {
+      "path": "short-opening-refinement-actual-independent/metadata/extracted/_temp/clock-replay/render/CUE.json",
+      "bytes": 963,
+      "sha256": "f8b25868a8faa762393f3df11a60bbfcddf20b1e69a51924741760c6f0ebe0d1"
+    },
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/extracted/djai-engine/djai-engine/verification/clock-replay-tests.xml",
+      "bytes": 30757,
+      "sha256": "76d6b4032c471d329435e37b95c34c673f8a863b1ce98f84f6ac09b42fe99928"
+    },
+    {
+      "path": "automatic-outro-native-diagnostic-actual-independent/metadata/OFFICIAL-ARTIFACT.json",
+      "bytes": 474,
+      "sha256": "f32ad48b2779a999aa58121e11a94545e68d96528fe11509ce35decacb439edc"
+    },
+    {
+      "path": "short-opening-refinement-actual-independent/metadata/OFFICIAL-ARTIFACT.json",
+      "bytes": 474,
+      "sha256": "537f18b511a7358ed66d669da27124fa61c4007c4b32637769095d0f4566a1a2"
+    }
+  ],
+  "exact_gate": {
+    "maximum_absolute_M_S_delta_lu": 3.0,
+    "meter": "unchanged canonical audit_intro_handoff",
+    "intro_baseline": {
+      "cue_seconds": 15.98,
+      "method": "continuous_M_before_vs_400ms_after_and_S_before_vs_3s_after",
+      "momentary_delta_lu": 2.099999999999998,
+      "short_term_delta_lu": -2.6999999999999993,
+      "status": "passed_engineering_policy"
+    },
+    "outro_output_frame": 9523836,
+    "outro_output_seconds": 215.96,
+    "reference_checks": "all13passed",
+    "chosen_gain": null,
+    "controls": {
+      "collected": 180,
+      "passed": 180,
+      "failed": 0,
+      "skipped": 0
+    },
+    "current_master_or_export_produced": false,
+    "failure": {
+      "exception_type": "ValueError",
+      "location": {
+        "file": "development/playlist24-engine/runner.py",
+        "function": "render_saved",
+        "is_origin": true,
+        "line": 949
+      },
+      "musical_acceptance": false,
+      "reason_code": "automatic_outro_no_passing_tested_gain",
+      "status": "failed"
+    }
+  },
+  "actual_gain_table": [
+    {
+      "gain_db": 0.0,
+      "momentary_delta_lu": -5.199999999999999,
+      "short_term_delta_lu": -1.5,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "808a3d2055bb3ddcb0876f57ea1ac7e3bacbdb43e9b5f5f4a2d9fd68aabff3db"
+    },
+    {
+      "gain_db": 0.5,
+      "momentary_delta_lu": -5.200000000000001,
+      "short_term_delta_lu": -1.0999999999999996,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "0f9a4c17c3622951e84ef77e2d420ff429d732b4aba9420fbba026ec1ac7682a"
+    },
+    {
+      "gain_db": 1.0,
+      "momentary_delta_lu": -5.200000000000001,
+      "short_term_delta_lu": -0.7999999999999989,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "998cc71aacb4f8d7ed3057b552b06636bb109bc04d68309acb5200ff4cef6fcb"
+    },
+    {
+      "gain_db": 1.5,
+      "momentary_delta_lu": -5.1,
+      "short_term_delta_lu": -0.5,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "91f27737d6fff5237f7f9ff12c32b4ed4900e1942f095cc5cdcb3aae7503d637"
+    },
+    {
+      "gain_db": 2.0,
+      "momentary_delta_lu": -5.1,
+      "short_term_delta_lu": -0.09999999999999964,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "3c6022ad059cc84c27b31f26577163826d0a1776e43b49439c1aa341ebe24044"
+    },
+    {
+      "gain_db": 2.5,
+      "momentary_delta_lu": -5.1,
+      "short_term_delta_lu": 0.20000000000000107,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "7129fbe2d52ae3ac83527142124e38c09264949953ca1cc5e720030e62884b2d"
+    },
+    {
+      "gain_db": 3.0,
+      "momentary_delta_lu": -5.1,
+      "short_term_delta_lu": 0.40000000000000036,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "01fdf4bca64eb27e50a98b28d4734d14b1c0d1951c38beaba5d9f6e484b516f8"
+    },
+    {
+      "gain_db": 3.5,
+      "momentary_delta_lu": -5.1000000000000005,
+      "short_term_delta_lu": 0.7000000000000011,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "93011f72af96fa1b52f84b45b01db074f1b0e61c50846b84ce2a6f9ba28ac120"
+    },
+    {
+      "gain_db": 4.0,
+      "momentary_delta_lu": -5.1000000000000005,
+      "short_term_delta_lu": 1.0,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "937502e66279a0d8848014f97a73907a3f946afbe8cd075c4106cd7d241d74d8"
+    },
+    {
+      "gain_db": 4.5,
+      "momentary_delta_lu": -5.1000000000000005,
+      "short_term_delta_lu": 1.2000000000000002,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "a2cc1bf80564514781b7c76995f80f96303c100022906d1f7f321949d626a4a6"
+    },
+    {
+      "gain_db": 5.0,
+      "momentary_delta_lu": -5.1000000000000005,
+      "short_term_delta_lu": 1.4999999999999991,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "acf6eaa67ff52e89ea999fc17149cab7fd94991dc39049fa673ce97c83a182d6"
+    },
+    {
+      "gain_db": 5.5,
+      "momentary_delta_lu": -5.1000000000000005,
+      "short_term_delta_lu": 1.7000000000000002,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "0ca7085b8125ad9c488bbcbdcb0355caeb9ad53924c34580425e2c56031633fd"
+    },
+    {
+      "gain_db": 6.0,
+      "momentary_delta_lu": -5.0,
+      "short_term_delta_lu": 1.8999999999999995,
+      "reference_status": "passed_reference_engineering_contract",
+      "raw_PCM_sha256": "1511045fb509ae8559240b81d343525837e9ed2d814a267a2d4e97080825914d"
+    }
+  ],
+  "zero_baseline_binding": {
+    "whole_raw_PCM_SHA256_identical": true,
+    "current_zero_gain_raw_PCM_sha256": "808a3d2055bb3ddcb0876f57ea1ac7e3bacbdb43e9b5f5f4a2d9fd68aabff3db",
+    "prior_master_input_PCM_sha256": "808a3d2055bb3ddcb0876f57ea1ac7e3bacbdb43e9b5f5f4a2d9fd68aabff3db",
+    "raw_frames": 10228554,
+    "cue_and_donor_metadata_equal": true,
+    "prior_master_uniform_gain": 0.4841723675840993,
+    "prior_uniform_gain_equivalence": true,
+    "context_domain": "The following100ms curve is prior45ed savedWAV with this identical complete pre-master PCM and one documented uniform gain. It is NOT a newly measured currentraw curve; absolute LUFS differ with global gain, while relative dip shape is supported."
+  },
+  "retained_100ms_context": [
+    {
+      "time_seconds": 215.0,
+      "momentary_lufs": -17.9,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 215.1,
+      "momentary_lufs": -16.6,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 215.2,
+      "momentary_lufs": -17.0,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 215.3,
+      "momentary_lufs": -16.8,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 215.4,
+      "momentary_lufs": -18.1,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 215.5,
+      "momentary_lufs": -17.8,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 215.6,
+      "momentary_lufs": -16.4,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 215.7,
+      "momentary_lufs": -16.8,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 215.8,
+      "momentary_lufs": -16.5,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 215.9,
+      "momentary_lufs": -17.5,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 216.0,
+      "momentary_lufs": -17.3,
+      "short_term_lufs": -17.0
+    },
+    {
+      "time_seconds": 216.1,
+      "momentary_lufs": -17.0,
+      "short_term_lufs": -17.1
+    },
+    {
+      "time_seconds": 216.2,
+      "momentary_lufs": -17.8,
+      "short_term_lufs": -17.2
+    },
+    {
+      "time_seconds": 216.3,
+      "momentary_lufs": -19.1,
+      "short_term_lufs": -17.3
+    },
+    {
+      "time_seconds": 216.4,
+      "momentary_lufs": -22.7,
+      "short_term_lufs": -17.3
+    },
+    {
+      "time_seconds": 216.5,
+      "momentary_lufs": -18.5,
+      "short_term_lufs": -17.2
+    },
+    {
+      "time_seconds": 216.6,
+      "momentary_lufs": -17.6,
+      "short_term_lufs": -17.3
+    },
+    {
+      "time_seconds": 216.7,
+      "momentary_lufs": -17.2,
+      "short_term_lufs": -17.4
+    },
+    {
+      "time_seconds": 216.8,
+      "momentary_lufs": -17.6,
+      "short_term_lufs": -17.5
+    },
+    {
+      "time_seconds": 216.9,
+      "momentary_lufs": -22.5,
+      "short_term_lufs": -17.6
+    }
+  ],
+  "prior_boundary_observations": {
+    "momentary_delta_lu": -5.199999999999999,
+    "momentary_lufs_observations": {
+      "after": {
+        "momentary_lufs": -22.7,
+        "short_term_lufs": -17.3,
+        "time_seconds": 216.4
+      },
+      "before": {
+        "momentary_lufs": -17.5,
+        "short_term_lufs": -17.0,
+        "time_seconds": 215.9
+      }
+    },
+    "short_term_delta_lu": -1.5,
+    "short_term_lufs_observations": {
+      "after": {
+        "momentary_lufs": -18.3,
+        "short_term_lufs": -18.5,
+        "time_seconds": 219.0
+      },
+      "before": {
+        "momentary_lufs": -17.5,
+        "short_term_lufs": -17.0,
+        "time_seconds": 215.9
+      }
+    }
+  },
+  "prior_prebar_component_evidence": {
+    "same_whole_raw_baseline": true,
+    "frames": 87318,
+    "actual_wet_RMS": 0.24764221338543044,
+    "effect_RMS": 0.0005481372562648313,
+    "saved_vocal_RMS": 0.0002000120475757125,
+    "actual_dry_RMS": 0.24759582299592514,
+    "same_phase_bed_prebar_RMS": 0.26310554748353815,
+    "dry_reference_floor_passed": true,
+    "dry_actual_to_reference_db": -0.5277338273824167,
+    "RMS_is_not_LUFS": true
+  },
+  "observations": [
+    "M varies only from -5.2 to -5.0 across0..6dB; S moves from -1.5 to +1.9. No candidate satisfies unchanged simultaneous gates.",
+    "The specified post-entry400ms observation216.4s is -22.7LUFS in prior savedWAV, surrounded by216.0=-17.3,216.1=-17.0,216.5=-18.5,216.6=-17.6,216.7=-17.2; another dip216.9=-22.5.",
+    "Wholebar dry energy passes; prebar FX and savedvocal RMS are much smaller than wetmusic RMS. These are component aggregates, not proofs of exact400ms spectral cause."
+  ],
+  "inferences_with_limits": [
+    "A recurring groove/rest window is a plausible cause of the chosen momentary comparison; this is supported by retained100ms context but not independently heard or verified as an individual drum/instrument event.",
+    "Uniform generatedbed gain cannot fix this actual boundary under the present tested gain family because it scales bed content before and after entry together; exact13attempts establish failure of the tested range only, not a mathematical proof about all possible gains.",
+    "The failure does not establish a sustained quiet outro, inserted gap, missing kick, stem impurity or an implementation defect.",
+    "Different donor/bar-phase choices or generatedbed boundary envelopes would be new musical interventions requiring independent reconstruction, controls and actual validation. No such intervention is implemented or authorized by this diagnosis."
+  ],
+  "disposition": {
+    "source_changed": false,
+    "gain_range_expanded": false,
+    "gate_relaxed": false,
+    "source_dynamics_flattened": false,
+    "FX_or_vocals_changed": false,
+    "musical_acceptance": false,
+    "case14_qualified": false,
+    "keep_180_control_evidence": true,
+    "next_root_action": "Try unchanged bounded selector on independently retained case05 positive transfer; retain this actual14 refusal honestly."
+  },
+  "local_validation": "stdlib JSON/XML/counts/hash identities only; no audio reads, DSP, target imports/tests/builds or media downloads.",
+  "independent_actual_receipt": {
+    "path": "automatic-outro-native-diagnostic-actual-independent/ACTUAL-REVIEW.json",
+    "bytes": 26877,
+    "sha256": "a7f53e2869145ac7a6725aa5ff6972a5c90c4bc8055926cd7b0c6ce6ef2adef3"
+  }
+}
