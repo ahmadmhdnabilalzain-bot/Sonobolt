@@ -76,3 +76,75 @@ def test_labelled_cut_cannot_publish_an_unused_separate_outro_clock(tmp_path,mon
     with pytest.raises(ValueError,match='unsupported_explicit_tail_policy'):
         R.render_saved({'labelled_outro':{},'outro_rhythm':{}},output)
     assert not output.exists()
+
+
+def selected_window_fixture(tmp_path):
+    cut,entry,grid,inputs,frames,docs,spec=fixture(tmp_path);rate=44100;frames=400*rate
+    a=docs['alignment'];a['original_source']['native_frames']=400*48000;a['vocal_source']['frames']=frames
+    section=a['sections'][1];section['unique_neighbor_bounds_frames']=[230*rate,round(331.581*rate)]
+    section['selected_candidate']['start_word_interval_frames']=[round(237.72*rate),round(238.10*rate)]
+    later=copy.deepcopy(section);later.update(section_id='chorus_4',occurrence=4)
+    later['selected_candidate']['start_word_interval_frames']=[round(248.44*rate),round(248.70*rate)]
+    a['sections'].append(later)
+    proof=copy.deepcopy(a['line_matches'][0]['proof']);proof['reference_line_range']=[35,35]
+    terminal={'section_index':1,'reference_line_range':[35,35],'start_word_interval_frames':[round(246.8*rate),round(247.1*rate)],
+        'matched_extent_frames':[round(246.8*rate),round(247.26*rate)],'proof':proof}
+    repeated=copy.deepcopy(terminal);repeated.update(reference_line_range=[33,33],
+        start_word_interval_frames=[round(248.44*rate),round(248.70*rate)],
+        matched_extent_frames=[round(248.44*rate),round(250.58*rate)])
+    repeated['proof']['reference_line_range']=[33,33]
+    a['line_matches']=[terminal,repeated]
+    reference={'sections':[{'section_id':'chorus_3','lines':[{'line_number':33},{'line_number':34},{'line_number':35}]}]}
+    P=E.load('propose_cut')
+    a['reference']={'descriptor_canonical_sha256':P.hashlib.sha256(P.json.dumps(reference,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()}
+    E.write(spec,docs,'alignment');entry['inputs']['alignment']=E.pin(Path(spec['alignment']['path']))
+    grid['downbeat_frames']=[round(t*rate) for t in (244.70,246.62,248.52,250.44,252.36)]
+    metric={'source_frames':frames,'decoders':{'dbn':{'downbeat_frames':grid['downbeat_frames']}}}
+    proposal_cut,proposal=P.propose(a,reference,metric);proposal_cut['alignment']=spec['alignment']
+    return proposal_cut,proposal,entry,grid,inputs,frames,docs,spec,reference,metric,P
+
+
+def test_actual_proposer_and_consumer_share_next_selected_context_without_borrowing_repeat(tmp_path):
+    cut,proposal,entry,grid,inputs,frames,docs,spec,reference,metric,P=selected_window_fixture(tmp_path)
+    before=Path(spec['alignment']['path']).read_bytes()
+    result=R.prepare_labelled_outro(cut,entry,grid,inputs,frames)
+    assert result['selected_context_window_frames']==proposal['selected_context_window_frames']==[round(237.72*44100),round(248.44*44100)]
+    assert result['last_matched_word_end_frame']==proposal['latest_matched_word_end_frame']==round(247.26*44100)
+    assert result['entry_frame']==round(248.52*44100) and result['previous_bar_frame']==round(246.62*44100)
+    assert result['original_unique_neighbor_bounds_frames']==[230*44100,round(331.581*44100)]
+    assert result['excluded_later_context_evidence']==[docs['alignment']['line_matches'][1]]
+    assert result['next_selected_contexts'][0]['section_id']=='chorus_4'
+    assert result['cut_beyond_selected_context_frames']==round(.08*44100)
+    assert result['physical_pickup_overlap_unverified'] is True
+    assert result['section_end_verified'] is result['physical_vocal_tail_verified'] is False
+    assert Path(spec['alignment']['path']).read_bytes()==before
+
+
+def test_selected_context_malformed_bounds_intervals_and_proofs_remain_refused(tmp_path):
+    for fault in ('bounds_boolean','bounds_end','selected_outside','next_boolean','next_end','next_not_candidate','extent_crosses_stop','proof'):
+        root=tmp_path/fault;root.mkdir()
+        cut,proposal,entry,grid,inputs,frames,docs,spec,reference,metric,P=selected_window_fixture(root)
+        a=docs['alignment'];section=a['sections'][1];later=a['sections'][2]
+        if fault=='bounds_boolean':section['unique_neighbor_bounds_frames'][0]=True
+        elif fault=='bounds_end':section['unique_neighbor_bounds_frames'][1]=frames+1
+        elif fault=='selected_outside':section['selected_candidate']['start_word_interval_frames'][0]=1
+        elif fault=='next_boolean':later['selected_candidate']['start_word_interval_frames'][0]=True
+        elif fault=='next_end':later['selected_candidate']['start_word_interval_frames'][1]=frames+1
+        elif fault=='next_not_candidate':later['candidates']=[]
+        elif fault=='extent_crosses_stop':a['line_matches'][0]['matched_extent_frames'][1]=round(249*44100)
+        else:a['line_matches'][0]['proof']['source_identity']['sha256']='bad'
+        E.write(spec,docs,'alignment');cut['alignment']=spec['alignment'];entry['inputs']['alignment']=E.pin(Path(spec['alignment']['path']))
+        with pytest.raises(ValueError,match='labelled_outro_binding_invalid'):
+            R.prepare_labelled_outro(cut,entry,grid,inputs,frames)
+
+
+def test_missing_terminal_line_cannot_be_borrowed_from_next_selected_section(tmp_path):
+    cut,proposal,entry,grid,inputs,frames,docs,spec,reference,metric,P=selected_window_fixture(tmp_path)
+    a=docs['alignment'];a['line_matches']=[a['line_matches'][1]]
+    a['line_matches'][0]['reference_line_range']=[35,35]
+    a['line_matches'][0]['proof']['reference_line_range']=[35,35]
+    with pytest.raises(ValueError,match='third_chorus_terminal_line_unmatched'):
+        P.propose(a,reference,metric)
+    E.write(spec,docs,'alignment');cut['alignment']=spec['alignment'];entry['inputs']['alignment']=E.pin(Path(spec['alignment']['path']))
+    with pytest.raises(ValueError,match='labelled_outro_binding_invalid'):
+        R.prepare_labelled_outro(cut,entry,grid,inputs,frames)

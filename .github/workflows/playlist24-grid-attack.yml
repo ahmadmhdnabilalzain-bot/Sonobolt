@@ -1,0 +1,123 @@
+name: Compare saved bar hypotheses against the actual drum waveform
+on:
+  push:
+    branches: [codex/playlist24-outro-window-20261016]
+    paths: [development/playlist24-engine/CONSUMER-GRID-MANIFEST.json]
+permissions:
+  contents: read
+  actions: read
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUTF8: '1'
+jobs:
+  replay_render:
+    runs-on: ubicloud-standard-4
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact reviewed source and original source authority
+        shell: python
+        run: |
+          import ast,hashlib,json,os,pathlib,subprocess
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
+          parent='83a439a1bd045903c81d09a3387abeab6495707c';name='development/playlist24-engine/CONSUMER-GRID-MANIFEST.json'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
+          m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
+          assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
+          for p,row in m['files'].items():
+              raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+              if p.endswith('.py'):ast.parse(raw)
+          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          reused=json.loads(pathlib.Path('development/playlist24-engine/SOURCE.json').read_bytes())
+          for p,row in reused['reused_files'].items():
+              raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
+          assert git('show',parent+':development/playlist24-engine/EXPECTED-SOURCES.json')==pathlib.Path('development/playlist24-engine/EXPECTED-SOURCES.json').read_bytes()
+          subprocess.run(['git','--attr-source='+head,'diff','--check',parent,head],check=True)
+      - name: Pinned waveform runtime without models
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
+      - name: Real waveform, clock, mutation and syncopation controls before audio
+        env:
+          PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B -m pytest -q --import-mode=importlib -o addopts=''
+          development/playlist24-engine/test_grid_attack_probe.py
+          --junitxml=verification/grid-probe-tests.xml
+      - name: Admit existing original-source metric metadata without audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib,io,json,os,pathlib,stat,subprocess,zipfile
+          repo='repos/ahmadmhdnabilalzain-bot/djai-engine/';root=pathlib.Path(os.environ['RUNNER_TEMP'])/'grid-probe-evidence';root.mkdir(exist_ok=False);receipts=[]
+          for scope,artifact,size,digest,run,head,name in (
+              ('metric',12021744283,238145,'ee329a0eb1b260191b46f0ab4161b09a1aaf1e44976763b0719cb0da4ab7484f',38842723430,'cb4ba880bd224f55c1f7c4742323bb4840413ff5','playlist24-generic-metric-23,24,25,26,27,28,29,30-38842723430-1'),):
+              meta=json.loads(subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)],timeout=60))
+              assert meta['id']==artifact and meta['size_in_bytes']==size and meta['expired'] is False and meta['digest']=='sha256:'+digest
+              assert meta['workflow_run']['id']==run and meta['workflow_run']['head_sha']==head and meta['name']==name
+              raw=subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)+'/zip'],timeout=180)
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              dest=root/scope;dest.mkdir()
+              with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                  rows=archive.infolist();assert archive.testzip() is None and sum(row.file_size for row in rows)<256*1024**2
+                  seen=set()
+                  for row in rows:
+                      p=pathlib.PurePosixPath(row.filename)
+                      assert p.parts and not p.is_absolute() and '..' not in p.parts and '\\' not in row.filename and ':' not in row.filename
+                      assert row.filename not in seen and not stat.S_ISLNK(row.external_attr>>16);seen.add(row.filename)
+                      if row.is_dir():continue
+                      assert p.suffix.lower() in ('.json','.xml','.txt') and row.file_size<32*1024**2
+                      target=dest.joinpath(*p.parts);target.parent.mkdir(parents=True,exist_ok=True)
+                      with target.open('xb') as f:f.write(archive.read(row))
+              receipts.append({'artifact':artifact,'producer':meta['workflow_run'],'bytes':size,'sha256':digest,'all_CRC_passed':True,'members':len(rows),'scope':scope})
+          (root/'ADMISSION.json').write_text(json.dumps({'artifacts':receipts,'audio_or_models_downloaded':False},indent=2)+'\n')
+      - name: Reuse the existing thirty-track native archive on cloud only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -B development/playlist24-engine/admit_artifact.py
+          "${{ runner.temp }}/generic-native"
+      - name: Measure the two retained hypotheses on the actual original and drum PCM
+        env:
+          PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
+        shell: python
+        run: |
+          import json,os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);rows=[p for p in (root/'grid-probe-evidence').rglob('GENERIC-METRIC-RESULT.json') if json.loads(p.read_bytes())['order']==29];assert len(rows)==1
+          case=rows[0].parent
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B',
+              'development/playlist24-engine/probe_saved_grid.py','--artifact-root',str(root/'generic-native/extracted'),
+              '--expected-sources','development/playlist24-engine/EXPECTED-SOURCES.json',
+              '--metric',str(case/'metric/METRIC-ANALYSIS.json'),'--normalization',str(case/'analysis/common/NORMALIZATION-RESULT.json'),
+              '--hypotheses','development/playlist24-engine/grid-attack-hypotheses/29.json','--order','29',
+              '--output',str(root/'saved-grid-probe')],check=True)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-grid-attack-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification/grid-probe-tests.xml
+            ${{ runner.temp }}/grid-probe-evidence/ADMISSION.json
+            ${{ runner.temp }}/generic-native/ARTIFACT-ADMISSION.json
+            ${{ runner.temp }}/generic-native/ARTIFACT-TRANSFER-FAILED.json
+            ${{ runner.temp }}/saved-grid-probe/*.json
+            ${{ runner.temp }}/saved-grid-probe/probe/*.json
+            ${{ runner.temp }}/saved-grid-probe/analysis/*-RESULT.json
+            ${{ runner.temp }}/saved-grid-probe/analysis/common/*-RESULT.json
+            ${{ runner.temp }}/saved-grid-probe/analysis/common/*-GEOMETRY.json
+            .runtime/verification/guarded-*/result.json
+            .runtime/verification/guarded-*/stdout.txt
+            .runtime/verification/guarded-*/stderr.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

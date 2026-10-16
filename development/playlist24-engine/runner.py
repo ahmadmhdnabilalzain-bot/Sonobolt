@@ -439,6 +439,7 @@ def prepare_labelled_outro(spec,entry,grid,inputs,frames):
     """Validate a caller-proposed cut; no claim that the whole chorus ends here."""
     def require(value):
         if not value:raise ValueError('labelled_outro_binding_invalid')
+    require(type(frames) is int and frames>0)
     require(isinstance(entry,dict) and isinstance(spec,dict) and set(spec)=={'policy','cut_frame','previous_bar_frame','alignment'})
     require(spec['policy']=='after_third_chorus_candidate_v1' and grid.get('events_inferred_by_decoder') is True)
     require(grid.get('source_sha256')==inputs['source']['sha256'] and grid.get('metric_analysis_identity')==entry['inputs']['metric'])
@@ -452,22 +453,41 @@ def prepare_labelled_outro(spec,entry,grid,inputs,frames):
     sections=[(i,s) for i,s in enumerate(a['sections']) if s.get('label')=='chorus' and type(s.get('occurrence')) is int and s['occurrence']==3]
     require(len(sections)==1);index,section=sections[0];selected=section.get('selected_candidate')
     require(section.get('status')=='estimated' and isinstance(selected,dict) and selected in section['candidates'])
-    start=selected['start_word_interval_frames'][0];upper=section['unique_neighbor_bounds_frames'][1]
-    require(type(start) is int and type(upper) is int and 0<=start<upper<=frames)
-    hits=[h for h in a['line_matches'] if h['section_index']==index and start<=h['start_word_interval_frames'][0]<upper]
-    require(len(hits)>0);ends=[]
-    for hit in hits:
-        extent=hit['matched_extent_frames'];require(isinstance(extent,list) and len(extent)==2 and all(type(x) is int for x in extent) and start<=extent[0]<extent[1]<=frames)
+    bounds=section.get('unique_neighbor_bounds_frames');interval=selected.get('start_word_interval_frames')
+    require(type(bounds) is list and len(bounds)==2 and all(type(v) is int for v in bounds) and 0<=bounds[0]<bounds[1]<=frames)
+    require(type(interval) is list and len(interval)==2 and all(type(v) is int for v in interval) and bounds[0]<=interval[0]<interval[1]<=bounds[1])
+    start=interval[0];later=[]
+    for later_index,s in enumerate(a['sections'][index+1:],index+1):
+        chosen=s.get('selected_candidate')
+        if chosen is None:continue
+        require(s.get('status')=='estimated' and isinstance(chosen,dict) and isinstance(s.get('candidates'),list) and chosen in s['candidates'])
+        word=chosen.get('start_word_interval_frames')
+        require(type(word) is list and len(word)==2 and all(type(v) is int for v in word) and 0<=word[0]<word[1]<=frames)
+        later.append({'section_index':later_index,'section_id':s['section_id'],'start_word_interval_frames':word})
+    stop=min([bounds[1],frames,*[s['start_word_interval_frames'][0] for s in later]])
+    require(start<stop);hits=[];excluded=[]
+    for hit in a['line_matches']:
+        if hit['section_index']!=index:continue
+        extent=hit['matched_extent_frames']
+        require(isinstance(extent,list) and len(extent)==2 and all(type(x) is int for x in extent) and 0<=extent[0]<extent[1]<=frames)
+        if not start<=extent[0]<bounds[1]:continue
         proof=hit['proof'];require(isinstance(proof.get('raw_report_identity'),dict) and isinstance(proof.get('source_identity'),dict))
         for pin in (proof['raw_report_identity'],proof['source_identity']):
             require(type(pin.get('bytes')) is int and pin['bytes']>0 and isinstance(pin.get('sha256'),str) and len(pin['sha256'])==64 and all(c in '0123456789abcdef' for c in pin['sha256']))
-        ends.append(extent[1])
-    last=max(ends);cut=spec['cut_frame'];previous=spec['previous_bar_frame'];anchors=grid['downbeat_frames']
+        if extent[0]<stop:
+            require(extent[1]<=stop);hits.append(hit)
+        else:excluded.append(hit)
+    require(len(hits)>0);last=max(hit['matched_extent_frames'][1] for hit in hits)
+    cut=spec['cut_frame'];previous=spec['previous_bar_frame'];anchors=grid['downbeat_frames']
     require(type(cut) is int and type(previous) is int and 0<=previous<last<=cut<=frames)
     require(cut in anchors and anchors.index(cut)>0 and anchors[anchors.index(cut)-1]==previous)
+    require(identity(path)==before)
     return {'policy':'after_third_chorus_candidate_v1','entry_frame':cut,'previous_bar_frame':previous,
         'unchanged_source_prefix_end_frame':previous+(cut-previous)//2,'alignment_identity':before,'selected_section_id':section['section_id'],
         'last_matched_word_end_frame':last,'matched_context_hit_count':len(hits),'matched_context_evidence':hits,
+        'original_unique_neighbor_bounds_frames':bounds,'selected_context_window_frames':[start,stop],
+        'next_selected_contexts':later,'excluded_later_context_evidence':excluded,
+        'cut_beyond_selected_context_frames':max(0,cut-stop),'physical_pickup_overlap_unverified':cut>stop,
         'omitted_source_range_frames':[cut,frames],'section_end_verified':False,'physical_vocal_tail_verified':False,
         'musical_acceptance':False,'professional_audio_review_passed':False}
 

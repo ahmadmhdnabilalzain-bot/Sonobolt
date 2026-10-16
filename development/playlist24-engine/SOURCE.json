@@ -78,6 +78,10 @@
       "bytes": 9110,
       "sha256": "23509c26d071d1f594aac5a9929856ebe5bf04a1b74e43ec590d7424b4023918"
     },
+    "development/playlist24-engine/grid_attack_probe.py": {
+      "bytes": 12800,
+      "sha256": "2f7f81d3dc21d043cdedb4a4b13ffafa4523de47a61e0c9b905610429acb90f6"
+    },
     "development/playlist24-engine/labelled_entry.py": {
       "bytes": 12572,
       "sha256": "1096f4fd49ce5007d2717e80945457621ff8ac0e0c2b514092fc0ec364037c19"
@@ -106,6 +110,10 @@
       "bytes": 23738,
       "sha256": "61b312b0c6491bd954ec65c75e07f0e3ddf6935aae2cae115d85ea1391663674"
     },
+    "development/playlist24-engine/probe_saved_grid.py": {
+      "bytes": 5087,
+      "sha256": "9d40d71a21dd1568456b5595c1733f8f124ac8f2bdc462cd407322c341c92ebf"
+    },
     "development/playlist24-engine/propose_cut.py": {
       "bytes": 3604,
       "sha256": "474ff77c9eda7db10d816a8255b6778e3d364fa9b8e56704e413a5f7dbe14c9d"
@@ -115,8 +123,8 @@
       "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 49957,
-      "sha256": "17dd527f0d537f893840e9115fe6aa52d89f2f4592bb542b4cee13f2faf95a9b"
+      "bytes": 51412,
+      "sha256": "404e8a28fe6bea3e3791304cecc378cfeaaa6e0af3199b2571994fb92c81dd64"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,

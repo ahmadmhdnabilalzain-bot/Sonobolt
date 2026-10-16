@@ -8390,3 +8390,27 @@ The dependent04/05 jobs were cancelled before media/model acquisition rather
 than proceed with that known shared-suite failure. Fresh exact-head tests,
 entry replay, actual audio processing and independent auditing remain required.
 No musical or merge acceptance follows from this source-only fixture repair.
+
+
+## 16 October: use one selected chorus context in proposer and actual consumer
+
+The corrected word-containment controls all passed66 tests on run38850774285,
+and actual lyric replay completed. The real entry consumer accepted the word
+crossing. Outro validation then exposed a separate disagreement: the proposer
+stopped at the next selected Chorus4 opening248.44, while the consumer scanned
+to the broader unique-neighbor upper331.581 and incorrectly included later
+repeated words. The consumer now validates and uses the same selected context
+window; no timestamp, grid or lyric proof is replaced. The proposed248.52 cut
+is80ms after the next section's estimated opening and remains a physical
+pickup/boundary risk to inspect in actual audio measurements, not a musical
+pass from lexical metadata alone. Fresh real rendering is required.
+
+Separately, a bounded read-only diagnostic compares the two already saved
+NUEVAYoL grid hypotheses against original/drum PCM from29-42.5 seconds. All
+events must be exact saved decoder indices. It measures multiple frequency
+bands, neighboring-offset controls and16-bin repeated bar profiles without
+requiring a kick on every quarter. The full raw arrays and rejected extras
+remain visible. It makes no phase selection and changes no editing grid.
+No new model, ASR, stem request or external audio destination is introduced.
+Fresh cloud controls, actual waveform measurements and independent auditing
+are pending; musical acceptance and merge clearance remain false.
