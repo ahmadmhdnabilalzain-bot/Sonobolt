@@ -313,3 +313,15 @@ DJAI-025/026/035/036 verification update: the first112-control gain pilot was
 JSON rewrite; preserve production exclusive writes, negative verification and
 all source/peak/reference guards. Failed receipt remains evidence. Fresh exact
 successor CI/controls/actual audio are required; source review is not clearance.
+
+
+DJAI-025/026/035/036: actual285 gain comparison passed112 controls and all five
+engineering renders, with original-body preservation, one uniform master and
+peak ceiling. Only the+6dB generated-bed case passed outro M/S advisory, at a
+4.5dB whole-song attenuation cost. Do not auto-select it or call it expert
+acceptance. No dynamics processing was used and the source song was not remixed.
+
+DJAI-016/022/035/036/046: case04 tries a different existing source-bound clock
+under unchanged runtime tolerances; the prior refusal remains evidence. Short
+opening viewer mapping must prove actual saved source PCM independently. This
+is a limited recovery/diagnostic trial, not a universal cue/grid or product fix.

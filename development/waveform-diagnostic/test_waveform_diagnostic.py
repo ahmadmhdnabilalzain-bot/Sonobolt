@@ -147,3 +147,30 @@ def test_grid_identity_and_source_clock_cannot_be_relabelled(tmp_path):
     grid['source_sha256']=q['inputs']['source']['sha256'];grid['beat_frames']=[0,True,4096]
     (render/'GRID.json').write_text(json.dumps(grid));q['grid_publication_identity']=c.identity(render/'GRID.json');(export/'RESULT.json').write_text(json.dumps(q))
     with pytest.raises(ValueError,match='grid_frames'):build(x)
+
+
+def test_genuine_short_opening_retains_independent_body_PCM_and_rejects_spoofed_method(tmp_path):
+    x=fixture(tmp_path);c,common,render,export,n,q=x
+    source,rate=sf.read(common/'source.wav',dtype='float32',always_2d=True)
+    start,destination=128,512;gain=q['mastering']['applied_gain_linear']
+    saved=np.zeros((destination+len(source)-start,2),dtype='float32')
+    saved[destination:]=(source[start:].astype('float64')*gain).astype('float32')
+    sf.write(export/'full.wav',saved,rate,subtype='FLOAT')
+    q.update(output_frames=len(saved),original_body_verified_frames=len(source)-start)
+    q['cue']['cue_source_frame']=start
+    q['junction']={'method':'actual_short_opening_pickup_no_fabricated_source_preroll','source_cue_frame':start,
+        'cue_output_frame':destination,'inserted_gap_frames':0,'intro_frames':destination,'final_bar_start_frame':256,
+        'source_pickup_available_frames':start,'preroll_frames':start,'trimmed_preroll_frames':0,
+        'preroll_start_output_frame':destination-start,'base_before_final_bar_sample_identity':True,
+        'original_body_PCM_identity_before_global_gain':True}
+    q['exports']['full.wav']=c.identity(export/'full.wav')
+    (export/'RESULT.json').write_text(json.dumps(q),encoding='utf8')
+    manifest=build(x)  # real build admission; no borrowed long-preroll flag
+    assert manifest['body_map']['source_start_frame']==start and manifest['body_map']['saved_PCM_equivalence_rechecked'] is True
+    for field,value in [('method','unreviewed_short_alias'),('original_body_PCM_identity_before_global_gain',False),
+                        ('preroll_frames',start+1),('source_cue_frame',300),('inserted_gap_frames',1)]:
+        prior=q['junction'][field];q['junction'][field]=value
+        with pytest.raises(ValueError):c.body_map(common/'source.wav',export/'full.wav',q)
+        q['junction'][field]=prior
+    saved[destination+10,0]+=.01;sf.write(export/'full.wav',saved,rate,subtype='FLOAT')
+    with pytest.raises(ValueError,match='body_PCM'):c.body_map(common/'source.wav',export/'full.wav',q)

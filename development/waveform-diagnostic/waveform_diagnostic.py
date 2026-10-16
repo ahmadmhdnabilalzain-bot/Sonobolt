@@ -129,8 +129,21 @@ def body_map(source, output, report):
     j, c = report['junction'], report['construction']
     start, destination, count = j['source_cue_frame'], c['intro_frames'], report['original_body_verified_frames']
     require(all(integer(v) for v in (start, destination, count)) and count > 0, 'body_map_geometry')
-    require(j['cue_output_frame'] == destination and j['post_cue_PCM_identity_before_uniform_gain'] is True
-            and j['inserted_gap_frames'] == 0 and report['single_uniform_gain_no_compression'] is True, 'body_proof_required')
+    if j.get('method') == 'actual_short_opening_pickup_no_fabricated_source_preroll':
+        final_bar = c['final_bar_start_frame']
+        require(all(integer(j[key]) for key in ('intro_frames','final_bar_start_frame','source_pickup_available_frames',
+            'preroll_frames','trimmed_preroll_frames','preroll_start_output_frame','inserted_gap_frames'))
+            and integer(report['cue']['cue_source_frame']) and integer(final_bar) and final_bar < destination and start < destination-final_bar
+            and report['cue']['cue_source_frame'] == start and j['intro_frames'] == destination
+            and j['final_bar_start_frame'] == final_bar and j['source_pickup_available_frames'] == start
+            and j['preroll_frames'] == start and j['trimmed_preroll_frames'] == 0
+            and j['preroll_start_output_frame'] == destination-start
+            and j['base_before_final_bar_sample_identity'] is True
+            and j['original_body_PCM_identity_before_global_gain'] is True, 'short_opening_body_proof_required')
+    else:
+        require(j.get('post_cue_PCM_identity_before_uniform_gain') is True, 'body_proof_required')
+    require(j['cue_output_frame'] == destination and j['inserted_gap_frames'] == 0
+            and report['single_uniform_gain_no_compression'] is True, 'body_proof_required')
     gain = report['mastering']['applied_gain_linear']
     require(type(gain) in (int, float) and math.isfinite(gain) and gain > 0, 'gain_invalid')
     with sf.SoundFile(source) as a, sf.SoundFile(output) as b:

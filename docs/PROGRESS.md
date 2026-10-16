@@ -8692,3 +8692,31 @@ reference, driver, all four negative predicates and112-case gate remain intact.
 The workflow only advances its reviewed parent and manifest. A fresh112-case
 cloud run and five actual trial outcomes remain required. Nothing is merged,
 and no DSP/gain/level result is claimed from this failed pre-media attempt.
+
+
+## 16 October: actual generated-outro gain comparison and case04 clock recovery
+
+Exact28595e8 source CI38893457620 passed on Linux and Windows. Actual gain
+run38893452323 passed112 unique controls and all ten complete guards, including
+five public-renderer trials. All five retain protected body/vocals through EOF,
+independent generated-bed scaling reference, one final uniform master and
+WAV/MP3 below the -3dBTP ceiling. Baseline MP3 bytes and saved FLOAT32 PCM match
+the earlier749 candidate. The WAV container differs; its cause was not measured.
+
+Outro momentary/short-term deltas for baseline,+1.5,+3,+4.5,+6dB generated-bed
+gain are respectively -2.8/-7.3,-2.5/-6.2,-2.1/-4.9,-1.7/-3.7,-1.3/-2.5LU.
+Only+6 passes the historical advisory, but it requires4.5dB additional uniform
+attenuation of the whole track, leaving the generated bed only1.5dB louder in
+absolute terms. No gain is selected automatically and no taste approval follows.
+All five remain separate candidates; this exposes a real headroom tradeoff.
+
+The next thin replay tries case04's already saved final0 clock, whose measured
+last complete bar leaves15.955873s in a16s bed. The earlier small0 clock leaves
+17.955873s and remains a refusal. No tolerance, new model, inferred cue or audio
+algorithm is introduced. R must freshly determine and verify the real edit.
+The nine-control diagnostic viewer gains support for R's genuine short-opening
+branch, retaining exact source-body-to-output PCM comparison and refusing
+spoofed method/geometry/proof. Combined121 controls precede any media admission.
+Actual case04 results and this successor's exact source CI remain pending.
+The new waveform is an export diagnostic, not canonical attachment analysis,
+improved beat/chorus truth, expert listening or Rekordbox parity. No merge.

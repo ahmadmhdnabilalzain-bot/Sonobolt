@@ -76,3 +76,20 @@ admitted and no audio trial ran. The successor fixes only that fixture line;
 the runtime,112 controls and negative predicates remain. New actual verification
 is pending. Verified waveform0dde and20 historical export-order counts remain
 separate from this unfinished gain comparison.
+
+
+## Fresh gain comparison and next uncounted case04 trial
+
+At28595e8, Linux/Windows CI38893457620 and actual38893452323 passed. All five
+baseline/positive generated-outro-gain candidates were saved; none is selected.
+The+6dB bed passes the old outro M/S advisory but lowers the whole song4.5dB
+relative to baseline to preserve peak headroom. Other levels fail that advisory.
+This is a measured engineering tradeoff, not an improvement accepted by ear.
+
+Twenty unique cohort orders have a recorded engineering export across epochs.
+Remaining without a recorded export:03,04,11,13,16,22,27,28,29,30. Metadata
+triage records their separate cue, clock, tail-fit or meter blockers. Case04
+now tries its already saved final0 clock, retaining the old small0 refusal.
+No additional export is counted before actual output verification. Full-EOF
+mode remains distinct from the required after-third-chorus default; all30 and
+the complete preparation stage are unfinished. No musical or merge clearance.

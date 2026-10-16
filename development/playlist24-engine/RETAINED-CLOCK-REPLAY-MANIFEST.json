@@ -1,39 +1,42 @@
 {
+  "audio_runtime_changed": false,
+  "canonical_implementation_changed": false,
+  "expected_control_cases": 121,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 33741,
-      "sha256": "d826331995b429fb2a151ec841c72658f255c64c1c275747c0a1b9ee3e59c85c"
+      "bytes": 38678,
+      "sha256": "964c29e8de6ffe8855be3085c925f5bad87fec38eb9b65eebb262e08e994f326"
+    },
+    "development/waveform-diagnostic/test_waveform_diagnostic.py": {
+      "bytes": 11838,
+      "sha256": "130daf8cb80485dccd50d8dede119a87158dd17acdffd708c06b2bd85de39ae8"
+    },
+    "development/waveform-diagnostic/waveform_diagnostic.py": {
+      "bytes": 19036,
+      "sha256": "010c4b66045c61b0d562b0292ee0ca813fd48f14d8aa9cfcf01b8917d738922c"
     },
     "docs/PLAYLIST24-STATUS.md": {
-      "bytes": 3257,
-      "sha256": "ecf5b02a977a3b771a832a49f04c0ecc9269c27190950653c469da1041688cae"
+      "bytes": 6148,
+      "sha256": "3a5553c41b216b4352bfa006ecfc131d761b742e5ff3e727201cf849bb68c5b1"
     },
     "docs/PROGRESS.md": {
-      "bytes": 713426,
-      "sha256": "d21906fec79161af12c3f29f088179cac67d407f887982b25b4d89978d850cb3"
+      "bytes": 720744,
+      "sha256": "b676e36423e0ab72dee52284e30cf39836a3e9172756d13ff2dd0924e1297aa2"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 25662,
-      "sha256": "d5c94f8526485ba24eb6cdf29baf4dd0cac520e32c29fbb527eb5940a17c8114"
+      "bytes": 28411,
+      "sha256": "67a21abad094667ecad7e22d50f6cf0186a428cd1d4d0590a5e18fc0e9ee6db4"
     },
-    "evidence/playlist24/20261016/labelled-outro-38840154436-actual-review.json": {
-      "bytes": 12080,
-      "sha256": "64adb7cae8be7c284f7f7a18903b1fba29d726838c5c0b021fd16134f0701123"
+    "evidence/playlist24/20261016/generated-gain-38893452323-actual-review.json": {
+      "bytes": 33204,
+      "sha256": "9804330a258736deebdd52172b09d73c6cac9bb16be43abfc9c7285cf30d5914"
     },
-    "evidence/playlist24/20261016/outro-window-38849200983-actual-review.json": {
-      "bytes": 10851,
-      "sha256": "a0baa9ef13daaf9a0131c52885ade811cb04feddb471f45a7695c6ef540a8390"
-    },
-    "evidence/playlist24/20261016/pickup-replay-38858849757-actual-review.json": {
-      "bytes": 12024,
-      "sha256": "80505e95c34916e203b805341940a1738dc65b78be975804dbe1c6dece8a4a67"
-    },
-    "evidence/playlist24/20261016/retained-clock-01-diagnosis.json": {
-      "bytes": 11583,
-      "sha256": "742acd405cd0e99e4b4b7dfaa1cb2d6057fd15a0433048d077989107e4637162"
+    "evidence/playlist24/20261016/remaining-ten-metadata-triage.md": {
+      "bytes": 2343,
+      "sha256": "c81967fcd85c765b9444923176ca39ea2a2845ccc8e4b8d0077eecae39f0144c"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "749ddfe03588fc31da8c733a64adc9faf808164d"
+  "parent": "28595e8af216fa27ee1bbcaac2c20d17c9800a59"
 }
