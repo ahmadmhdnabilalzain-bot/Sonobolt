@@ -7938,3 +7938,21 @@ automatic preamble removal. New models are not introduced: the existing pinned
 Turbo and sound-gate models are acquired afresh on the ephemeral Ubicloud runner.
 Fresh runtime outcomes remain pending. No API key, audio upload, new provider
 submission, limiter, compression, merge clearance or professional review claim.
+
+## 16 October: persistent user requirements and observed fixture repair
+
+The human requirements ledger is now linked from AGENTS.md. Stable IDs retain
+supersessions and distinguish a recorded requirement from implemented source,
+scoped technical verification and version-specific musical acceptance. The
+lyrics specialist, actual-edition word mapping, third-chorus half-bar/outro FX,
+advanced waveform and external rhythm references remain explicit requirements.
+
+The first case17 entry workflow38828440969 stopped before reference acquisition,
+models or song processing:87 controls passed and1 reference-fetch fixture failed.
+The guard places pytest temporary files inside the checkout, where the production
+reference-fetch path correctly refuses writes. The corrected fixture models a
+separate repository and checks both an allowed external reference and refusal
+inside that repository without a second HTTP request. Production analysis,
+reference restrictions, renderer and canonical source/tests are unchanged.
+The same88 controls and actual case17 run require a fresh successor outcome.
+Nothing is merged, and musical qualification remains open.

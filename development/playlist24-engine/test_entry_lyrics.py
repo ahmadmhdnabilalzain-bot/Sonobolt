@@ -100,6 +100,8 @@ def test_post_ASR_reference_mutation_refuses_and_still_cleans(tmp_path,monkeypat
     assert 'anchors' not in r and r['private_exception_content_copied'] is False
 
 def test_reference_fetch_is_fixed_bounded_and_rejects_wrong_record(tmp_path,monkeypatch):
+    fake_repo=tmp_path/'fake-repo'
+    monkeypatch.setattr(C,'__file__',str(fake_repo/'development/playlist24-engine/entry_lyrics.py'))
     class Reply:
         def __enter__(self):return self
         def __exit__(self,*args):pass
@@ -111,5 +113,7 @@ def test_reference_fetch_is_fixed_bounded_and_rejects_wrong_record(tmp_path,monk
         calls.append((req.full_url,kw));return Reply()
     monkeypatch.setattr(C.urllib.request,'urlopen',request)
     r=C.fetch_reference(tmp_path/'reference.json');assert calls==[(C.URL,{'timeout':30})] and r['record_id']==36940115
+    with pytest.raises(ValueError):C.fetch_reference(fake_repo/'forbidden-reference.json')
+    assert len(calls)==1
     q=reference('One line\nSecond line');q['id']=3
     with pytest.raises(ValueError):C.reference_document(q)
