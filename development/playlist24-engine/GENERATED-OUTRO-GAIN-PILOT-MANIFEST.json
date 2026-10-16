@@ -1,0 +1,59 @@
+{
+  "automatic_gain_selection": false,
+  "expected_control_cases": 112,
+  "files": {
+    ".github/workflows/playlist24-generated-outro-gain.yml": {
+      "bytes": 23534,
+      "sha256": "99c57749c3c44c756db6fe3d9785698c24e89007581331260dd961985c20fe11"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 10321,
+      "sha256": "453897f2be22dc7fd0c22f78be78909a8f777a3454c7a4af73fcc1c78c07e511"
+    },
+    "development/playlist24-engine/generated_outro_gain_pilot.py": {
+      "bytes": 17989,
+      "sha256": "0d76c5b93ad129c428457671394c9c720e34349e4ac087192cd33f4fceb42d14"
+    },
+    "development/playlist24-engine/reference_handoff.py": {
+      "bytes": 14876,
+      "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 55742,
+      "sha256": "cff82994cd371660ffd646310b81b55fac3a32973965df9a8eed524eeba808c4"
+    },
+    "development/playlist24-engine/test_generated_outro_gain.py": {
+      "bytes": 8312,
+      "sha256": "91e9bfad8accb011238bd919cc808f6eaf8d260e078c3eeddcb7e410a5ed1af9"
+    },
+    "development/playlist24-engine/test_generated_outro_gain_pilot.py": {
+      "bytes": 12076,
+      "sha256": "fc2e18e8cdf5b62f50376c6a301520f0a1cc5b6b8ffa5639efa229fcb548ab81"
+    },
+    "docs/PLAYLIST24-STATUS.md": {
+      "bytes": 4681,
+      "sha256": "1f9abc2ea10e90e6fa7e21c429055e02d67b69e7ba2812da460d166f422ea4d0"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 717695,
+      "sha256": "3bc11ab4f08c961cf389626222c97390e798afae70b564153ebd29508ec57d73"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 27302,
+      "sha256": "955e115cbe759abcdabbcd40fa1acf48642a19894c57b478f7add09909caa548"
+    },
+    "evidence/playlist24/20261016/generated-outro-gain-component-source-review.json": {
+      "bytes": 8234,
+      "sha256": "ffbc9afc3d6e53d97beabe43420c6d885fe898fe30cff58defd710696418834c"
+    },
+    "evidence/playlist24/20261016/waveform-38890415917-actual-review.json": {
+      "bytes": 17481,
+      "sha256": "596d2823a12372e0429a95dcd80bd10c2edbd620ac73eb82101410c8720ea030"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "new_provider_requests": false,
+  "parent": "0dde692b1b9acb6715821965df2e80f7a315d55a",
+  "unchanged_default_requested": true
+}

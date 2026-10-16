@@ -22,6 +22,7 @@ RATE = 44100
 ROLES = ('source', 'drums', 'bass', 'other', 'vocals')
 OWNED_REASON_CODES = frozenset({
     'decoded_native_clock_changed', 'distinct_real_source_and_stem_paths_required',
+    'generated_outro_gain_invalid',
     'donor_geometry_mismatch', 'downbeat_indices_invalid', 'downbeat_not_observed_on_beat',
     'five_real_local_input_roles_required', 'input_changed_during_render',
     'input_file_identity_mismatch', 'intro_and_outro_edit_regions_overlap',
@@ -521,6 +522,17 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         raise ValueError('unsupported_explicit_tail_policy')
     if 'labelled_outro' in job and 'outro_rhythm' in job:
         raise ValueError('unsupported_explicit_tail_policy')
+    generated_gain=job.get('generated_outro_gain')
+    if 'generated_outro_gain' in job:
+        if (type(generated_gain) is not dict
+                or set(generated_gain)!={'policy','gain_db'}
+                or generated_gain['policy']!='generated_outro_copy_gain_v1'
+                or type(generated_gain['gain_db']) not in (int,float)
+                or not 0<=generated_gain['gain_db']<=12
+                or not math.isfinite(generated_gain['gain_db'])
+                or 'labelled_outro' in job or review_policy!='reference_engineering'):
+            raise ValueError('generated_outro_gain_invalid')
+        generated_gain=dict(generated_gain)
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
     repo = Path(__file__).resolve().parents[2]
@@ -746,16 +758,22 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             source_drum_sweep(drums[start:end],RATE,tail_width,0))
         # Same actual selected bed, no original fullmix vocal pickup in this copy.
         remaining=selection['entry_frame']+len(base)-len(source)
-        raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
+        # The optional gain belongs to a separate generated outro copy only.
+        # It never changes the shared intro bed, saved voice, source body or FX.
+        outro_bed=(base if generated_gain is None else
+            (base.astype(np.float64)*10**(generated_gain['gain_db']/20)).astype(np.float32))
+        raw_source,tail_join=outro.assemble_outro(source,vocals,outro_bed,tail_effect,RATE,
             entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
             observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
             end_fade_frames=min(round(.1*RATE),remaining))
         reference_handoff=None
         if review_policy=='reference_engineering':
-            reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
+            gain_review_kwargs=({} if generated_gain is None else
+                {'original_bed':base,'generated_outro_gain':generated_gain})
+            reference_handoff=load_reference(repo).review_outro(source,vocals,outro_bed,raw_source,tail_effect,RATE,
                 entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
                 observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
-                end_fade_frames=min(round(.1*RATE),remaining))
+                end_fade_frames=min(round(.1*RATE),remaining),**gain_review_kwargs)
             if isinstance(reference_handoff,dict):
                 reference_handoff['incoming_grid']={key:tail_grid[key] for key in
                     ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
@@ -837,6 +855,9 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_policy']=grid_policy
         result['grid_selection']=grid['local_observed_evidence']
         result['grid_publication_identity']=identity(root/'GRID.json')
+    if generated_gain is not None:
+        result['generated_outro_gain']=reference_handoff['generated_outro_gain']
+        result['limitations'].append('Optional generated-outro copy gain is explicit engineering control; it does not establish loudness matching, safe headroom before the final master, or musical acceptance.')
     if outro_clock is not None:
         result['outro_clock']=outro_clock
     if labelled_outro is not None:

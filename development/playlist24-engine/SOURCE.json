@@ -13,7 +13,8 @@
     "Explicit local_observed retains every raw event and refuses ambiguous meters or an earlier unsupported sustained vocal region; terminal_endpoint adds independently evidenced final-endpoint selection, not later-fit searching. Full30 musical qualification and level-advisory resolution remain open.",
     "Read-only handoff probes require exact historical bed and full-WAV reconstruction, phase-matched dry cycles and saved-MP3 clock evidence; measurements never erase advisory failures or establish musical acceptance.",
     "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution.",
-    "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks."
+    "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks.",
+    "Optional generated_outro_copy_gain_v1 scales only a separately referenced full-EOF generated bed. The default source body remains unchanged before one final uniform master. The five explicit gain trials and112 controls are pending fresh cloud verification; no gain chooser, labelled-outro support, level/taste acceptance or full30 success is implied."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -135,12 +136,12 @@
       "sha256": "474ff77c9eda7db10d816a8255b6778e3d364fa9b8e56704e413a5f7dbe14c9d"
     },
     "development/playlist24-engine/reference_handoff.py": {
-      "bytes": 13061,
-      "sha256": "0b7f4aab564189a54e1ee6f88ef4c42ea6a1503d042ff965a33b1e19510ea086"
+      "bytes": 14876,
+      "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 54225,
-      "sha256": "03d401f5543c5a7828ba48ef1ce0b8e4779e7fbb0e4925e05ea68b5438dfdbdc"
+      "bytes": 55742,
+      "sha256": "cff82994cd371660ffd646310b81b55fac3a32973965df9a8eed524eeba808c4"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,

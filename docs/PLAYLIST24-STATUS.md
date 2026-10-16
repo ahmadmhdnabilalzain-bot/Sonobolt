@@ -49,3 +49,20 @@ reuses recorded case05 audio unchanged, restores matching source stems, and
 must pass fresh signal/clock controls plus offline browser interaction checks.
 It does not upgrade canonical attachment ingestion, establish musical judgment
 or demonstrate stronger analysis than Rekordbox. See the retained source audit.
+
+
+## Verified diagnostic export checkpoint0dde692b
+
+Linux/Windows source CI38890420450 and actual waveform run38890415917 passed.
+The latter has106 unique passing controls and an independently reviewed real
+offline viewer; saved audio is unchanged from749. The eight controls cover
+signal geometry/identity and display-data behavior. The browser actually
+checked overview/zoom/pan/stem lanes/spectrogram/audio metadata/seek/errors/
+requests/overflow, not precise edit-join or taste acceptance. The audio+viewer
+artifact is playlist24-waveform-review-audio-05-38890415917-1, id12041631791.
+It has14-day temporary retention; no recordings or numeric arrays enter Git.
+
+Next bounded test: explicit generated-outro-bed gain trials0,+1.5,+3,+4.5,+6dB
+on existing05, preserving source body, vocals, FX and one final uniform master.
+Source and driver controls total112; actual results remain pending. This does
+not increase the20 unique recorded-export count or accepted-track count.

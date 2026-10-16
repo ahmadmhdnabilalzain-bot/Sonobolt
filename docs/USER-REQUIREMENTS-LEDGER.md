@@ -289,3 +289,20 @@ readbacks and browser evidence are required. This does not resolve beat/key/
 chorus accuracy, automatic attachment analysis, canonical editing integration
 or the requested stronger-than-Rekordbox benchmark. The existing partial
 analysis must remain labelled partial. No vendor-parity claim is granted.
+
+
+DJAI-021/044/046 actual update:0dde692b/run38890415917 has106 passing controls
+and a real offline spectral waveform export with source/output clocks and
+aligned source-stem activity. Viewer/browser source and file preservation were
+independently audited. This is experimental export integration, not canonical
+attachment analysis, superior rhythm recognition or vendor parity. Scope of
+browser interaction checks is retained in the actual receipt.
+
+DJAI-025/026 implementation trial: explicit generated-outro-copy gain leaves
+the song body and saved vocals unchanged before the single uniform master.
+Independent reference reconstructs the scaled copy rather than trusting it.
+The five fixed diagnostic levels record headroom and advisories; they do not
+define a universal loudness target or compression rule. Source-only component
+review is accepted; fresh cloud controls/audio comparison remain necessary.
+The12dB cap and trial values are engineering choices, not user-specified levels
+or asserted music-production standards.

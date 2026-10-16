@@ -8635,3 +8635,40 @@ unchanged. New controls and an offline browser check precede publication of
 the viewer artifact. Their actual results remain pending at source publication.
 This is not canonical app activation, automatic attachment analysis, manual
 grid editing, musical approval or a comparative accuracy benchmark.
+
+
+## 16 October: actual spectral viewer passed; bounded outro-copy gain trial
+
+At0dde692b, source CI38890420450 passed Linux/Windows. Actual waveform run
+38890415917 passed106 unique controls(98 existing+8 waveform) without skips,
+failures or errors, and all eight original guards completed. Seven fresh common
+roles, original/source identities, the saved body map, source/asset readbacks
+and resource records matched. Saved WAV,MP3 and renderer RESULT were exactly
+the prior749 bytes; no new audio edit occurred. Viewer generation took14.42s
+and210.3MiB; offline Chromium took4.09s and815.1MiB. Three screenshots were
+independently viewed: overview, mid-track zoom and source stems/spectrogram.
+Zoom changed4096 to1024frames/bin, audio metadata/seek worked, and no console
+error, external request or horizontal overflow was observed. Seven common
+WAVs were removed; this no-render path created no renderer scratch buffers.
+Targeted joins/transients, keyboard and out-of-map clicks were not exercised.
+This actual diagnostic upgrade does not establish canonical app integration,
+new beat/key/chorus accuracy, hearing expertise or Rekordbox superiority.
+
+The retained case05 outro still fails its M/S advisory(-2.8/-7.3LU). This
+source change introduces an explicit optional gain on a separate generated
+outro-bed copy only. The reference independently reconstructs that copy from
+the original and gain before checking the assembled output. Source body,
+saved vocals, intro bed and FX retain their previous pre-master behavior.
+Default jobs omit the option; one final constant gain and both-format-3dBTP
+checks remain. The0..12dB input bound is an engineering bound, not a standard.
+Only full-EOF/reference mode is supported; labelled-outro combinations refuse.
+
+A bounded five-trial workflow uses the same saved case05 source/stems/profile:
+baseline with no gain option, then+1.5,+3,+4.5,+6dB on the generated bed. It
+must pass the original98 plus11 gain and3 driver controls before admission.
+Each actual trial retains its own original guard, body/sample/reference/peak
+checks, all outcomes and cleanup. It records M/S advisories and final uniform
+master change against baseline, including any attenuation of the song body.
+No automatic winner or general production policy is selected. Fresh112-control
+and actual trial results remain pending; no musical or merge clearance follows
+from source review. The default after-third-chorus requirement is not closed.

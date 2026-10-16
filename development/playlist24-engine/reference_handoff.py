@@ -83,7 +83,8 @@ def _reference(source,vocals,bed,effect,entry,previous,end_fade):
 
 
 def review_outro(source,vocals,bed,actual_outro,effect,rate,*,entry_frame,
-        previous_bar_frame,observed_downbeats_frames,bed_bar_offsets_frames,end_fade_frames=4410):
+        previous_bar_frame,observed_downbeats_frames,bed_bar_offsets_frames,end_fade_frames=4410,
+        original_bed=None,generated_outro_gain=None):
     """Check declared component construction, not quality of musical decisions.
 
     Supplied observed anchors/donor offsets remain caller-bound estimates. The
@@ -99,6 +100,27 @@ def review_outro(source,vocals,bed,actual_outro,effect,rate,*,entry_frame,
     try:
         arrays={'source':source,'vocals':vocals,'bed':bed,'actual_outro':actual_outro,'effect':effect}
         for value in arrays.values():_pcm(value)
+        if original_bed is not None or generated_outro_gain is not None:
+            if original_bed is None or generated_outro_gain is None:
+                raise Unsupported('generated_outro_gain_requires_original_bed_and_spec')
+            spec=generated_outro_gain
+            if (type(spec) is not dict or set(spec)!={'policy','gain_db'}
+                    or spec['policy']!='generated_outro_copy_gain_v1'
+                    or type(spec['gain_db']) not in (int,float)
+                    or not 0<=spec['gain_db']<=12 or not math.isfinite(spec['gain_db'])):
+                raise Unsupported('generated_outro_gain_invalid')
+            _pcm(original_bed)
+            factor=10**(spec['gain_db']/20)
+            expected_bed=(original_bed.astype(np.float64)*factor).astype(np.float32)
+            if original_bed.shape!=bed.shape or not np.array_equal(bed,expected_bed):
+                raise Unsupported('generated_outro_bed_transform_mismatch')
+            arrays['original_bed']=original_bed
+            result['generated_outro_gain']={'policy':spec['policy'],'gain_db':spec['gain_db'],
+                'gain_linear':factor,'original_bed_identity':_identity(original_bed),
+                'gained_bed_identity':_identity(bed),'exact_stereo_linked_transform':True,
+                'maximum_gain_db_engineering_bound':12.,'source_body_gain_before_global':1.,
+                'saved_vocal_gain_before_global':1.,'intro_bed_and_FX_modified':False,
+                'one_final_uniform_master_required':True,'automatic_selection':False}
         result['identities']={name:_identity(value) for name,value in arrays.items()}
         n=len(source);entry=entry_frame;previous=previous_bar_frame
         if (source.shape!=vocals.shape or type(rate) is not int or not 8000<=rate<=192000
@@ -124,6 +146,9 @@ def review_outro(source,vocals,bed,actual_outro,effect,rate,*,entry_frame,
             'source_frames':n,'output_frames':end,'observed_downbeats_frames':anchors,
             'bed_bar_offsets_frames':list(offsets),'grid_status':'supplied_estimated_not_reverified',
             'grid_and_offsets_sha256':hashlib.sha256(json.dumps([rate,anchors,list(offsets)],separators=(',',':')).encode()).hexdigest()}
+        if 'generated_outro_gain' in result:
+            result['generated_outro_gain']['bed_bar_offsets_frames']=list(offsets)
+            result['generated_outro_gain']['reviewed_generated_range_frames']=[previous,end]
         reference,magnitude,parts=_reference(source,vocals,bed,effect,entry,previous,end_fade_frames)
         full=_difference(actual_outro,reference,magnitude)
         regions={name:_difference(actual_outro[a:b],reference[a:b],magnitude[a:b],a)
