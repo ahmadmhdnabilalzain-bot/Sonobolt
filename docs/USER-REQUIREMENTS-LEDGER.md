@@ -164,3 +164,10 @@ the observed onset. Require exact joined characters, retained raw timing and
 later ordered full-line support. Keep original and revised reference versions
 distinct, replay the original failure, and connect a resolved match to actual
 rendering before reporting progress in prepared-song capability.
+
+
+### Repair known failed evidence before repeating an entire batch
+
+DJAI-047: retain correct source-bound section evidence and target the missing
+opening context. Recovery must preserve the independently selected chorus
+and the original full transcript; completing ASR alone is not a cue pass.

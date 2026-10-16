@@ -8280,3 +8280,20 @@ under the existing guard and construction checks. Only a successful guarded
 render uploads audio. No new ASR, separation request or model installation
 is needed for this run. Fresh cloud controls, actual output and independent
 integration review remain pending; no musical or merge acceptance is granted.
+
+
+## 16 October: targeted first-entry recovery for four chorus-ready recordings
+
+The retained full-song reports for04,05,26 and29 each select a third-chorus
+candidate but leave the first main section unresolved. This bounded workflow
+therefore reuses those exact official metadata artifacts and the corrected
+context-rescan helper. It reproduces both the missing first-main evidence
+and retained selected third chorus before any recovery, then requires both
+afterwards. It does not rerun every full-song transcript or request new stems.
+
+Two Ubicloud4 jobs process04/05 and26/29 with the unchanged maximum of five
+shifted contexts per unresolved recording, genuine public vocal gating,
+auto-language requests, source/native offsets and original execution guards.
+All original source/descriptor identities remain explicit. Recovered lyric
+evidence must still reach a guarded actual render before a prepared-song
+capability can be reported. Fresh outcomes remain pending publication.

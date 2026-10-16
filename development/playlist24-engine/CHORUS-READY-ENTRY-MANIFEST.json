@@ -1,0 +1,19 @@
+{
+  "files": {
+    ".github/workflows/playlist24-chorus-ready-entry.yml": {
+      "bytes": 13682,
+      "sha256": "d981da9515a3eb2a9144c60d0527eb833858920c450a745e5e3ff4141bf1732d"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 694017,
+      "sha256": "d2f6bb3cff0c0821d39855e1002ba17f5e0364a08e3bd1e77f07c89b215de946"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 19210,
+      "sha256": "af3469c24fa3d352592dca0db1f634a3fbcceb11eab91575c35cb61206ee6f23"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "330785f38f71d67eb26a459bf127cb505ef5bf83"
+}
