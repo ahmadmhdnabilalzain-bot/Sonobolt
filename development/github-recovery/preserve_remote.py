@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import io
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -50,6 +51,64 @@ def archive_integrity(path):
         require(archive.testzip() is None,'ZIP_member_CRC_failed')
     return {'members':len(members),'all_member_CRC_passed':True,'safe_paths_no_symlinks':True}
 
+def download_actions_ranges(endpoint,path,expected):
+    # Reuse the qualified cloud native-archive transport without editing its source.
+    module_path=Path('development/playlist24-engine/admit_artifact.py').resolve()
+    require(module_path.is_file() and not module_path.is_symlink()
+        and module_path.stat().st_size==11945
+        and sha_file(module_path)=='0f641929c759cf0ab27db71a89c2e042d3b34edd1262f2788871a5c5533c3887',
+        'qualified_range_module_identity_mismatch')
+    aid=int(endpoint.split('/')[2]);spec=importlib.util.spec_from_file_location('djai_preservation_ranges_'+str(aid),module_path)
+    A=importlib.util.module_from_spec(spec);spec.loader.exec_module(A)
+    A.ARTIFACT=aid;A.SIZE=expected['bytes'];A.DIGEST=expected['sha256']
+    require(A.SIZE>=4 and A.DEADLINE_SECONDS==900 and A.PARALLEL_RANGES==4,
+        'qualified_range_configuration_mismatch')
+    state=A.TransferState();root=path.parent/('range-'+str(aid));root.mkdir(mode=0o700)
+    try:
+        url=A.bounded_call(lambda:A.resolve_storage(state),state)
+        A.validate_storage_url(url);state.phase='opaque_range_probe';count=min(65536,A.SIZE)
+        response=A.bounded_call(lambda:A.open_storage(url,0,count-1,min(15.,state.remaining())),state)
+        with response:
+            tag=response.headers.get('ETag')
+            require(type(tag) is str and re.fullmatch(r'"[\x21\x23-\x7e]{1,200}"',tag) is not None,
+                'range_probe_ETag_invalid')
+            require(response.status==206 and response.headers.get('Content-Range')==f'bytes 0-{count-1}/{A.SIZE}'
+                and response.headers.get('Content-Length')==str(count)
+                and response.headers.get('Content-Encoding','identity')=='identity','range_probe_headers_invalid')
+            opaque=A.bounded_call(lambda:A.read_chunk(response,count+1,min(15.,state.remaining())),state)
+            require(type(opaque) is bytes and len(opaque)==count,'range_probe_length_invalid')
+        probe={'artifact_id':aid,'status':'opaque_range_probe_passed','bytes':count,
+            'range_206_ContentRange_Length_identity_passed':True,
+            'ETag_sha256':hashlib.sha256(tag.encode()).hexdigest(),
+            'qualified_transport_code_sha256':sha_file(module_path),
+            'audio_decoded':False,'signed_URL_or_credentials_saved':False}
+        write_json(path.parent/('range-'+str(aid)+'-probe.json'),probe)
+        def same_blob(url,start,end,timeout):
+            response=A.open_storage(url,start,end,timeout)
+            if response.headers.get('ETag')!=tag:
+                response.close();raise A.TransportError('storage_range_response_invalid')
+            return response
+        archive=A.transfer_archive(root,url,state,open_range=same_blob)
+        require(archive.stat().st_size==expected['bytes'] and sha_file(archive)==expected['sha256'],
+            'range_transfer_identity_mismatch')
+        require(sha_file(module_path)==probe['qualified_transport_code_sha256'],
+            'qualified_range_module_mutated')
+        archive.rename(path)
+        write_json(path.parent/('range-'+str(aid)+'-complete.json'),{
+            'artifact_id':aid,'status':'whole_archive_ranges_verified',
+            'bytes':expected['bytes'],'sha256':expected['sha256'],
+            'transport':state.snapshot('complete'),'probe':probe,
+            'same_blob_ETag_required_for_all_ranges':True,'source_module_unchanged':True,
+            'audio_decoded_or_source_activated':False})
+    except Exception as error:
+        state.stop.set()
+        reason=error.args[0] if type(error) is A.TransportError and len(error.args)==1 and error.args[0] in A.SAFE_REASONS else 'bounded_range_transport_refused'
+        write_json(path.parent/('range-'+str(aid)+'-failed.json'),{
+            'artifact_id':aid,'reason_code':reason,'exception_type':type(error).__name__,
+            'transport':state.snapshot('failed'),'signed_URLs_messages_or_credentials_saved':False})
+        raise ValueError('bounded_Actions_range_download_failed') from None
+
+
 def download(endpoint,path,expected):
     require(not path.exists(),'download_target_exists')
     require(type(expected['bytes']) is int and 0<expected['bytes']<=MAX_ASSET,'asset_size_outside_bounds')
@@ -58,6 +117,7 @@ def download(endpoint,path,expected):
     actions=re.fullmatch(r'actions/artifacts/[0-9]+/zip',endpoint) is not None
     release=re.fullmatch(r'releases/assets/[0-9]+',endpoint) is not None
     require(actions or release,'unsupported_binary_endpoint')
+    if actions:return download_actions_ranges(endpoint,path,expected)
     accept='application/vnd.github+json' if actions else 'application/octet-stream'
     with path.open('xb') as stream:
         result=subprocess.run(['gh','api','-H','Accept: '+accept,'repos/'+REPO+'/'+endpoint],

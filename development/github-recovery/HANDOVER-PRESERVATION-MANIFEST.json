@@ -1,14 +1,14 @@
 {
   "schema": "djai-private-GitHub-preservation-v1",
-  "parent": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
+  "parent": "1356a30e58e3b522dc6de8259b3ac55dbefca246",
   "files": {
     "development/github-recovery/preserve_remote.py": {
-      "bytes": 14005,
-      "sha256": "bddcbc83590b74c99f0ae48074d18ca6260f508a39ae8973e9688eebd237a169"
+      "bytes": 18117,
+      "sha256": "9cfd59f2132ee59a739c817bd6224e0a85060d1c8b69c1289c967f03b623de43"
     },
     ".github/workflows/claude-handover-preservation.yml": {
       "bytes": 5016,
-      "sha256": "741323222a40f49abc9130a27ecc055a4a17b3aec6a0374b8929990d08a918a3"
+      "sha256": "d58b2171f578e7f3f88a13e45969a79bc927b576b05fb83c03d01d238e24aed3"
     }
   },
   "release_id": 415087261,
@@ -504,10 +504,10 @@
     "Independent actual preservation audit passes; current runtime consumers remain unchanged"
   ],
   "preserved_failed_run": {
-    "run_id": 38924078558,
-    "head": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
-    "decision": "source_recovery_and_duplicate_Git_readback_passed_first_Actions_download_failed",
-    "actual_review_sha256": "19ec9bfd67adf3bb07346432ee2efc693071e5b8ad630658b36f0b49cf3c7bd9",
+    "run_id": 38925130994,
+    "head": "1356a30e58e3b522dc6de8259b3ac55dbefca246",
+    "reason": "first_Actions_native_gh_api_download_TimeoutExpired1200seconds",
+    "actual_review_sha256": "d7d561f4fffd693149b5f4a28678122ece511b563ec274cc140b4410435aa4a6",
     "completed_Actions_copies": 0
   }
 }

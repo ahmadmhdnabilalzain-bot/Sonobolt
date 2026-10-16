@@ -26,7 +26,7 @@ jobs:
         shell: python
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
-          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA'];parent='f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee'
+          git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA'];parent='1356a30e58e3b522dc6de8259b3ac55dbefca246'
           name='development/github-recovery/HANDOVER-PRESERVATION-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
