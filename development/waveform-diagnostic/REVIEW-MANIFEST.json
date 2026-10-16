@@ -1,0 +1,54 @@
+{
+  "component_proposal": {
+    "bytes": 2993,
+    "sha256": "38a4f0ce0a9ff349b740a0887a84af6ee7790bb4f115fd33e4a6909d16ec8bf8"
+  },
+  "expected_waveform_test_cases": 8,
+  "files": {
+    ".github/workflows/playlist24-waveform-review.yml": {
+      "bytes": 39478,
+      "sha256": "de13e088ea4b479b55ed9b8411ca229b5db79fdf107b4e73effdaa5f4b75008c"
+    },
+    "development/waveform-diagnostic/check_waveform_browser.py": {
+      "bytes": 7174,
+      "sha256": "079ed0c3d8f5cfd5a8ee27c001b9af97799da3e223671a8725bb7de4357d8fd9"
+    },
+    "development/waveform-diagnostic/test_waveform_diagnostic.py": {
+      "bytes": 9771,
+      "sha256": "52fbfd463f767d10ce41b65dc01b2dfb51d871c47bff984bbe699b731d8d4352"
+    },
+    "development/waveform-diagnostic/viewer.js": {
+      "bytes": 10441,
+      "sha256": "ea7ea8186e393b4a8e50559089e310949d19562443eaaacad135f96ea83cd405"
+    },
+    "development/waveform-diagnostic/waveform_diagnostic.py": {
+      "bytes": 17949,
+      "sha256": "34b67da2409f1cab14ba6c19d386824e42cecf71354c8f9b813026e9d0e5a9bb"
+    },
+    "docs/PLAYLIST24-STATUS.md": {
+      "bytes": 3704,
+      "sha256": "217617ab049683b33b1c3ec1895fa4044d294f920921f620d8aa648539b7e318"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 715234,
+      "sha256": "1f1bc04d1b3af009cc199a1f8b1a794965783d38e6cf8fb41d86061bcbb17267"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 26272,
+      "sha256": "9582ec41513748cf0f9cfe6b04319a24a2d0a521032e67343deb27c61d60f17c"
+    },
+    "evidence/playlist24/20261016/retained-clock-38860401035-actual-review.json": {
+      "bytes": 13420,
+      "sha256": "90d20798e810848e695f45fc3747e15d1617aa2713014a548676007fdc632fd4"
+    },
+    "evidence/playlist24/20261016/waveform-before-upgrade-source-audit.json": {
+      "bytes": 9626,
+      "sha256": "642c7e686cb4914a1d0713bdc21c959d1fd68294fecb45436aaf62d0391dba46"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "new_audio_render": false,
+  "parent": "edb5fd47b707f1efbe1eced07f4faca850f73118",
+  "recorded_audio_producer": "749ddfe03588fc31da8c733a64adc9faf808164d"
+}

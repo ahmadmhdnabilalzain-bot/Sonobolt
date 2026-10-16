@@ -279,3 +279,13 @@ The existing regular-bar guard remains in force. Fresh actual reference/body/
 EOF/peak checks must establish the result; a regular retained clock alone is
 not musical phase truth or a successful edit. This is a one-case recovery proof
 before any generic clock-candidate selection, not a song-specific product rule.
+
+
+DJAI-021/044/046 progress boundary: a reusable spectral waveform diagnostic
+is proposed for the saved preparation export, using explicit source/output
+clocks, aligned measured source stems and an offline zoomable display. Source
+inspection alone is not delivery. Fresh cloud controls, complete saved-input
+readbacks and browser evidence are required. This does not resolve beat/key/
+chorus accuracy, automatic attachment analysis, canonical editing integration
+or the requested stronger-than-Rekordbox benchmark. The existing partial
+analysis must remain labelled partial. No vendor-parity claim is granted.

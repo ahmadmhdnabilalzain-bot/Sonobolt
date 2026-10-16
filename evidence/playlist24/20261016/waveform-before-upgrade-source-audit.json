@@ -1,0 +1,184 @@
+{
+  "decision": "READ_ONLY_SOURCE_FACTS_NO_UPGRADE_OR_COMPARATIVE_PERFORMANCE_CLAIM",
+  "head": "edb5fd47b707f1efbe1eced07f4faca850f73118",
+  "files": {
+    "src/djai/audio.py": {
+      "bytes": 14078,
+      "sha256": "9f7651b6de7cbc90e07a1fa9a8a06d994afd74e512614b6632b6f36345325df3"
+    },
+    "src/djai/report.py": {
+      "bytes": 37260,
+      "sha256": "00b2b2ee25e1a0f2220455c739a47cfd9c1eeffcf7e52c5855b5f99e35b26116"
+    },
+    "src/djai/engine.py": {
+      "bytes": 12536,
+      "sha256": "f8b882dae60e7eed50d3f54198739df870fca52a36ac18b6119af97aab361d70"
+    },
+    "src/djai/cli.py": {
+      "bytes": 43040,
+      "sha256": "969d007ac4e3305d7c85322dce19f213f11b7814263679fe538401983f1166f0"
+    },
+    "src/djai/mix_gui.py": {
+      "bytes": 15671,
+      "sha256": "d084e8f1e84ea1ef9e397148cb63aeb3a4fe30516453b158e623487059e5c3d8"
+    },
+    "src/djai/beat_frontend_worker.py": {
+      "bytes": 10375,
+      "sha256": "e45edc71906cf5a15a5b975de67df5410b544d39881f8a916f97e46639dcfb28"
+    },
+    "src/djai/structure_features.py": {
+      "bytes": 3416,
+      "sha256": "4344a2c97d484dd85f758cb64598afdcaa2b89b6449156f6188cb8be7f04f792"
+    },
+    "tests/test_report.py": {
+      "bytes": 3762,
+      "sha256": "8cf494c3d43548d57ef4e82049c202fbd7577ee07574f3b4abded68b6113187e"
+    },
+    "tests/test_report_source_identity.py": {
+      "bytes": 1410,
+      "sha256": "2d0cade1933f14261e75ca4f889adf0e8f43713bf4baa9012d0a800ff8afef0b"
+    },
+    "tests/test_voice_activity_report.py": {
+      "bytes": 5793,
+      "sha256": "d9f1ba166d8103b5219d7b65d175ef7540e745e16800d75e66ecf59b36971eb4"
+    },
+    "tests/test_mix_gui.py": {
+      "bytes": 13236,
+      "sha256": "469b3f111b2fd1febac7480f8d1d11bd67c7ed442413a26f0111a20120a1bec4"
+    }
+  },
+  "facts": [
+    {
+      "topic": "waveform",
+      "implemented": "Original-source native float decode yields min/max across all channels per 100 ms chunk, then groups to at most 2000 envelope points. One full-band envelope, not separated stereo or frequency bands.",
+      "references": [
+        "src/djai/audio.py:138",
+        "src/djai/audio.py:153",
+        "src/djai/audio.py:179",
+        "src/djai/audio.py:200",
+        "src/djai/report.py:127"
+      ]
+    },
+    {
+      "topic": "visible timeline",
+      "implemented": "One full-track SVG 1000x180 viewBox with mint-green amplitude lines, estimated beat markers, thicker downbeat markers when supplied, change-candidate lines and playback cursor. Beat/change toggles, click seek, arrows +/-5 seconds, Home/End, Space playback.",
+      "missing": "No zoom, scrollable detailed waveform, waveform spectrogram, or manual cue/grid/phrase editing in this UI.",
+      "references": [
+        "src/djai/report.py:85",
+        "src/djai/report.py:128",
+        "src/djai/report.py:130",
+        "src/djai/report.py:201"
+      ]
+    },
+    {
+      "topic": "vocal/stem/lyric display",
+      "implemented": "Optional dedicated voice activity is a separate bounded min/max score chart; raw and smoothed scores, 0.51 diagnostic line, explicit uncertain tail. Optional drums/bass/vocals/other RMS charts and separate stem audio players. Lyrics are segment seek buttons; semantic sections are seek rows.",
+      "missing": "No aligned per-stem waveform lanes or vocal/word-region overlays on the main waveform. Stem charts are broad source-role levels, not frequency-band colors.",
+      "references": [
+        "src/djai/report.py:7",
+        "src/djai/report.py:55",
+        "src/djai/report.py:186",
+        "src/djai/report.py:233",
+        "src/djai/report.py:237",
+        "src/djai/report.py:258"
+      ]
+    },
+    {
+      "topic": "spectral data versus display",
+      "implemented": "Beat frontend diagnostic captures 128-bin upstream log-mel model features to log-mel.npy for <=30 s native mono 44100 input; not consumed by the HTML renderer. Separate structure_features.stem_spectrogram produces (ceil(samples/441),81) per-stem model features, stereo 44100 WAV, hop441; its stated upstream centered FFT2048/context1323 is model preprocessing.",
+      "missing": "Neither feature array is a visible spectrogram or multiband waveform upgrade. No spectrogram element is present in report template.",
+      "references": [
+        "src/djai/beat_frontend_worker.py:17",
+        "src/djai/beat_frontend_worker.py:68",
+        "src/djai/beat_frontend_worker.py:75",
+        "src/djai/structure_features.py:7",
+        "src/djai/structure_features.py:60"
+      ]
+    },
+    {
+      "topic": "default analysis/display connection",
+      "implemented": "CLI analyze explicitly invokes engine.analyze, attaches selected optional branches, saves JSON plus HTML and optionally opens the local report. Default auto rhythm resolves baseline; BeatThis requires explicit beat-this and an installed checkpoint. Native waveform measurements accompany mono 22050 spectral/rhythm analysis.",
+      "missing": "Optional voice, lyrics, semantic structure, source activity/stems are opt-in CLI flags; their display sections do not imply default computation.",
+      "references": [
+        "src/djai/engine.py:18",
+        "src/djai/engine.py:36",
+        "src/djai/engine.py:83",
+        "src/djai/engine.py:155",
+        "src/djai/cli.py:149",
+        "src/djai/cli.py:513",
+        "src/djai/cli.py:565"
+      ]
+    },
+    {
+      "topic": "attachment/add-file trigger",
+      "implemented": "Native MixPresenter.add_files only validates/deduplicates the song list. MixPresenter.generate builds and starts MixController after duration/instruction validation. GUI is a song list/status/generate/open/save surface.",
+      "missing": "No analysis-on-file-add trigger, waveform editor panel or chat attachment ingest handler is implemented by these UI sources. This does not deny analysis during the separately invoked mix pipeline.",
+      "references": [
+        "src/djai/mix_gui.py:80",
+        "src/djai/mix_gui.py:105",
+        "src/djai/mix_gui.py:208"
+      ]
+    }
+  ],
+  "comparison": {
+    "heads": [
+      "749ddfe03588fc31da8c733a64adc9faf808164d",
+      "482a5af1c379b3e48d36a09b13034e46053d7b70"
+    ],
+    "all_three_src_tree": "f91fbfcd5d1698d597b9528c86a9f8fce8f016b0",
+    "all_three_tests_tree": "d9fd7d30c039c3f0c67276e421180013e8e3a065",
+    "changed_paths": {
+      "749ddfe03588fc31da8c733a64adc9faf808164d": [
+        ".github/workflows/playlist24-retained-clock-replay.yml",
+        "development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json",
+        "docs/PLAYLIST24-STATUS.md",
+        "docs/PROGRESS.md",
+        "docs/USER-REQUIREMENTS-LEDGER.md",
+        "evidence/playlist24/20261016/labelled-outro-38840154436-actual-review.json",
+        "evidence/playlist24/20261016/outro-window-38849200983-actual-review.json",
+        "evidence/playlist24/20261016/pickup-replay-38858849757-actual-review.json",
+        "evidence/playlist24/20261016/retained-clock-01-diagnosis.json"
+      ],
+      "482a5af1c379b3e48d36a09b13034e46053d7b70": [
+        ".github/workflows/playlist24-existing-pickup.yml",
+        ".github/workflows/playlist24-retained-clock-replay.yml",
+        "development/playlist24-engine/PICKUP-REPLAY-MANIFEST.json",
+        "development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json",
+        "development/playlist24-engine/literal-predecessors/runner-with-separate-tail.py.txt",
+        "development/playlist24-engine/test_separate_tail_clock.py",
+        "docs/PLAYLIST24-STATUS.md",
+        "docs/PROGRESS.md",
+        "docs/USER-REQUIREMENTS-LEDGER.md",
+        "evidence/playlist24/20261016/case05-opening-interpretation.json",
+        "evidence/playlist24/20261016/forced-opening-38855413655-actual-review.json",
+        "evidence/playlist24/20261016/labelled-outro-38840154436-actual-review.json",
+        "evidence/playlist24/20261016/outro-physical-38855413620-actual-review.json",
+        "evidence/playlist24/20261016/outro-window-38849200983-actual-review.json",
+        "evidence/playlist24/20261016/pickup-replay-38858161847-control-refusal.json",
+        "evidence/playlist24/20261016/pickup-replay-38858849757-actual-review.json",
+        "evidence/playlist24/20261016/retained-clock-01-diagnosis.json",
+        "evidence/playlist24/20261016/retained-fullsong-cohort-audio-availability.json",
+        "evidence/playlist24/20261016/retained-fullsong-cohort-inventory.json"
+      ]
+    },
+    "conclusion": "No canonical src/tests, report, waveform, UI or default engine analysis changes from either earlier head to edb. Changes are workflow/manifests/historical development fixture/test/docs/evidence."
+  },
+  "checks": {
+    "source_AST_parse": "passed for listed files; no imports or execution",
+    "test_function_definitions": {
+      "tests/test_report.py": 3,
+      "tests/test_report_source_identity.py": 2,
+      "tests/test_voice_activity_report.py": 7,
+      "tests/test_mix_gui.py": 17
+    },
+    "tests_executed": false,
+    "browser_render_executed": false,
+    "audio_DSP_models_media_network": false,
+    "competitor_research": false
+  },
+  "limits": [
+    "Existing source tests cover report escaping/local playback/source identity, voice display clocks/extrema/accessibility, and GUI orchestration; source inspection is not a fresh run or perceptual/visual acceptance.",
+    "No benchmark or feature-parity basis for stronger-than-Rekordbox claim was assessed.",
+    "Root separately audits full analysis semantics and current actual executions."
+  ]
+}

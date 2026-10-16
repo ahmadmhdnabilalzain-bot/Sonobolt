@@ -8606,3 +8606,32 @@ algorithm or relaxed tolerance is used. The runner must freshly select the
 cue/donor/ending and pass original-body/full-EOF/reference/peak/gain/readback
 checks. No predicted cut timestamp is supplied to the renderer. Fresh actual
 results and successor source CI remain pending; no musical or merge clearance.
+
+
+## 16 October: measured waveform inspection, not music-understanding parity
+
+The exact edb5fd47 source checkpoint passed Linux/Windows CI38860405705.
+Actual case01 run38860401035 passed98 controls and six complete original
+guards. Its unchanged current renderer made an eight-bar22.60s intro, with
+14.65s activity onset,16.76s counted cue and2.11s pickup underbar8. The final
+uniform gain is+6.4dB; WAV/MP3 peaks are-3.2dBTP. Intro loudness advisories
+remain failed(-3.0/-3.9LU); outro passes(+1.1/-3.0LU). Engineering exports
+now exist for20 distinct cohort orders across source epochs, not20 accepted
+tracks or a current all30 success. The independent receipt is retained.
+
+The waveform audit confirms that canonical src/tests did not change between
+482,749 and edb. Canonical HTML has a coarse full-band overview; old custom
+Right Now had finer25ms detail and zoom. Neither establishes the required
+frequency/stem/spectrogram viewer or Rekordbox superiority. Joined analysis
+remains partial; reliable key, structure and universal ingest are unfinished.
+
+This change adds a reusable experimental diagnostic export from saved final
+PCM and source-aligned stems. It binds source/output clocks separately,
+measures multiresolution extrema/energy/frequency detail and a spectrogram,
+and presents estimated markers with their limits. It performs no new model
+inference or audio editing. A bounded cloud workflow reuses the exact saved
+case05 audio from749 rather than rendering again; audio bytes must remain
+unchanged. New controls and an offline browser check precede publication of
+the viewer artifact. Their actual results remain pending at source publication.
+This is not canonical app activation, automatic attachment analysis, manual
+grid editing, musical approval or a comparative accuracy benchmark.
