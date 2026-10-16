@@ -17,8 +17,51 @@ def check_unchanged(spec,evidence):
     for role in ROLES:
         path=Path(spec[role]['path']);require(not path.is_symlink() and identity(path)==evidence['inputs'][role])
 
+def select_main_section(alignment):
+    """Select lexical main-section evidence before grid/donor fitting.
+
+    Earlier unknown reference main sections block entry. Reference structure
+    and word times remain estimates; no catalogue-to-recording truth is claimed.
+    """
+    require(type(alignment) is dict and alignment.get('schema')=='labelled_section_alignment_v1')
+    sections=alignment.get('sections');require(type(sections) is list and 0<len(sections)<=100)
+    require(all(type(s) is dict and type(s.get('section_id')) is str and s['section_id'] for s in sections))
+    require(len({s['section_id'] for s in sections})==len(sections))
+    mains=[];selected=[]
+    for index,section in enumerate(sections):
+        if section.get('label') not in ('verse','chorus','prechorus','refrain'):continue
+        require(type(section.get('occurrence')) is int and section['occurrence']>0)
+        chosen=section.get('selected_candidate');mains.append((index,section,chosen))
+        if chosen is None:
+            require(section.get('status')=='unresolved');continue
+        require(section.get('status')=='estimated' and type(chosen) is dict)
+        require(type(section.get('candidates')) is list and chosen in section['candidates'])
+        interval=chosen.get('start_word_interval_frames')
+        require(type(interval) is list and len(interval)==2 and all(integer(v) for v in interval) and interval[0]<interval[1])
+        selected.append((index,section,chosen))
+    if not mains:raise ValueError('labelled_main_entry_no_main_reference_section')
+    if mains[0][2] is None:raise ValueError('labelled_main_entry_first_main_unresolved')
+    first=min(row[2]['start_word_interval_frames'][0] for row in selected)
+    winners=[row for row in selected if row[2]['start_word_interval_frames'][0]==first]
+    if len(winners)!=1:raise ValueError('labelled_main_entry_tied_source_starts')
+    index,section,chosen=winners[0]
+    for previous_index,previous,previous_choice in mains:
+        if previous_index>=index:break
+        if previous_choice is None:raise ValueError('labelled_main_entry_earlier_reference_main_unresolved')
+        if previous_choice['start_word_interval_frames'][0]>=first:
+            raise ValueError('labelled_main_entry_reference_order_conflict')
+    return {'policy':'labelled_main_section_entry_v2','section_id':section['section_id'],
+        'label':section['label'],'occurrence':section['occurrence'],
+        'start_word_interval_frames':chosen['start_word_interval_frames'],
+        'first_reference_main_section_id':mains[0][1]['section_id'],
+        'unresolved_later_main_sections':[s['section_id'] for i,s,c in mains if i>index and c is None],
+        'earliest_selected_before_grid_fitting':True,'later_fit_search_performed':False,
+        'reference_order_and_edition_verified':False,'musical_acceptance':False}
+
+
 def prepare(spec,inputs,frames,*,grid_builder):
-    require(type(spec) is dict and set(spec)==set(ROLES)|{'policy','section_id'} and spec['policy']=='labelled_verse_entry_v1')
+    require(type(spec) is dict and set(spec)==set(ROLES)|{'policy','section_id'} and spec['policy'] in ('labelled_verse_entry_v1','labelled_main_section_entry_v2'))
+    main_mode=spec['policy']=='labelled_main_section_entry_v2'
     require(type(spec['section_id']) is str and type(frames) is int and frames>0 and all(pin(inputs.get(k)) for k in ('source','vocals')))
     docs={};pins={}
     for role in ROLES:
@@ -26,6 +69,9 @@ def prepare(spec,inputs,frames,*,grid_builder):
         path=Path(row['path']);require(not path.is_symlink() and path.is_file() and path.stat().st_size<=16*1024**2)
         before=identity(path);require(before['sha256']==row['sha256']);docs[role]=json.loads(path.read_bytes());require(identity(path)==before);pins[role]=before
     a,m,n=(docs[k] for k in ROLES);rate=44100
+    if main_mode:
+        main_selection=select_main_section(a)
+        require(spec['section_id']==main_selection['section_id'])
     require(n.get('schema')=='playlist24-common-rate-admission-v1' and n.get('status')=='seven_common_rate_files_equal_length')
     require(type(n.get('common_frames')) is int and n['common_frames']==frames and type(n.get('sample_rate_hz')) is int and n['sample_rate_hz']==rate and type(n.get('channels')) is int and n['channels']==2)
     original=n['files']['source']['input_identity'];native=n['files']['source']['native_geometry'];require(pin(original))
@@ -52,7 +98,11 @@ def prepare(spec,inputs,frames,*,grid_builder):
     indices=dbn['downbeat_beat_indices'];require(type(indices) is list and len(indices)==len(arrays['downbeat']) and all(integer(i) and i<len(arrays['beat']) for i in indices))
     require(all(b>a for a,b in zip(indices,indices[1:])) and [arrays['beat'][i] for i in indices]==arrays['downbeat'])
     matches=[s for s in a['sections'] if s['section_id']==spec['section_id']];require(len(matches)==1)
-    section=matches[0];chosen=section.get('selected_candidate');require(section.get('label')=='verse' and section.get('occurrence')==1 and type(section['occurrence']) is int and section.get('status')=='estimated' and type(chosen) is dict and chosen in section['candidates'])
+    section=matches[0];chosen=section.get('selected_candidate')
+    if main_mode:
+        require(section.get('label') in ('verse','chorus','prechorus','refrain') and type(section.get('occurrence')) is int and section['occurrence']>0 and section.get('status')=='estimated' and type(chosen) is dict and chosen in section['candidates'])
+    else:
+        require(section.get('label')=='verse' and section.get('occurrence')==1 and type(section['occurrence']) is int and section.get('status')=='estimated' and type(chosen) is dict and chosen in section['candidates'])
     interval=chosen['start_word_interval_frames'];require(type(interval) is list and len(interval)==2 and all(integer(v) for v in interval) and 0<=interval[0]<interval[1]<frames)
     require(type(chosen.get('proofs')) is list and len(chosen['proofs'])>0 and any(v['start_word_interval_frames']==interval for v in chosen['ordered_line_matches']))
     for proof in chosen['proofs']:
@@ -73,9 +123,10 @@ def prepare(spec,inputs,frames,*,grid_builder):
     require(0<=index<len(arrays['downbeat'])-1 and interval[1]<=arrays['downbeat'][index+1])
     require(index in grid.get('qualifying_local_four_bar_start_indices',range(len(arrays['downbeat'])-4)))
     cue={'cue_source_frame':arrays['downbeat'][index],'onset_frame':interval[0],'previous_bar_frame':arrays['downbeat'][index-1] if index else None,
-        'pickup_frames':0,'one_bar_pickup_available':index>0,'status':'estimated','word_onset_verified':False,'method':'labelled Verse1 estimated first-word containing DBN bar',
+        'pickup_frames':0,'one_bar_pickup_available':index>0,'status':'estimated','word_onset_verified':False,'method':('labelled '+section['label'].title()+str(section['occurrence'])+' estimated first-word containing DBN bar' if main_mode else 'labelled Verse1 estimated first-word containing DBN bar'),
         'legacy_RMS_voice_guard_applied':False,'section_id':spec['section_id'],'first_word_interval_frames':interval,'source_semantics_verified':False}
-    evidence={'policy':'labelled_verse_entry_v1','inputs':pins,'original_source_identity':original,'normalized_source_identity':inputs['source'],
+    evidence={'policy':spec['policy'],'inputs':pins,'original_source_identity':original,'normalized_source_identity':inputs['source'],
         'vocal_source_identity':inputs['vocals'],'selected_section_id':spec['section_id'],'selected_candidate':chosen,'metric_resolution':m['metric_resolution'],
         'earlier_labelled_context':[s['section_id'] for s in a['sections'] if s.get('label')=='intro'],'musical_acceptance':False,'professional_audio_review_passed':False}
+    if main_mode:evidence['main_section_selection']=main_selection
     check_unchanged(spec,evidence);return grid,cue,evidence

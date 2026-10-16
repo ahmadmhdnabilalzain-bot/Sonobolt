@@ -8197,3 +8197,22 @@ full-song transcription and explicit case result. This complements the
 six-case run and the existing source-bound7Days evidence; it does not turn
 reference coverage into successful ASR, accepted entry/outro boundaries or
 30 successful renders. Those actual outcomes remain pending.
+
+
+## 16 October: per-recording official metric hypotheses and main-section entry
+
+The per-track producer reuses the unchanged trained small0 model and official
+minimal/DBN comparison on each genuine normalized original. Four Ubicloud
+groups cover the other29 recordings exactly once;7Days already has this
+source-bound evidence. Original/native/common clocks, normalization reports,
+model identity and raw logits remain separate and preserved. Common PCM
+scratch is cleaned per case; no separation-provider request is made.
+
+The explicit main-section entryV2 selects the earliest actual matched main
+section before grid/donor fitting, including Chorus or PreChorus openings.
+It refuses ties, conflicting order and unresolved preceding main material
+rather than silently selecting a later easier passage. The existing Verse1
+policy and its seven controls are preserved. Five additional entry controls,
+four generic-metric controls and the actual29 metric analyses await guarded
+cloud execution. Decoder constraints do not certify meter or beat phase;
+this source update does not itself establish any additional successful render.

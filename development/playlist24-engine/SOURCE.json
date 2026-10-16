@@ -58,9 +58,13 @@
       "bytes": 11153,
       "sha256": "6b633fd88aa0501141d8b5e7e42cb446e869abac5f96a44f728eb5e69f0c585a"
     },
+    "development/playlist24-engine/generic_metric.py": {
+      "bytes": 7531,
+      "sha256": "6a37cbb12994bd5ac905cdf27340d50d867ada578d24e0633557fbf21600f49d"
+    },
     "development/playlist24-engine/labelled_entry.py": {
-      "bytes": 8395,
-      "sha256": "9e630868a9672af6c660e3ff08427df2b5390dd697d8239115a4cb0ec36b8090"
+      "bytes": 11952,
+      "sha256": "c6495e3d0f090de610ac8ebf2ed4bb1618d0abbdeffc74725ffabdd0ee015687"
     },
     "development/playlist24-engine/labelled_outro.py": {
       "bytes": 6930,

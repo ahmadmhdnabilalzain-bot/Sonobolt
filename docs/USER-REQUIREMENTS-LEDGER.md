@@ -133,3 +133,14 @@ Chorus without evidence, import another edition's timestamps, skip an earlier
 main vocal merely because a later Verse is easier to match, or treat a third
 published Chorus as the final Chorus. The user's after-third-chorus cut policy
 remains distinct from lyric-reference coverage and actual boundary verification.
+
+
+### Earliest main vocal and per-recording metric evidence
+
+DJAI-047: main-entry selection must support first Chorus and PreChorus rather
+than unconditionally skipping to Verse1. Selection precedes grid/donor fitting;
+unresolved preceding main material stays a refusal. All source Intro labels
+remain separate contextual candidates, not automatically proved speech.
+DJAI beat-grid requirements: the per-order source producer preserves official
+decoder hypotheses and raw logits. Four-state spacing is an inferred grid,
+never independent proof that the music has four beats per bar.

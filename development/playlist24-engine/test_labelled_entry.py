@@ -97,3 +97,63 @@ def test_real_component_loader_admits_entry_only_from_fixed_trusted_set():
     module=runner.load_ending_component(repo,'labelled_entry')
     assert callable(module.prepare) and callable(module.check_unchanged)
     with pytest.raises(ValueError):runner.load_ending_component(repo,'arbitrary_component')
+
+
+def test_main_v2_uses_chorus_first_reference_and_ignores_intro(tmp_path):
+    spec,docs,inputs,frames,builder=fixture(tmp_path)
+    section=docs['alignment']['sections'][0];section.update(section_id='chorus_1',label='chorus')
+    docs['alignment']['sections'].insert(0,{'section_id':'intro_1','label':'intro','occurrence':1,'status':'unresolved','selected_candidate':None,'candidates':[]})
+    spec.update(policy='labelled_main_section_entry_v2',section_id='chorus_1');write(spec,docs,'alignment')
+    choice=C.select_main_section(docs['alignment'])
+    assert choice['section_id']=='chorus_1' and choice['label']=='chorus' and choice['earliest_selected_before_grid_fitting'] is True
+    grid,cue,evidence=C.prepare(spec,inputs,frames,grid_builder=builder)
+    assert cue['cue_source_frame']==4*44100 and cue['onset_frame']==round(4.7*44100)
+    assert cue['section_id']=='chorus_1' and 'Chorus1' in cue['method']
+    assert evidence['policy']=='labelled_main_section_entry_v2' and evidence['main_section_selection']==choice
+
+
+def test_main_v2_preserves_verse_one_word_bar_and_v1_output(tmp_path):
+    spec,docs,inputs,frames,builder=fixture(tmp_path)
+    grid1,cue1,evidence1=C.prepare(spec,inputs,frames,grid_builder=builder)
+    spec['policy']='labelled_main_section_entry_v2'
+    grid2,cue2,evidence2=C.prepare(spec,inputs,frames,grid_builder=builder)
+    assert grid1==grid2 and cue1==cue2
+    assert evidence1['policy']=='labelled_verse_entry_v1' and 'main_section_selection' not in evidence1
+    assert evidence2['main_section_selection']['section_id']=='verse_1'
+    assert evidence2['musical_acceptance'] is evidence2['professional_audio_review_passed'] is False
+
+
+def test_main_v2_refuses_unknown_first_section_ties_and_reference_order_conflict(tmp_path):
+    for fault in ('unresolved_first','tie','reversed_order'):
+        root=tmp_path/fault;root.mkdir();spec,docs,inputs,frames,builder=fixture(root)
+        first=docs['alignment']['sections'][0];later=copy.deepcopy(first);later.update(section_id='chorus_1',label='chorus')
+        docs['alignment']['sections'].append(later)
+        if fault=='unresolved_first':first.update(status='unresolved',selected_candidate=None,candidates=[])
+        elif fault=='reversed_order':
+            later['selected_candidate']['start_word_interval_frames']=[44100,50000]
+            later['candidates']=[later['selected_candidate']]
+        with pytest.raises(ValueError):C.select_main_section(docs['alignment'])
+
+
+def test_main_v2_rejects_wrong_requested_section_and_malformed_main_evidence_before_grid(tmp_path):
+    for fault in ('requested','boolean_interval','boolean_occurrence','no_main'):
+        root=tmp_path/fault;root.mkdir();spec,docs,inputs,frames,builder=fixture(root)
+        spec['policy']='labelled_main_section_entry_v2';section=docs['alignment']['sections'][0]
+        if fault=='requested':spec['section_id']='chorus_9'
+        elif fault=='boolean_interval':section['selected_candidate']['start_word_interval_frames'][0]=True
+        elif fault=='boolean_occurrence':section['occurrence']=True
+        else:section['label']='bridge'
+        write(spec,docs,'alignment')
+        with pytest.raises(ValueError):C.prepare(spec,inputs,frames,grid_builder=lambda *a,**k:pytest.fail('invalid main selection reached grid'))
+
+
+def test_main_v2_never_moves_to_later_section_to_find_fitting_grid(tmp_path):
+    spec,docs,inputs,frames,builder=fixture(tmp_path);first=docs['alignment']['sections'][0]
+    first.update(section_id='chorus_1',label='chorus');later=copy.deepcopy(first);later.update(section_id='verse_1',label='verse')
+    later['selected_candidate']['start_word_interval_frames']=[9*44100,round(9.2*44100)];later['candidates']=[later['selected_candidate']]
+    docs['alignment']['sections'].append(later);spec.update(policy='labelled_main_section_entry_v2',section_id='chorus_1');write(spec,docs,'alignment')
+    calls=[]
+    def late_only(*args,**kwargs):
+        calls.append(True);grid=builder(*args,**kwargs);grid['qualifying_local_four_bar_start_indices']=[2];return grid
+    with pytest.raises(ValueError):C.prepare(spec,inputs,frames,grid_builder=late_only)
+    assert calls==[True] and C.select_main_section(docs['alignment'])['section_id']=='chorus_1'
