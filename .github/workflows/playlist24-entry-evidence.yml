@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='ee4931af6d62ecb7b82a29d5a63e7e6dae7e349a'
+          parent='e8a52655afe4cd74fc414c409386d8efa24557d4'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/ENTRY-EVIDENCE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -57,11 +57,15 @@ jobs:
           tests/test_lyrics_entrypoint.py tests/test_lyrics_worker_backends.py
           tests/test_lyrics_rejections.py tests/test_lyric_word_boundaries.py
           tests/test_ct2_lyric_output.py tests/test_turbo_int8_model.py
+          development/lyric-section-agent/test_agent.py
           --junitxml=verification/playlist24-entry-tests.xml
-      - name: Fetch only reference text and catalogue metadata without any audio upload
-        run: >-
-          python -B development/playlist24-engine/entry_lyrics.py
-          --fetch-reference "${{ runner.temp }}/entry-reference.json"
+      - name: Fetch reference independently and preserve HTTP outcome without audio upload
+        id: reference
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          python -B development/playlist24-engine/entry_lyrics.py --fetch-reference "${{ runner.temp }}/entry-reference.json" | tee "${{ runner.temp }}/ENTRY-REFERENCE-ACQUISITION.json"
       - name: Acquire existing pinned Turbo and genuine sound gate models
         env:
           PYTHONPATH: src
@@ -90,7 +94,7 @@ jobs:
           cleanup="import importlib.util,pathlib,sys; p=pathlib.Path('development/playlist24-engine/batch_render.py'); s=importlib.util.spec_from_file_location('entry_afterexit',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); case=pathlib.Path(sys.argv[1]); print(len(m.cleanup_owned_intermediates(case)) if case.exists() else 0)"
           for module,folder,extra in (
               ('entry_measurement.py','entry-measurement',[]),
-              ('entry_lyrics.py','entry-lyrics',['--reference',str(root/'entry-reference.json')])):
+              ('entry_lyrics.py','entry-lyrics',['--reference',str(root/'entry-reference.json'),'--allow-missing-reference'])):
               code=subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
                   'python','-B',str(engine/module),'--artifact-root',str(root/'entry-native/extracted'),
                   '--expected-sources',str(engine/'EXPECTED-SOURCES.json'),'--work-root',str(root/folder),*extra],check=False).returncode
@@ -99,6 +103,17 @@ jobs:
               rows.append({'module':module,'guard_exit':code,'afterexit_cleanup_guard':cleaned});print(json.dumps(rows[-1]),flush=True)
           (root/'ENTRY-EVIDENCE-GROUP.json').write_text(json.dumps({'cases':rows,'renderer_activation':False,'professional_qualified':False},indent=2)+'\n')
           assert all(r['guard_exit']==r['afterexit_cleanup_guard']==0 for r in rows)
+      - name: Require actual reference word matches before claiming alignment evidence
+        env:
+          REFERENCE_OUTCOME: ${{ steps.reference.outcome }}
+        shell: python
+        run: |
+          import json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          r=json.loads((root/'entry-lyrics/ENTRY-LYRICS-RESULT.json').read_bytes())
+          assert os.environ['REFERENCE_OUTCOME']=='success'
+          assert r['status']=='entry_lyrics_diagnostic_complete' and r['alignment_available'] is True
+          assert r['lexical_anchor_count']>0 and r['physical_cue_activation'] is False
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -108,6 +123,7 @@ jobs:
             .runtime/entry-model-setup.json
             ${{ runner.temp }}/entry-native/ADMISSION*.json
             ${{ runner.temp }}/ENTRY-EVIDENCE-GROUP.json
+            ${{ runner.temp }}/ENTRY-REFERENCE-ACQUISITION.json
             ${{ runner.temp }}/entry-measurement/*.json
             ${{ runner.temp }}/entry-measurement/analysis/*-RESULT.json
             ${{ runner.temp }}/entry-measurement/analysis/common/*-RESULT.json

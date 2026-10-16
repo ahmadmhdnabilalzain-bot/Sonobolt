@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import time
 import urllib.request
+import urllib.error
 
 URL='https://lrclib.net/api/get/36940115'
 ROLES=('source','vocals','drums','bass','piano','guitar','other')
@@ -93,15 +94,26 @@ def match_words(lyrics,reference,source_sha,frames):
             'Repetitions and unmatched preambles remain ambiguous; word times and lexical matches are estimates.',
             'Untranscribed windows remain unknown; gaps between matched words are reported, not inferred as silence.'],**FALSE}
 
-def run(artifact_root,expected_sources,reference,work_root):
+def http_failure_details(error):
+    if not isinstance(error,urllib.error.HTTPError):return {}
+    code=error.code if type(error.code) is int and 100<=error.code<=599 else None
+    value=error.headers.get('Retry-After') if error.headers is not None else None
+    retry=int(value) if type(value) is str and value.isascii() and value.isdecimal() and len(value)<=5 else None
+    return {'http_status':code,'retry_after_seconds':retry if retry is not None and retry<=86400 else None}
+
+def run(artifact_root,expected_sources,reference,work_root,*,allow_missing_reference=False):
     started=time.monotonic();root=Path(work_root).absolute();phase='admission';before={};outcome=None
     require(not any(os.environ.get(k) for k in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')))
     require(not root.exists() and not root.is_symlink() and not root.resolve().is_relative_to(Path(artifact_root).resolve()))
-    pins=read(expected_sources);ref=reference_document(read(reference))
+    require(type(allow_missing_reference) is bool)
+    reference_path=Path(reference);require(not reference_path.is_symlink())
+    missing_reference=not reference_path.exists()
+    require(not missing_reference or allow_missing_reference)
+    pins=read(expected_sources);ref=None if missing_reference else reference_document(read(reference_path))
     require(pins['schema']=='playlist24-original-source-pins-v1' and [r['order'] for r in pins['files']]==list(range(1,31)))
     original={k:pins['files'][16][k] for k in ('bytes','sha256')};root.mkdir(parents=True)
     L,N,B=(local(n) for n in ('launch','normalize','batch_render'))
-    for path in (Path(expected_sources),Path(reference),Path(__file__),*(Path(m.__file__) for m in (L,N,B))):before[path]=identity(path)
+    for path in (Path(expected_sources),*((reference_path,) if not missing_reference else ()),Path(__file__),*(Path(m.__file__) for m in (L,N,B))):before[path]=identity(path)
     def remaining():
         value=600-(time.monotonic()-started);require(value>0);return value
     try:
@@ -121,19 +133,25 @@ def run(artifact_root,expected_sources,reference,work_root):
         phase='full_song_transcription'
         lyrics=transcriber()(common/'vocals.wav',root/'transcription',backend='turbo-int8',language='en',timeout_seconds=remaining(),memory_mib=3072)
         remaining();path=Path(lyrics['result_path']);require(read(path)==lyrics);before[path]=identity(path)
-        phase='lexical_crossmatch';matching=match_words(lyrics,ref,seven['vocals']['sha256'],frames)
-        save(root/'ENTRY-LEXICAL-ANCHORS.json',matching)
-        outcome={'status':'entry_lyrics_diagnostic_complete','order':17,'original_source':original,'vocal_stem_source':seven['vocals'],
+        phase='lexical_crossmatch';matching=None
+        if missing_reference:
+            accepted_tokens(lyrics,seven['vocals']['sha256'],frames)
+        else:
+            matching=match_words(lyrics,ref,seven['vocals']['sha256'],frames)
+            save(root/'ENTRY-LEXICAL-ANCHORS.json',matching)
+        outcome={'status':'entry_lyrics_transcription_complete_alignment_unavailable' if missing_reference else 'entry_lyrics_diagnostic_complete','order':17,'original_source':original,'vocal_stem_source':seven['vocals'],
             'shared_native_frames':frames,'sample_rate_hz':44100,'seven_common_identities':seven,'seven_normalization':normalized['files'],
-            'full_song_transcription_requested':True,'transcription_identity':identity(path),'reference_identity':identity(reference),
-            'lexical_anchor_identity':identity(root/'ENTRY-LEXICAL-ANCHORS.json'),'lexical_anchor_count':len(matching['anchors']),
-            'catalog_duration_seconds':ref['duration'],'actual_duration_seconds':frames/44100,'catalog_timestamps_used':False,
+            'full_song_transcription_requested':True,'transcription_identity':identity(path),'reference_identity':None if missing_reference else identity(reference_path),
+            'lexical_anchor_identity':None if missing_reference else identity(root/'ENTRY-LEXICAL-ANCHORS.json'),'lexical_anchor_count':0 if missing_reference else len(matching['anchors']),
+            'alignment_available':not missing_reference,'reference_unavailable':{'reason':'reference_file_absent'} if missing_reference else None,
+            'catalog_duration_seconds':None if missing_reference else ref['duration'],'actual_duration_seconds':frames/44100,'catalog_timestamps_used':False,
             'backend':'turbo-int8','genuine_public_vocal_gate_used':True,'ASR_prompt_supplied':False,**FALSE}
     except Exception as error:
         outcome={'status':'entry_lyrics_diagnostic_refused','order':17,'phase':phase,'exception_type':type(error).__name__,'private_exception_content_copied':False,**FALSE}
     finally:
         try:
-            require(all(identity(p)==v for p,v in before.items()));unchanged=True
+            require(all(identity(p)==v for p,v in before.items()))
+            require(not missing_reference or not reference_path.exists() and not reference_path.is_symlink());unchanged=True
         except Exception:
             unchanged=False;outcome={'status':'entry_lyrics_diagnostic_refused','order':17,'phase':'input_readback','private_exception_content_copied':False,**FALSE}
         try:removed=B.cleanup_owned_intermediates(root)
@@ -144,14 +162,14 @@ def run(artifact_root,expected_sources,reference,work_root):
     save(root/'ENTRY-LYRICS-RESULT.json',outcome);return outcome
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--fetch-reference',type=Path)
+    p=argparse.ArgumentParser();p.add_argument('--fetch-reference',type=Path);p.add_argument('--allow-missing-reference',action='store_true')
     for name in ('artifact-root','expected-sources','reference','work-root'):p.add_argument('--'+name,type=Path)
     a=p.parse_args()
     try:
         if a.fetch_reference:result=fetch_reference(a.fetch_reference)
         else:
             require(all(getattr(a,k) is not None for k in ('artifact_root','expected_sources','reference','work_root')))
-            result=run(a.artifact_root,a.expected_sources,a.reference,a.work_root)
-    except Exception as error:result={'status':'entry_lyrics_diagnostic_refused','phase':'admission_or_reference','exception_type':type(error).__name__,'private_exception_content_copied':False,**FALSE}
-    print(json.dumps(result,allow_nan=False));return 0 if result['status'] in ('entry_lyrics_diagnostic_complete','plain_lyric_reference_acquired') else 1
+            result=run(a.artifact_root,a.expected_sources,a.reference,a.work_root,allow_missing_reference=a.allow_missing_reference)
+    except Exception as error:result={'status':'entry_lyrics_diagnostic_refused','phase':'admission_or_reference','exception_type':type(error).__name__,'private_exception_content_copied':False,**http_failure_details(error),**FALSE}
+    print(json.dumps(result,allow_nan=False));return 0 if result['status'] in ('entry_lyrics_diagnostic_complete','entry_lyrics_transcription_complete_alignment_unavailable','plain_lyric_reference_acquired') else 1
 if __name__=='__main__':raise SystemExit(main())

@@ -117,3 +117,41 @@ def test_reference_fetch_is_fixed_bounded_and_rejects_wrong_record(tmp_path,monk
     assert len(calls)==1
     q=reference('One line\nSecond line');q['id']=3
     with pytest.raises(ValueError):C.reference_document(q)
+
+
+def test_explicit_absent_reference_preserves_full_ASR_but_never_alignment(tmp_path,monkeypatch):
+    x=setup(tmp_path/'allowed',monkeypatch);base=tmp_path/'allowed';(base/'reference.json').unlink()
+    result=C.run(base/'native',base/'expected.json',base/'reference.json',x.work,allow_missing_reference=True)
+    assert result['status']=='entry_lyrics_transcription_complete_alignment_unavailable'
+    assert result['alignment_available'] is False and result['reference_unavailable']=={'reason':'reference_file_absent'}
+    assert result['full_song_transcription_requested'] is True and result['genuine_public_vocal_gate_used'] is True
+    assert result['transcription_identity'] and result['seven_common_identities'].keys()==set(C.ROLES)
+    assert result['lexical_anchor_count']==0 and result['lexical_anchor_identity'] is None
+    assert result['physical_cue_activation'] is result['chorus_labels_inferred'] is False
+    assert x.state=={'transcribe':1,'cleanup':1} and not (x.work/'ENTRY-LEXICAL-ANCHORS.json').exists()
+    for name,payload,enabled in [('strict',None,False),('malformed',b'{not JSON',True),('invalid',b'{}',True)]:
+        base=tmp_path/name;x=setup(base,monkeypatch)
+        if payload is None:(base/'reference.json').unlink()
+        else:(base/'reference.json').write_bytes(payload)
+        with pytest.raises((ValueError,FileNotFoundError)):
+            C.run(base/'native',base/'expected.json',base/'reference.json',x.work,allow_missing_reference=enabled)
+        assert x.state['transcribe']==0 and not x.work.exists()
+
+
+def test_fetch_HTTP_failure_reports_only_safe_numeric_fields_without_retry(monkeypatch,capsys):
+    import sys
+    import urllib.error
+    from email.message import Message
+    calls=[]
+    for code,retry,expected in [(429,'120',120),(403,'secret bearer text',None),(503,'99999999999999999999',None)]:
+        headers=Message();headers['Retry-After']=retry;headers['Authorization']='secret token'
+        error=urllib.error.HTTPError(C.URL,code,'private provider body',headers,None)
+        def refused(path):calls.append(path);raise error
+        monkeypatch.setattr(C,'fetch_reference',refused)
+        monkeypatch.setattr(sys,'argv',['entry_lyrics.py','--fetch-reference','unused.json'])
+        assert C.main()==1
+        result=json.loads(capsys.readouterr().out)
+        assert result['http_status']==code and result['retry_after_seconds']==expected
+        assert result['status']=='entry_lyrics_diagnostic_refused' and result['private_exception_content_copied'] is False
+        assert not any(value in json.dumps(result) for value in ('secret','bearer','provider body',C.URL))
+    assert len(calls)==3

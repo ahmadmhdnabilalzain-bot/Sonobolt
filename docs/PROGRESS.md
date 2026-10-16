@@ -7956,3 +7956,31 @@ inside that repository without a second HTTP request. Production analysis,
 reference restrictions, renderer and canonical source/tests are unchanged.
 The same88 controls and actual case17 run require a fresh successor outcome.
 Nothing is merged, and musical qualification remains open.
+
+## 16 October: independent ASR and the lyric specialist interface
+
+DJAI-046 records the required automatic attachment-to-analysis record before
+editing. The playlist route still does not consume the full public/fused record;
+this remains an implementation gap, not completed knowledge or key detection.
+
+At e8a5265, run38829091107 passed all88 controls (zero skips) but HTTP reference
+acquisition failed before models/native input/ASR. The fetch failure now records
+only safe numeric HTTP/retry information. Its outcome no longer prevents the
+independent genuine sound-gated transcription. A missing reference is explicit;
+malformed existing references still refuse, and the final alignment gate fails
+unless a reference and actual lexical matches exist. No access restriction is
+bypassed and no automatic HTTP retry is added.
+
+The reusable lyric-section agent accepts a cited current-chat research packet,
+explicit matched reference-line/ASR-word ranges and declared source/clock data.
+It retains ambiguity and word-boundary uncertainty and cannot activate edits.
+Its optional OpenRouter request builder requires an explicit model and makes
+no HTTP, key or paid-provider call. This is an interface, not verified autonomous
+research, section accuracy or an integrated renderer. User-derived ASR still
+needs actual execution; the new software controls and cloud outcomes are pending.
+
+Fresh same-head30 baseline38826009227/e3e6b833 produced16 technical candidates,
+14 refusals/30 attempted. Independent receipt9c93f9382c85707967b8eb386c1037cbb8dd8f6ffe73c6c69f1686ac1a50f41c
+joined206 controls/63 guards;12 candidates retain failed legacy loudness advisories.
+No lyrical/chorus/perceptual acceptance follows. Earlier20 across builds is not
+a current20/30 pass. No merge or universal-support claim is made.

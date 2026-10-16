@@ -76,6 +76,12 @@ Persistent instructions from the full conversation, including supersessions. Upd
 | DJAI-044 | Waveform target exceeds Rekordbox: zoom/frequency detail, aligned stems, spectrogram, native grid, phrases, lyric mapping and visible uncertainty. | Required; current one-band25ms overview is insufficient. Do not equate a plot with this editing/analysis capability. |
 | DJAI-045 | Consider SuperSimpleDrum as an external rhythm/section reference; verify recording edition and clock before use. | Research hint, not trusted truth or permission to transfer timestamps blindly. No current integration verified. |
 
+## Mandatory analysis at attachment
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-046 | Automatically analyze every attached track before editing: source/edition, BPM, beat/downbeat/bar grid and meter, key estimate, stems, voice/lyrics and structure in one connected track record. Reuse existing analyses; missing or uncertain data must stay explicit and cannot be called complete. | Required. At e8a5265 public engine/automatic analysis and playlist rendering remain disconnected: playlist launch consumes rhythm/stems, not the complete fused map. Existing triad candidates are not reliable key detection. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

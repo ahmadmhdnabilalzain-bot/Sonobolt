@@ -1,29 +1,41 @@
 {
   "files": {
     ".github/workflows/playlist24-entry-evidence.yml": {
-      "bytes": 8131,
-      "sha256": "b695b13ed1d9f189d5b692477a74319fb07f95f8fff74495da3601077c584db2"
+      "bytes": 9049,
+      "sha256": "bffb456775df55a931c03180cae13493d0f3f1187c39b85864d4b0dfc9561c25"
     },
-    "AGENTS.md": {
-      "bytes": 3962,
-      "sha256": "21b24c8fc7cd198ccf511f244187c81b3b5c5977cabb32e48afeb30ab6538168"
+    "development/lyric-section-agent/README.md": {
+      "bytes": 3914,
+      "sha256": "913b9c3583f984511eb6e22340da56979c395c47e3e5200692ccf50155609655"
+    },
+    "development/lyric-section-agent/agent.py": {
+      "bytes": 10419,
+      "sha256": "41b24ac12709ece30d8703caa1bfa4524273d9a5e92d25af0c2767720cb9d1d9"
+    },
+    "development/lyric-section-agent/test_agent.py": {
+      "bytes": 5922,
+      "sha256": "6049b21cbec6c699609b568fea8c1044a7299f18f1d89f190c131ac00d7bc9a1"
+    },
+    "development/playlist24-engine/entry_lyrics.py": {
+      "bytes": 13616,
+      "sha256": "a92ccfde5d4f80d32f993b28074877d1a78c29a66a4a33eda43e7fd52e73e5dd"
     },
     "development/playlist24-engine/test_entry_lyrics.py": {
-      "bytes": 8617,
-      "sha256": "6d6fc0e12ad3ec9377dd8c7d130a2e136291aba50659f4feafb119b8ccf4eb0e"
+      "bytes": 11278,
+      "sha256": "a12d4ce46ecbfb49d900f68968300dc3f95b648f484c3ff70d5db97c94e8bd6c"
     },
     "docs/PROGRESS.md": {
-      "bytes": 673012,
-      "sha256": "a17f0e18d6ce466f32433c7837e66251741bf4a2e48af4452640598a5dbcde32"
+      "bytes": 674818,
+      "sha256": "4f68ee28286482bc8b5f42f3d8e4e412fde498f7da7673e4d5daa3b08d5d8777"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 13069,
-      "sha256": "63b0f40b8955c2602539402e9381d12d9f12a230631444b175807d5df70719b9"
+      "bytes": 13713,
+      "sha256": "ef4b1413db8f105cf3f83528b0e0f25b57d6dc53dee13835cbf8cf4d79c84618"
     }
   },
   "musical_acceptance": false,
   "order": 17,
-  "parent": "ee4931af6d62ecb7b82a29d5a63e7e6dae7e349a",
+  "parent": "e8a52655afe4cd74fc414c409386d8efa24557d4",
   "professional_qualified": false,
   "renderer_activation": false,
   "schema": "playlist24-focused-entry-evidence-v1"
