@@ -8050,3 +8050,15 @@ remain separate; the editor has not yet integrated this partial map. Key is
 still unavailable. Production documents did not train the model or supply a
 runtime retrieval path; current knowledge use is explicit production-rule code.
 The30-song baseline remains16technical candidates/14refusals, not musical passes.
+
+## 16 October: actual key and metric-decoder comparison pilot
+
+DJAI-046 remains open: original-file analysis has real beats/downbeats but the
+case17 map disagrees at half/double metric units. This source adds a pinned
+libKeyFinder2.2.8 adapter and compares the official BeatThis minimal and madmom
+DBN decoders from the same model logits on the whole normalized source. It does
+not force4/4, substitute chord candidates for key, or activate the renderer.
+The existing83MB private case17 subset replaces repeated1.8GB cohort transfers.
+Source/native/common identities, static-build provenance and original guard
+receipts remain separate from musical acceptance. Fresh compiled controls and
+actual key/decoder results are required; no local target execution occurred.

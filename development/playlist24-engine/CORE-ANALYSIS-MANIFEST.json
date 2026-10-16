@@ -1,0 +1,47 @@
+{
+  "files": {
+    ".github/workflows/playlist24-core-analysis.yml": {
+      "bytes": 12077,
+      "sha256": "072eaaa3df593d1cd7f9dfe6f7c47a7503f767876b91d81a9881898318b0ad79"
+    },
+    "development/playlist24-engine/README-METRIC.md": {
+      "bytes": 5020,
+      "sha256": "1fae46369748706eec296da9144f858255c77fd04f9efc4ce5e21e135507380b"
+    },
+    "development/playlist24-engine/metric_decoder.py": {
+      "bytes": 7723,
+      "sha256": "1b17ec0e2b05310199b2f34579b6fa6cbb8680ebe140407e84f6e1fd7f43c64f"
+    },
+    "development/playlist24-engine/test_metric_decoder.py": {
+      "bytes": 4946,
+      "sha256": "c2c0de705250d1aaf12b2593ae3df897892f2deeace34685e145f95da7f313bd"
+    },
+    "development/track-key-analysis/README.md": {
+      "bytes": 3695,
+      "sha256": "407609e0909a57187291bea7e25201da3f32c7f33a51000e4ee381f873313137"
+    },
+    "development/track-key-analysis/key_analysis.py": {
+      "bytes": 6221,
+      "sha256": "2b0b1087b1ba1649b6056b3f0e27ef742adba0aa931e8121d48447b2a5c97a8b"
+    },
+    "development/track-key-analysis/key_build.py": {
+      "bytes": 6947,
+      "sha256": "6789466be5dd035e84e455ee34366d3352387d08af6ee4e66b4a1dfb7f7f215e"
+    },
+    "development/track-key-analysis/keyfinder_pcm.cpp": {
+      "bytes": 3028,
+      "sha256": "cd04ca6ba56fe9f0ac373b7ac0b0aaae90ead1909d7b90990ad23dce563f74fa"
+    },
+    "development/track-key-analysis/test_key_analysis.py": {
+      "bytes": 5356,
+      "sha256": "725830030857f4065969090f6c398336634ed8fe0d54266cd543a753e046621f"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 679940,
+      "sha256": "5d2d141668fd7da847b21d62f646dc4729cf2d4813496397993e37f63382406a"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "f1b116ea9bafa9aad93bbef25994001f3264ec13"
+}
