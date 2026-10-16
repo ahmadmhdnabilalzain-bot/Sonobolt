@@ -27,10 +27,10 @@ def setup(tmp_path,monkeypatch):
     return x,old,reference,rp,calls,flags,lambda name:C.work(x.artifact,x.expected,old,reference,tmp_path/name,order=19)
 
 def test_first_main_phase_plan_auto_language_bounded_and_no_phase_is_a_cue():
-    r=raw();a=alignment();p=C.plan(r,a);assert p['contexts_frames']==[[5*44100,35*44100],[15*44100,45*44100],[45*44100,75*44100],[65*44100,95*44100],[75*44100,105*44100]]
+    r=raw();a=alignment();p=C.plan(r,a);assert p['contexts_frames']==[[0,15*44100],[5*44100,35*44100],[15*44100,45*44100],[45*44100,75*44100],[65*44100,95*44100]]
     assert p['maximum_transcription_calls']==5 and p['probe_offsets_are_cues'] is False
     a['sections'][1].update(status='estimated',selected_candidate={'start':1},candidates=[{'start':1}]);assert C.plan(r,a)['contexts_frames']==[]
-    r=raw();r['windows'][0]['status']='insufficient_vocal_evidence';r['windows'][0]['vocal_evidence']=[.01];assert C.plan(r,alignment())['contexts_frames'][0][0]==35*44100
+    r=raw();r['windows'][0]['status']='insufficient_vocal_evidence';r['windows'][0]['vocal_evidence']=[.01];assert C.plan(r,alignment())['contexts_frames'][1][0]==35*44100
 
 def test_full_and_shifted_results_remain_separate_and_match_opening(tmp_path,monkeypatch):
     x,old,ref,rp,calls,flags,run=setup(tmp_path,monkeypatch);before=rp.read_bytes();q=run('rescan');a=T.C.read(tmp_path/'rescan/SECTION-ALIGNMENT.json')
@@ -64,3 +64,38 @@ def test_public_pipeline_identity_is_selected_instead_of_different_worker_lyrics
     with pytest.raises(ValueError):C.retained_raw(old,q['transcription_identity'])
     pipeline.write_bytes(body);pipeline.with_name('duplicate.json').write_bytes(body)
     with pytest.raises(ValueError):C.retained_raw(old,q['transcription_identity'])
+
+
+def test_unresolved_head_context_covers_real_zero_without_repeating_original_thirty_seconds():
+    r=raw();a=alignment();r['windows'][0].update(status='not_attempted_low_vocal_evidence',vocal_evidence=[.19057]);before=copy.deepcopy(r);p=C.plan(r,a)
+    assert p['contexts_frames'][0]==[0,15*44100] and len(p['contexts_frames'])==5 and [0,30*44100] not in p['contexts_frames'] and r==before
+    assert p['head_context_frames']==[0,15*44100] and p['head_context_requires_fresh_public_gate'] is True
+    only=C.plan(r,a,head_only=True);assert only['contexts_frames']==[[0,15*44100]] and only['maximum_transcription_calls']==1
+    for w in r['windows']:w.update(status='not_attempted_low_vocal_evidence',vocal_evidence=[.19])
+    a['line_matches']=[];assert C.plan(r,a)['contexts_frames']==[]
+
+
+def test_head_clip_uses_same_public_gate_and_can_remain_unresolved_without_forced_words(tmp_path,monkeypatch):
+    x,old,ref,rp,calls,flags,run=setup(tmp_path,monkeypatch);npath=old/'analysis/common/NORMALIZATION-RESULT.json';n=T.C.read(npath)
+    def extend(n):
+        n['common_frames']=882000
+        for row in n['files'].values():row['native_geometry']['frames']=960000;row['common_geometry']['frames']=882000
+        return n
+    extend(n);T.put(npath,n);a=T.C.read(old/'SECTION-ALIGNMENT.json');a['original_source']['native_frames']=960000;a['vocal_source']['frames']=882000;T.put(old/'SECTION-ALIGNMENT.json',a)
+    r=T.C.read(rp);r.update(duration_seconds=20.,source_timeline={'frames':882000,'sample_rate_hz':44100,'channels':2,'method':'native_decoded_frame_count'});r['windows'][0]['end_seconds']=20.;r['configuration']['runtime_reported_compute_type']='int8_float32';T.put(rp,r);original=rp.read_bytes()
+    qp=old/'GENERIC-LYRICS-RESULT.json';q=T.C.read(qp);q.update(shared_native_frames=882000,original_native_geometry=n['files']['source']['native_geometry'],normalization_identity=T.C.identity(npath),section_alignment_identity=T.C.identity(old/'SECTION-ALIGNMENT.json'),transcription_identity=T.C.identity(rp));T.put(qp,q)
+    native_normalizer=T.C.local('normalize').normalize
+    def normalize(manifest,out):n=extend(native_normalizer(manifest,out));T.put(Path(out)/'NORMALIZATION-RESULT.json',n);return n
+    module=T.C.local('normalize');module.normalize=normalize;base_local=T.C.local;monkeypatch.setattr(T.C,'local',lambda name:module if name=='normalize' else base_local(name));clips={};observed=[];fault=[None]
+    def clip(source,out,start,end):out.write_bytes(f'controlled {start}:{end}'.encode());clips[out]=(start,end);return T.C.identity(out)
+    def transcribe(path,out,**kw):
+        start,end=clips[path];observed.append((start,end,kw));duration=(end-start)/44100;z=copy.deepcopy(r);z.update(duration_seconds=duration,source_sha256=T.C.identity(path)['sha256'],source_timeline={'frames':end-start,'sample_rate_hz':44100,'channels':2,'method':'native_decoded_frame_count'},supervision={'cleanup_complete':True});z['configuration']['runtime_reported_compute_type']=None;z['windows']=[{'start_seconds':0.,'end_seconds':duration,'status':'not_attempted_low_vocal_evidence','vocal_evidence':[.19],'segments':[]}]
+        if fault[0]=='attempted':z['windows'][0]['status']='transcribed_candidate'
+        if fault[0]=='config':z['configuration']['beam_size']=2
+        out.mkdir();p=out/'pipeline-controlled.json';z['result_path']=str(p);T.put(p,z);return z
+    monkeypatch.setattr(C,'make_clip',clip);monkeypatch.setattr(T.C,'transcriber',lambda:transcribe);q=C.work(x.artifact,x.expected,old,ref,tmp_path/'head',order=19,head_only=True)
+    assert q['status']=='labelled_rescan_complete' and observed[0][:2]==(0,15*44100) and len(observed)==1 and rp.read_bytes()==original and q['head_only'] is True
+    assert all(kw['language'] is None and kw['backend']=='turbo-int8' and kw['memory_mib']==3072 for start,end,kw in observed)
+    assert T.C.read(tmp_path/'head/SECTION-ALIGNMENT.json')['sections'][0]['status']=='unresolved' and q['verified_lyric_recovery'] is q['renderer_activation'] is False and not any(p.exists()for p in clips)
+    for kind in ('attempted','config'):
+        fault[0]=kind;out=tmp_path/kind;q=C.work(x.artifact,x.expected,old,ref,out,order=19,head_only=True);assert q['status']=='labelled_rescan_refused' and q['phase']=='genuine_gated_transcription' and not (out/'SECTION-ALIGNMENT.json').exists()

@@ -8349,3 +8349,30 @@ inventing an expected failure. Case25 is also rerun on this same new
 matcher/source head as a regression.
 No new models, transcription or stem requests are needed. Fresh integrated
 outcomes remain pending; these source changes grant no musical or merge pass.
+
+
+## 16 October: preserve a sung word across a bar boundary
+
+Actual recovered-reference run38849200928 passed63 controls and reconstructed
+the observed Enter Sandman first verse, preserving the selected third chorus.
+The real metadata consumer then refused the first-word interval70.46-71.38
+because the containing saved DBN bar ends70.82. No native audio was downloaded
+and no render was attempted. This was an editor constraint failure, not a
+failed lyric crossmatch. The actual four-bar span68.88-76.60 is regular.
+
+The main-entry editor now checks that the observed word START belongs to its
+selected bar and retains the full observed word interval, including a sustained
+word ending beyond that bar. It does not move the onset, trim the word, skip
+to a later bar, change source clocks or relax local-grid qualification. The
+legacy verse-only policy keeps its existing behavior. Fresh guarded controls,
+actual binding validation and the real render on this exact head are pending.
+No professional listening, section-truth or merge clearance is implied.
+
+The opening-context planner now covers a previously untested literal0-15-second
+prefix. Orders04 and05 run only that new context; old shifted clips are not
+transcribed again. The original full transcript remains unchanged and separate.
+The real vocal gate remains mandatory. A genuinely unattempted gated-out clip
+may report no runtime compute type because Whisper was not loaded, while all
+requested configuration fields must still match. The two jobs require a
+resolved main entry and retained third chorus before actual rendering; any
+remaining uncertainty is a failure, not a manufactured vocal cue.

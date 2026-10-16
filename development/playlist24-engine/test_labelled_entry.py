@@ -157,3 +157,67 @@ def test_main_v2_never_moves_to_later_section_to_find_fitting_grid(tmp_path):
         calls.append(True);grid=builder(*args,**kwargs);grid['qualifying_local_four_bar_start_indices']=[2];return grid
     with pytest.raises(ValueError):C.prepare(spec,inputs,frames,grid_builder=late_only)
     assert calls==[True] and C.select_main_section(docs['alignment'])['section_id']=='chorus_1'
+
+
+def test_main_v2_crossbar_word_keeps_observed_onset_full_interval_and_source_pins(tmp_path):
+    spec,docs,inputs,frames,builder=fixture(tmp_path)
+    selected=docs['alignment']['sections'][0]['selected_candidate']
+    interval=[round(7.7*44100),round(8.3*44100)]
+    selected['start_word_interval_frames']=interval.copy()
+    selected['ordered_line_matches'][0]['start_word_interval_frames']=interval.copy()
+    selected['ordered_line_matches'][0]['matched_extent_frames']=[interval[0],9*44100]
+    write(spec,docs,'alignment')
+    original_docs=copy.deepcopy(docs);original_bytes={role:Path(spec[role]['path']).read_bytes() for role in C.ROLES}
+    with pytest.raises(ValueError):C.prepare(spec,inputs,frames,grid_builder=builder)
+    spec['policy']='labelled_main_section_entry_v2'
+    grid,cue,evidence=C.prepare(spec,inputs,frames,grid_builder=builder)
+    assert cue['cue_source_frame']==4*44100 and cue['onset_frame']==interval[0]
+    assert cue['first_word_interval_frames']==interval and cue['pickup_frames']==0
+    assert cue['cue_source_frame']!=8*44100 and grid['source_sha256']==inputs['source']['sha256']
+    assert evidence['first_word_bar_relation']=={
+        'selection_rule':'observed_word_onset_containing_DBN_bar',
+        'first_word_interval_frames':interval,'containing_bar_frames':[4*44100,8*44100],
+        'crosses_next_barline':True,'full_word_interval_preserved':True,
+        'onset_relocated':False,'later_fit_search_performed':False}
+    assert evidence['selected_candidate']==original_docs['alignment']['sections'][0]['selected_candidate']
+    assert evidence['main_section_selection']['start_word_interval_frames']==interval
+    assert all(evidence['inputs'][role]==pin(Path(spec[role]['path'])) for role in C.ROLES)
+    assert all(Path(spec[role]['path']).read_bytes()==raw for role,raw in original_bytes.items())
+    assert docs==original_docs and C.check_unchanged(spec,evidence) is None
+    assert evidence['musical_acceptance'] is evidence['professional_audio_review_passed'] is False
+
+
+def test_main_v2_crossbar_does_not_skip_irregular_containing_run_for_later_grid(tmp_path):
+    spec,docs,inputs,frames,builder=fixture(tmp_path);spec['policy']='labelled_main_section_entry_v2'
+    candidate=docs['alignment']['sections'][0]['selected_candidate'];interval=[round(7.7*44100),round(8.3*44100)]
+    candidate['start_word_interval_frames']=interval.copy()
+    candidate['ordered_line_matches'][0]['start_word_interval_frames']=interval.copy()
+    candidate['ordered_line_matches'][0]['matched_extent_frames']=[interval[0],9*44100]
+    dbn=docs['metric']['decoders']['dbn']
+    dbn['beats_seconds'][4]=4.5;dbn['beat_frames'][4]=round(4.5*44100)
+    dbn['downbeats_seconds'][1]=4.5;dbn['downbeat_frames'][1]=round(4.5*44100)
+    write(spec,docs,'alignment');write(spec,docs,'metric')
+    actual_grid=load('local_grid');seen=[]
+    def real_builder(*args,**kwargs):
+        grid=actual_grid.build_local_grid(*args,**kwargs);seen.append(grid);return grid
+    with pytest.raises(ValueError,match='labelled_entry_binding_invalid'):
+        C.prepare(spec,inputs,frames,grid_builder=real_builder)
+    assert len(seen)==1 and 1 not in seen[0]['qualifying_local_four_bar_start_indices']
+    assert any(i>1 for i in seen[0]['qualifying_local_four_bar_start_indices'])
+    assert candidate['start_word_interval_frames']==interval
+    assert C.select_main_section(docs['alignment'])['start_word_interval_frames']==interval
+
+
+def test_main_v2_crossbar_still_rejects_malformed_or_out_of_source_word_intervals(tmp_path):
+    for fault in ('boolean_end','end_at_source_eof','reversed'):
+        root=tmp_path/fault;root.mkdir();spec,docs,inputs,frames,builder=fixture(root)
+        spec['policy']='labelled_main_section_entry_v2';candidate=docs['alignment']['sections'][0]['selected_candidate']
+        interval=[round(7.7*44100),round(8.3*44100)]
+        if fault=='boolean_end':interval[1]=True
+        elif fault=='end_at_source_eof':interval[1]=frames
+        else:interval.reverse()
+        candidate['start_word_interval_frames']=interval.copy()
+        candidate['ordered_line_matches'][0]['start_word_interval_frames']=interval.copy()
+        write(spec,docs,'alignment')
+        with pytest.raises(ValueError):
+            C.prepare(spec,inputs,frames,grid_builder=lambda *a,**k:pytest.fail('invalid source interval reached grid'))

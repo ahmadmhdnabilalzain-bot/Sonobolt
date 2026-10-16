@@ -120,7 +120,9 @@ def prepare(spec,inputs,frames,*,grid_builder):
     if 'local_observed_evidence' in grid:
         grid['local_observed_evidence']['event_input_kind']='saved_official_DBN_decoded_events'
     index=bisect.bisect_right(arrays['downbeat'],interval[0])-1
-    require(0<=index<len(arrays['downbeat'])-1 and interval[1]<=arrays['downbeat'][index+1])
+    require(0<=index<len(arrays['downbeat'])-1 and interval[0]<arrays['downbeat'][index+1])
+    # A main vocal word may sustain across a barline; its observed onset chooses the bar.
+    if not main_mode:require(interval[1]<=arrays['downbeat'][index+1])
     require(index in grid.get('qualifying_local_four_bar_start_indices',range(len(arrays['downbeat'])-4)))
     cue={'cue_source_frame':arrays['downbeat'][index],'onset_frame':interval[0],'previous_bar_frame':arrays['downbeat'][index-1] if index else None,
         'pickup_frames':0,'one_bar_pickup_available':index>0,'status':'estimated','word_onset_verified':False,'method':('labelled '+section['label'].title()+str(section['occurrence'])+' estimated first-word containing DBN bar' if main_mode else 'labelled Verse1 estimated first-word containing DBN bar'),
@@ -128,5 +130,12 @@ def prepare(spec,inputs,frames,*,grid_builder):
     evidence={'policy':spec['policy'],'inputs':pins,'original_source_identity':original,'normalized_source_identity':inputs['source'],
         'vocal_source_identity':inputs['vocals'],'selected_section_id':spec['section_id'],'selected_candidate':chosen,'metric_resolution':m['metric_resolution'],
         'earlier_labelled_context':[s['section_id'] for s in a['sections'] if s.get('label')=='intro'],'musical_acceptance':False,'professional_audio_review_passed':False}
-    if main_mode:evidence['main_section_selection']=main_selection
+    if main_mode:
+        evidence['main_section_selection']=main_selection
+        evidence['first_word_bar_relation']={
+            'selection_rule':'observed_word_onset_containing_DBN_bar',
+            'first_word_interval_frames':list(interval),
+            'containing_bar_frames':[arrays['downbeat'][index],arrays['downbeat'][index+1]],
+            'crosses_next_barline':interval[1]>arrays['downbeat'][index+1],
+            'full_word_interval_preserved':True,'onset_relocated':False,'later_fit_search_performed':False}
     check_unchanged(spec,evidence);return grid,cue,evidence

@@ -187,3 +187,11 @@ only when it belongs uniquely to that source line and at least two later
 canonical complete lines support the order. Word-boundary aliases retain exact
 whole-line letters. Reconstruct original full/context evidence and preserve
 the selected chorus before any real render; do not synthesize ASR proof.
+
+
+DJAI-047 correction: a sung word can cross a bar line. Select the bar containing
+the observed vocal-word START, preserve its complete original interval and
+audio, and record the crossing. Do not reject solely because that word ends
+in the following bar; retain the independent grid qualification and source
+evidence. A lyric section start and a sustained edit-entry decision remain
+distinct, so this correction does not admit an isolated opening tag.

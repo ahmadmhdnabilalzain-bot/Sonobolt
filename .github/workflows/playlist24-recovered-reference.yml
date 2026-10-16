@@ -1,8 +1,8 @@
-name: Replay recovered reference openings and render Enter Sandman
+name: Preserve sung words crossing bar lines and render Enter Sandman
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
-    paths: [development/playlist24-engine/RECOVERED-REFERENCE-MANIFEST.json]
+    paths: [development/playlist24-engine/WORD-CROSSBAR-MANIFEST.json]
 permissions:
   contents: read
   actions: read
@@ -34,7 +34,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='81cae93adf8c0f3846a09f866309415646cf5556';name='development/playlist24-engine/RECOVERED-REFERENCE-MANIFEST.json'
+          parent='cbfbeba6fec04bc26619de84ec19b746a46fd4c6';name='development/playlist24-engine/WORD-CROSSBAR-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -155,7 +155,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-recovered-reference-metadata-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-word-crossbar-metadata-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/CUT-WINDOW-CHECK.json
             verification/word-boundary-tests.xml
@@ -178,7 +178,7 @@ jobs:
       - if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-recovered-reference-audio-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-word-crossbar-audio-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/recovered-reference-render/render/export/full.wav
             ${{ runner.temp }}/recovered-reference-render/render/export/full.mp3
