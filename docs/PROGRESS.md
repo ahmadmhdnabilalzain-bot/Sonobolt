@@ -8575,3 +8575,34 @@ mastering or audio guard is changed; the same98-control caller reruns the
 existing case05 arrangement with fresh source authority. The original failed
 actual receipt is preserved in evidence/playlist24/20261016. Fresh controls,
 real output, independent review and exact-head source CI remain required.
+
+
+## 16 October: reproduced source pickup; recover a refused ending clock
+
+At749ddfe0, CI38858855273 passed Linux and Windows. Actual case05 replay
+38858849757 passed98 unique controls and all six original guarded phases.
+Fresh selected inputs and all seven normalized file identities match retained
+evidence. The17.78s eight-bar intro retains the0.60s pickup beneath bar8 with
+cue9.20s; donor, counted construction and terminal selection match the old
+candidate. Original post-cue body and saved vocals through EOF pass reference
+and PCM checks. Final uniform gain is-8.9dB and both exports are-3.2dBTP.
+The master tried-8.8 then-8.9 as separate constant-gain encoding attempts, not
+cascaded section gains. MP3 bytes match the historical export. WAV container
+bytes differ but whole gained/source PCM hashes match. No local media fetched.
+
+The intro M/S checks pass(+1.7/+0.6LU); the outro remains failed(-2.8/-7.3LU).
+This file is a reproducible engineering reference, not complete preparation or
+listening acceptance. The new receipt preserves that distinction and all guard,
+source, cleanup and export identities. docs/PLAYLIST24-STATUS.md gives the
+fixed-cohort file counts without promoting generated files to accepted tracks.
+
+Case01's retained refusal has a specific clock defect. Its small0 outro ends
+with irregular four-interval beat spacings1/3/4/4 and bar widths that do not
+fit the donor under the existing3% rule. The already retained final0 rhythm
+on the same source has four4-beat intervals of124362frames each. A new thin
+workflow tries that unchanged observed report as both explicit stage clocks,
+preserving the old refusal and small0 report. No new model, projected event,
+algorithm or relaxed tolerance is used. The runner must freshly select the
+cue/donor/ending and pass original-body/full-EOF/reference/peak/gain/readback
+checks. No predicted cut timestamp is supplied to the renderer. Fresh actual
+results and successor source CI remain pending; no musical or merge clearance.

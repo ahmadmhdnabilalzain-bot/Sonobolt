@@ -264,3 +264,18 @@ Do not treat that failed run as an audio judgment, remove a failing control,
 or grant current-head acceptance from the earlier source-only review. The
 same bounded existing-pickup workflow must pass fresh controls and actual
 export/readback/independent verification on its successor head.
+
+
+DJAI-015/024/025/026/035/036 update:749ddfe0 has fresh98-control and actual05
+construction evidence plus Linux/Windows source CI. Its protected pickup and
+uniform master reproduce the old candidate; the outro loudness advisory still
+fails. Do not call that file fully accepted or equate peak normalization with
+perceived loudness. Preserve original dynamics and separate any future generated
+outro level correction from the song body and final uniform master.
+
+DJAI-016/022/035/036/046 implementation trial: case01 reuses a different genuine
+saved clock as its explicit ending input, leaving the failed report unchanged.
+The existing regular-bar guard remains in force. Fresh actual reference/body/
+EOF/peak checks must establish the result; a regular retained clock alone is
+not musical phase truth or a successful edit. This is a one-case recovery proof
+before any generic clock-candidate selection, not a song-specific product rule.

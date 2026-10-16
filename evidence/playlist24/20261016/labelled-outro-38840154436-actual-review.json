@@ -1,0 +1,345 @@
+{
+  "JUnit": {
+    "errors": 0,
+    "failed": 0,
+    "identity": {
+      "bytes": 7193,
+      "sha256": "fa433c290bf7ef92447b9ed121ac38035d1756f0fc0c069833558f634cde02a2"
+    },
+    "skipped": 0,
+    "unique_passed": 43
+  },
+  "actual": {
+    "conclusion": "success",
+    "event": "push",
+    "head_branch": "codex/labelled-outro-render-20261016",
+    "head_sha": "99383790b46dcecca0e45275b6dacf33f905a8ef",
+    "id": 38840154436,
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "admissions": {
+    "NATIVE-ADMISSION.json": {
+      "CRC_passed": true,
+      "artifact": 12018521549,
+      "bytes": 83494164,
+      "head": "88a803c13fd6f6e1d48d5f87050fa2357b6c5c21",
+      "members": 29,
+      "run": 38832708685,
+      "sha256": "9609ce5a2330e38dc6463295420f76b5c3803383093c9337009e60f1569cbc21"
+    },
+    "RENDER-ADMISSION.json": [
+      {
+        "CRC_passed": true,
+        "artifact": 12017748813,
+        "bytes": 756452,
+        "head": "88a803c13fd6f6e1d48d5f87050fa2357b6c5c21",
+        "label": "saved",
+        "members": 63,
+        "run": 38832708685,
+        "sha256": "eedc334e73a8448b993f0c594dea26702f620ad94e9afe884dfabc7fab6c8c50"
+      },
+      {
+        "CRC_passed": true,
+        "artifact": 12019011141,
+        "bytes": 70416,
+        "head": "e1a7d35aa30578919c603a779753498b3321f92f",
+        "label": "core",
+        "members": 33,
+        "run": 38835415663,
+        "sha256": "2ff03af8e0e0c58f639c43ffecc92897bec55b5c44241e2e7a59a554b03c2b61"
+      }
+    ]
+  },
+  "audio_artifact_requested": false,
+  "compact": {
+    "all_member_CRC_passed": true,
+    "artifact_id": 12021221430,
+    "attempt": 1,
+    "bytes": 199231,
+    "elapsed_seconds": 3.765,
+    "head": "99383790b46dcecca0e45275b6dacf33f905a8ef",
+    "media_artifact_requested": false,
+    "member_count": 25,
+    "official_digest_match": true,
+    "run": 38840154436,
+    "safe_paths_and_no_symlinks": true,
+    "sha256": "65af54e953903134ec5ab9156fed145ef45497bd497bd39ef7e120a86a4a20d1"
+  },
+  "decision": "ACTUAL_DECLARED_CUT_ENGINEERING_CANDIDATE_METADATA_VERIFIED",
+  "guards": [
+    {
+      "elapsed_seconds": 75.114676134,
+      "identity": {
+        "bytes": 18981,
+        "sha256": "0d43dc6941efd7770ecb40537ec4219e48757f1d76531abaf40517f48779202e"
+      },
+      "launch_source_hashes_match_exact_head": true,
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-76a03d31bd734d81bf56bad93c9870fd/result.json",
+      "peak_process_tree_rss_mib": 1377.44921875,
+      "returncode": 0,
+      "source_count": 124,
+      "source_inventory_unchanged": true,
+      "status": "complete",
+      "streams_hash_verified": true
+    },
+    {
+      "elapsed_seconds": 2.8646649539999984,
+      "identity": {
+        "bytes": 19035,
+        "sha256": "7ba4e02fdb3e72347431ddaa43121dac55a8c5fd24a540ed9e96c07a72a2447a"
+      },
+      "launch_source_hashes_match_exact_head": true,
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-8951bb792e2c4cb5a5db23dc403c29ca/result.json",
+      "peak_process_tree_rss_mib": 211.68359375,
+      "returncode": 0,
+      "source_count": 124,
+      "source_inventory_unchanged": true,
+      "status": "complete",
+      "streams_hash_verified": true
+    },
+    {
+      "elapsed_seconds": 0.21003000000000327,
+      "identity": {
+        "bytes": 18857,
+        "sha256": "e0052cd2a0b3bb3902a8a3da3968d9478e92f882f1263ea06ee5abd29b46c99c"
+      },
+      "launch_source_hashes_match_exact_head": true,
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-d43aedb00ff3450faca2fe819fa9d2cb/result.json",
+      "peak_process_tree_rss_mib": 6.51171875,
+      "returncode": 0,
+      "source_count": 124,
+      "source_inventory_unchanged": true,
+      "status": "complete",
+      "streams_hash_verified": true
+    }
+  ],
+  "limits": [
+    "Partial final-reference-line match establishes an estimated candidate only, not complete lyric/phrase end.",
+    "Near-cut saved vocal-stem observations are quiet but do not establish absence of all original voices, leakage or semantic word safety.",
+    "Original cut..EOF is explicitly omitted. This differs from earlier full-EOF policy and is not silently reported as full vocal-tail preservation.",
+    "New outro legacy momentary advisory fails3LU by0.3LU; retained separately, not waived as musical approval.",
+    "Producer reconstruction/body/peak/PCM measurements were metadata-verified; no local audio replay or audition.",
+    "No independent musical meter/phase, taste, professional qualification or merge clearance."
+  ],
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "render": {
+    "common_source_PCM_sha256": "c8026152306e5c3bbd594f911476706c355ee1ea5bf1c0eacb0d44e613489ef2",
+    "cue": {
+      "cue_source_frame": 3316320,
+      "first_word_interval_frames": [
+        3338370,
+        3364830
+      ],
+      "legacy_RMS_voice_guard_applied": false,
+      "method": "labelled Verse1 estimated first-word containing DBN bar",
+      "one_bar_pickup_available": true,
+      "onset_frame": 3338370,
+      "pickup_frames": 0,
+      "previous_bar_frame": 3189312,
+      "section_id": "verse_1",
+      "source_semantics_verified": false,
+      "status": "estimated",
+      "word_onset_verified": false
+    },
+    "cut": {
+      "entry_frame": 12176892,
+      "latest_final_reference_line": 76,
+      "latest_matched_word_end_frame": 12158370,
+      "physical_vocal_tail_verified": false,
+      "policy": "after_third_chorus_candidate_v1",
+      "previous_bar_frame": 12048120,
+      "proposal_identity": {
+        "bytes": 3587,
+        "sha256": "fbc18ad59f5dbcacab80fff0044bbe97fa84dbbe47c15109012609205c20ad86"
+      },
+      "seconds": 276.12,
+      "section_end_verified": false,
+      "selected_next_DBN_after_estimated_word": true,
+      "terminal_proofs": 3
+    },
+    "donor": {
+      "bar_offsets_frames": [
+        0,
+        127008,
+        254898,
+        381906,
+        509796,
+        636804,
+        764694,
+        892584,
+        1019592
+      ],
+      "drum_rms": 0.0923962602618603,
+      "eight_bar_other_spectrum_repeat_cosine": 0.9658823025138802,
+      "eight_bar_rhythm_repeat_cosine_minimum": 0.913122670952814,
+      "other_rms": 4.229085236861627e-06,
+      "repeat": 1,
+      "score": 0.021808618352044763,
+      "score_kind": "heuristic_lower_accompaniment_and_drum_level_variation",
+      "source_end_frame": 11282544,
+      "source_start_frame": 10262952,
+      "status": "estimated",
+      "vocal_absence_established": false
+    },
+    "duration_seconds": 247.16,
+    "exports": {
+      "full.mp3": {
+        "bytes": 9888958,
+        "meter": {
+          "complete_source_duration_seconds": 247.16,
+          "integrated_lufs": -19.1,
+          "limitations": [
+            "Below-gate and sub-400ms loudness is unavailable.",
+            "Short recordings may not characterize loudness range meaningfully.",
+            "Channel layout follows decoder metadata or its layout inference.",
+            "This measures loudness and headroom, not perceived musical energy."
+          ],
+          "loudness_range_lu": 2.4,
+          "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+          "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+          "status": "measured",
+          "true_peak_dbfs": -3.1
+        },
+        "sha256": "77ad419228d8b06df2985e55d94420c35b67e02471ae8e3827819f577a42e8d0"
+      },
+      "full.wav": {
+        "bytes": 87198136,
+        "meter": {
+          "complete_source_duration_seconds": 247.16,
+          "integrated_lufs": -19.1,
+          "limitations": [
+            "Below-gate and sub-400ms loudness is unavailable.",
+            "Short recordings may not characterize loudness range meaningfully.",
+            "Channel layout follows decoder metadata or its layout inference.",
+            "This measures loudness and headroom, not perceived musical energy."
+          ],
+          "loudness_range_lu": 2.4,
+          "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+          "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+          "status": "measured",
+          "true_peak_dbfs": -3.1
+        },
+        "sha256": "efc643cf335b14c7e944e328e588d2ad4e4852f4637032cb5ddbff23c5bdd03c"
+      }
+    },
+    "handoff_advisories": {
+      "intro": {
+        "cue_seconds": 23.12,
+        "momentary_delta_lu": -2.3999999999999986,
+        "short_term_delta_lu": -0.7000000000000028,
+        "status": "passed_engineering_policy"
+      },
+      "outro": {
+        "cue_seconds": 224.04,
+        "momentary_delta_lu": -3.3000000000000007,
+        "short_term_delta_lu": -0.8000000000000007,
+        "status": "failed"
+      }
+    },
+    "master": {
+      "attempts": 1,
+      "gain_db": -5.9,
+      "gain_linear": 0.5069907082747043,
+      "limiting_or_compression": false,
+      "pcm_audit_status": "passed_uniform_gain_equivalence",
+      "whole_saved_PCM_uniform_gain_hash_equivalence": true
+    },
+    "original_body_verified_frames": 8796186,
+    "original_native_geometry": {
+      "channels": 2,
+      "container_duration_seconds": 327.792,
+      "duration_seconds": 327.76127083333336,
+      "frames": 15732541,
+      "method": "native_decoded_frame_count",
+      "sample_rate_hz": 48000
+    },
+    "output_frames": 10899756,
+    "physical_boundary_observation": {
+      "after_100ms_RMS_dbfs": -74.85181475857459,
+      "before_100ms_RMS_dbfs": -73.7409567022369,
+      "boundary_10ms_sample_peak_dbfs": -68.09441705785433,
+      "cut_frame": 12176892,
+      "method": "actual_saved_vocal_stem_100ms_sides_and_10ms_boundary",
+      "sample_rate_hz": 44100,
+      "section_end_verified": false,
+      "semantic_vocal_end_verified": false
+    },
+    "ranges": {
+      "final_sweep_output_range_frames": [
+        13132980,
+        13196484
+      ],
+      "future_original_vocals_added": false,
+      "inserted_gap_frames": 0,
+      "omitted_source_range_frames": [
+        12176892,
+        14454273
+      ],
+      "original_full_EOF_preserved": false,
+      "outro_bars": 8,
+      "outro_frames": 1019592,
+      "outro_output_range_frames": [
+        12176892,
+        13196484
+      ],
+      "pre_sweep_source_range_frames": [
+        12112506,
+        12176892
+      ],
+      "retained_source_range_frames": [
+        0,
+        12176892
+      ],
+      "saved_vocal_unity_gain_until_cut": true,
+      "unchanged_source_prefix_range_frames": [
+        0,
+        12112506
+      ]
+    },
+    "reference": {
+      "accepted": true,
+      "actual_and_reference_PCM_identity_equal": true,
+      "dry_prebar_energy": {
+        "applicable": true,
+        "effect_and_saved_vocals_excluded": true,
+        "floor_dB": -3,
+        "passed": true,
+        "policy_origin": "existing project min-original-dry/periodic-bed RMS heuristic; not a production standard",
+        "ratio_dB": 0.8873762877629942
+      },
+      "identity": {
+        "bytes": 1409,
+        "sha256": "bb7fd5cf1ab3718c2a0a09523cbf500c9a6fffda9efb541816ce3bb272386337"
+      },
+      "policy": "declared_labelled_cut_eight_bar_reference_v1",
+      "status": "passed_declared_cut_construction"
+    },
+    "result_identity": {
+      "bytes": 1012324,
+      "sha256": "b33d0b1214ecdd7effd081faf36d6bb3039e4dd5413795d51cd6f8f10437dd9b"
+    },
+    "seven_current_normalized_roles_match_prior_PCM_file_clock_identities": true,
+    "source_frames": 14454273,
+    "source_original_identity": {
+      "bytes": 7981864,
+      "sha256": "bb9b9b2d7cf2b08460a312a91476fa7834b627123910a52f1fd3720c17a2831c"
+    },
+    "status": "rendered_engineering_candidate",
+    "wrapper_identity": {
+      "bytes": 3177,
+      "sha256": "1d0e91a365cf585277d1ef7cedf0256e57067fadc0f4c9d57facad6ed88b3819"
+    }
+  },
+  "replay": {
+    "DBN_phase_verified": false,
+    "all_candidate_support_extents_disjoint": true,
+    "identity": {
+      "bytes": 1620717,
+      "sha256": "4672f9d1a19a709e66a28c27de976b3a9a9e64b3fbe925fda5f666ec95fd83fa"
+    },
+    "input_metadata_rejoined": 8,
+    "raw_token_hits_replayed": 1360
+  }
+}
