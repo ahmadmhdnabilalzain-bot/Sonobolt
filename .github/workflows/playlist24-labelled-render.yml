@@ -1,7 +1,7 @@
-name: Render saved track with labelled verse entry
+name: Render labelled verse entry and third-chorus outro candidate
 on:
   push:
-    branches: [codex/labelled-entry-render-20261016]
+    branches: [codex/labelled-outro-render-20261016]
 permissions:
   contents: read
   actions: read
@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='f4be0713c455509542e5407e4bb916849ff3b5e0';name='development/playlist24-engine/LABELLED-RENDER-MANIFEST.json'
+          parent='24bf29212323f677684e3c739588e03cffc96624';name='development/playlist24-engine/LABELLED-OUTRO-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -49,6 +49,9 @@ jobs:
           development/playlist24-engine/test_labelled_entry.py
           development/playlist24-engine/test_runner.py
           development/lyric-section-agent/test_labelled_match.py
+          development/playlist24-engine/test_labelled_outro.py
+          development/playlist24-engine/test_labelled_outro_integration.py
+          development/playlist24-engine/test_propose_cut.py
           --junitxml=verification/labelled-render-tests.xml
       - name: Admit saved words and current analysis metadata
         env:
@@ -141,6 +144,8 @@ jobs:
             ${{ runner.temp }}/NATIVE-ADMISSION.json
             ${{ runner.temp }}/labelled-replay/*.json
             ${{ runner.temp }}/labelled-render/RENDER-RESULT.json
+            ${{ runner.temp }}/labelled-render/CUT-PROPOSAL.json
+            ${{ runner.temp }}/labelled-render/VOCAL-BOUNDARY.json
             ${{ runner.temp }}/labelled-render/inputs/common/NORMALIZATION-RESULT.json
             ${{ runner.temp }}/labelled-render/render/*.json
             ${{ runner.temp }}/labelled-render/render/export/RESULT.json

@@ -42,6 +42,7 @@ OWNED_REASON_CODES = frozenset({
 DIAGNOSTIC_SOURCE_PATHS = (
     'development/playlist24-engine/runner.py',
     'development/playlist24-engine/labelled_entry.py',
+    'development/playlist24-engine/labelled_outro.py',
     'development/playlist24-engine/reference_handoff.py',
     'development/playlist24-engine/tail_transition.py',
     'development/mvsep-intro-loop/runner.py', 'development/mvsep-outro-loop/runner.py',
@@ -384,7 +385,7 @@ def load_tail_transition(repo):
 
 
 def load_ending_component(repo,name):
-    if name not in ('ending_pulse','tail_endpoint_probe','labelled_entry'):
+    if name not in ('ending_pulse','tail_endpoint_probe','labelled_entry','labelled_outro'):
         raise ValueError('unsupported_explicit_tail_policy')
     path=Path(repo)/'development/playlist24-engine'/(name+'.py')
     spec=importlib.util.spec_from_file_location('playlist24_'+name,path)
@@ -434,6 +435,43 @@ def decode(path, destination):
     return validate_pcm(value)
 
 
+def prepare_labelled_outro(spec,entry,grid,inputs,frames):
+    """Validate a caller-proposed cut; no claim that the whole chorus ends here."""
+    def require(value):
+        if not value:raise ValueError('labelled_outro_binding_invalid')
+    require(isinstance(entry,dict) and isinstance(spec,dict) and set(spec)=={'policy','cut_frame','previous_bar_frame','alignment'})
+    require(spec['policy']=='after_third_chorus_candidate_v1' and grid.get('events_inferred_by_decoder') is True)
+    require(grid.get('source_sha256')==inputs['source']['sha256'] and grid.get('metric_analysis_identity')==entry['inputs']['metric'])
+    row=spec['alignment'];require(isinstance(row,dict) and set(row)=={'path','sha256'})
+    path=Path(row['path']);require(not path.is_symlink() and path.is_file() and path.stat().st_size<=16*1024**2)
+    before=identity(path);require(before['sha256']==row['sha256'] and before==entry['inputs']['alignment'])
+    a=json.loads(path.read_bytes());require(identity(path)==before)
+    require(a.get('schema')=='labelled_section_alignment_v1' and a.get('musical_acceptance') is False and a.get('renderer_activation') is False)
+    require({k:a['original_source'][k] for k in ('bytes','sha256')}==entry['original_source_identity'])
+    require(a['vocal_source']==dict(inputs['vocals'],frames=frames,sample_rate_hz=RATE))
+    sections=[(i,s) for i,s in enumerate(a['sections']) if s.get('label')=='chorus' and type(s.get('occurrence')) is int and s['occurrence']==3]
+    require(len(sections)==1);index,section=sections[0];selected=section.get('selected_candidate')
+    require(section.get('status')=='estimated' and isinstance(selected,dict) and selected in section['candidates'])
+    start=selected['start_word_interval_frames'][0];upper=section['unique_neighbor_bounds_frames'][1]
+    require(type(start) is int and type(upper) is int and 0<=start<upper<=frames)
+    hits=[h for h in a['line_matches'] if h['section_index']==index and start<=h['start_word_interval_frames'][0]<upper]
+    require(len(hits)>0);ends=[]
+    for hit in hits:
+        extent=hit['matched_extent_frames'];require(isinstance(extent,list) and len(extent)==2 and all(type(x) is int for x in extent) and start<=extent[0]<extent[1]<=frames)
+        proof=hit['proof'];require(isinstance(proof.get('raw_report_identity'),dict) and isinstance(proof.get('source_identity'),dict))
+        for pin in (proof['raw_report_identity'],proof['source_identity']):
+            require(type(pin.get('bytes')) is int and pin['bytes']>0 and isinstance(pin.get('sha256'),str) and len(pin['sha256'])==64 and all(c in '0123456789abcdef' for c in pin['sha256']))
+        ends.append(extent[1])
+    last=max(ends);cut=spec['cut_frame'];previous=spec['previous_bar_frame'];anchors=grid['downbeat_frames']
+    require(type(cut) is int and type(previous) is int and 0<=previous<last<=cut<=frames)
+    require(cut in anchors and anchors.index(cut)>0 and anchors[anchors.index(cut)-1]==previous)
+    return {'policy':'after_third_chorus_candidate_v1','entry_frame':cut,'previous_bar_frame':previous,
+        'unchanged_source_prefix_end_frame':previous+(cut-previous)//2,'alignment_identity':before,'selected_section_id':section['section_id'],
+        'last_matched_word_end_frame':last,'matched_context_hit_count':len(hits),'matched_context_evidence':hits,
+        'omitted_source_range_frames':[cut,frames],'section_end_verified':False,'physical_vocal_tail_verified':False,
+        'musical_acceptance':False,'professional_audio_review_passed':False}
+
+
 def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', grid_policy='global'):
     """Prepare an intro+outro candidate from five local files; no provider calls."""
     from djai.intro_audio import apply_uniform_output_gain, source_drum_sweep
@@ -444,6 +482,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     if grid_policy not in ('global','local_observed'):
         raise ValueError('unsupported_explicit_grid_policy')
     if tail_policy not in ('legacy','terminal_transition','terminal_candidates','ending_pulse','terminal_endpoint'):
+        raise ValueError('unsupported_explicit_tail_policy')
+    if 'labelled_outro' in job and 'outro_rhythm' in job:
         raise ValueError('unsupported_explicit_tail_policy')
     root = Path(root)
     root.mkdir(parents=True,exist_ok=False)
@@ -588,67 +628,103 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         junction.update(source_cue_frame=cue_frame,source_pickup_available_frames=cue_frame,
             original_body_PCM_identity_before_global_gain=True,
             method='actual_short_opening_pickup_no_fabricated_source_preroll')
-    tail=outro.analyze_tail(source,drums,other,vocals,RATE,
-        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
-    save_json(root/'TAIL-MEASUREMENTS.json',tail)
+    labelled_outro=None
     offsets=donor['bar_offsets_frames']
     if donor['repeat']==2:
         offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
-    if tail_policy=='legacy':
-        selection=outro.select_tail_entry(tail,len(base))
-    elif tail_policy in ('ending_pulse','terminal_endpoint'):
-        endpoint,hashes=runtime_endpoint(repo,paths,identities,arrays,outro.pcm_hash)
-        save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
-        endpoint_kwargs=({'terminal_event_fallback':True} if tail_policy=='terminal_endpoint' else {})
-        selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
-            endpoint_report=endpoint,grid=tail_grid,bed_bar_offsets_frames=offsets,
-            maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
-            expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
-            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
-            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],**endpoint_kwargs)
-        if tail_policy=='terminal_endpoint' and (selection.get('policy')!='ending_pulse_terminal_endpoint_v2'
-                or type(selection.get('policy_version')) is not int or selection['policy_version']!=2):
-            raise ValueError('terminal_endpoint_policy_not_verified')
+    if 'labelled_outro' in job:
+        if review_policy!='reference_engineering':
+            raise ValueError('unsupported_explicit_review_policy')
+        selection=prepare_labelled_outro(job['labelled_outro'],labelled,grid,identities,len(source))
+        save_json(root/'LABELLED-OUTRO-SELECTION.json',selection)
+        tail_width=selection['entry_frame']-selection['previous_bar_frame']
+        half_width=tail_width-tail_width//2
+        final_width=offsets[-1]-offsets[-2];final_half=final_width-final_width//2
+        tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,half_width,0) if sweep_row else
+            source_drum_sweep(drums[start:end],RATE,half_width,0))
+        final_effect,final_effect_info=(intro.fit_whoosh(sweep,sweep_rate,final_half,0) if sweep_row else
+            source_drum_sweep(drums[start:end],RATE,final_half,0))
+        component=load_ending_component(repo,'labelled_outro')
+        cut_kwargs=dict(cut_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+            observed_downbeats_frames=grid['downbeat_frames'],bed_bar_offsets_frames=offsets,
+            original_identity=labelled['original_source_identity'])
+        raw_source,tail_join=component.assemble(source,vocals,base,tail_effect,final_effect,RATE,**cut_kwargs)
+        reference_handoff=component.review(source,vocals,base,raw_source,tail_effect,final_effect,RATE,**cut_kwargs)
+        save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+        if (reference_handoff.get('accepted') is not True or reference_handoff.get('status')!='passed_declared_cut_construction'
+                or reference_handoff.get('policy')!='declared_labelled_cut_eight_bar_reference_v1'
+                or reference_handoff.get('section_end_verified') is not False
+                or reference_handoff.get('musical_acceptance') is not False
+                or reference_handoff.get('professional_audio_review_passed') is not False):
+            raise ValueError('pre_master_reference_handoff_not_accepted')
+        labelled_outro={'selection':selection,'final_effect':final_effect_info,'source_cut_is_explicit_candidate':True,
+            'section_end_verified':False,'physical_vocal_tail_verified':False}
+        save_json(root/'LABELLED-OUTRO.json',labelled_outro)
     else:
-        module=load_tail_transition(repo)
-        selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
-        selection=selector(tail,len(base),
-            bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
-            expected_source_frames=len(source),expected_rate=RATE,
-            expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
-            expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
-    tail_width=selection['entry_frame']-selection['previous_bar_frame']
-    tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
-        source_drum_sweep(drums[start:end],RATE,tail_width,0))
-    # Same actual selected bed, no original fullmix vocal pickup in this copy.
-    remaining=selection['entry_frame']+len(base)-len(source)
-    raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
-        entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
-        observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
-        end_fade_frames=min(round(.1*RATE),remaining))
-    reference_handoff=None
-    if review_policy=='reference_engineering':
-        reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
+        tail=outro.analyze_tail(source,drums,other,vocals,RATE,
+            observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
+        save_json(root/'TAIL-MEASUREMENTS.json',tail)
+        offsets=donor['bar_offsets_frames']
+        if donor['repeat']==2:
+            offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
+        if tail_policy=='legacy':
+            selection=outro.select_tail_entry(tail,len(base))
+        elif tail_policy in ('ending_pulse','terminal_endpoint'):
+            endpoint,hashes=runtime_endpoint(repo,paths,identities,arrays,outro.pcm_hash)
+            save_json(root/'ENDPOINT-MEASUREMENTS.json',endpoint)
+            endpoint_kwargs=({'terminal_event_fallback':True} if tail_policy=='terminal_endpoint' else {})
+            selection=load_ending_component(repo,'ending_pulse').select_with_ending_pulse(tail,len(base),
+                endpoint_report=endpoint,grid=tail_grid,bed_bar_offsets_frames=offsets,
+                maximum_end_fade_frames=round(.1*RATE),expected_source_frames=len(source),expected_rate=RATE,
+                expected_source_pcm_sha256=hashes['source'],expected_drums_pcm_sha256=hashes['drums'],
+                expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+                expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],**endpoint_kwargs)
+            if tail_policy=='terminal_endpoint' and (selection.get('policy')!='ending_pulse_terminal_endpoint_v2'
+                    or type(selection.get('policy_version')) is not int or selection['policy_version']!=2):
+                raise ValueError('terminal_endpoint_policy_not_verified')
+        else:
+            module=load_tail_transition(repo)
+            selector=(module.select_tail_transition if tail_policy=='terminal_transition' else module.select_tail_candidates)
+            selection=selector(tail,len(base),
+                bed_bar_offsets_frames=offsets, maximum_end_fade_frames=round(.1*RATE),
+                expected_source_frames=len(source),expected_rate=RATE,
+                expected_vocal_pcm_sha256=outro.pcm_hash(vocals),
+                expected_observed_downbeats_frames=tail_grid['downbeat_frames'][-13:])
+        tail_width=selection['entry_frame']-selection['previous_bar_frame']
+        tail_effect,tail_effect_info=(intro.fit_whoosh(sweep,sweep_rate,tail_width,0) if sweep_row else
+            source_drum_sweep(drums[start:end],RATE,tail_width,0))
+        # Same actual selected bed, no original fullmix vocal pickup in this copy.
+        remaining=selection['entry_frame']+len(base)-len(source)
+        raw_source,tail_join=outro.assemble_outro(source,vocals,base,tail_effect,RATE,
             entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
             observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
             end_fade_frames=min(round(.1*RATE),remaining))
-        if isinstance(reference_handoff,dict):
-            reference_handoff['incoming_grid']={key:tail_grid[key] for key in
-                ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
-            save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
-        if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
-                or reference_handoff.get('status')!='passed_reference_engineering_contract'
-                or reference_handoff.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
-                or type(reference_handoff.get('policy_version')) is not int
-                or reference_handoff['policy_version']!=1
-                or reference_handoff.get('musical_acceptance') is not False
-                or reference_handoff.get('professional_qualified') is not False):
-            raise ValueError('pre_master_reference_handoff_not_accepted')
+        reference_handoff=None
+        if review_policy=='reference_engineering':
+            reference_handoff=load_reference(repo).review_outro(source,vocals,base,raw_source,tail_effect,RATE,
+                entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+                observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+                end_fade_frames=min(round(.1*RATE),remaining))
+            if isinstance(reference_handoff,dict):
+                reference_handoff['incoming_grid']={key:tail_grid[key] for key in
+                    ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
+                save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+            if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
+                    or reference_handoff.get('status')!='passed_reference_engineering_contract'
+                    or reference_handoff.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
+                    or type(reference_handoff.get('policy_version')) is not int
+                    or reference_handoff['policy_version']!=1
+                    or reference_handoff.get('musical_acceptance') is not False
+                    or reference_handoff.get('professional_qualified') is not False):
+                raise ValueError('pre_master_reference_handoff_not_accepted')
     if selection['previous_bar_frame']<=cue_frame:
         raise ValueError('intro_and_outro_edit_regions_overlap')
     raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
     if labelled is not None:
         labelled_module.check_unchanged(job['labelled_entry'],labelled)
+    if labelled_outro is not None:
+        if identity(Path(job['labelled_outro']['alignment']['path']))!=selection['alignment_identity']:
+            raise ValueError('rhythm_file_identity_mismatch')
     sf.write(root/'unmastered.wav',raw,RATE,subtype='FLOAT')
     mastering=master_peak_copy(root/'unmastered.wav',root/'master',ceiling_dbfs=-3.,
         export_mp3=True,normalize_peak=True)
@@ -657,7 +733,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         shutil.copyfile(mastering[key],export/name)
     saved,saved_rate=sf.read(export/'full.wav',dtype='float32',always_2d=True)
     gain=mastering['applied_gain_linear']
-    body_end=selection['previous_bar_frame']
+    body_end=selection.get('unchanged_source_prefix_end_frame',selection['previous_bar_frame'])
     expected=apply_uniform_output_gain(source[cue_frame:body_end],gain,allow_boost=True)
     actual=saved[len(base):len(base)+body_end-cue_frame]
     if saved_rate!=RATE or not np.array_equal(actual,expected):
@@ -671,6 +747,9 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             raise ValueError('rhythm_file_identity_mismatch')
     if labelled is not None:
         labelled_module.check_unchanged(job['labelled_entry'],labelled)
+    if labelled_outro is not None:
+        if identity(Path(job['labelled_outro']['alignment']['path']))!=selection['alignment_identity']:
+            raise ValueError('rhythm_file_identity_mismatch')
     verify_reused_source(repo)
     outro_output_frame=len(base)+selection['entry_frame']-cue_frame
     handoffs={name:audit_intro_handoff(export/'full.wav',frame)
@@ -709,6 +788,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_publication_identity']=identity(root/'GRID.json')
     if outro_clock is not None:
         result['outro_clock']=outro_clock
+    if labelled_outro is not None:
+        result['labelled_outro']=labelled_outro
     if labelled is not None:
         result['labelled_entry']=labelled
         result['limitations'].append('Explicit labelled Verse1 entry uses estimated ASR and DBN clocks; the legacy RMS cue guard was not applied or asserted to pass.')

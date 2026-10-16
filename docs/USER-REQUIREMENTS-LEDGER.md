@@ -97,6 +97,15 @@ No old RMS guard pass is asserted. Full-EOF outro remains separate from required
 after-third-chorus mode (DJAI-022/024). The30-song baseline is unchanged until
 fresh integrated outputs and their refusals are verified.
 
+### Third-chorus cut construction
+
+DJAI-022/023/024: an explicit estimated Chorus3 cut route is staged separately
+from the full-EOF outro. Original file/ranges stay recorded; the exact intro
+bed supplies eight outro bars and both sweeps stay inside their half bars.
+Final-line phrase evidence proposes the saved DBN cut; actual vocal-boundary
+measurements and construction checks remain distinct from section-end truth.
+Fresh integrated cloud verification and broader30-track coverage are pending.
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

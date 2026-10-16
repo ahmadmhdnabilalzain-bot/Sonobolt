@@ -1,0 +1,51 @@
+{
+  "files": {
+    ".github/workflows/playlist24-labelled-render.yml": {
+      "bytes": 10664,
+      "sha256": "8dad5e00a9485a1d0b31b4742b636d1ac6f3e0a7a3b85ff11ac53085d0551288"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 7737,
+      "sha256": "c9a3355bb764ace06003dd8518c9b6347d07cf9334483bb77e2ede8895ca494b"
+    },
+    "development/playlist24-engine/labelled_outro.py": {
+      "bytes": 6930,
+      "sha256": "d127275e799623f11b893d83f889c8378ff6c4e7131b957845be5f2c4ae4efd9"
+    },
+    "development/playlist24-engine/propose_cut.py": {
+      "bytes": 2572,
+      "sha256": "83faffc33c82d3cff1184071a5c1d89e799cf58151562f0727e30f443a7bd0de"
+    },
+    "development/playlist24-engine/render_labelled.py": {
+      "bytes": 3814,
+      "sha256": "66ec32be2dc52d985c10f8d605c86680c1a9fa02958d38d863e7571b38faaeb9"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 49957,
+      "sha256": "17dd527f0d537f893840e9115fe6aa52d89f2f4592bb542b4cee13f2faf95a9b"
+    },
+    "development/playlist24-engine/test_labelled_outro.py": {
+      "bytes": 5672,
+      "sha256": "c7fbeabe5a7170ed51fad6a435da532b53612e5abe59935ffe37184581091049"
+    },
+    "development/playlist24-engine/test_labelled_outro_integration.py": {
+      "bytes": 5838,
+      "sha256": "8d90ff984499dfee5ebff8d805ea44a65ae5e98e44e49887949ccd93db072d54"
+    },
+    "development/playlist24-engine/test_propose_cut.py": {
+      "bytes": 1743,
+      "sha256": "cab10e52cea3a56a78248833336ff5512bbe1979e520e27ce286326d7e78b27a"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 685157,
+      "sha256": "bfb9e1b9881a6bd8a501644feafadaa890440014ee30373fd4270d80ebe46ced"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 16295,
+      "sha256": "70b6ae07009350070b4e3f7bde8613be1afcb87224c7913e7bf29fa286140f60"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "24bf29212323f677684e3c739588e03cffc96624"
+}

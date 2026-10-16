@@ -8127,3 +8127,25 @@ Two unobserved fourth reference tokens now make the intended partial-only
 scenario explicit. Expected overlap/touch/later assertions and all production
 code remain unchanged. Replay, media admission and rendering were not reached;
 no audio was processed. Fresh controls and actual rendering remain required.
+
+
+## 16 October: declared third-chorus outro candidate
+
+This successor adds an explicit section-cut route while retaining the full
+original source identity and recording kept/discarded source-frame ranges.
+The proposal chooses the next saved DBN boundary after the latest matching
+word of the reference's final Chorus3 line. Partial lyric evidence remains
+partial; neither the proposal nor a level meter certifies the true section end.
+The currentcase's candidate is derived from saved evidence, not hardcoded time.
+
+The new construction reuses the exact intro bed for eight outro bars, limits
+the pre-cut sweep to the last source bar's second half, and limits the final
+sweep to the bed's eighth-bar second half. It has a separate reference policy
+for an authorized cut; it never asserts preservation through original EOF.
+The legacy full-EOF route is unchanged. Conflicting separate outro clocks
+refuse before decoding. Source/body readbacks, one uniform master and saved
+WAV/MP3 true-peak ceiling checks remain required. The workflow also measures
+the actual saved vocal stem at the proposed boundary, retaining semantic-tail
+uncertainty instead of labelling a quiet meter as a verified musical judgment.
+Four integration, six kernel and two proposal controls plus the existing
+31controls and the actual source render are pending guarded cloud execution.
