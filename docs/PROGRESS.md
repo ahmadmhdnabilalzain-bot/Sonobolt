@@ -8434,3 +8434,36 @@ route remains available. The exact selected-content receipt is a separate
 schema. Actual selected transfer, genuine restoration and the unchanged
 windowed source/drum probe must pass on Ubicloud; source controls alone do not
 establish that behavior or musical quality. Fresh runtime outcomes pending.
+
+
+## 16 October: bounded acoustic alignment against known opening lyrics
+
+The labelled-reference method requires actual-recording timestamps. Case05's
+isolated vocal is already loud during the missing opening lines, but its retained
+PANN classifier scores prevented the existing head ASR attempt. Increasing gain
+does not resolve that classification decision. This separate diagnostic compares
+the first three known reference lines with a single 13.52-second vocal crop using
+one pinned English speech CTC model. It does not alter the existing voice gate or
+mislabel guided alignment as unprompted recognition.
+
+The exact private input remains outside Git in an existing private draft-release
+asset. Cloud admission checks its fixed size, digest, repository privacy and draft
+identity before restoring the selected existing stems and rechecking all seven
+normalized PCM identities. The model has a fixed upstream revision, five exact
+asset hashes and safetensors-only loading. No audio is sent to a new service.
+
+Six acoustic controls, four selected-transport controls and two connected driver
+controls precede model acquisition and the real pilot. Correct and three fixed
+wrong-text hypotheses share one inference array. Per-word emission spans,
+character scores, greedy agreement and the retained third-line ASR extent are
+reported without copying lyric text into the report. A forced path alone cannot
+verify sung text, timing truth, singing accuracy or a usable cue. The declared
+score margin remains an uncalibrated diagnostic heuristic, and all production cue,
+renderer, musical acceptance and professional-review activation flags remain false.
+
+The immediately preceding selected-native test passed on Ubicloud: nine controls,
+24 selected members, all seven reconstructed PCM identities and the unchanged real
+waveform probe. Its probe JSON was byte-identical to the earlier whole-archive
+run while transporting 55,188,435 bytes. It verified selected members only and
+did not compute the full native archive hash or check its untransferred members.
+Fresh installation, controls and actual acoustic-pilot results remain pending.

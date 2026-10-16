@@ -18,6 +18,10 @@
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
   "reused_files": {
+    "development/lyric-section-agent/forced_vocal_alignment.py": {
+      "bytes": 16055,
+      "sha256": "d6302992ad3997c33afd7845d272039f6de00cd938d0a4bcd6cdee003f5f447b"
+    },
     "development/lyric-section-agent/labelled_match.py": {
       "bytes": 15715,
       "sha256": "732e3023cc14aef71b92f052d047c7b34d2a5083012849897f1ad135b0d57153"
@@ -33,6 +37,10 @@
     "development/mvsep-outro-loop/runner.py": {
       "bytes": 23709,
       "sha256": "4f4d7329958ba686839ac68bacc3bcc06097e198ce8a3fb4d895b43f47b5d57f"
+    },
+    "development/playlist24-batch/intake.py": {
+      "bytes": 18286,
+      "sha256": "be7f04f33acda9251250733dd48e5f1731fa3d5e44757326c5f8c588aedbcbfd"
     },
     "development/playlist24-engine/DEMIXED-SOURCE.json": {
       "bytes": 4545,
@@ -73,6 +81,10 @@
     "development/playlist24-engine/ending_pulse.py": {
       "bytes": 11153,
       "sha256": "6b633fd88aa0501141d8b5e7e42cb446e869abac5f96a44f728eb5e69f0c585a"
+    },
+    "development/playlist24-engine/forced_vocal_pilot.py": {
+      "bytes": 6951,
+      "sha256": "7b1d8f6c84857a2b91e7b418a3ff3cd458ef5c14a7a2eceabd74e58692f39268"
     },
     "development/playlist24-engine/generic_metric.py": {
       "bytes": 7531,
