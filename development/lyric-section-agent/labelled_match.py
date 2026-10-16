@@ -93,7 +93,7 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
                 matches=[h for h in rows if h['reference_line_range']==[line,line] and cursor<=h['start_word_interval_frames'][0]<upper]
                 if line==lines[0]:matches=[h for h in matches if h['start_word_interval_frames'][0]<=end]
                 if matches:
-                    h=min(matches,key=lambda h:h['start_word_interval_frames']);support.append(line);cursor=h['start_word_interval_frames'][0]+1
+                    h=min(matches,key=lambda h:h['start_word_interval_frames']);support.append(line);cursor=h['matched_extent_frames'][1]
                     matched.append({'reference_line':line,'start_word_interval_frames':h['start_word_interval_frames'],
                         'matched_extent_frames':h['matched_extent_frames'],'match_kind':h['match_kind'],
                         'reference_token_range':h['reference_token_ranges'][0] if h['reference_token_ranges'] else None,'proof':h['proof']})

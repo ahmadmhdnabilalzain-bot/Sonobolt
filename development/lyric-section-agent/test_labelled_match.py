@@ -87,3 +87,16 @@ def test_partial_later_line_support_breaks_opening_tie_but_cannot_invent_start()
     # Later-line support supplies no timestamp for an unmatched first line.
     rows=[analysis([(1,'first story'),(12,'made time for dinner'),(40,'second story')])]
     assert run(reference,rows)['sections'][1]['selected_candidate'] is None
+
+
+def test_ordered_support_rejects_overlap_allows_touching_and_later_phrases():
+    reference=descriptor([('verse',1,['first story']),('chorus',1,[
+        'bright day','one two three four','two three four five','four five six seven','truly later words']),('verse',2,['second story'])])
+    for line,phrase in zip(reference['sections'][1]['lines'][1:4],['one two three','two three four','four five six']):
+        line['partial_ngrams']=[{'token_start':0,'token_end':3,'token_count':3,'normalized_tokens_sha256':digest(phrase)}]
+    words=[(1,'first story'),(10,'bright day')]+[(20+i*.2,text)for i,text in enumerate('one two three four five six'.split())]+[(23,'truly later words'),(40,'second story')]
+    chosen=run(reference,[analysis(words)])['sections'][1]['selected_candidate']
+    assert chosen['ordered_matched_lines']==[2,3,5,6]
+    extents=[row['matched_extent_frames']for row in chosen['ordered_line_matches']]
+    assert all(right[0]>=left[1]for left,right in zip(extents,extents[1:]))
+    assert extents[2][0]==extents[1][1] and extents[3][0]>extents[2][1]

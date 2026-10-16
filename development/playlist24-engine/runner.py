@@ -41,6 +41,7 @@ OWNED_REASON_CODES = frozenset({
 })
 DIAGNOSTIC_SOURCE_PATHS = (
     'development/playlist24-engine/runner.py',
+    'development/playlist24-engine/labelled_entry.py',
     'development/playlist24-engine/reference_handoff.py',
     'development/playlist24-engine/tail_transition.py',
     'development/mvsep-intro-loop/runner.py', 'development/mvsep-outro-loop/runner.py',
@@ -383,7 +384,7 @@ def load_tail_transition(repo):
 
 
 def load_ending_component(repo,name):
-    if name not in ('ending_pulse','tail_endpoint_probe'):
+    if name not in ('ending_pulse','tail_endpoint_probe','labelled_entry'):
         raise ValueError('unsupported_explicit_tail_policy')
     path=Path(repo)/'development/playlist24-engine'/(name+'.py')
     spec=importlib.util.spec_from_file_location('playlist24_'+name,path)
@@ -471,20 +472,29 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         raise ValueError('source_and_stem_native_geometry_mismatch_no_crop_or_pad')
     if not 20*RATE<=len(source)<=1200*RATE:
         raise ValueError('source_duration_outside_pilot_bound')
-    rhythm_row=job.get('rhythm')
-    if rhythm_row:
-        rhythm_path=Path(rhythm_row['path']).resolve(strict=True)
-        rhythm_identity_at_read=identity(rhythm_path)
-        if rhythm_identity_at_read['sha256']!=rhythm_row['sha256']:
-            raise ValueError('rhythm_file_identity_mismatch')
-        report=json.loads(rhythm_path.read_text(encoding='utf-8'))
+    labelled=None
+    if 'labelled_entry' in job:
+        if grid_policy!='local_observed':
+            raise ValueError('unsupported_explicit_grid_policy')
+        labelled_module=load_ending_component(repo,'labelled_entry')
+        grid,cue,labelled=labelled_module.prepare(job['labelled_entry'],identities,len(source),
+            grid_builder=load_local_grid().build_local_grid)
+        rhythm_row=None
     else:
-        from djai.jobs import run_worker
-        report=run_worker(paths['source'],root/'rhythm',module='djai.intro_rhythm_worker',
-            result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
-            timeout_seconds=600,memory_mib=3072)
-    grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
-        grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
+        rhythm_row=job.get('rhythm')
+        if rhythm_row:
+            rhythm_path=Path(rhythm_row['path']).resolve(strict=True)
+            rhythm_identity_at_read=identity(rhythm_path)
+            if rhythm_identity_at_read['sha256']!=rhythm_row['sha256']:
+                raise ValueError('rhythm_file_identity_mismatch')
+            report=json.loads(rhythm_path.read_text(encoding='utf-8'))
+        else:
+            from djai.jobs import run_worker
+            report=run_worker(paths['source'],root/'rhythm',module='djai.intro_rhythm_worker',
+                result_name='intro-rhythm.json',parameters={'backend':'beat_this'},
+                timeout_seconds=600,memory_mib=3072)
+        grid=(grid_from_rhythm(report,identities['source']['sha256'],len(source)) if grid_policy=='global' else
+            grid_from_rhythm(report,identities['source']['sha256'],len(source),grid_policy=grid_policy))
     save_json(root/'GRID.json',grid)
     # Optional separate, complete source-bound clock for the ending only.
     # Intro cue/donor remain exclusively on the original grid above.
@@ -534,14 +544,17 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             'musical_acceptance':False,'professional_qualified':False}
         save_json(root/'OUTRO-GRID.json',tail_grid)
         outro_clock['grid_identity']=identity(root/'OUTRO-GRID.json')
-    if grid_policy=='local_observed':
-        def retain_cue_refusal(diagnostic):
-            save_json(root/'CUE-REFUSAL-DIAGNOSTICS.json',dict(diagnostic,
-                input_identities={role:identities[role] for role in ('source','vocals')},
-                grid_publication_identity=identity(root/'GRID.json')))
-        cue=select_vocal_cue(vocals,grid,diagnostic_sink=retain_cue_refusal)
+    if labelled is not None:
+        save_json(root/'LABELLED-ENTRY.json',labelled)
     else:
-        cue=select_vocal_cue(vocals,grid)
+        if grid_policy=='local_observed':
+            def retain_cue_refusal(diagnostic):
+                save_json(root/'CUE-REFUSAL-DIAGNOSTICS.json',dict(diagnostic,
+                    input_identities={role:identities[role] for role in ('source','vocals')},
+                    grid_publication_identity=identity(root/'GRID.json')))
+            cue=select_vocal_cue(vocals,grid,diagnostic_sink=retain_cue_refusal)
+        else:
+            cue=select_vocal_cue(vocals,grid)
     save_json(root/'CUE.json',cue)
     donor=select_donor(drums,other,grid)
     save_json(root/'DONOR.json',donor)
@@ -634,6 +647,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     if selection['previous_bar_frame']<=cue_frame:
         raise ValueError('intro_and_outro_edit_regions_overlap')
     raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
+    if labelled is not None:
+        labelled_module.check_unchanged(job['labelled_entry'],labelled)
     sf.write(root/'unmastered.wav',raw,RATE,subtype='FLOAT')
     mastering=master_peak_copy(root/'unmastered.wav',root/'master',ceiling_dbfs=-3.,
         export_mp3=True,normalize_peak=True)
@@ -654,6 +669,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         if (identity(outro_rhythm_path)!=outro_rhythm_identity
                 or (rhythm_row and identity(rhythm_path)!=intro_rhythm_identity)):
             raise ValueError('rhythm_file_identity_mismatch')
+    if labelled is not None:
+        labelled_module.check_unchanged(job['labelled_entry'],labelled)
     verify_reused_source(repo)
     outro_output_frame=len(base)+selection['entry_frame']-cue_frame
     handoffs={name:audit_intro_handoff(export/'full.wav',frame)
@@ -692,6 +709,9 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_publication_identity']=identity(root/'GRID.json')
     if outro_clock is not None:
         result['outro_clock']=outro_clock
+    if labelled is not None:
+        result['labelled_entry']=labelled
+        result['limitations'].append('Explicit labelled Verse1 entry uses estimated ASR and DBN clocks; the legacy RMS cue guard was not applied or asserted to pass.')
     save_json(export/'RESULT.json',result)
     return result
 

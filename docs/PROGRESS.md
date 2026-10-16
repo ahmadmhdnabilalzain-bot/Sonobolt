@@ -8094,3 +8094,24 @@ can supply unique neighbor bounds. Short phrases retain tokenranges and their
 own rawASR word extents. The actual selected-section check is unchanged. Five
 controls and replay of the same saved words are pending. No new ASR/model/stem
 call, renderer activation, complete section-end or musical acceptance claim.
+
+
+## 16 October: use the labelled first verse in the actual audio renderer
+
+Actual38838212826 ata6de6bb passed5controls and the unchanged required-section
+check: Verse1 75.70s, Chorus1 121.48s, Chorus2 190.70s, Chorus3 255.66s.
+Independent metadata audit verified1360raw word-hash hits, but found overlapping
+partials counted for different reference lines. The narrow successor advances
+ordered support to the full preceding matched extent; an added control rejects
+overlap while allowing touching and genuinely later phrases. The same actual
+saved-word replay and required-label check run before any native media download.
+
+The explicit labelled_verse_entry_v1 renderer path binds the matched first
+verse and complete DBN events to the actual normalized source/vocal files and
+original source identity. It chooses the containing bar, not the old half-beat
+next-bar rule, before donor selection. The legacy path stays unchanged; this
+new estimated policy does not claim the old vocal guard passed. An independent
+source review caught the missing trusted loader name before publication; it is
+fixed with an unmocked loader regression. Cloud controls and actual render are
+pending. Current full-EOF outro remains explicit; third-chorus cut is separate.
+No finished music, musical phase, universal support or merge approval claimed.

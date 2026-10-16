@@ -88,6 +88,15 @@ Persistent instructions from the full conversation, including supersessions. Upd
 | --- | --- | --- |
 | DJAI-047 | Use credible labelled lyric references, including Genius when accessible, then crossmatch the words against the actual uploaded edition's ASR timestamps. Preserve Intro/Verse/Pre-Chorus/Chorus/Bridge labels and repeated occurrences. Grid and level evidence support alignment or expose conflicts; they do not replace lyric labels with new dB heuristics. | Primary current correction. Reproduced existing actual output:34lexical anchors but no section labels. Actual run38837685549 passed4controls and mapped Verse1/Chorus2/Chorus3, but refused Chorus1: sung121.48s and spoken145.34s opening matches tied. Partial3-5token reference phrases now support later-line order only; they cannot invent an unmatched section opening. Actual repair verification is pending. Shazam provides the labelled7Days reference; no other-edition timestamps are transferred. No renderer activation or musical acceptance from label matching alone. |
 
+### Current labelled entry integration evidence
+
+DJAI-016/018/043/047: actual38838212826 maps required first verse/three choruses
+with estimated word starts. Disjoint-support correction and explicit source-bound
+Verse1-containing-DBN-bar renderer are now staged for guarded cloud validation.
+No old RMS guard pass is asserted. Full-EOF outro remains separate from required
+after-third-chorus mode (DJAI-022/024). The30-song baseline is unchanged until
+fresh integrated outputs and their refusals are verified.
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
