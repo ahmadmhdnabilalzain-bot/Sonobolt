@@ -8078,3 +8078,19 @@ the same metadata check fails on the existing unlabelled output. DBN containing
 bars remain estimates with unverified phase. This is a necessary input to the
 editor, not an approved cue, completed intro/outro or musical-quality verdict.
 The batch remains16technical candidates/14refusals until fresh actual renders.
+
+
+## 16 October: repair the observed first-chorus lexical tie
+
+Actual run38837685549 atca54ba5 passed4controls and source/clip admissions.
+Verse1 selected75.70s, Chorus2 190.70s and Chorus3 255.66s. The finalcheck
+correctly refused because sungMonday121.48 and spokenMonday145.34 each had
+only the same exact opening-line support. Whole-line ASR substitutions hid
+the true chorus's following lyrics; no earliest-time shortcut was applied.
+
+The narrow repair adds optional hashed3-5token subphrases as later-line support.
+Only whole first-line/pair matches can propose section starts; only full matches
+can supply unique neighbor bounds. Short phrases retain tokenranges and their
+own rawASR word extents. The actual selected-section check is unchanged. Five
+controls and replay of the same saved words are pending. No new ASR/model/stem
+call, renderer activation, complete section-end or musical acceptance claim.

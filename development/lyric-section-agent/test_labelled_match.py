@@ -71,3 +71,19 @@ def test_wrong_raw_source_clock_offset_and_descriptor_are_rejected():
             q=json.loads(row['raw_bytes']);q['supervision']['cleanup_complete']=False;row['raw_bytes']=json.dumps(q).encode()
             row['raw_identity']={'bytes':len(row['raw_bytes']),'sha256':hashlib.sha256(row['raw_bytes']).hexdigest()}
         with pytest.raises(ValueError):run(ref,[row])
+
+
+def test_partial_later_line_support_breaks_opening_tie_but_cannot_invent_start():
+    reference=descriptor([('verse',1,['first story']),('chorus',1,['bright day','we made time for dinner again']),('verse',2,['second story'])])
+    line=reference['sections'][1]['lines'][1]
+    line['partial_ngrams']=[{'token_start':1,'token_end':5,'token_count':4,
+        'normalized_tokens_sha256':digest('made time for dinner')}]
+    rows=[analysis([(1,'first story'),(10,'bright day'),(12,'made time for dinner'),(30,'bright day'),(40,'second story')])]
+    chorus=run(reference,rows)['sections'][1]
+    assert chorus['selected_candidate']['start_word_interval_seconds']==[10.,10.2]
+    assert chorus['selected_candidate']['ordered_line_support_count']==2
+    partial=chorus['selected_candidate']['ordered_line_matches'][1]
+    assert partial['match_kind']=='partial_line' and partial['reference_token_range']==[1,5]
+    # Later-line support supplies no timestamp for an unmatched first line.
+    rows=[analysis([(1,'first story'),(12,'made time for dinner'),(40,'second story')])]
+    assert run(reference,rows)['sections'][1]['selected_candidate'] is None
