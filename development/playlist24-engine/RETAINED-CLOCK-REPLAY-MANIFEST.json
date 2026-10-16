@@ -1,31 +1,29 @@
 {
-  "control_fixture_corrected": true,
+  "case04_actual_run": 38902507053,
+  "case04_source_ci": 38902521405,
+  "case14_historical_outro_advisory_failed": true,
+  "case_order": 14,
   "expected_control_cases": 131,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 48711,
-      "sha256": "e5365bcf127af0af07419cbdd30684a173c6009c3ebc37147ff8931945e85a2f"
-    },
-    "development/playlist24-engine/test_short_opening_handoff.py": {
-      "bytes": 9386,
-      "sha256": "d286d4166da402e087f7d71f716e45c4405f038a38c3540077acc2c704d397ec"
+      "bytes": 47572,
+      "sha256": "1201616cdaf0f8203ce71bdaeb66a0817ac475888d254454015a6448905c1fcd"
     },
     "docs/PROGRESS.md": {
-      "bytes": 725227,
-      "sha256": "2f60b1564f89b2fc3504a9aa7da8f4c6b0999b1de3bd14ccd009bc68c2171a05"
+      "bytes": 726385,
+      "sha256": "4b2434394ddb2e1c1ede621d20e77848748c2b647d8833512b058f24b8cd8ed8"
     },
-    "evidence/playlist24/20261016/short-opening-38900598547-control-failure.json": {
-      "bytes": 10462,
-      "sha256": "4433dde8959c75d509e02050182fb3227dcabcdbf8b8d41935a40749eefce85d"
+    "evidence/playlist24/20261016/case04-measured-short-opening-38902507053.json": {
+      "bytes": 18258,
+      "sha256": "2cd717c2dc90517b86f8122ca3f70c77a9a11f026b3fcd953d61d28fc95af470"
     },
-    "evidence/playlist24/20261016/short-opening-control-repair-source-review.json": {
-      "bytes": 3505,
-      "sha256": "38556d6bdf84a8cee510da3e00ff7ac016c4c632603ca75191a550403b4dee8d"
+    "evidence/playlist24/20261016/case14-short-opening-workflow-source-review.json": {
+      "bytes": 4208,
+      "sha256": "97e4fa710f0240351b48a27b1db58c57c2d7ec0a97089d7efc422203665557cc"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "62e7ec03a32e1b3b778d400d6b3bf27f4cc7e696",
-  "production_renderer_changed": false,
-  "render_diagnostic_observer_added": true
+  "parent": "1486401b20d2ea9e9b3868f91547a5bb66d96fbe",
+  "production_renderer_changed": false
 }

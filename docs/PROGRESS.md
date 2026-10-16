@@ -8791,3 +8791,22 @@ The guarded real render now retains each unchanged meter call as numeric
 diagnostic observations, including on refusal, without changing its verdict.
 Fresh131 controls, real case04 WAV/MP3 continuity and a second genuine short
 opening remain required. Professional listening and merge clearance remain open.
+
+
+## A second natural short-opening transfer under the same automatic renderer
+
+Case04 run38902507053 completed the131-control gate, real render, independent
+saved WAV/MP3 intro continuity checks, original-body/EOF/reference/master/peak
+checks, waveform export and owned-PCM cleanup. Exact-head source CI38902521405
+and the independent actual receipt are required before this transfer is prepared.
+The actual receipt retains measured fade observations and the original failed
+baseline; no expert-listening or all-track acceptance is inferred.
+
+Case14, Sapes comme jamais(feat.Niska), is another genuine short opening:
+the estimated source cue is0.24s, shorter than its1.98s final intro bar. Its
+historical intro M/S was-6/-3.6LU; its outro was-5.2/-1.5LU. This transfer uses
+its own original, N7 identities and existing small0 clocks, not case04 clock
+geometry. The production renderer,131 controls, measured-prefix policy and
+both-format intro checks are unchanged. The old outro failure remains an
+explicit advisory; this experiment does not certify a finished accepted track.
+Fresh case14 execution, numeric results and independent review remain pending.
