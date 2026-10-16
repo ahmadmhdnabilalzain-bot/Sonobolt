@@ -2702,9 +2702,9 @@
           "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
         },
         "src/djai/intro_preparation.py": {
-          "bytes": 111129,
+          "bytes": 110519,
           "path": "src/djai/intro_preparation.py",
-          "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+          "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
         },
         "src/djai/intro_rhythm_worker.py": {
           "bytes": 17393,

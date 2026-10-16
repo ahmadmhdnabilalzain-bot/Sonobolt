@@ -1,29 +1,59 @@
 {
-  "case04_actual_run": 38902507053,
-  "case04_source_ci": 38902521405,
-  "case14_historical_outro_advisory_failed": true,
+  "canonical_changed_bodies": [
+    "src/djai/intro_preparation.py"
+  ],
+  "canonical_changed_function": "prepare_prefix_with_level_review",
+  "canonical_tests_tree_unchanged": true,
   "case_order": 14,
-  "expected_control_cases": 131,
+  "expected_control_cases": 135,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 47572,
-      "sha256": "1201616cdaf0f8203ce71bdaeb66a0817ac475888d254454015a6448905c1fcd"
+      "bytes": 48595,
+      "sha256": "3e11e4894274b4aa001b87ff16d1d0a5557b380f09075ffa0d05a8ff6a454990"
+    },
+    "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json": {
+      "bytes": 51806,
+      "sha256": "feb2fa43daf6cb2b28f69ba22a2ff5a473f783722063f2f6570a33708b1f3bc0"
+    },
+    "development/discovery-current-ci-candidate/prepare_epoch.py": {
+      "bytes": 12935,
+      "sha256": "afa0ff5378709bf7235aba8837828bdd7eb877833763f7dec317d4e49d3602b4"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 11132,
+      "sha256": "2e60e95bf57b758f0d2b9bc36743dbd64b71e7d8aa6809e57877b4119a5d0bad"
+    },
+    "development/playlist24-engine/runner.py": {
+      "bytes": 56242,
+      "sha256": "09db916848d69d7fba9f8ce6e4c6f1507f3a7a5e7ccb107c7b4b366e603f7702"
+    },
+    "development/playlist24-engine/test_short_opening_handoff.py": {
+      "bytes": 16302,
+      "sha256": "12bab72e5f33dd61d07e970ee08cd95ca4aab89f633da358922c965d68522d2c"
+    },
+    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
+      "bytes": 139422,
+      "sha256": "2edc70c795b0cd4a40b12c65e9d8267d57342a421a6676203dd76a6f31706be5"
     },
     "docs/PROGRESS.md": {
-      "bytes": 726385,
-      "sha256": "4b2434394ddb2e1c1ede621d20e77848748c2b647d8833512b058f24b8cd8ed8"
+      "bytes": 728151,
+      "sha256": "b89437f0cc98e6db3a3ff31989517f1fbe4a4367dc4d409bc357e5a02a2fcce1"
     },
-    "evidence/playlist24/20261016/case04-measured-short-opening-38902507053.json": {
-      "bytes": 18258,
-      "sha256": "2cd717c2dc90517b86f8122ca3f70c77a9a11f026b3fcd953d61d28fc95af470"
+    "evidence/playlist24/20261016/case14-original-nine-prefix-choices-refused.json": {
+      "bytes": 14292,
+      "sha256": "55f5b82fbab66ea0ea40f965356512db1aca911a84bdeb7582e9d759a4c93aff"
     },
-    "evidence/playlist24/20261016/case14-short-opening-workflow-source-review.json": {
-      "bytes": 4208,
-      "sha256": "97e4fa710f0240351b48a27b1db58c57c2d7ec0a97089d7efc422203665557cc"
+    "evidence/playlist24/20261016/short-opening-refinement-component-source-review.json": {
+      "bytes": 5072,
+      "sha256": "b800a4b16684711d9f753f0ce01e21f02a0efdc17450b89d47cee979a2285a33"
+    },
+    "src/djai/intro_preparation.py": {
+      "bytes": 110519,
+      "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "1486401b20d2ea9e9b3868f91547a5bb66d96fbe",
-  "production_renderer_changed": false
+  "original_nine_candidate_priority_preserved": true,
+  "parent": "d608fcfadf3fdfc0014370c3bd10e21c154930c6"
 }

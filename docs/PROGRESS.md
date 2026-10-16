@@ -8810,3 +8810,32 @@ geometry. The production renderer,131 controls, measured-prefix policy and
 both-format intro checks are unchanged. The old outro failure remains an
 explicit advisory; this experiment does not certify a finished accepted track.
 Fresh case14 execution, numeric results and independent review remain pending.
+
+
+## Bounded measured fade refinement for genuine short openings
+
+Case14 run38903981571 passed131 controls and original/stem admission, then
+refused all nine prefix choices. At0dB lift, a1.98s fade measured M/S+4/-2.2LU;
+0.495s measured-4.5/-3.5LU. The old candidate set skips that interior range.
+Opposite signs identify trial durations, not a passing audio result.
+
+The canonical measured-prefix helper now has a strict boolean opt-in, false
+by default. The original nine choices retain their order. Eligible short
+openings opt in to at most five additional unlifted integer-frame fades within
+the same real final bar. Every trial uses the original PCM assembly, unchanged
+M/S3LU rule and finite-peak policy; no interpolation establishes a pass. Long
+openings and default helper calls retain their old behavior. Song body, cue,
+bar/beat clocks, source pickup, effects, reference and final master are unchanged.
+
+Only prepare_prefix_with_level_review changes in canonical source; every other
+module AST node and the canonical tests tree must remain unchanged. Both affected
+runtime-source pins are explicitly updated. Fresh135 controls, actual14 final
+WAV/MP3 continuity/body/reference/EOF/peak checks and exact-head Linux/Windows
+canonical CI are required. The original refusal and historical outro advisory
+remain visible; there is no professional listening, full30 or merge claim.
+
+Current canonical pYIN/discovery source inventories update only this module's
+identity and the discovery template's literal hash; all other258 rows and
+124/135 memberships remain unchanged. This admits fresh checks, not an old
+qualification. Separate optional/full-selection qualification maps still bind
+their old canonical epoch and are not updated or qualified by this change.

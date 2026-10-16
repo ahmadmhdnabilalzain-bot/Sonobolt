@@ -1,4 +1,4 @@
-name: Verify a second genuine short-opening intro on the retained case14 profile
+name: Verify refined short-opening fades on the retained case14 profile
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
@@ -28,14 +28,25 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='1486401b20d2ea9e9b3868f91547a5bb66d96fbe';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
+          parent='d608fcfadf3fdfc0014370c3bd10e21c154930c6';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
           for p,row in m['files'].items():
               raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
               if p.endswith('.py'):ast.parse(raw)
-          for scope in ('src','tests'):assert git('rev-parse',head+':'+scope)==git('rev-parse',parent+':'+scope)
+          canonical='src/djai/intro_preparation.py'
+          assert set(git('diff','--name-only',parent,head,'--','src').decode().splitlines())=={canonical}
+          assert git('rev-parse',head+':tests')==git('rev-parse',parent+':tests')
+          old_module=ast.parse(git('show',parent+':'+canonical));new_module=ast.parse(pathlib.Path(canonical).read_bytes())
+          assert len(old_module.body)==len(new_module.body)
+          changed=[]
+          for old_node,new_node in zip(old_module.body,new_module.body):
+              if ast.dump(old_node,include_attributes=False)!=ast.dump(new_node,include_attributes=False):
+                  assert isinstance(old_node,ast.FunctionDef) and isinstance(new_node,ast.FunctionDef)
+                  assert old_node.name==new_node.name=='prepare_prefix_with_level_review'
+                  changed.append(new_node.name)
+          assert changed==['prepare_prefix_with_level_review']
           reused=json.loads(pathlib.Path('development/playlist24-engine/SOURCE.json').read_bytes())
           for p,row in reused['reused_files'].items():
               raw=pathlib.Path(p).read_bytes();assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']
@@ -67,15 +78,15 @@ jobs:
           development/waveform-diagnostic/test_waveform_diagnostic.py
           development/playlist24-engine/test_short_opening_handoff.py
           --junitxml=verification/clock-replay-tests.xml
-      - name: Require all131 collected controls (existing121 plus10 measured short-opening controls) with no skips before admission
+      - name: Require all135 collected controls (existing121 plus14 measured short-opening controls) with no skips before admission
         shell: python
         run: |
           import hashlib,json,pathlib,xml.etree.ElementTree as E
           p=pathlib.Path('verification/clock-replay-tests.xml');tree=E.parse(p).getroot();cases=list(tree.iter('testcase'));suites=list(tree.iter('testsuite'))
-          assert len(cases)==131 and sum(int(s.attrib['tests']) for s in suites)==131 and len({(c.attrib.get('classname'),c.attrib['name']) for c in cases})==131
+          assert len(cases)==135 and sum(int(s.attrib['tests']) for s in suites)==135 and len({(c.attrib.get('classname'),c.attrib['name']) for c in cases})==135
           assert all(int(s.attrib.get(k,'0'))==0 for s in suites for k in ('errors','failures','skipped'))
           assert all(not any(c.find(k) is not None for k in ('error','failure','skipped')) for c in cases)
-          pathlib.Path('verification/clock-replay-controls.json').write_text(json.dumps({'controls':131,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest()},indent=2)+'\n')
+          pathlib.Path('verification/clock-replay-controls.json').write_text(json.dumps({'controls':135,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest()},indent=2)+'\n')
       - name: Admit the exact historical case14 success and independent seven-role restoration metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,13 +326,15 @@ jobs:
               assert len(bars)==9 and bars[-1]==intro and q['construction']['selected_source_bar_offsets_frames']==offsets and finalbar==bars[-2]
               assert junction['cue_output_frame']==intro and junction['source_cue_frame']==cue['cue_source_frame'] and junction['inserted_gap_frames']==0
               short=q['short_opening_handoff'];assert short['policy']=='automatic_measured_short_opening_v1'
-              assert short['candidate_method']=='unchanged_bounded_production_prefix_review' and short['fresh_saved_WAV_required'] is short['saved_M_S_passed'] is True
+              assert short['candidate_method']=='bounded_production_prefix_review_with_in_bar_refinement' and short['fresh_saved_WAV_required'] is short['saved_M_S_passed'] is True
               assert short['maximum_absolute_delta_lu']==3. and short['source_body_gain_before_global']==1. and short['inserted_gap_frames']==0 and short['professional_qualified'] is False
               reviewed=junction['level_review'];attempts=reviewed['attempts'];assert reviewed['status']=='passed_relative_levels_pending_output_headroom' and reviewed['professional_qualified'] is False
-              assert type(attempts) is list and 1<=len(attempts)<=9 and attempts[-1]['status']==reviewed['status']
-              assert type(reviewed['accepted_base_fade_frames']) is int and 1<=reviewed['accepted_base_fade_frames']<=intro-finalbar
+              assert type(attempts) is list and 9<len(attempts)<=14 and attempts[-1]['status']==reviewed['status']
+              assert all(row['status']=='failed' for row in attempts[:9])
+              assert type(reviewed['accepted_base_fade_frames']) is int and 1<=reviewed['accepted_base_fade_frames']<intro-finalbar
               assert reviewed['accepted_base_fade_frames']==junction['base_fade_frames']==attempts[-1]['base_fade_frames']
-              assert reviewed['accepted_final_beat_gain_db'] in (0.,1.5,3.) and reviewed['accepted_final_beat_gain_db']==attempts[-1]['final_beat_gain_db']
+              assert type(reviewed['accepted_final_beat_gain_db']) in (int,float) and math.isfinite(reviewed['accepted_final_beat_gain_db']) and reviewed['accepted_final_beat_gain_db']==0.
+              assert reviewed['accepted_final_beat_gain_db']==attempts[-1]['final_beat_gain_db']
               assert all(type(attempts[-1][k]) in (int,float) and math.isfinite(attempts[-1][k]) and abs(attempts[-1][k])<=3. for k in ('momentary_delta_lu','short_term_delta_lu'))
               assert junction['base_before_final_bar_sample_identity'] is True and junction['trimmed_preroll_frames']==0
               onset_output=intro-cue['pickup_frames'];assert finalbar<=onset_output<=intro

@@ -15,7 +15,8 @@
     "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution.",
     "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks.",
     "Optional generated_outro_copy_gain_v1 scales only a separately referenced full-EOF generated bed. The default source body remains unchanged before one final uniform master. The five explicit gain trials and112 controls are pending fresh cloud verification; no gain chooser, labelled-outro support, level/taste acceptance or full30 success is implied.",
-    "Automatic genuine short-opening prefix construction reuses existing bounded measured final-bar fades/lifts, with no50ms fallback or source-body processing. Fresh saved short-path WAV continuity is required; independent WAV/MP3 actual verification and second-track transfer remain pending. No expert hearing, universal-track or merge claim follows."
+    "Automatic genuine short-opening prefix construction reuses existing bounded measured final-bar fades/lifts, with no50ms fallback or source-body processing. Fresh saved short-path WAV continuity is required; independent WAV/MP3 actual verification and second-track transfer remain pending. No expert hearing, universal-track or merge claim follows.",
+    "The measured-prefix helper now offers an explicit default-false short-opening fade refinement; only eligible short openings opt in. Original nine choices retain priority. Up to five extra unlifted in-bar fades require actual unchanged M/S and finite-peak measurements. Source/body/grid/reference policies remain unchanged. Fresh135 controls, actual14 exports and canonical Linux/Windows CI are required; no listening or merge clearance is inferred."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -141,8 +142,8 @@
       "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 57118,
-      "sha256": "54a9acf410188af6edfd8c9e8bef0a6f5c169a29158c8929e66d56f2e9f205b4"
+      "bytes": 56242,
+      "sha256": "09db916848d69d7fba9f8ce6e4c6f1507f3a7a5e7ccb107c7b4b366e603f7702"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,
@@ -181,8 +182,8 @@
       "sha256": "5e550485f3e56ff94e2bf8ef44a28896a04930cabce531f396ac5a87f8413cdd"
     },
     "src/djai/intro_preparation.py": {
-      "bytes": 111129,
-      "sha256": "48c49a1433a305c74524fbe5dfd46e95969d3b7b8a57c01cc9a23a91ec6435dc"
+      "bytes": 110519,
+      "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
     },
     "src/djai/intro_rhythm_worker.py": {
       "bytes": 17393,

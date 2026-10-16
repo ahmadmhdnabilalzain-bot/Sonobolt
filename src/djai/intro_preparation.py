@@ -630,8 +630,9 @@ def audit_intro_handoff(path, cue_frame):
 
 
 def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_start,
-                                    beats_per_bar, body_reference, *, defer_output_headroom=False):
-    """Review up to nine groove fades/lifts against actual rendered local levels.
+                                    beats_per_bar, body_reference, *, defer_output_headroom=False,
+                                    refine_short_opening_fades=False):
+    """Review nine fades/lifts, optionally five more unlifted in-bar fades.
 
     The accompaniment admission and source pickup stay on their original
     timeline. The outgoing donor's fade can become shorter, with at most
@@ -640,6 +641,8 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
     from .intro_audio import _pcm, _frame
     if type(defer_output_headroom) is not bool:
         raise ValueError('Deferred output headroom requires an explicit boolean policy.')
+    if type(refine_short_opening_fades) is not bool:
+        raise ValueError('Refined short-opening fades require an explicit boolean policy.')
     if type(rate) is not int or not 8000 <= rate <= 192000:
         raise ValueError('Prefix review requires a supported source sample rate.')
     if type(beats_per_bar) is not int or not 2 <= beats_per_bar <= 7:
@@ -658,6 +661,12 @@ def prepare_prefix_with_level_review(base, effect, preroll, rate, final_bar_star
     lifted_fades = list(dict.fromkeys([beat, max(1, round(beat/2)), max(1, round(beat/4))]))
     choices = [(0., frames) for frames in candidates]
     choices += [(gain, frames) for gain in (1.5, 3.) for frames in lifted_fades]
+    if refine_short_opening_fades:
+        # Keep the original nine first; measure every extra unlifted candidate.
+        for numerator in (7, 6, 5, 4, 3):
+            choice = (0., max(1, min(width, round(width*numerator/8))))
+            if choice not in choices:
+                choices.append(choice)
     attempts = []
     # Preserve the global meter's 100 ms tick phase in the shortened scan.
     tick = max(0, math.floor((len(base)/rate-3.3)*10))

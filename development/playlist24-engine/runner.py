@@ -682,7 +682,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         try:
             prefix,junction=prepare_prefix_with_level_review(base,effect,source[:cue_frame],RATE,
                 final_bar,grid['beats_per_bar'],source[cue_frame:cue_frame+len(base)],
-                defer_output_headroom=True)
+                defer_output_headroom=True,refine_short_opening_fades=True)
         except ValueError as error:
             raise ValueError('short_opening_measured_prefix_refused') from error
         raw_intro=np.concatenate((prefix,source[cue_frame:]))
@@ -868,7 +868,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_publication_identity']=identity(root/'GRID.json')
     if short_opening:
         result['short_opening_handoff']={'policy':'automatic_measured_short_opening_v1',
-            'candidate_method':'unchanged_bounded_production_prefix_review',
+            'candidate_method':'bounded_production_prefix_review_with_in_bar_refinement',
             'fresh_saved_WAV_required':True,'saved_M_S_passed':True,
             'maximum_absolute_delta_lu':3.,'source_body_gain_before_global':1.,
             'inserted_gap_frames':0,'professional_qualified':False,
