@@ -1,27 +1,43 @@
 {
   "files": {
     ".github/workflows/playlist24-entry-evidence.yml": {
-      "bytes": 12536,
-      "sha256": "d3c21748adfd3c0c2f76d4f9001437ee4aca4290bd4bb9f7a6efe4299a383e1c"
+      "bytes": 16876,
+      "sha256": "06ccb0f7e45b9b40a55ae21c94740f3ef859359af1fa01edf07906e36f0781d1"
     },
-    "development/playlist24-engine/test_track_analysis.py": {
-      "bytes": 9042,
-      "sha256": "4cbc21d8da412c36586af381b27c5845be04f2f0e9387a2ebdce87a7b33d046b"
+    "development/playlist24-engine/coverage_rescan.py": {
+      "bytes": 8736,
+      "sha256": "7439cde2d430d303e74ca0790160fe75f60743864d4a24ff8c3368c084a7bcbe"
     },
-    "development/playlist24-engine/track_analysis.py": {
-      "bytes": 12833,
-      "sha256": "8937adb452edb30d26892dd0dac8998896043eb8727a851e8c7f7f59297fd5f9"
+    "development/playlist24-engine/entry_lyrics.py": {
+      "bytes": 13703,
+      "sha256": "a85c719efc9cc1308aac03058d3cd3c0893d08da9a7d3fb8f2edc3f32805eea2"
+    },
+    "development/playlist24-engine/replay_entry.py": {
+      "bytes": 5890,
+      "sha256": "ba83178f0a2773e97caf0380c74cf3cc27d7efd8a7b06a739e5aebf54967524d"
+    },
+    "development/playlist24-engine/test_coverage_rescan.py": {
+      "bytes": 6823,
+      "sha256": "eabceacd3ef1e613165bb583f6f2bfdd306569657cb9279c3548d01576e72723"
+    },
+    "development/playlist24-engine/test_entry_lyrics.py": {
+      "bytes": 13424,
+      "sha256": "5afcc2d3fcfdabd667f3dcd0de5b14c851d174b559e87a200e4ffffbf5f36cdc"
+    },
+    "development/playlist24-engine/test_replay_entry.py": {
+      "bytes": 4917,
+      "sha256": "20ef95357fba9b4111054dbe3eb6f2fda2ef5d136424f40a6c43ab936b2d00f4"
     },
     "docs/PROGRESS.md": {
-      "bytes": 676466,
-      "sha256": "f7e0b23c640d9aa98d77196963f7eb24342563d06b409dd3120117254ad97e61"
+      "bytes": 677986,
+      "sha256": "143b32f4eac4ca735a2f24e4d8f8a451f6790db053a4d2dd2f3c18786277d493"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 13905,
-      "sha256": "371551ee741eb20cd9821c268e90ebe99ab3264f17c169c04c5e983c3194828a"
+      "bytes": 14056,
+      "sha256": "27de18cfcfa25d57fb0b12565f189d0b706f79f0cf00841368a5b5f30b7d2e3f"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "763355315ed2508e25ba045141b362b8edf209dc"
+  "parent": "219d08e4dbc399f65918c26a0f35d5e86bedd059"
 }

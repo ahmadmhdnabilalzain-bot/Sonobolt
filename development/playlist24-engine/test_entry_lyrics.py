@@ -155,3 +155,36 @@ def test_fetch_HTTP_failure_reports_only_safe_numeric_fields_without_retry(monke
         assert result['status']=='entry_lyrics_diagnostic_refused' and result['private_exception_content_copied'] is False
         assert not any(value in json.dumps(result) for value in ('secret','bearer','provider body',C.URL))
     assert len(calls)==3
+
+
+def test_estimated_segment_end_does_not_clip_words_inside_their_decoded_windows():
+    frames=14454273
+    l=lyric(['toy'],frames=frames)
+    l['windows']=[{'status':'unintelligible_or_uncertain','start_seconds':0.,'end_seconds':150.},
+        {'status':'transcribed_candidate','start_seconds':150.,'end_seconds':180.,'segments':[
+            {'status':'estimated','start_seconds':158.32,'end_seconds':159.78,'words':[
+                {'text':'first','start_seconds':159.56,'end_seconds':159.81}]}]},
+        {'status':'unintelligible_or_uncertain','start_seconds':180.,'end_seconds':270.},
+        {'status':'transcribed_candidate','start_seconds':270.,'end_seconds':300.,'segments':[
+            {'status':'estimated','start_seconds':270.,'end_seconds':275.5,'words':[
+                {'text':'second','start_seconds':275.3,'end_seconds':275.7}]}]},
+        {'status':'unintelligible_or_uncertain','start_seconds':300.,'end_seconds':frames/44100}]
+    observed=C.accepted_tokens(l,'a'*64,frames)
+    assert observed==[('first',159.56,159.81,1,0),('second',275.3,275.7,3,0)]
+    # Keep the reported estimates exactly: neither clip words nor stretch segments.
+    assert l['windows'][1]['segments'][0]['end_seconds']==159.78
+    assert l['windows'][3]['segments'][0]['end_seconds']==275.5
+
+
+def test_words_outside_their_own_decoded_window_still_refuse():
+    frames=14454273
+    good=lyric(['toy'],frames=frames)
+    good['windows']=[{'status':'unintelligible_or_uncertain','start_seconds':0.,'end_seconds':150.},
+        {'status':'transcribed_candidate','start_seconds':150.,'end_seconds':180.,'segments':[
+            {'status':'estimated','start_seconds':158.32,'end_seconds':159.78,'words':[
+                {'text':'toy','start_seconds':159.56,'end_seconds':159.81}]}]},
+        {'status':'unintelligible_or_uncertain','start_seconds':180.,'end_seconds':frames/44100}]
+    for start,end in ((179.9,180.01),(149.99,150.1)):
+        bad=copy.deepcopy(good);word=bad['windows'][1]['segments'][0]['words'][0]
+        word.update(start_seconds=start,end_seconds=end)
+        with pytest.raises(ValueError):C.accepted_tokens(bad,'a'*64,frames)

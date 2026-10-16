@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='763355315ed2508e25ba045141b362b8edf209dc'
+          parent='219d08e4dbc399f65918c26a0f35d5e86bedd059'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/ENTRY-EVIDENCE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -59,20 +59,88 @@ jobs:
           tests/test_ct2_lyric_output.py tests/test_turbo_int8_model.py
           development/lyric-section-agent/test_agent.py
           development/playlist24-engine/test_track_analysis.py
+          development/playlist24-engine/test_replay_entry.py
+          development/playlist24-engine/test_coverage_rescan.py
           --junitxml=verification/playlist24-entry-tests.xml
-      - name: Fetch reference independently and preserve HTTP outcome without audio upload
+      - name: Fetch reference independently without uploading audio
         id: reference
         continue-on-error: true
         shell: bash
         run: |
           set -o pipefail
           python -B development/playlist24-engine/entry_lyrics.py --fetch-reference "${{ runner.temp }}/entry-reference.json" | tee "${{ runner.temp }}/ENTRY-REFERENCE-ACQUISITION.json"
-      - name: Acquire existing pinned Turbo and genuine sound gate models
+      - name: Admit the exact saved actual-ASR metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib,io,json,os,pathlib,stat,subprocess,zipfile
+          repo='repos/ahmadmhdnabilalzain-bot/djai-engine/';artifact=12016514613
+          expected='8eac7d3a4ee943d351e426fd46a68a47160b4fffa228bfa3ebc171867f89578d'
+          meta=json.loads(subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)],timeout=60))
+          assert meta['id']==artifact and meta['size_in_bytes']==1113079 and meta['expired'] is False
+          assert meta['digest']=='sha256:'+expected and meta['name']=='playlist24-entry-evidence-38830216937-1'
+          assert meta['workflow_run']['id']==38830216937 and meta['workflow_run']['head_sha']=='763355315ed2508e25ba045141b362b8edf209dc'
+          raw=subprocess.check_output(['gh','api',repo+'actions/artifacts/'+str(artifact)+'/zip'],timeout=120)
+          assert len(raw)==1113079 and hashlib.sha256(raw).hexdigest()==expected
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'saved-asr';root.mkdir(exist_ok=False)
+          with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+              members=archive.infolist();assert len(members)==52 and archive.testzip() is None
+              assert sum(row.file_size for row in members)<64*1024**2
+              seen=set()
+              for row in members:
+                  name=pathlib.PurePosixPath(row.filename)
+                  assert name.parts and not name.is_absolute() and '..' not in name.parts and '\\' not in row.filename and ':' not in row.filename
+                  assert row.filename not in seen and not stat.S_ISLNK(row.external_attr>>16);seen.add(row.filename)
+                  if row.is_dir():continue
+                  assert name.suffix.lower() in ('.json','.xml','.txt') and row.file_size<32*1024**2
+                  dest=root.joinpath(*name.parts);dest.parent.mkdir(parents=True,exist_ok=True)
+                  with dest.open('xb') as f:f.write(archive.read(row))
+          admission={'artifact':artifact,'run':38830216937,'head':'763355315ed2508e25ba045141b362b8edf209dc',
+              'bytes':len(raw),'sha256':expected,'all_CRC_passed':True,'raw_ASR_reused_not_reinferred':True}
+          (root/'SAVED-ASR-ADMISSION.json').write_text(json.dumps(admission,indent=2)+'\n')
+      - name: Recheck actual saved words with the corrected producer contract
+        id: replay
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        shell: python
+        run: |
+          import os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);saved=root/'saved-asr'
+          lyrics=list(saved.rglob('lyrics.json'));norm=saved/'_temp/entry-lyrics/analysis/common/NORMALIZATION-RESULT.json'
+          assert len(lyrics)==1
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
+              'python','-B','development/playlist24-engine/replay_entry.py','--lyrics',str(lyrics[0]),
+              '--normalization',str(norm),'--reference',str(root/'entry-reference.json'),'--work-root',str(root/'entry-replay')],check=True)
+      - name: Acquire the existing trained beat model independently
         env:
           PYTHONPATH: src
         run: >-
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
-          python -B -c "from djai.turbo_int8_model import install_turbo_int8_model; from djai.tag_model import install_tag_model; from djai.models import install_model; from pathlib import Path; import json; p=Path('.runtime/entry-model-setup.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({'turbo':install_turbo_int8_model(),'sound':install_tag_model(),'rhythm':install_model(),'fresh_acquisition':True,'inference':False},indent=2)+'\n')"
+          python -B -c "from djai.models import install_model; from pathlib import Path; import json; p=Path('.runtime/entry-beat-model.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(install_model(),indent=2)+'\n')"
+      - name: Acquire normal-gated rescan models with one TLS-EOF recovery
+        id: rescan_models
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+        shell: python
+        run: |
+          import subprocess
+          code="""import json,ssl,urllib.error
+          from pathlib import Path
+          from djai.turbo_int8_model import install_turbo_int8_model
+          from djai.tag_model import install_tag_model
+          result={}
+          for name,install in (('turbo',install_turbo_int8_model),('sound',install_tag_model)):
+              for attempt in range(2):
+                  try:result[name]=install();break
+                  except urllib.error.URLError as error:
+                      if attempt or not isinstance(error.reason,ssl.SSLEOFError):raise
+          p=Path('.runtime/entry-rescan-models.json');p.parent.mkdir(exist_ok=True)
+          p.write_text(json.dumps(result,indent=2)+'\\n')
+          """
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code],check=True)
       - name: Admit original saved native stems without a provider request
         id: native
         env:
@@ -80,101 +148,108 @@ jobs:
         run: >-
           python -B development/playlist24-engine/admit_artifact.py
           "${{ runner.temp }}/entry-native"
-      - name: Measure the extended opening and transcribe the actual vocal stem
+      - name: Restore and normalize the actual complete source and seven saved roles
+        id: native_prepare
         env:
           PYTHONPATH: src
-          OMP_NUM_THREADS: '2'
-          OPENBLAS_NUM_THREADS: '2'
-          MKL_NUM_THREADS: '2'
-          HF_HUB_OFFLINE: '1'
-          TRANSFORMERS_OFFLINE: '1'
         shell: python
         run: |
-          import json,os,pathlib,subprocess
-          root=pathlib.Path(os.environ['RUNNER_TEMP']);engine=pathlib.Path('development/playlist24-engine')
-          rows=[]
-          cleanup="import importlib.util,pathlib,sys; p=pathlib.Path('development/playlist24-engine/batch_render.py'); s=importlib.util.spec_from_file_location('entry_afterexit',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); case=pathlib.Path(sys.argv[1]); print(len(m.cleanup_owned_intermediates(case)) if case.exists() else 0)"
-          for module,folder,extra in (
-              ('entry_measurement.py','entry-measurement',[]),
-              ('entry_lyrics.py','entry-lyrics',['--reference',str(root/'entry-reference.json'),'--allow-missing-reference'])):
-              code=subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
-                  'python','-B',str(engine/module),'--artifact-root',str(root/'entry-native/extracted'),
-                  '--expected-sources',str(engine/'EXPECTED-SOURCES.json'),'--work-root',str(root/folder),*extra],check=False).returncode
-              cleaned=subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
-                  'python','-B','-c',cleanup,str(root/folder)],check=False).returncode
-              rows.append({'module':module,'guard_exit':code,'afterexit_cleanup_guard':cleaned});print(json.dumps(rows[-1]),flush=True)
-          (root/'ENTRY-EVIDENCE-GROUP.json').write_text(json.dumps({'cases':rows,'renderer_activation':False,'professional_qualified':False},indent=2)+'\n')
-          assert all(r['guard_exit']==r['afterexit_cleanup_guard']==0 for r in rows)
-      - name: Compute the original-file music map and join actual stem lyrics
-        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+          import os,pathlib,subprocess
+          code="""import importlib.util,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);engine=pathlib.Path('development/playlist24-engine')
+          def load(name):
+              spec=importlib.util.spec_from_file_location('entry_native_'+name,engine/(name+'.py'))
+              module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+          pins=json.loads((engine/'EXPECTED-SOURCES.json').read_bytes())['files'][16]
+          L,N=load('launch'),load('normalize')
+          manifest,_=L.restore_saved_stems(root/'entry-native/extracted',root/'entry-inputs/analysis',order=17,
+              expected_source_sha256=pins['sha256'],expected_source_bytes=pins['bytes'])
+          N.normalize(manifest,root/'entry-inputs/analysis/common')
+          """
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code,os.environ['RUNNER_TEMP']],check=True)
+      - name: Compute the real original-file map and join the saved actual ASR
+        if: ${{ !cancelled() && steps.native_prepare.outcome == 'success' }}
         env:
           PYTHONPATH: src
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
         shell: python
         run: |
-          import hashlib,json,os,pathlib,subprocess
-          root=pathlib.Path(os.environ['RUNNER_TEMP']);case=root/'entry-measurement/analysis'
+          import os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);case=root/'entry-inputs/analysis';saved=root/'saved-asr'
+          lyrics=list(saved.rglob('lyrics.json'));assert len(lyrics)==1
           command=['python','-B','development/playlist24-engine/track_analysis.py',
               '--original',str(case/'source.mp3'),'--normalization',str(case/'common/NORMALIZATION-RESULT.json'),
               '--saved-stems',str(case/'PRIVATE-LOCAL-STEMS.json'),'--work-root',str(root/'entry-track-analysis'),
-              '--rhythm-method','beat-this']
-          measurement=root/'entry-measurement/ENTRY-MEASUREMENT-RESULT.json'
-          if measurement.is_file():command+=['--measurement',str(measurement)]
-          publication=root/'entry-lyrics/ENTRY-LYRICS-RESULT.json'
-          if publication.is_file():
-              q=json.loads(publication.read_bytes())
-              if q.get('status') in ('entry_lyrics_diagnostic_complete','entry_lyrics_transcription_complete_alignment_unavailable'):
-                  candidates=list((root/'entry-lyrics/transcription').rglob('lyrics.json'));assert len(candidates)==1
-                  raw=candidates[0].read_bytes()
-                  assert q['transcription_identity']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
-                  command+=['--lyrics',str(candidates[0])]
+              '--rhythm-method','beat-this','--lyrics',str(lyrics[0]),
+              '--measurement',str(saved/'_temp/entry-measurement/ENTRY-MEASUREMENT-RESULT.json')]
           subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',*command],check=True)
-          report=json.loads((root/'entry-track-analysis/TRACK-ANALYSIS.json').read_bytes())
-          rhythm=report['base_analysis']['analysis']['rhythm']
-          assert rhythm['status']=='estimated' and rhythm['beats_seconds'] and rhythm['downbeats_seconds']
-          assert report['status']=='partial' and report['analysis_complete'] is False and report['editing_authorized'] is False
-          print(json.dumps({'original_sha256':report['original_source']['sha256'],'status':report['status'],
-              'measured_BPM':rhythm['bpm'],'beat_count':len(rhythm['beats_seconds']),
-              'downbeat_count':len(rhythm['downbeats_seconds']),'lyrics_joined':'lyrics' in report['derived_analysis'],
-              'key_status':report['required_analysis']['key']['status'],'editing_authorized':False}))
-      - name: Require actual reference word matches before claiming alignment evidence
+      - name: Rescan only the first sparse accepted window through the unchanged public gate
+        if: ${{ !cancelled() && steps.native_prepare.outcome == 'success' && steps.rescan_models.outcome == 'success' }}
+        env:
+          PYTHONPATH: src
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        shell: python
+        run: |
+          import os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);lyrics=list((root/'saved-asr').rglob('lyrics.json'));assert len(lyrics)==1
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',
+              'python','-B','development/playlist24-engine/coverage_rescan.py',
+              '--vocal',str(root/'entry-inputs/analysis/common/vocals.wav'),'--lyrics',str(lyrics[0]),
+              '--work-root',str(root/'entry-coverage-rescan')],check=True)
+      - name: Require actual positive lexical anchors and the source-bound partial map
         env:
           REFERENCE_OUTCOME: ${{ steps.reference.outcome }}
+          REPLAY_OUTCOME: ${{ steps.replay.outcome }}
+          RESCAN_MODELS_OUTCOME: ${{ steps.rescan_models.outcome }}
         shell: python
         run: |
           import json,os,pathlib
-          root=pathlib.Path(os.environ['RUNNER_TEMP'])
-          r=json.loads((root/'entry-lyrics/ENTRY-LYRICS-RESULT.json').read_bytes())
-          assert os.environ['REFERENCE_OUTCOME']=='success'
-          assert r['status']=='entry_lyrics_diagnostic_complete' and r['alignment_available'] is True
-          assert r['lexical_anchor_count']>0 and r['physical_cue_activation'] is False
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);q=json.loads((root/'entry-replay/ENTRY-REPLAY-RESULT.json').read_bytes())
+          assert os.environ['REFERENCE_OUTCOME']==os.environ['REPLAY_OUTCOME']=='success'
+          assert q['status']=='saved_entry_lyrics_replay_partial' and q['lexical_anchor_count']>0
+          report=json.loads((root/'entry-track-analysis/TRACK-ANALYSIS.json').read_bytes());rhythm=report['base_analysis']['analysis']['rhythm']
+          assert report['status']=='partial' and report['analysis_complete'] is False and report['editing_authorized'] is False
+          assert rhythm['status']=='estimated' and rhythm['beats_seconds'] and rhythm['downbeats_seconds']
+          assert report['derived_analysis']['lyrics']['status']=='complete'
+          assert os.environ['RESCAN_MODELS_OUTCOME']=='success'
+          rescan=json.loads((root/'entry-coverage-rescan/COVERAGE-RESCAN-RESULT.json').read_bytes())
+          assert rescan['status']=='coverage_rescan_alternatives_complete' and len(rescan['alternatives'])==2
+          assert rescan['original_full_ASR_unchanged'] is True and rescan['verified_lyric_recovery'] is False
+          print(json.dumps({'original_sha256':report['original_source']['sha256'],'BPM':rhythm['bpm'],
+              'beat_count':len(rhythm['beats_seconds']),'downbeat_count':len(rhythm['downbeats_seconds']),
+              'actual_lexical_anchor_count':q['lexical_anchor_count'],'editing_authorized':False}))
+      - name: Remove only owned replayable common PCM after both analysis operations
+        if: always()
+        env:
+          PYTHONPATH: src
+        shell: python
+        run: |
+          import os,pathlib,subprocess
+          code="import importlib.util,pathlib,sys; p=pathlib.Path('development/playlist24-engine/batch_render.py'); s=importlib.util.spec_from_file_location('entry_cleanup',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); case=pathlib.Path(sys.argv[1]); print(len(m.cleanup_owned_intermediates(case)) if case.exists() else 0)"
+          case=pathlib.Path(os.environ['RUNNER_TEMP'])/'entry-inputs'
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code,str(case)],check=True)
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: playlist24-entry-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             verification/playlist24-entry-tests.xml
-            .runtime/entry-model-setup.json
-            ${{ runner.temp }}/entry-native/ADMISSION*.json
-            ${{ runner.temp }}/ENTRY-EVIDENCE-GROUP.json
+            .runtime/entry-beat-model.json
+            .runtime/entry-rescan-models.json
             ${{ runner.temp }}/ENTRY-REFERENCE-ACQUISITION.json
+            ${{ runner.temp }}/saved-asr/SAVED-ASR-ADMISSION.json
+            ${{ runner.temp }}/saved-asr/**/lyrics.json
+            ${{ runner.temp }}/saved-asr/_temp/entry-lyrics/analysis/common/NORMALIZATION-RESULT.json
+            ${{ runner.temp }}/entry-native/ADMISSION*.json
+            ${{ runner.temp }}/entry-replay/*.json
             ${{ runner.temp }}/entry-track-analysis/*.json
-            ${{ runner.temp }}/entry-measurement/*.json
-            ${{ runner.temp }}/entry-measurement/analysis/*-RESULT.json
-            ${{ runner.temp }}/entry-measurement/analysis/common/*-RESULT.json
-            ${{ runner.temp }}/entry-measurement/analysis/common/*-GEOMETRY.json
-            ${{ runner.temp }}/entry-lyrics/*.json
-            ${{ runner.temp }}/entry-lyrics/analysis/*-RESULT.json
-            ${{ runner.temp }}/entry-lyrics/analysis/common/*-RESULT.json
-            ${{ runner.temp }}/entry-lyrics/analysis/common/*-GEOMETRY.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/lyrics.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/pipeline-*.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/sound-evidence.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/job-status.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/resource*.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/worker-progress.json
-            ${{ runner.temp }}/entry-lyrics/transcription/**/worker-error.json
+            ${{ runner.temp }}/entry-inputs/analysis/*-RESULT.json
+            ${{ runner.temp }}/entry-inputs/analysis/common/*-RESULT.json
+            ${{ runner.temp }}/entry-inputs/analysis/common/*-GEOMETRY.json
+            ${{ runner.temp }}/entry-inputs/CLEANUP-PLAN.json
+            ${{ runner.temp }}/entry-coverage-rescan/**/*.json
             .runtime/verification/guarded-*/result.json
             .runtime/verification/guarded-*/stdout.txt
             .runtime/verification/guarded-*/stderr.txt

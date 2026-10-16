@@ -8009,3 +8009,26 @@ boundaries unresolved, and editing/cue/chorus authorization false. No triad
 candidate is promoted to a key. Fresh controls and actual audio/map readback are
 required for this exact successor before claiming its execution. No merge or
 musical qualification follows from a source review or partial-map acquisition.
+
+## 16 October: actual-data word contract repair and bounded coverage rescan
+
+Run38830216937 passed96 controls and produced genuine full327.761293s vocal ASR
+with635 words. Its wrapper then incorrectly required two words to end inside
+their estimated segments; the producer permits word times inside decoded windows
+independently. The30ms/200ms counterexamples now have focused controls, with no
+timestamp alteration or weakening of source/window/finite/monotonic checks.
+
+Run38831177330 passed102 controls but tag-model acquisition failed at a TLS EOF
+before native analysis. It did not measure a new map or repeat ASR. The successor
+reuses the exact official saved-ASR metadata artifact and rechecks it against the
+fresh native/common source rather than repeating full-song transcription. Beat
+setup is independent of optional rescan-model setup. Only TLS EOF gets one normal
+verified-installer recovery; no certificate, proxy or HTTP-access bypass exists.
+
+Actual60-90s has one word despite passing vocal-gate evidence. This is an anomaly,
+not silence or proof of singing. At most one such window selects two shifted
+contexts, derived from its width/edges. Normal public gated transcription is used
+with separate clip identities and exact source-frame offsets. Original raw ASR
+stays unchanged; lifted words remain alternatives, never silently spliced into
+accepted text. Key, functional section boundaries and cue authorization remain
+unverified. Fresh exact-head controls and actual replay/map/rescan are required.

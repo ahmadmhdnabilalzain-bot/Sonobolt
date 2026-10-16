@@ -64,7 +64,8 @@ def accepted_tokens(lyrics,source_sha,frames):
             for word in segment.get('words',[]):
                 start,end=word['start_seconds'],word['end_seconds']
                 require(all(type(v) in (int,float) and math.isfinite(v) for v in (start,end)))
-                require(x<=start<end<=min(duration,y)+.000001 and start>=previous);previous=start
+                # Producer words use the decoded window, not estimated segment bounds.
+                require(a<=start<end<=min(duration,b)+.000001 and start>=previous);previous=start
                 require(type(word['text']) is str)
                 for token in tokens(word['text']):rows.append((token,start,end,wi,si))
     require(abs(cursor-duration)<=.02 and len(rows)<=30000)
