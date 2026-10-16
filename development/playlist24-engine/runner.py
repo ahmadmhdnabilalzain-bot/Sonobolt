@@ -255,6 +255,57 @@ def select_vocal_cue(vocals, grid, rate=RATE, *, diagnostic_sink=None):
     if grid.get('grid_policy')=='local_observed':
         guard=load_local_grid().earlier_sustained_voice(active,grid,hop=hop,rate=rate,
             selected_onset_frame=selected['onset_frame'])
+        if guard['status']=='earlier_sustained_activity_estimated':
+            # A qualifying four-bar run may start just after an existing vocal
+            # pickup. Preserve that activity at its original source positions;
+            # never move the qualified cue or invent a preceding downbeat.
+            cue_index=anchors.index(selected['cue_source_frame'])
+            previous_index=cue_index-1
+            previous=selected['previous_bar_frame']
+            earlier=guard.get('onset_frame')
+            indices=grid.get('downbeat_indices')
+            beats=grid.get('beat_frames')
+            qualifying=grid.get('qualifying_local_four_bar_start_indices')
+            bounded=(type(grid.get('beats_per_bar')) is int and grid['beats_per_bar']==4
+                and previous_index>=0
+                and type(previous) is int and type(earlier) is int
+                and 0<=previous<=earlier<selected['onset_frame']<=selected['cue_source_frame']
+                and anchors[previous_index]==previous
+                and grid.get('invented_or_projected_anchors') is False
+                and type(qualifying) is list
+                and all(type(x) is int and 0<=x<len(anchors)-4 for x in qualifying)
+                and previous_index in qualifying
+                and type(indices) is list and len(indices)==len(anchors)
+                and type(beats) is list
+                and type(indices[previous_index]) is int and type(indices[cue_index]) is int
+                and 0<=indices[previous_index]<indices[cue_index]<len(beats)
+                and indices[cue_index]-indices[previous_index]==4)
+            if bounded:
+                span=beats[indices[previous_index]:indices[cue_index]+1]
+                bounded=(len(span)==5 and all(type(x) is int and x>=0 for x in span)
+                    and all(b>a for a,b in zip(span,span[1:]))
+                    and span[0]==previous and span[-1]==selected['cue_source_frame'])
+            if bounded:
+                rechecked=load_local_grid().earlier_sustained_voice(active,grid,hop=hop,rate=rate,
+                    selected_onset_frame=earlier)
+                if rechecked['status']=='no_earlier_sustained_activity_found':
+                    original_onset=selected['onset_frame']
+                    selected=dict(selected,onset_frame=earlier,
+                        pickup_frames=selected['cue_source_frame']-earlier)
+                    selected['pickup_preservation']={
+                        'policy':'adjacent_complete_four_beat_pickup_v1',
+                        'source_sha256':grid['source_sha256'],
+                        'previous_observed_anchor_frame':previous,
+                        'previous_anchor_index':previous_index,
+                        'previous_anchor_beat_index':indices[previous_index],
+                        'cue_anchor_beat_index':indices[cue_index],
+                        'original_onset_frame':original_onset,'retained_activity_onset_frame':earlier,
+                        'retained_source_pickup_frames':[earlier,selected['cue_source_frame']],
+                        'qualified_cue_unchanged':True,'grid_unchanged':True,
+                        'earlier_guard_before_preservation':guard,
+                        'unchanged_guard_rechecked':True,'word_onset_verified':False,
+                        'final_intro_bar_fit':'required_later_by_existing_renderer'}
+                guard=rechecked
         if guard['status']!='no_earlier_sustained_activity_found':
             if diagnostic_sink is not None:
                 diagnostic_sink(vocal_guard_refusal_diagnostic(active,grid,

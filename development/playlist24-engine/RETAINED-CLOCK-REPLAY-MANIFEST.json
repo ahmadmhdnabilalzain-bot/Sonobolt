@@ -1,59 +1,49 @@
 {
-  "canonical_changed_bodies": [
-    "src/djai/intro_preparation.py"
-  ],
-  "canonical_changed_function": "prepare_prefix_with_level_review",
-  "canonical_tests_tree_unchanged": true,
-  "case_order": 14,
-  "expected_control_cases": 135,
+  "canonical_implementation_changed": false,
+  "case14_actual_run": 38906346780,
+  "case14_source_ci": 38906364529,
+  "case_order": 16,
+  "changed_runner_function": "select_vocal_cue",
+  "expected_control_cases": 155,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 48595,
-      "sha256": "3e11e4894274b4aa001b87ff16d1d0a5557b380f09075ffa0d05a8ff6a454990"
-    },
-    "development/discovery-current-ci-candidate/CANONICAL-EPOCH-TEMPLATE.json": {
-      "bytes": 51806,
-      "sha256": "feb2fa43daf6cb2b28f69ba22a2ff5a473f783722063f2f6570a33708b1f3bc0"
-    },
-    "development/discovery-current-ci-candidate/prepare_epoch.py": {
-      "bytes": 12935,
-      "sha256": "afa0ff5378709bf7235aba8837828bdd7eb877833763f7dec317d4e49d3602b4"
+      "bytes": 46743,
+      "sha256": "c6edc2e79ca3287f00671056927b82f0b447a04d9d66664b1edff07980593410"
     },
     "development/playlist24-engine/SOURCE.json": {
-      "bytes": 11132,
-      "sha256": "2e60e95bf57b758f0d2b9bc36743dbd64b71e7d8aa6809e57877b4119a5d0bad"
+      "bytes": 11640,
+      "sha256": "242c64fc37931545e75ef75785817a76e0110c6c8c8dfbc98c436e6d0fc2cb80"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 56242,
-      "sha256": "09db916848d69d7fba9f8ce6e4c6f1507f3a7a5e7ccb107c7b4b366e603f7702"
+      "bytes": 59650,
+      "sha256": "d8daa13114e710090d231ed9f93b9c45c9704e6f664d0249d7f1d10671a2e218"
     },
-    "development/playlist24-engine/test_short_opening_handoff.py": {
-      "bytes": 16302,
-      "sha256": "12bab72e5f33dd61d07e970ee08cd95ca4aab89f633da358922c965d68522d2c"
-    },
-    "development/pyin-production-integration-candidate/CURRENT-SOURCE-ASSOCIATION.json": {
-      "bytes": 139422,
-      "sha256": "2edc70c795b0cd4a40b12c65e9d8267d57342a421a6676203dd76a6f31706be5"
+    "development/playlist24-engine/test_adjacent_pickup.py": {
+      "bytes": 9254,
+      "sha256": "5a5f8243216efd299a027d6d4898a3de7a9ed052b80debd1ac3690426929e583"
     },
     "docs/PROGRESS.md": {
-      "bytes": 728151,
-      "sha256": "b89437f0cc98e6db3a3ff31989517f1fbe4a4367dc4d409bc357e5a02a2fcce1"
+      "bytes": 729650,
+      "sha256": "2fa9dc53294c7a075dcf50b0e89db039bb80285db9b52cf13cb65d6cb430a5b9"
     },
-    "evidence/playlist24/20261016/case14-original-nine-prefix-choices-refused.json": {
-      "bytes": 14292,
-      "sha256": "55f5b82fbab66ea0ea40f965356512db1aca911a84bdeb7582e9d759a4c93aff"
+    "evidence/playlist24/20261016/adjacent-vocal-pickup-case16-source-diagnosis.json": {
+      "bytes": 15818,
+      "sha256": "07e27c3616f7749d255b40560b76a64cc048644f2a71f4f13d02ea716d3a31c7"
     },
-    "evidence/playlist24/20261016/short-opening-refinement-component-source-review.json": {
-      "bytes": 5072,
-      "sha256": "b800a4b16684711d9f753f0ce01e21f02a0efdc17450b89d47cee979a2285a33"
+    "evidence/playlist24/20261016/adjacent-vocal-pickup-integrated-source-review.json": {
+      "bytes": 2553,
+      "sha256": "f014386d67d0681c18ed987b6fbc6587edaccd489ec27acc6b38f4ed17966ecb"
     },
-    "src/djai/intro_preparation.py": {
-      "bytes": 110519,
-      "sha256": "c5457da802fa950efb698b5f23d86efa48932e630129584484167ee9865e1213"
+    "evidence/playlist24/20261016/case14-refined-short-opening-38906346780.json": {
+      "bytes": 24877,
+      "sha256": "aa9528fd10661a3ebe08842232e4182640f5927ca99b0915ba5c889ef46f88ac"
+    },
+    "evidence/playlist24/20261016/case16-retained-small0-ending-geometry.json": {
+      "bytes": 16053,
+      "sha256": "a87644e9324fb85b95166dcab570fe0aed3b36987a104bf4abd6eee931514fbc"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "original_nine_candidate_priority_preserved": true,
-  "parent": "d608fcfadf3fdfc0014370c3bd10e21c154930c6"
+  "parent": "45ed43f6accdcff28c318f0946c76638a30c36ce"
 }

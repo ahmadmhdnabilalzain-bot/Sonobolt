@@ -8839,3 +8839,26 @@ identity and the discovery template's literal hash; all other258 rows and
 124/135 memberships remain unchanged. This admits fresh checks, not an old
 qualification. Separate optional/full-selection qualification maps still bind
 their old canonical epoch and are not updated or qualified by this change.
+
+
+## Preserve a measured pickup within the preceding observed four-beat bar
+
+The case16 refusal identified earlier sustained vocal activity inside the bar
+immediately preceding its qualified cue. The local cue path can now preserve
+that original audio as a pickup only when both adjacent anchors, all five beat
+frames and the complete four-beat spacing are proven by the existing grid.
+The qualified cue, thresholds, grid and candidate ranking remain unchanged.
+The original earlier-activity guard must then pass again from the preserved
+onset. Distant activity, missing/malformed phase evidence, three/six-beat spans,
+activity before the previous anchor and a second guard refusal remain refusals.
+The later intro builder must still prove that the pickup fits its actual bar.
+
+Only select_vocal_cue changes in the already refined renderer; the canonical
+helper and every other runner AST node remain unchanged. The twenty new controls
+join the135 existing controls. The real16 replay retains its own source, N7 and
+small0 stage clocks; ending geometry is regular but no old donor/ending/export
+pass is invented. Fresh public-selector readback, original pickup/body/reference,
+full vocal EOF, eight bars, one uniform gain, both peak ceilings, waveform and
+cleanup checks are required. Long-opening WAV/MP3 M/S remain measured advisories.
+This is an estimated-activity preservation rule, not lyrics/word/section truth
+or a professional listening verdict. Fresh155 controls and real16 remain pending.

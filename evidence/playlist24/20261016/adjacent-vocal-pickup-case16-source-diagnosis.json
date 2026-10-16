@@ -1,0 +1,310 @@
+{
+  "schema": "djai-previous-bar-pickup-source-diagnosis-v1",
+  "status": "METADATA_ONLY_NO_FIX_OR_RUNTIME_PASS",
+  "input_identities": [
+    {
+      "path": ".runtime/remaining-ten-preparation-triage/TRIAGE.json",
+      "bytes": 113209,
+      "sha256": "d2021ce6be1562ed7a55489db26187a9a529eedc79b144c42f972ee0d1683afe"
+    },
+    {
+      "path": ".runtime/previous-bar-pickup-diagnosis/baseline-local_grid.py",
+      "bytes": 6332,
+      "sha256": "67073eaa559f58a6e521e0a107507f907329748f76d81a9aae1cb14a71409cc1"
+    },
+    {
+      "path": ".runtime/intro-bed-level-source/baseline/development/playlist24-engine/runner.py",
+      "bytes": 55742,
+      "sha256": "cff82994cd371660ffd646310b81b55fac3a32973965df9a8eed524eeba808c4"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/03/beatthis/render/CUE-REFUSAL-DIAGNOSTICS.json",
+      "bytes": 2729,
+      "sha256": "4856910455784cf0277ee58d0b97d09a421e236ed20e6c3dcc43b42ded76f671"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/03/beatthis/render/GRID.json",
+      "bytes": 12765,
+      "sha256": "a50eac2ccb5236c3dfebe0ce6dbc95e3f081ea1bbbe08180f5c63e96f50a93f7"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/03/beatthis/analysis/common/NORMALIZATION-RESULT.json",
+      "bytes": 10482,
+      "sha256": "6b0601b5cb9bb9e7f4fb2c2d1d4cf37f1400dd681a1c13b8705b7259a9c586cb"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/11/beatthis/render/CUE-REFUSAL-DIAGNOSTICS.json",
+      "bytes": 6888,
+      "sha256": "e906a101846cc43eb375e85a1fb73b793c7bddc2730731624053ca3aa0be5367"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/11/beatthis/render/GRID.json",
+      "bytes": 157907,
+      "sha256": "3102fd5d21ee5597cec03cc6baa1db73673c5f822989a2a302b63a0104a948c4"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/11/beatthis/analysis/common/NORMALIZATION-RESULT.json",
+      "bytes": 10496,
+      "sha256": "6ec4f083ee23571e65898dfe0dbada529e06041b8e7abcb9d53cd4f4a36bad59"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/13/beatthis/render/CUE-REFUSAL-DIAGNOSTICS.json",
+      "bytes": 5411,
+      "sha256": "327442591a979427f6005bcd024fc2456cbaa8c08b31d3a6afd792eda89d6b43"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/13/beatthis/render/GRID.json",
+      "bytes": 173336,
+      "sha256": "9297299b626a239489366168edda5cd39c4e4a7b0420074bb07633ea423679a5"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/13/beatthis/analysis/common/NORMALIZATION-RESULT.json",
+      "bytes": 10472,
+      "sha256": "7fc4b22f62f81c3cdf9791f161bbb85001e950fb4b3771f4a05ab24ff5475b71"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/16/beatthis/render/CUE-REFUSAL-DIAGNOSTICS.json",
+      "bytes": 4826,
+      "sha256": "e7c8bb37f53b50295243a32b25105c8f80bbd9f253e353db2a8d98fbd3fc5ba9"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/16/beatthis/render/GRID.json",
+      "bytes": 179021,
+      "sha256": "0f405e865ee03d1c4ab9c610b2bdee176c597124aef68b3a3aabe042ac9a86e9"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/16/beatthis/analysis/common/NORMALIZATION-RESULT.json",
+      "bytes": 10491,
+      "sha256": "73ee887ab633c56727533ada53b2c2764c1bb800a2f9ee21b81deb8022c8d206"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/30/beatthis/render/CUE-REFUSAL-DIAGNOSTICS.json",
+      "bytes": 2654,
+      "sha256": "de4042ac6560e456aac2d489c4cb639dfa0ffcf0d606e4607bceb2536e7c3fe1"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/30/beatthis/render/GRID.json",
+      "bytes": 146717,
+      "sha256": "c110e91224a35439c33c17cf0fca4c0885a17c765aab1073a19a7b8e69b9fea9"
+    },
+    {
+      "path": ".runtime/playlist24-retained-cohort-actual-independent/extracted/_temp/retained-cohort-renders/30/beatthis/analysis/common/NORMALIZATION-RESULT.json",
+      "bytes": 10481,
+      "sha256": "4c0bd45d05bab980889e7b2ed25630db8d0715664519eb0eea46d8d2ba114fa5"
+    }
+  ],
+  "cases": [
+    {
+      "order": 3,
+      "source_identity": {
+        "bytes": 63971442,
+        "sha256": "fe56849e5504de3be96d749d0486bfc225cced4df270c5a44e4a5c3d6d925570"
+      },
+      "vocal_identity": {
+        "bytes": 63971442,
+        "sha256": "f62573de0ad34a09276f50f6c882f33a7cba5e7333d70f812fbe1b77ba715ffa"
+      },
+      "frames": 7996416,
+      "rate": 44100,
+      "cue_source_frame_unchanged": 2557800,
+      "original_onset_frame": 2557800,
+      "earlier_activity_cell_start_frame": 478485,
+      "activity_hop_frames": 2205,
+      "adjacent_previous_observed_anchor_frame": 2484594,
+      "previous_anchor_is_one_selected_meter_of_beat_indices": false,
+      "adjacent_previous_beat_index_span": 2,
+      "selected_beats_per_bar": 4,
+      "earlier_onset_inside_adjacent_previous_interval": false,
+      "cue_minus_earlier_frames": 2079315,
+      "cue_minus_earlier_seconds": 47.15,
+      "earlier_minus_previous_frames": -2006109,
+      "previous_interval_frames": 73206,
+      "previous_interval_seconds": 1.66,
+      "previous_index_is_qualified_four_bar_start": false,
+      "original_guard_metadata_replay_exact": true,
+      "recorded_threshold_RMS_unchanged": 0.013567484120053644,
+      "source_audio_read_or_analyzed": false,
+      "word_or_phrase_truth_claimed": false,
+      "runtime_engine_guard_rerun_or_render": false,
+      "decision": "RETAIN_REFUSAL_UNDER_STRICT_ADJACENT_PREVIOUS_ANCHOR_RULE",
+      "reason": "Earlier activity is outside the adjacent previous interval or that interval is not one selected meter; no anchor relabeling, quantization waiver, threshold change or skip authorized."
+    },
+    {
+      "order": 11,
+      "source_identity": {
+        "bytes": 82051186,
+        "sha256": "a8f5dcc59748171d64c515fee2ba689d7c3398217622bc28ed5fa0a83f38b891"
+      },
+      "vocal_identity": {
+        "bytes": 82051186,
+        "sha256": "875f74ad7f0494008325b4dd46380062780da3ded3d82ed26810c477c9579e5f"
+      },
+      "frames": 10256384,
+      "rate": 44100,
+      "cue_source_frame_unchanged": 1310652,
+      "original_onset_frame": 1310652,
+      "earlier_activity_cell_start_frame": 670320,
+      "activity_hop_frames": 2205,
+      "adjacent_previous_observed_anchor_frame": 1265670,
+      "previous_anchor_is_one_selected_meter_of_beat_indices": true,
+      "adjacent_previous_beat_index_span": 4,
+      "selected_beats_per_bar": 4,
+      "earlier_onset_inside_adjacent_previous_interval": false,
+      "cue_minus_earlier_frames": 640332,
+      "cue_minus_earlier_seconds": 14.52,
+      "earlier_minus_previous_frames": -595350,
+      "previous_interval_frames": 44982,
+      "previous_interval_seconds": 1.02,
+      "previous_index_is_qualified_four_bar_start": false,
+      "original_guard_metadata_replay_exact": true,
+      "recorded_threshold_RMS_unchanged": 0.012225269904476343,
+      "source_audio_read_or_analyzed": false,
+      "word_or_phrase_truth_claimed": false,
+      "runtime_engine_guard_rerun_or_render": false,
+      "decision": "RETAIN_REFUSAL_UNDER_STRICT_ADJACENT_PREVIOUS_ANCHOR_RULE",
+      "reason": "Earlier activity is outside the adjacent previous interval or that interval is not one selected meter; no anchor relabeling, quantization waiver, threshold change or skip authorized."
+    },
+    {
+      "order": 13,
+      "source_identity": {
+        "bytes": 86687858,
+        "sha256": "478c1f80bdc8ac9b5ac432385722a95d29ba4ae2cc34ac80f78f2818631aac61"
+      },
+      "vocal_identity": {
+        "bytes": 86687858,
+        "sha256": "79b1dba997751428a7251771b8b9ff438f2e0d124a857fbe36056aee20275926"
+      },
+      "frames": 10835968,
+      "rate": 44100,
+      "cue_source_frame_unchanged": 561834,
+      "original_onset_frame": 561834,
+      "earlier_activity_cell_start_frame": 361620,
+      "activity_hop_frames": 2205,
+      "adjacent_previous_observed_anchor_frame": 473634,
+      "previous_anchor_is_one_selected_meter_of_beat_indices": false,
+      "adjacent_previous_beat_index_span": 3,
+      "selected_beats_per_bar": 4,
+      "earlier_onset_inside_adjacent_previous_interval": false,
+      "cue_minus_earlier_frames": 200214,
+      "cue_minus_earlier_seconds": 4.54,
+      "earlier_minus_previous_frames": -112014,
+      "previous_interval_frames": 88200,
+      "previous_interval_seconds": 2.0,
+      "previous_index_is_qualified_four_bar_start": false,
+      "original_guard_metadata_replay_exact": true,
+      "recorded_threshold_RMS_unchanged": 0.010226970375819412,
+      "source_audio_read_or_analyzed": false,
+      "word_or_phrase_truth_claimed": false,
+      "runtime_engine_guard_rerun_or_render": false,
+      "decision": "RETAIN_REFUSAL_UNDER_STRICT_ADJACENT_PREVIOUS_ANCHOR_RULE",
+      "reason": "Earlier activity is outside the adjacent previous interval or that interval is not one selected meter; no anchor relabeling, quantization waiver, threshold change or skip authorized."
+    },
+    {
+      "order": 16,
+      "source_identity": {
+        "bytes": 82837618,
+        "sha256": "3ec8c6c3013351377ef8e1a443e00426bf80a0771b940ec02c872faab6bef14f"
+      },
+      "vocal_identity": {
+        "bytes": 82837618,
+        "sha256": "c728719423f53d62c8005c0c8fd90d273e6675bb8662564721016056ce76ee02"
+      },
+      "frames": 10354688,
+      "rate": 44100,
+      "cue_source_frame_unchanged": 1013418,
+      "original_onset_frame": 1013418,
+      "earlier_activity_cell_start_frame": 1001070,
+      "activity_hop_frames": 2205,
+      "adjacent_previous_observed_anchor_frame": 922572,
+      "previous_anchor_is_one_selected_meter_of_beat_indices": true,
+      "adjacent_previous_beat_index_span": 4,
+      "selected_beats_per_bar": 4,
+      "earlier_onset_inside_adjacent_previous_interval": true,
+      "cue_minus_earlier_frames": 12348,
+      "cue_minus_earlier_seconds": 0.28,
+      "earlier_minus_previous_frames": 78498,
+      "previous_interval_frames": 90846,
+      "previous_interval_seconds": 2.06,
+      "previous_index_is_qualified_four_bar_start": true,
+      "original_guard_metadata_replay_exact": true,
+      "recorded_threshold_RMS_unchanged": 0.015362827302963364,
+      "source_audio_read_or_analyzed": false,
+      "word_or_phrase_truth_claimed": false,
+      "runtime_engine_guard_rerun_or_render": false,
+      "decision": "ELIGIBLE_SOURCE_PRESERVATION_HYPOTHESIS_NOT_RUNTIME_PASS",
+      "proposed_pickup_onset_frame": 1001070,
+      "proposed_pickup_frames": 12348,
+      "guard_metadata_projection_at_proposed_onset": {
+        "status": "no_earlier_sustained_activity_found"
+      },
+      "required_later_gate": "Run unchanged guard again on actual stem activity; existing renderer must require pickup <= actual selected final intro-bar width; preserve full source pickup and same qualified cue/grid."
+    },
+    {
+      "order": 30,
+      "source_identity": {
+        "bytes": 68427890,
+        "sha256": "dd0fb6451d4eacf5707fd7ec050322483de0357b910054e34ab7ba6fc83b4be0"
+      },
+      "vocal_identity": {
+        "bytes": 68427890,
+        "sha256": "48dd3c6ec0c450e76c3d6d86ccab33c38e2896390baae15bb203df00a3405745"
+      },
+      "frames": 8553472,
+      "rate": 44100,
+      "cue_source_frame_unchanged": 310464,
+      "original_onset_frame": 310464,
+      "earlier_activity_cell_start_frame": 251370,
+      "activity_hop_frames": 2205,
+      "adjacent_previous_observed_anchor_frame": 252252,
+      "previous_anchor_is_one_selected_meter_of_beat_indices": false,
+      "adjacent_previous_beat_index_span": 3,
+      "selected_beats_per_bar": 4,
+      "earlier_onset_inside_adjacent_previous_interval": false,
+      "cue_minus_earlier_frames": 59094,
+      "cue_minus_earlier_seconds": 1.34,
+      "earlier_minus_previous_frames": -882,
+      "previous_interval_frames": 58212,
+      "previous_interval_seconds": 1.32,
+      "previous_index_is_qualified_four_bar_start": false,
+      "original_guard_metadata_replay_exact": true,
+      "recorded_threshold_RMS_unchanged": 0.012742179077439129,
+      "source_audio_read_or_analyzed": false,
+      "word_or_phrase_truth_claimed": false,
+      "runtime_engine_guard_rerun_or_render": false,
+      "decision": "RETAIN_REFUSAL_UNDER_STRICT_ADJACENT_PREVIOUS_ANCHOR_RULE",
+      "reason": "Earlier activity is outside the adjacent previous interval or that interval is not one selected meter; no anchor relabeling, quantization waiver, threshold change or skip authorized.",
+      "quantization_issue": {
+        "earlier_cell_precedes_adjacent_anchor_frames": 882,
+        "earlier_cell_precedes_adjacent_anchor_seconds": 0.02,
+        "same_50ms_cell_contains_adjacent_anchor": true,
+        "cell_activity_does_not_locate_voice_inside_cell": true,
+        "unchanged_guard_would_already_tolerate_onset_clamped_to_previous_projection": {
+          "status": "no_earlier_sustained_activity_found"
+        },
+        "why_not_claim_preserved": "Clamping a cell start20ms later does not establish the true onset; no discard/attenuation of that uncertain20ms may be silently asserted."
+      },
+      "alternative_existing_four_beat_anchor_metadata_only": [
+        [
+          233730,
+          4
+        ]
+      ],
+      "alternative_not_selected": "Would skip an intervening observed downbeat; resolving that ambiguity is outside this narrow source-preserving rule."
+    }
+  ],
+  "conclusion": "Case16 supports a bounded existing-previous-bar pickup preservation hypothesis. Case30 is20ms before its adjacent previous anchor, which spans3 rather than4 beat indices; retain strict refusal. Cases03/11/13 remain outside the pickup interval.",
+  "source_cause": "select_vocal_cue clamps the first detected active cell to the selected qualifying bar start, then the independent earlier-activity guard can rediscover an onset within the actual preceding source interval. No threshold or lyric label explains away that activity.",
+  "smallest_future_fix_after_current04_cloud_pass": [
+    "Keep current qualified cue, grid, occupancy thresholds and source binding.",
+    "Only if an earlier guard onset lies inside an existing adjacent previous complete observed meter interval, update source pickup onset to that earlier cell start.",
+    "Run the unchanged earlier guard again; refuse any still-earlier activity.",
+    "At actual render, require protected pickup to fit the actual selected final intro bar, preserve canonical pickup/vocal content, and verify unchanged body, source files and final saved handoff/peak constraints.",
+    "Keep03/11/13 and strict30 refused; do not infer labels or vocal-effect classification."
+  ],
+  "limitations": [
+    "Recorded activity cells are not exact vocal/word onsets or stem-purity proof.",
+    "Metadata arithmetic replay is not runtime engine testing, new signal analysis, professional listening or acceptance.",
+    "No donor was selected before the recorded cue refusals; actual final-intro-bar width/fit remains unverified.",
+    "No source code fix, tests, DSP, API/model/network call, handover work, cleanup or publication performed."
+  ]
+}
