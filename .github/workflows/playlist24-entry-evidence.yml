@@ -26,7 +26,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='e8a52655afe4cd74fc414c409386d8efa24557d4'
+          parent='763355315ed2508e25ba045141b362b8edf209dc'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           name='development/playlist24-engine/ENTRY-EVIDENCE-MANIFEST.json';m=json.loads(pathlib.Path(name).read_bytes())
           assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
@@ -45,7 +45,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
           python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e . faster-whisper==1.2.1 ctranslate2==4.8.2 openai-whisper==20250625
+          python -m pip install -e . faster-whisper==1.2.1 ctranslate2==4.8.2 openai-whisper==20250625 beat-this==1.1.0
       - name: Focused opening measurements and reference word matching controls
         env:
           PYTHONPATH: src
@@ -58,6 +58,7 @@ jobs:
           tests/test_lyrics_rejections.py tests/test_lyric_word_boundaries.py
           tests/test_ct2_lyric_output.py tests/test_turbo_int8_model.py
           development/lyric-section-agent/test_agent.py
+          development/playlist24-engine/test_track_analysis.py
           --junitxml=verification/playlist24-entry-tests.xml
       - name: Fetch reference independently and preserve HTTP outcome without audio upload
         id: reference
@@ -71,8 +72,9 @@ jobs:
           PYTHONPATH: src
         run: >-
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
-          python -B -c "from djai.turbo_int8_model import install_turbo_int8_model; from djai.tag_model import install_tag_model; from pathlib import Path; import json; p=Path('.runtime/entry-model-setup.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({'turbo':install_turbo_int8_model(),'sound':install_tag_model(),'fresh_acquisition':True,'inference':False},indent=2)+'\n')"
+          python -B -c "from djai.turbo_int8_model import install_turbo_int8_model; from djai.tag_model import install_tag_model; from djai.models import install_model; from pathlib import Path; import json; p=Path('.runtime/entry-model-setup.json'); p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({'turbo':install_turbo_int8_model(),'sound':install_tag_model(),'rhythm':install_model(),'fresh_acquisition':True,'inference':False},indent=2)+'\n')"
       - name: Admit original saved native stems without a provider request
+        id: native
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
@@ -103,6 +105,39 @@ jobs:
               rows.append({'module':module,'guard_exit':code,'afterexit_cleanup_guard':cleaned});print(json.dumps(rows[-1]),flush=True)
           (root/'ENTRY-EVIDENCE-GROUP.json').write_text(json.dumps({'cases':rows,'renderer_activation':False,'professional_qualified':False},indent=2)+'\n')
           assert all(r['guard_exit']==r['afterexit_cleanup_guard']==0 for r in rows)
+      - name: Compute the original-file music map and join actual stem lyrics
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        env:
+          PYTHONPATH: src
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);case=root/'entry-measurement/analysis'
+          command=['python','-B','development/playlist24-engine/track_analysis.py',
+              '--original',str(case/'source.mp3'),'--normalization',str(case/'common/NORMALIZATION-RESULT.json'),
+              '--saved-stems',str(case/'PRIVATE-LOCAL-STEMS.json'),'--work-root',str(root/'entry-track-analysis'),
+              '--rhythm-method','beat-this']
+          measurement=root/'entry-measurement/ENTRY-MEASUREMENT-RESULT.json'
+          if measurement.is_file():command+=['--measurement',str(measurement)]
+          publication=root/'entry-lyrics/ENTRY-LYRICS-RESULT.json'
+          if publication.is_file():
+              q=json.loads(publication.read_bytes())
+              if q.get('status') in ('entry_lyrics_diagnostic_complete','entry_lyrics_transcription_complete_alignment_unavailable'):
+                  candidates=list((root/'entry-lyrics/transcription').rglob('lyrics.json'));assert len(candidates)==1
+                  raw=candidates[0].read_bytes()
+                  assert q['transcription_identity']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+                  command+=['--lyrics',str(candidates[0])]
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--',*command],check=True)
+          report=json.loads((root/'entry-track-analysis/TRACK-ANALYSIS.json').read_bytes())
+          rhythm=report['base_analysis']['analysis']['rhythm']
+          assert rhythm['status']=='estimated' and rhythm['beats_seconds'] and rhythm['downbeats_seconds']
+          assert report['status']=='partial' and report['analysis_complete'] is False and report['editing_authorized'] is False
+          print(json.dumps({'original_sha256':report['original_source']['sha256'],'status':report['status'],
+              'measured_BPM':rhythm['bpm'],'beat_count':len(rhythm['beats_seconds']),
+              'downbeat_count':len(rhythm['downbeats_seconds']),'lyrics_joined':'lyrics' in report['derived_analysis'],
+              'key_status':report['required_analysis']['key']['status'],'editing_authorized':False}))
       - name: Require actual reference word matches before claiming alignment evidence
         env:
           REFERENCE_OUTCOME: ${{ steps.reference.outcome }}
@@ -124,6 +159,7 @@ jobs:
             ${{ runner.temp }}/entry-native/ADMISSION*.json
             ${{ runner.temp }}/ENTRY-EVIDENCE-GROUP.json
             ${{ runner.temp }}/ENTRY-REFERENCE-ACQUISITION.json
+            ${{ runner.temp }}/entry-track-analysis/*.json
             ${{ runner.temp }}/entry-measurement/*.json
             ${{ runner.temp }}/entry-measurement/analysis/*-RESULT.json
             ${{ runner.temp }}/entry-measurement/analysis/common/*-RESULT.json
@@ -144,4 +180,16 @@ jobs:
             .runtime/verification/guarded-*/stderr.txt
           include-hidden-files: true
           if-no-files-found: warn
+          retention-days: 14
+      - if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        name: Preserve only this admitted case for the next targeted test
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: playlist24-case17-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/entry-native/extracted/**/playlist24-acquisition/stems/17/*.mp3
+            ${{ runner.temp }}/entry-native/extracted/**/playlist24-acquisition/stems/17/PRIVATE-LOCAL-STEMS.json
+            ${{ runner.temp }}/entry-native/extracted/**/playlist24-acquisition/provider/17/*.json
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14

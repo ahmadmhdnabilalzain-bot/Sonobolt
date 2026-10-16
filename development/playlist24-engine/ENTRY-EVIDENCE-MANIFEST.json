@@ -1,42 +1,27 @@
 {
   "files": {
     ".github/workflows/playlist24-entry-evidence.yml": {
-      "bytes": 9049,
-      "sha256": "bffb456775df55a931c03180cae13493d0f3f1187c39b85864d4b0dfc9561c25"
+      "bytes": 12536,
+      "sha256": "d3c21748adfd3c0c2f76d4f9001437ee4aca4290bd4bb9f7a6efe4299a383e1c"
     },
-    "development/lyric-section-agent/README.md": {
-      "bytes": 3914,
-      "sha256": "913b9c3583f984511eb6e22340da56979c395c47e3e5200692ccf50155609655"
+    "development/playlist24-engine/test_track_analysis.py": {
+      "bytes": 9042,
+      "sha256": "4cbc21d8da412c36586af381b27c5845be04f2f0e9387a2ebdce87a7b33d046b"
     },
-    "development/lyric-section-agent/agent.py": {
-      "bytes": 10419,
-      "sha256": "41b24ac12709ece30d8703caa1bfa4524273d9a5e92d25af0c2767720cb9d1d9"
-    },
-    "development/lyric-section-agent/test_agent.py": {
-      "bytes": 5922,
-      "sha256": "6049b21cbec6c699609b568fea8c1044a7299f18f1d89f190c131ac00d7bc9a1"
-    },
-    "development/playlist24-engine/entry_lyrics.py": {
-      "bytes": 13616,
-      "sha256": "a92ccfde5d4f80d32f993b28074877d1a78c29a66a4a33eda43e7fd52e73e5dd"
-    },
-    "development/playlist24-engine/test_entry_lyrics.py": {
-      "bytes": 11278,
-      "sha256": "a12d4ce46ecbfb49d900f68968300dc3f95b648f484c3ff70d5db97c94e8bd6c"
+    "development/playlist24-engine/track_analysis.py": {
+      "bytes": 12833,
+      "sha256": "8937adb452edb30d26892dd0dac8998896043eb8727a851e8c7f7f59297fd5f9"
     },
     "docs/PROGRESS.md": {
-      "bytes": 674818,
-      "sha256": "4f68ee28286482bc8b5f42f3d8e4e412fde498f7da7673e4d5daa3b08d5d8777"
+      "bytes": 676466,
+      "sha256": "f7e0b23c640d9aa98d77196963f7eb24342563d06b409dd3120117254ad97e61"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 13713,
-      "sha256": "ef4b1413db8f105cf3f83528b0e0f25b57d6dc53dee13835cbf8cf4d79c84618"
+      "bytes": 13905,
+      "sha256": "371551ee741eb20cd9821c268e90ebe99ab3264f17c169c04c5e983c3194828a"
     }
   },
+  "merge_clearance": false,
   "musical_acceptance": false,
-  "order": 17,
-  "parent": "e8a52655afe4cd74fc414c409386d8efa24557d4",
-  "professional_qualified": false,
-  "renderer_activation": false,
-  "schema": "playlist24-focused-entry-evidence-v1"
+  "parent": "763355315ed2508e25ba045141b362b8edf209dc"
 }

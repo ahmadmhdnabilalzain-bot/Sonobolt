@@ -80,7 +80,7 @@ Persistent instructions from the full conversation, including supersessions. Upd
 
 | ID | Requirement / decision | Status / evidence |
 | --- | --- | --- |
-| DJAI-046 | Automatically analyze every attached track before editing: source/edition, BPM, beat/downbeat/bar grid and meter, key estimate, stems, voice/lyrics and structure in one connected track record. Reuse existing analyses; missing or uncertain data must stay explicit and cannot be called complete. | Required. At e8a5265 public engine/automatic analysis and playlist rendering remain disconnected: playlist launch consumes rhythm/stems, not the complete fused map. Existing triad candidates are not reliable key detection. |
+| DJAI-046 | Automatically analyze every attached track before editing: source/edition, BPM, beat/downbeat/bar grid and meter, key estimate, stems, voice/lyrics and structure in one connected track record. Reuse existing analyses; missing or uncertain data must stay explicit and cannot be called complete. | Required. At e8a5265 public engine/automatic analysis and playlist rendering remain disconnected: playlist launch consumes rhythm/stems, not the complete fused map. Existing triad candidates are not reliable key detection. The connected entry pilot now calls the existing original-file analyzer and joins separate stem ASR/provenance; fresh exact-head execution and wider launch/editor integration remain required. |
 
 ## Required update workflow
 

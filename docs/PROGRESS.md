@@ -7984,3 +7984,28 @@ Fresh same-head30 baseline38826009227/e3e6b833 produced16 technical candidates,
 joined206 controls/63 guards;12 candidates retain failed legacy loudness advisories.
 No lyrical/chorus/perceptual acceptance follows. Earlier20 across builds is not
 a current20/30 pass. No merge or universal-support claim is made.
+
+## 16 October: original-file attachment analysis connected in the audio pilot
+
+DJAI-046 now has a direct computation path in the bounded entry workflow:
+track_analysis calls the existing public engine on the unchanged original MP3,
+with explicit trained BeatThis analysis in the cloud pilot. The resulting source
+measurements, selected tempo/beats/downbeats, timing, pulse cycles, energy,
+spectrum and acoustic/harmonic candidates remain together in the original report.
+It then joins retained stem provenance, normalization, opening observations and
+available actual vocal-stem ASR without relabelling derivative source hashes.
+
+The original-file map runs under the existing 600-second/3072-MiB process-tree
+guard. The independent numeric path can still run if ASR or reference acquisition
+fails; unavailable lyrics remain explicit. The function itself is not a hard
+supervisor. No repeated separation or provider request is introduced.
+The already admitted native case is retained as a private temporary artifact so
+later targeted fixes can avoid transferring the entire 30-track archive again.
+This preserves recording bytes outside Git; it does not add a media destination.
+
+This is a connected entry-analysis pilot, not completion of every attachment
+route or a qualified editor. Key remains unavailable, functional chorus/verse
+boundaries unresolved, and editing/cue/chorus authorization false. No triad
+candidate is promoted to a key. Fresh controls and actual audio/map readback are
+required for this exact successor before claiming its execution. No merge or
+musical qualification follows from a source review or partial-map acquisition.
