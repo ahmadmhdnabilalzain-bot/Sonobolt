@@ -1,50 +1,31 @@
 {
-  "automatic_short_opening_change": true,
-  "canonical_implementation_changed": false,
+  "control_fixture_corrected": true,
   "expected_control_cases": 131,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 45448,
-      "sha256": "35927b7c7bdf28860115c0ce007599a28605e2611c0ec0f26c0b67f82bb4fbdb"
-    },
-    "development/playlist24-engine/SOURCE.json": {
-      "bytes": 10676,
-      "sha256": "f533ad77bdb983ac97a9a61d561a8e0e525fe112e19cf25ebc3793a535f51885"
-    },
-    "development/playlist24-engine/runner.py": {
-      "bytes": 57118,
-      "sha256": "54a9acf410188af6edfd8c9e8bef0a6f5c169a29158c8929e66d56f2e9f205b4"
+      "bytes": 48711,
+      "sha256": "e5365bcf127af0af07419cbdd30684a173c6009c3ebc37147ff8931945e85a2f"
     },
     "development/playlist24-engine/test_short_opening_handoff.py": {
-      "bytes": 7446,
-      "sha256": "6dbedf17e02ef63163d00f1f68fe0e52d6a75772d9ae9d0d8a8824b04792ccf3"
-    },
-    "docs/PLAYLIST24-STATUS.md": {
-      "bytes": 6837,
-      "sha256": "9c2d5347ade2340718c747d0f74d74cf845ba8441cef88fb43f7ce9546479c74"
+      "bytes": 9386,
+      "sha256": "d286d4166da402e087f7d71f716e45c4405f038a38c3540077acc2c704d397ec"
     },
     "docs/PROGRESS.md": {
-      "bytes": 724154,
-      "sha256": "4462c9e8ef1a849702ff0ca6984edef5c5238ce14d4642fd37003cf4c7d26735"
+      "bytes": 725227,
+      "sha256": "2f60b1564f89b2fc3504a9aa7da8f4c6b0999b1de3bd14ccd009bc68c2171a05"
     },
-    "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 29038,
-      "sha256": "74b13eff5bea998dd0f7ec925ccbc9c235b18bf63c24dcd6f9c47a86540e30ae"
+    "evidence/playlist24/20261016/short-opening-38900598547-control-failure.json": {
+      "bytes": 10462,
+      "sha256": "4433dde8959c75d509e02050182fb3227dcabcdbf8b8d41935a40749eefce85d"
     },
-    "evidence/playlist24/20261016/automatic-short-opening-component-source-review.json": {
-      "bytes": 4321,
-      "sha256": "25041355eeb955389f5e5568d13a5d9ed61737bc319940f9ca98c04651c30fcc"
-    },
-    "evidence/playlist24/20261016/case04-38895359981-failed-intro-advisory.json": {
-      "bytes": 13591,
-      "sha256": "483e7d9cd3ea1c1af304bd7221b6fdc56ea582cc8e5058a231fd1a01ee3b83d7"
-    },
-    "evidence/playlist24/20261016/case04-intro-local-level-diagnosis.json": {
-      "bytes": 8583,
-      "sha256": "4d123c82ce49c8503a68fcb3044722a062e8d1faaba4f4bfefbf56186b4a71c6"
+    "evidence/playlist24/20261016/short-opening-control-repair-source-review.json": {
+      "bytes": 3505,
+      "sha256": "38556d6bdf84a8cee510da3e00ff7ac016c4c632603ca75191a550403b4dee8d"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "09db6fe759cefc339595a7062a118ecb88942bf0"
+  "parent": "62e7ec03a32e1b3b778d400d6b3bf27f4cc7e696",
+  "production_renderer_changed": false,
+  "render_diagnostic_observer_added": true
 }

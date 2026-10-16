@@ -28,7 +28,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='09db6fe759cefc339595a7062a118ecb88942bf0';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
+          parent='62e7ec03a32e1b3b778d400d6b3bf27f4cc7e696';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -215,12 +215,51 @@ jobs:
         id: render
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
-        run: >-
-          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
-          python -B development/playlist24-engine/runner.py
-          --job "${{ runner.temp }}/clock-replay/PRIVATE-CLOCK-JOB.json"
-          --work-root "${{ runner.temp }}/clock-replay/render"
-          --review-policy reference_engineering --tail-policy terminal_endpoint --grid-policy local_observed
+        shell: python
+        run: |
+          import subprocess
+          code = r"""
+          import hashlib,json,math,os,pathlib,runpy,sys
+          import djai.intro_preparation as IP
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'clock-replay'
+          log=root/'SHORT-OPENING-METER.jsonl';summary=root/'SHORT-OPENING-TELEMETRY.json'
+          original=IP.audit_intro_handoff;assert original.__module__=='djai.intro_preparation'
+          meter_source=pathlib.Path(IP.__file__);meter_identity={'bytes':meter_source.stat().st_size,'sha256':hashlib.sha256(meter_source.read_bytes()).hexdigest()}
+          with log.open('x',encoding='utf8'):pass
+          state={'calls':0,'returned':0,'raised':0};old_argv=sys.argv[:]
+          def finite(value):
+              return value if type(value) in (int,float) and math.isfinite(value) else None
+          def append(record):
+              with log.open('a',encoding='utf8') as stream:
+                  stream.write(json.dumps(record,allow_nan=False,sort_keys=True)+'\n')
+                  stream.flush()
+          def measured(path,cue_frame):
+              state['calls']+=1
+              record={'sequence':state['calls'],'path_basename':pathlib.Path(path).name,'cue_frame':cue_frame if type(cue_frame) is int else None,'clock':'meter_input_file_frames','original_meter_source_identity':meter_identity,'measurement_not_overridden':True}
+              try:
+                  report=original(path,cue_frame)
+              except BaseException as error:
+                  state['raised']+=1;record.update(status='raised',exception_type=type(error).__name__)
+                  append(record)
+                  raise
+              state['returned']+=1
+              summary_values=report.get('meter',{}).get('summary',{})
+              values={'momentary_delta_lu':report.get('momentary_delta_lu'),'short_term_delta_lu':report.get('short_term_delta_lu'),'true_peak_dbfs':summary_values.get('true_peak_dbfs')}
+              record.update(status=report.get('status') if report.get('status') in ('passed_engineering_policy','failed') else 'unrecognized_status',**{key:finite(value) for key,value in values.items()})
+              record['unavailable_or_nonfinite_fields']=[key for key,value in values.items() if finite(value) is None]
+              append(record)
+              return report
+          IP.audit_intro_handoff=measured
+          try:
+              sys.argv=['development/playlist24-engine/runner.py','--job',str(root/'PRIVATE-CLOCK-JOB.json'),'--work-root',str(root/'render'),'--review-policy','reference_engineering','--tail-policy','terminal_endpoint','--grid-policy','local_observed']
+              runpy.run_path('development/playlist24-engine/runner.py',run_name='__main__')
+          finally:
+              IP.audit_intro_handoff=original;sys.argv=old_argv
+              with summary.open('x',encoding='utf8') as stream:
+                  json.dump({'schema':'unchanged_real_intro_meter_telemetry_v1','original_meter_restored':IP.audit_intro_handoff is original,'source_identity':meter_identity,'calls':state,'log_identity':{'bytes':log.stat().st_size,'sha256':hashlib.sha256(log.read_bytes()).hexdigest()},'return_values_modified':False,'audio_modified_by_telemetry':False,'meter_clock_is_not_original_source_clock':True,'musical_acceptance':False},stream,indent=2,allow_nan=False)
+                  stream.write('\n')
+          """
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code],check=True)
       - name: Build the source-bound offline waveform on the fresh saved export
         id: viewer
         if: ${{ steps.render.outcome == 'success' }}
@@ -382,6 +421,7 @@ jobs:
             ${{ runner.temp }}/clock-native/SELECTED-ARTIFACT-ADMISSION.json
             ${{ runner.temp }}/clock-native/SELECTED-ARTIFACT-FAILED.json
             ${{ runner.temp }}/clock-replay/*.json
+            ${{ runner.temp }}/clock-replay/SHORT-OPENING-METER.jsonl
             ${{ runner.temp }}/clock-replay/analysis/*-RESULT.json
             ${{ runner.temp }}/clock-replay/analysis/common/*-RESULT.json
             ${{ runner.temp }}/clock-replay/analysis/common/*-GEOMETRY.json

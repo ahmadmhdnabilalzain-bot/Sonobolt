@@ -8773,3 +8773,21 @@ replacement; others exercise the public renderer and fail-closed boundaries.
 Fresh131 controls, actual04 correction and a different genuine short-opening
 track remain pending. This is an engineering continuity correction, not a
 professional listening verdict, universal-track guarantee or merge clearance.
+
+
+## Short-opening control failure and bounded diagnostic correction
+
+Run38900598547 collected131 controls:130passed,1failed, no errors or skips.
+The real-meter synthetic positive admitted none of the nine existing bounded
+fade/lift choices. The old50ms failure assertion passed; native media admission
+and the real case04 render never ran. This is not a corrected song or a new
+audio-quality observation. The original unsupported synthetic opening remains
+as a fail-closed negative with unchanged-input checks. A separate analytic
+rising opening tests a supported seam, still requiring the old50ms to fail,
+fresh unchanged3LU M/S measurements to pass, and exact saved body identity.
+Production renderer, meter, thresholds and all121 prior controls are unchanged.
+
+The guarded real render now retains each unchanged meter call as numeric
+diagnostic observations, including on refusal, without changing its verdict.
+Fresh131 controls, real case04 WAV/MP3 continuity and a second genuine short
+opening remain required. Professional listening and merge clearance remain open.

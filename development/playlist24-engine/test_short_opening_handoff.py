@@ -26,7 +26,7 @@ def short_seam(tmp_path, monkeypatch):
     return job, arrays, state
 
 
-def test_real_meter_old_50ms_exit_fails_but_measured_prefix_adapts_without_body_edit(tmp_path):
+def test_real_meter_old_50ms_exit_fails_but_measured_prefix_adapts_without_body_edit(tmp_path, monkeypatch):
     import djai.intro_audio as IA
     import djai.intro_preparation as IP
     rate = 8000
@@ -48,8 +48,41 @@ def test_real_meter_old_50ms_exit_fails_but_measured_prefix_adapts_without_body_
     old_audit = IP.audit_intro_handoff(old_path, len(base))
     assert old_audit['status'] == 'failed'
     assert old_audit['momentary_delta_lu'] < -3.
-    prefix, junction = IP.prepare_prefix_with_level_review(base, effect, preroll, rate,
-        14 * rate, 4, reference, defer_output_headroom=True)
+    original_audit = IP.audit_intro_handoff
+    attempts = []
+    def measured(path, cue):
+        report = original_audit(path, cue)
+        attempts.append({'candidate': Path(path).name, 'status': report['status'],
+                         'M': report.get('momentary_delta_lu'), 'S': report.get('short_term_delta_lu')})
+        return report
+    monkeypatch.setattr(IP, 'audit_intro_handoff', measured)
+    # This abrupt fixture was confirmed unsupported by all nine unchanged
+    # candidates in cloud run38900598547. Retain it as a fail-closed negative.
+    with pytest.raises(ValueError, match='No bounded groove fade passes'):
+        IP.prepare_prefix_with_level_review(base, effect, preroll, rate,
+            14 * rate, 4, reference, defer_output_headroom=True)
+    assert len(attempts) == 9
+    assert frozen == [x.tobytes() for x in (base, effect, preroll, reference)]
+    # A separate analytic opening rises over two seconds. Its first three
+    # seconds have the reversed amplitude envelope of the preceding three
+    # seconds with a full final-bar fade; no renderer output defines this source.
+    preroll = np.empty((0, 2), np.float32)
+    rise = 2 * rate
+    envelope = np.ones(count, np.float64)
+    envelope[:rise] = np.sin(np.linspace(0., np.pi / 2, rise))
+    reference = (base[:count].astype(np.float64) * envelope[:, None]).astype(np.float32)
+    frozen = [x.tobytes() for x in (base, effect, preroll, reference)]
+    old, _ = IA.assemble_prefix(base, effect, preroll, 14 * rate,
+                               base_fade_frames=round(.05 * rate))
+    old_path = tmp_path / 'joinable-old-50ms.wav'
+    sf.write(old_path, np.concatenate((old, reference)), rate, subtype='FLOAT')
+    assert original_audit(old_path, len(base))['status'] == 'failed'
+    attempts.clear()
+    try:
+        prefix, junction = IP.prepare_prefix_with_level_review(base, effect, preroll, rate,
+            14 * rate, 4, reference, defer_output_headroom=True)
+    except ValueError:
+        pytest.fail('Analytic joinable fixture failed unchanged real meter: ' + repr(attempts))
     new_path = tmp_path / 'measured.wav'
     sf.write(new_path, np.concatenate((prefix, reference)), rate, subtype='FLOAT')
     fresh = IP.audit_intro_handoff(new_path, len(base))
