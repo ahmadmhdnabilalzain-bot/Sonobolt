@@ -1,0 +1,37 @@
+{
+  "schema": "handover-independent-final-assembler-source-review-v2",
+  "decision": "ACCEPT_SOURCE_FOR_EXACT_INACTIVE_FINAL_HANDOVER_ASSEMBLY",
+  "proposal": {
+    "bytes": 3115,
+    "sha256": "23ee7eea0bd80a9b8b701a498b15200e361b486e20bcd3a6cc3d75d4d96b08ee"
+  },
+  "files": {
+    "assemble_handover.py": {
+      "bytes": 9576,
+      "sha256": "30227b73e43a0a3c73242457802977e9e1d736cf436f4cac679971873e92efea"
+    }
+  },
+  "review": {
+    "full_source_v1_and_narrow_v2_delta_read": true,
+    "stdlib_AST_pass": true,
+    "exact6dengine_and_parent_protected_trees_guard": true,
+    "explicit_pinned_closure_no_repoarchive_or_broadcopy": true,
+    "scope_rootMD_exacthandoverprefixes_and_two_exactMITnotices_only": true,
+    "no_symlink_reparse_traversal_casecollision_or_overwrite": true,
+    "size_total_UTF8_NUL_credential_and_real_embedded_audio_guards": true,
+    "unchanged_parentledger_exact047_then048operationalinstruction_only": true,
+    "double_source_closure_and_supplement_readback": true,
+    "root_supplies_27supplement_files_explicit_with_source_paths": true,
+    "no_execution_by_reviewer": true
+  },
+  "closed_findings": [
+    "RequiredMITnotices now accepted by two exact target names and supplement guard, not blanket third_party prefix.",
+    "Harmless scanner-regex literal no longer trips embeddedaudio guard; actual MIME/base64 payload remains refused.",
+    "Rootexplicit source_path rows avoid incompatible direct use of pins-only supplemental AS map."
+  ],
+  "limits": [
+    "Final root closure/MD/evidence/AS.files require independent final review after actual durable preservation and exactcleanup outcome.",
+    "This source review does not execute assembler/publish/deletion/sourceactivation or grant merge clearance.",
+    "Plain source code correctness/qualification remains original scoped evidence, not promoted by inactive recovery copy."
+  ]
+}

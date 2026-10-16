@@ -1,0 +1,192 @@
+{
+  "schema": "djai-handover-preservation-independent-actual-review-v1",
+  "decision": "FAILURE_RETAINED_SOURCE_RECOVERY_VERIFIED_ARTIFACT_DURABILITY_NOT_ACHIEVED",
+  "reviewed_UTC": "2026-10-16T15:31:51.241013+00:00",
+  "run": {
+    "id": 38924078558,
+    "head": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
+    "parent": "6d6b218a3216499b88836afcb1b71a736015a585",
+    "attempt": 1,
+    "conclusion": "failure",
+    "job_id": 117051037890
+  },
+  "metadata": {
+    "run_id": 38924078558,
+    "head": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
+    "run_attempt": 1,
+    "conclusion": "failure",
+    "artifact_id": 12056250668,
+    "bytes": 2103,
+    "sha256": "24ed046d0763ee3c34315db65c5320f163c8ca40c67a5e4a9d999d0c45ec8ddf",
+    "members": [
+      {
+        "member": "published-duplicates-readback.json",
+        "bytes": 247,
+        "sha256": "cb77dbf87fd85ef5db27d3aee07b37b765ff8b3365bca8db93c3c56fdfbd3e3a",
+        "CRC32": 1539118807
+      },
+      {
+        "member": "source-recovery-readback.json",
+        "bytes": 1005,
+        "sha256": "6206c64aa9874f3ddcdc47f43ee405373cc42907ef31aadd3891c0508d0b0326",
+        "CRC32": 2618446606
+      },
+      {
+        "member": "PRESERVATION-FAILED.json",
+        "bytes": 1797,
+        "sha256": "1e50e9002803cf1c4d74983d71adfb8b7a1bb6c37e7f1dad941908c68b82b7f4",
+        "CRC32": 1903330062
+      }
+    ],
+    "all_CRC_verified": true,
+    "metadata_only": true,
+    "audio_model_or_source_archive_downloaded_locally": false,
+    "local_HTTP_observation": {
+      "octet_stream_Accept_status": 415,
+      "json_Accept_archive_full_identity_passed": true,
+      "response_identity": {
+        "bytes": 172,
+        "sha256": "2a38cbd5143d41992343db3bfdf91eae97f85f7ac5a13747203dfe16f05d7501"
+      }
+    }
+  },
+  "source_payload": {
+    "published_four_exact_bytes_verified": true,
+    "application_engine_waveform_and_tests_trees_unchanged": true
+  },
+  "source_recovery": {
+    "asset_id": 647739694,
+    "bytes": 37926369,
+    "sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+    "restore": {
+      "status": "passed_source_recovery_archive_verification",
+      "ZIP_sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2",
+      "ZIP_bytes": 37926369,
+      "logical_files": 5620,
+      "unique_blobs": 4436,
+      "extracted": true,
+      "source_activation": false,
+      "professional_or_musical_acceptance": false
+    },
+    "five_commit_bundle_verify_exit": 0,
+    "advertised_heads": [
+      "ab81e53b4d5d0a040273fe49446f93db7829ea53 refs/heads/aux-cyanite-mp3-ab81",
+      "72b9e84de452d235fbf8708fa5a16f7b75dfcb45 refs/heads/ci-current-successor-72b9",
+      "1e11fa03bf9c4358ec228ae15f5937d7734a4634 refs/heads/intro-final-peak-current-1e11",
+      "3e0e1134d7c6b7791036852eb8518ae56558ecc1 refs/heads/natural-artifact-report-all-four-3e0e",
+      "8d82c20eb59512697a943f10eb73a8405b69b21a refs/heads/opt-in-anchor-8d82"
+    ],
+    "source_activation": false
+  },
+  "published_duplicate_readback": {
+    "files": 19583,
+    "unique_blobs": 5129,
+    "inventory_sha256": "c1ce93ad4d079fca58725d193784342ac4b9111af21036bce194d194f997a1ad",
+    "all_saved_local_SHA256_joined_to_GitHub_clone": true,
+    "git_cat_file_exit": 0,
+    "source_execution": false
+  },
+  "partial_copy_state": {
+    "verified_Actions_archive_copies": 0,
+    "requested_archives": 32,
+    "requested_archive_bytes": 4753079081,
+    "source_only_asset_present": 647739694,
+    "destination_remains_private_draft": true,
+    "no_existing_Actions_asset_name_to_overwrite": true
+  },
+  "failure": {
+    "cloud_report_exception_type": "ValueError",
+    "cloud_HTTP_status_not_recorded": true,
+    "cloud_report_has_no_completed_artifact_receipt": true,
+    "source_log_location_from_root": "first retain_artifact -> download -> GitHub_binary_download_failed",
+    "independent_same_exact_native_endpoint_HTTP_classification": {
+      "schema": "djai-safe-Actions-ZIP-HTTP-header-classification-v1",
+      "observations": [
+        {
+          "artifact_id": 11994365596,
+          "Accept": "application/octet-stream",
+          "HTTP_status": 415,
+          "redirect_followed": false,
+          "audio_bytes_read": 0,
+          "unsupported_Accept_classified": true
+        },
+        {
+          "artifact_id": 11994365596,
+          "Accept": "application/vnd.github+json",
+          "HTTP_status": 302,
+          "redirect_followed": false,
+          "audio_bytes_read": 0,
+          "redirect_location_not_printed_or_persisted": true
+        }
+      ],
+      "body_read_only_bounded_API_error_JSON": true,
+      "signed_URLs_tokens_and_headers_saved": false,
+      "new_release_uploads": false
+    },
+    "conclusion": "Exact Actions ZIP endpoint rejects the helper octet-stream Accept with415 and supplies302 for GitHub JSON Accept. This supports a transport-header-only fix; the old cloud report itself lacks HTTP status."
+  },
+  "required_recovery": [
+    "Preserve failed run and all three partial receipts",
+    "Use GitHub JSON Accept for Actions ZIP requests, octet-stream only for releaseasset content; keep all identities/privacy/ZIP/SHA/nooverwrite predicates",
+    "Fresh parent-bound source peer + cloud rerun of the full32; verify complete receipts before durability claim"
+  ],
+  "evidence": [
+    {
+      "path": "OFFICIAL-RUN.json",
+      "bytes": 14418,
+      "sha256": "749a224de47660e12c6ff63aede9d4c5998057968ab05b15f32497d956a05a8d"
+    },
+    {
+      "path": "OFFICIAL-JOBS.json",
+      "bytes": 3311,
+      "sha256": "4dcf2c53e57178e11a829fccd057c2b11239074553ad60e67360ce1efe3d7251"
+    },
+    {
+      "path": "OFFICIAL-ARTIFACTS.json",
+      "bytes": 796,
+      "sha256": "23c591cc3703e77da14b259f5f11d0cc1e5861808f9050d2014c0ecbf1d5afe2"
+    },
+    {
+      "path": "OFFICIAL-DESTINATION-RELEASE.json",
+      "bytes": 4038,
+      "sha256": "7e24a5b05e2782571ff7b7eda16f2d95eb1b98b57e8d0dc15ec024be52b81be8"
+    },
+    {
+      "path": "OFFICIAL-REPOSITORY.json",
+      "bytes": 6479,
+      "sha256": "573f1f4452b3f09d78d9486bb109d0437cc8e6a38a6b36d1055d4c500bd104ba"
+    },
+    {
+      "path": "RETENTION.json",
+      "bytes": 1231,
+      "sha256": "4336ac66a59c6c695265f7185dc6e734112f2c3e63dc157f57c1f3d2ce423144"
+    },
+    {
+      "path": "SAFE-HTTP-CLASSIFICATION.json",
+      "bytes": 688,
+      "sha256": "caab2e230d099850133882a523a430a8ec8149404fc8d99044f733b8896dcfe7"
+    },
+    {
+      "path": "LOCAL-HTTP415-RESPONSE.json",
+      "bytes": 172,
+      "sha256": "2a38cbd5143d41992343db3bfdf91eae97f85f7ac5a13747203dfe16f05d7501"
+    },
+    {
+      "path": "extracted/PRESERVATION-FAILED.json",
+      "bytes": 1797,
+      "sha256": "1e50e9002803cf1c4d74983d71adfb8b7a1bb6c37e7f1dad941908c68b82b7f4"
+    },
+    {
+      "path": "extracted/source-recovery-readback.json",
+      "bytes": 1005,
+      "sha256": "6206c64aa9874f3ddcdc47f43ee405373cc42907ef31aadd3891c0508d0b0326"
+    },
+    {
+      "path": "extracted/published-duplicates-readback.json",
+      "bytes": 247,
+      "sha256": "cb77dbf87fd85ef5db27d3aee07b37b765ff8b3365bca8db93c3c56fdfbd3e3a"
+    }
+  ],
+  "local_audio_model_source_archive_downloaded": false,
+  "source_activation_or_musical_acceptance": false
+}

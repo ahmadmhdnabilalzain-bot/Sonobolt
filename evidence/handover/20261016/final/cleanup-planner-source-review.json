@@ -1,0 +1,57 @@
+{
+  "schema": "handover-independent-cleanup-v3-source-review-v1",
+  "decision": "ACCEPT_SOURCE_CONDITIONAL_ON_FRESH_DURABLE_PROOF_AND_EXACT_PLAN_REVIEW",
+  "proposal": {
+    "bytes": 5383,
+    "sha256": "6f14e6d1dc4d59eb320e374774e40f894b8113bbb5066a36288c3d752d43f8b3"
+  },
+  "files": [
+    {
+      "path": "prepare_cleanup.py",
+      "bytes": 12858,
+      "sha256": "10de49f49ebfc3c75138f080c23d40211e240d74c7ab45ac04ec443562f51976"
+    },
+    {
+      "path": "Remove-VerifiedDJAI.ps1",
+      "bytes": 11525,
+      "sha256": "cb7fb43016711527ec2d4da4fada3db711603354903c80ffc566f7b7e5296e20"
+    }
+  ],
+  "source_review": {
+    "generator_and_PowerShell_full_read": true,
+    "Python_AST": true,
+    "PowerShell_parse_errors": 0,
+    "individual_only_published_raw_blob_bound_source_and_published_advertised_bundle_heads": true,
+    "fresh_SHA_size_stat_and_no_reparse_absolute_containment_before_removal": true,
+    "recursive_scope_only_exact_project_venv_pytest_cache_pytest_tmp": true,
+    "optional_recursive_default_empty": true,
+    "exclusive_frozen_ownership_dependency_durability_and_fresh_process_proof_required": true,
+    "recursive_full_child_directory_file_set_and_hash_recheck": true,
+    "receipt_reserved_CreateNew_incomplete_before_mutation": true,
+    "postdelete_GetItem_LiteralPath_Force_and_partial_removal_accounting": true,
+    "external_bases_models_originals_Git_DB_whole_runtime_not_authorized": true,
+    "no_execution_plan_or_deletion_performed": true
+  },
+  "graph_refresh_source": {
+    "path": ".runtime/handover-github-publication-root/refresh_remote_graph.py",
+    "bytes": 3040,
+    "sha256": "ddd7778f8db47d9feaaa70417204151e40a047918f0c32698270442693a32e0f",
+    "Python_AST": true,
+    "read_only_GitHub_refs_before_after_equal": true,
+    "local_fetched_refs_joined_before_object_reachability": true,
+    "fresh_graph_required_at_later_plan_and_apply": true
+  },
+  "required_next_checks": [
+    "Actual durable private source-archive upload+download-readback and portable restore/bundle verification must complete before cleanup.",
+    "Exact plan must be independently reviewed against approved candidate manifests/current fresh graph/frozen dependency keep paths and original15staged+1unstaged preservation.",
+    "Preservation receipt must be <=30min old, immutable input hashes current, and requested recursive ownership explicit.",
+    "Re-run fresh graph/remote ref verification immediately before later cleanup; this source review does not freeze changing remote refs."
+  ],
+  "limits": [
+    "No deletion authorization from source review alone.",
+    "Cooperative quiescent-workspace race assumptions; no hostile privileged mutation/open-handle completeness guarantee.",
+    "Bundle proof covers advertised reachable heads, not unreachable objects.",
+    "Logical removed sizes are not measured physical reclaimed bytes.",
+    "Any failed proof must retain targets and report blockers, including unused dependencies or partial deletion."
+  ]
+}

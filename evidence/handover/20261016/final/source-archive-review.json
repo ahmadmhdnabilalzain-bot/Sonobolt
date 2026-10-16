@@ -1,0 +1,42 @@
+{
+  "schema": "handover-independent-qualified-source-archive-review-v3",
+  "decision": "ACCEPT_EXACT_INERT_SOURCE_ARCHIVE_FOR_PRIVATE_GITHUB_UPLOAD_PENDING_CLOUD_RESTORE",
+  "archive": {
+    "bytes": 37926369,
+    "sha256": "377c22fbcbcb5ecb89c558f8555c6eba86b6bc04b48b879d762857a6272548e2"
+  },
+  "manifest": {
+    "bytes": 3423585,
+    "sha256": "4eab7419572276d382e75551c66dc4e3fe3fdfc2f2d09a08c44c97606eee4929"
+  },
+  "bundle": {
+    "bytes": 30392,
+    "sha256": "9fd7be671d49180b75e62552bcf08ac13d17ac02b8d2ba0245b3fa86f612fc0e"
+  },
+  "producer_result": {
+    "bytes": 41446,
+    "sha256": "c12b10a829d447be2695d9588bd51b9d40ed96583e5395ee001cfac32a0b582a"
+  },
+  "checks": {
+    "all4437CRC_and_safe_path_no_symlinks_pass": true,
+    "all4436blob_size_SHA256_pass": true,
+    "unique_blob_bytes": 237382173,
+    "logical_files": 5620,
+    "v2_delta_exact_required_inventory_alias_and_extraallowlist_metadata_only": true,
+    "required_handover_support_alias_c1ce_bytes14882162_verified": true,
+    "fresh_STAGED_WORKTREE_INDEX_equal": true,
+    "15staged1unstaged_preserved": true,
+    "five_exact_bundle_heads_verify_exit0": true,
+    "all7inputpins_match": true,
+    "risk_source_rows": 35,
+    "authorized_soft_rows_including1history_duplicate": 36,
+    "pending_risk_rows_excluded": 66,
+    "fresh37source_exclusions_separate": true
+  },
+  "limits": [
+    "Source-only private upload accepted; cloud portable recovery/bundle prerequisites/published blob readbacks and32asset copies still pending.",
+    "Dependency690c metadata excluded from ZIP, separate reviewed Git preservation required; environments excluded from cleanup.",
+    "Approved24inactive supplement+notices separate; conditionalApache/rights-uncertaindocs/NULstageoutputs retainedlocal.",
+    "No application activation/imports/tests/DSP/media/model transfer; exactutility/riskguards unchanged."
+  ]
+}
