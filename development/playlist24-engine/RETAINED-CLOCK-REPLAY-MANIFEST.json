@@ -1,36 +1,47 @@
 {
   "canonical_implementation_changed": false,
-  "case_order": 16,
-  "changed_runner_function": "select_vocal_cue",
-  "expected_control_cases": 160,
+  "case14_prior_intro_passes": true,
+  "case14_prior_outro_advisory_failed": true,
+  "case16_actual_run": 38909087052,
+  "case16_source_ci": 38909101991,
+  "case_order": 14,
+  "development_behavior_changed": true,
+  "expected_control_cases": 180,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 46743,
-      "sha256": "9dbf2140cbc84213dd2573b92b414e6e92d10443fd9abfecec9a35eb1a2a418d"
+      "bytes": 58189,
+      "sha256": "33183014dc41771336582d891f9fc5a6aa4eff20b5ff5b6019e1d871cbdc10e1"
     },
     "development/playlist24-engine/SOURCE.json": {
-      "bytes": 11994,
-      "sha256": "56dea6c2e1770ab056dea28ba309c1fd4e5681d67c13f5154868f721487f5b5d"
+      "bytes": 12582,
+      "sha256": "679ff91bf7b27d9a13bbe3b5be6e14ba24d0a577563dc46f3cde026432216a0f"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 59715,
-      "sha256": "5a521c38a6413b2fed7eba41e10e20e4582524c405f4337e941070ed2582c93c"
+      "bytes": 69238,
+      "sha256": "91613a9642fb1e3a6b8f7e9b8c6549dbdf904d708ba429b5ebb3b6fe9cae68c3"
     },
-    "development/playlist24-engine/test_adjacent_pickup.py": {
-      "bytes": 10084,
-      "sha256": "3e3be5ab4b5fc869f9bca3d9e5e5dc008386d29e1abb238d3354b6c5bfdf7559"
+    "development/playlist24-engine/test_automatic_outro_level.py": {
+      "bytes": 14315,
+      "sha256": "ee1405579d29e37add1a578000db197674229559adc75935fbe32f79d546deaf"
     },
     "docs/PROGRESS.md": {
-      "bytes": 730666,
-      "sha256": "1b609ecb3f856c9a9b15019bbe28154aef68dd83db8d16c5114212c00b46ad95"
+      "bytes": 732171,
+      "sha256": "156377b26b80b8664fca80209466e002e5f37b3879467cd63061fe0fc3811f68"
     },
-    "evidence/playlist24/20261016/case16-38908074914-integer-counter-contract-failure.json": {
-      "bytes": 12552,
-      "sha256": "8444d868e97e9c89bb93fffdc6dfc7de120c972a8dba504374810aea94c00386"
+    "evidence/playlist24/20261016/automatic-outro-level-independent.json": {
+      "bytes": 4664,
+      "sha256": "4da7cb32671244c1f946c56108c9a9b9a85d8944504267d87af1e31c36dd7efd"
+    },
+    "evidence/playlist24/20261016/automatic-outro-workflow-independent.json": {
+      "bytes": 4182,
+      "sha256": "5c8552485d34b89a8f1a4c10faa21423a5f040e93886526f1e625bd781d1ddb8"
+    },
+    "evidence/playlist24/20261016/case16-adjacent-pickup-38909087052.json": {
+      "bytes": 27314,
+      "sha256": "20bb2efc7fc431fedbbe1d3a54a7633b1f9f67e1c831df4d0208782f67d82508"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "491ed93de720a6b1b105815105f2f6c4f1f01428",
-  "producer_integer_zero_count_preserved": true
+  "parent": "8c9574b73469d480a15cb64cb8fa18598ca43b9a"
 }

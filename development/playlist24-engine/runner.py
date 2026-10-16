@@ -22,7 +22,8 @@ RATE = 44100
 ROLES = ('source', 'drums', 'bass', 'other', 'vocals')
 OWNED_REASON_CODES = frozenset({
     'decoded_native_clock_changed', 'distinct_real_source_and_stem_paths_required',
-    'generated_outro_gain_invalid',
+    'generated_outro_gain_invalid', 'automatic_outro_raw_measurement_unavailable',
+    'automatic_outro_no_passing_tested_gain', 'automatic_outro_saved_handoff_failed',
     'donor_geometry_mismatch', 'downbeat_indices_invalid', 'downbeat_not_observed_on_beat',
     'five_real_local_input_roles_required', 'input_changed_during_render',
     'input_file_identity_mismatch', 'intro_and_outro_edit_regions_overlap',
@@ -575,6 +576,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         raise ValueError('unsupported_explicit_tail_policy')
     if 'labelled_outro' in job and 'outro_rhythm' in job:
         raise ValueError('unsupported_explicit_tail_policy')
+    automatic_outro_level=None
+    automatic_outro_selected=False
     generated_gain=job.get('generated_outro_gain')
     if 'generated_outro_gain' in job:
         if (type(generated_gain) is not dict
@@ -835,7 +838,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             if isinstance(reference_handoff,dict):
                 reference_handoff['incoming_grid']={key:tail_grid[key] for key in
                     ('status','source_sha256','beats_per_bar','meter_authority','professional_qualified')}
-                save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+                if generated_gain is not None or labelled is not None:
+                    save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
             if (not isinstance(reference_handoff,dict) or reference_handoff.get('accepted') is not True
                     or reference_handoff.get('status')!='passed_reference_engineering_contract'
                     or reference_handoff.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
@@ -843,10 +847,108 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
                     or reference_handoff['policy_version']!=1
                     or reference_handoff.get('musical_acceptance') is not False
                     or reference_handoff.get('professional_qualified') is not False):
+                if generated_gain is None and labelled is None:
+                    save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
                 raise ValueError('pre_master_reference_handoff_not_accepted')
     if selection['previous_bar_frame']<=cue_frame:
         raise ValueError('intro_and_outro_edit_regions_overlap')
     raw=np.concatenate((raw_intro[:len(base)],raw_source[cue_frame:]))
+    # The automatic choice is restricted to an already-resolved raw intro.
+    # Reference equality remains a separate required gate from the real meter.
+    if (review_policy=='reference_engineering' and labelled is None
+            and labelled_outro is None and generated_gain is None):
+        import tempfile
+        def finite_pass(report):
+            return (type(report) is dict and report.get('status')=='passed_engineering_policy'
+                and all(type(report.get(key)) in (int,float) and math.isfinite(report[key])
+                    and abs(report[key])<=3. for key in ('momentary_delta_lu','short_term_delta_lu')))
+        def scalar_measurement(report):
+            if type(report) is not dict:
+                return {'status':'invalid_report_type','momentary_delta_lu':None,'short_term_delta_lu':None}
+            return {key:(value if type(value) is str or type(value) in (int,float)
+                and math.isfinite(value) else None) for key in
+                ('status','momentary_delta_lu','short_term_delta_lu','method','cue_seconds')
+                for value in [report.get(key)]}
+        automatic_outro_level={'policy':'automatic_generated_outro_minimum_tested_gain_v1',
+            'status':'noteligible_intro_unresolved','selection_authority':'runner_full_raw_meter',
+            'gain_grid_db':[step/2 for step in range(13)],'maximum_gain_db':6.,
+            'minimum_passing_tested_gain':False,'selected_gain_db':None,'attempts':[],
+            'source_body_gain_before_global':1.,'saved_vocal_gain_before_global':1.,
+            'intro_bed_and_FX_modified':False,'one_final_uniform_master_required':True,
+            'professional_qualified':False,'musical_acceptance':False,
+            'limitations':['Minimum means first passing tested half-dB gain, not a continuous optimum.',
+                'More generated-bed gain can reduce the entire saved track level under the one uniform master.',
+                'M/S continuity and component preservation do not establish musical taste.']}
+        with tempfile.TemporaryDirectory(prefix='outro-level-',dir=root) as scratch:
+            trial_path=Path(scratch)/'full-raw.wav'
+            sf.write(trial_path,raw,RATE,subtype='FLOAT')
+            intro_meter=audit_intro_handoff(trial_path,len(base))
+            automatic_outro_level['baseline_intro']=scalar_measurement(intro_meter)
+            if finite_pass(intro_meter):
+                entry_output=len(base)+selection['entry_frame']-cue_frame
+                automatic_outro_level['outro_output_frame']=entry_output
+                for step in range(13):
+                    gain_db=step/2
+                    candidate_raw=raw
+                    candidate_source=raw_source
+                    candidate_join=tail_join
+                    candidate_reference=reference_handoff
+                    if step:
+                        spec={'policy':'generated_outro_copy_gain_v1','gain_db':gain_db}
+                        candidate_bed=(base.astype(np.float64)*10**(gain_db/20)).astype(np.float32)
+                        candidate_source,candidate_join=outro.assemble_outro(source,vocals,candidate_bed,tail_effect,RATE,
+                            entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+                            observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+                            end_fade_frames=min(round(.1*RATE),remaining))
+                        candidate_reference=load_reference(repo).review_outro(source,vocals,candidate_bed,candidate_source,tail_effect,RATE,
+                            entry_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+                            observed_downbeats_frames=tail_grid['downbeat_frames'][-13:],bed_bar_offsets_frames=offsets,
+                            end_fade_frames=min(round(.1*RATE),remaining),original_bed=base,generated_outro_gain=spec)
+                        if (type(candidate_reference) is not dict or candidate_reference.get('accepted') is not True
+                                or candidate_reference.get('status')!='passed_reference_engineering_contract'
+                                or candidate_reference.get('policy')!='source_bound_observed_grid_handoff_v1_candidate'
+                                or type(candidate_reference.get('policy_version')) is not int
+                                or candidate_reference['policy_version']!=1
+                                or candidate_reference.get('musical_acceptance') is not False
+                                or candidate_reference.get('professional_qualified') is not False):
+                            automatic_outro_level['status']='failed_candidate_reference'
+                            automatic_outro_level['attempts'].append({'gain_db':gain_db,
+                                'reference_status':candidate_reference.get('status') if type(candidate_reference) is dict else 'invalid_reference',
+                                'measurement':None})
+                            save_json(root/'AUTOMATIC-OUTRO-REFERENCE-FAILURE.json',candidate_reference)
+                            save_json(root/'AUTOMATIC-OUTRO-LEVEL.json',automatic_outro_level)
+                            raise ValueError('pre_master_reference_handoff_not_accepted')
+                        candidate_reference['incoming_grid']=reference_handoff['incoming_grid']
+                        candidate_raw=np.concatenate((raw_intro[:len(base)],candidate_source[cue_frame:]))
+                        unchanged_end=len(base)+selection['previous_bar_frame']-cue_frame
+                        if not np.array_equal(candidate_raw[:unchanged_end],raw[:unchanged_end]):
+                            raise ValueError('original_body_not_preserved_under_single_global_gain')
+                        sf.write(trial_path,candidate_raw,RATE,subtype='FLOAT')
+                    measured=audit_intro_handoff(trial_path,entry_output)
+                    attempt={'gain_db':gain_db,'reference_status':candidate_reference['status'],
+                        'raw_file_identity':identity(trial_path),'raw_PCM_sha256':hashlib.sha256(np.asarray(candidate_raw,dtype='<f4').tobytes()).hexdigest(),
+                        'raw_frames':len(candidate_raw),'measurement':scalar_measurement(measured)}
+                    automatic_outro_level['attempts'].append(attempt)
+                    if (type(measured) is not dict
+                            or measured.get('status') not in ('failed','passed_engineering_policy')
+                            or any(type(measured.get(key)) not in (int,float)
+                            or not math.isfinite(measured[key]) for key in ('momentary_delta_lu','short_term_delta_lu'))):
+                        automatic_outro_level['status']='failed_measurement_unavailable'
+                        save_json(root/'AUTOMATIC-OUTRO-LEVEL.json',automatic_outro_level)
+                        raise ValueError('automatic_outro_raw_measurement_unavailable')
+                    if finite_pass(measured):
+                        raw=candidate_raw;raw_source=candidate_source;tail_join=candidate_join
+                        reference_handoff=candidate_reference
+                        automatic_outro_level.update(status='passed_zero_gain' if not step else 'passed_selected_gain',
+                            selected_gain_db=gain_db,minimum_passing_tested_gain=True)
+                        automatic_outro_selected=True
+                        break
+                if not automatic_outro_selected:
+                    automatic_outro_level['status']='failed_no_passing_tested_gain'
+                    save_json(root/'AUTOMATIC-OUTRO-LEVEL.json',automatic_outro_level)
+                    raise ValueError('automatic_outro_no_passing_tested_gain')
+        save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
+        save_json(root/'AUTOMATIC-OUTRO-LEVEL.json',automatic_outro_level)
     if labelled is not None:
         labelled_module.check_unchanged(job['labelled_entry'],labelled)
     if labelled_outro is not None:
@@ -888,6 +990,20 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         raise ValueError('short_opening_saved_handoff_failed')
     if review_policy=='legacy' and any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
         raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
+    if automatic_outro_selected:
+        saved_checks={}
+        for name in ('full.wav','full.mp3'):
+            saved_checks[name]={kind:audit_intro_handoff(export/name,frame)
+                for kind,frame in (('intro',len(base)),('outro',outro_output_frame))}
+            if any(not finite_pass(report) for report in saved_checks[name].values()):
+                save_json(root/'AUTOMATIC-OUTRO-SAVED-FAILURE.json',
+                    {format_name:{kind:scalar_measurement(report) for kind,report in checks.items()}
+                        for format_name,checks in saved_checks.items()})
+                raise ValueError('automatic_outro_saved_handoff_failed')
+        automatic_outro_level['saved_handoffs']={format_name:{kind:scalar_measurement(report)
+            for kind,report in checks.items()} for format_name,checks in saved_checks.items()}
+        automatic_outro_level['fresh_WAV_MP3_both_joins_passed']=True
+        save_json(root/'AUTOMATIC-OUTRO-SAVED.json',automatic_outro_level['saved_handoffs'])
     exports={}
     for name in ('full.wav','full.mp3'):
         path=export/name
@@ -913,6 +1029,8 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             'Technical gates and donor heuristics do not establish professional listening quality.',
             'Only native44100Hz stereo and consistent observed3,4or6beats/bar are admitted.',
             'Observed6beats/bar does not assert6/8; meter labels require independent verification.']}
+    if automatic_outro_level is not None:
+        result['automatic_outro_level']=automatic_outro_level
     if grid_policy=='local_observed':
         result['limitations'].append('Local policy qualifies selected observed runs only; whole-track meter consistency and independent musical phase are not established.')
         result['grid_policy']=grid_policy

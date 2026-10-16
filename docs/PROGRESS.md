@@ -8878,3 +8878,27 @@ and all other renderer functions are unchanged. The earlier source review missed
 the producer-type distinction; retain the failed run rather than recasting it as
 an audio test. No song was rendered in that failure. Fresh160 controls and real
 case16 pickup/body/reference/EOF/peak/cleanup verification remain pending.
+
+
+## Preserve an observed preceding-bar vocal pickup and correct eligible outro levels
+
+Case16 run38909087052 passed160 controls and the actual saved preparation after
+the strict integer-zero grid-count repair. The qualified cue stayed at22.98s;
+the genuine preceding-bar activity began at22.70s and its0.28s pickup was
+preserved. Saved WAV and MP3 intro M/S were-2.0/-1.8LU, outro+0.1/+2.1LU;
+both peaks were-3.2dBTP. Independent source/body/vocal-EOF/reference and owned
+cleanup evidence is retained alongside exact-head source CI38909101991, which
+passed Linux and Windows. This is an engineering candidate, not listening or
+whole-playlist acceptance.
+
+The next change addresses the still-failed case14 outro(-5.2/-1.5LU) without
+changing its verified short-opening fade or the original song body dynamics.
+On eligible full-EOF reference-engineering jobs, actual complete raw output
+measurements select the first passing tested0.5dB outro-copy gain, from0to6dB.
+The original intro must already pass. Each candidate keeps the same source,
+vocal contribution, effects, geometry and independent reference policy. Invalid
+measurements and exhausted candidates refuse; legacy, labelled, explicit-gain
+and unresolved-intro behavior is retained. One final uniform peak master remains.
+The automatic path requires fresh WAV and MP3 checks at both joins. It adds no
+customer timing or gain knob. Fresh cloud controls and real case14 verification
+are required; no source-only proposal is a new audio acceptance.

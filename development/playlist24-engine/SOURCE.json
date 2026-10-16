@@ -18,7 +18,8 @@
     "Automatic genuine short-opening prefix construction reuses existing bounded measured final-bar fades/lifts, with no50ms fallback or source-body processing. Fresh saved short-path WAV continuity is required; independent WAV/MP3 actual verification and second-track transfer remain pending. No expert hearing, universal-track or merge claim follows.",
     "The measured-prefix helper now offers an explicit default-false short-opening fade refinement; only eligible short openings opt in. Original nine choices retain priority. Up to five extra unlifted in-bar fades require actual unchanged M/S and finite-peak measurements. Source/body/grid/reference policies remain unchanged. Fresh135 controls, actual14 exports and canonical Linux/Windows CI are required; no listening or merge clearance is inferred.",
     "An earlier activity estimate can be preserved as an original vocal pickup only inside the immediately preceding fully observed qualified four-beat bar. The qualified cue, grid and thresholds remain fixed and the unchanged earlier-activity guard must pass again from the preserved onset. This does not label Verse1, prove word onset, admit distant earlier vocals, repair ambiguous meters or certify musical quality. Fresh155 controls and real16 body/pickup/reference/EOF/peak evidence remain required.",
-    "The adjacent pickup path requires the producer schema invented_or_projected_anchors to be an exact integer zero count. Boolean or floating zero are refused; the earlier Boolean-false check erroneously refused genuine grids. All remaining phase/source/activity conditions are unchanged. Fresh160 controls and actual16 verification remain required."
+    "The adjacent pickup path requires the producer schema invented_or_projected_anchors to be an exact integer zero count. Boolean or floating zero are refused; the earlier Boolean-false check erroneously refused genuine grids. All remaining phase/source/activity conditions are unchanged. Fresh160 controls and actual16 verification remain required.",
+    "Eligible full-EOF reference-engineering preparations can select a separate generated-outro copy gain from the finite 0 to 6 dB lattice in 0.5 dB steps using actual full raw join measurements and unchanged source/reference checks. A passing raw intro is required; unresolved intro, labelled and explicit gain routes retain their existing semantics. The chosen path requires both saved formats to pass both local M/S join policies and the peak ceiling after one uniform final master. Measured continuity is not perceptual loudness equality, musical acceptance or an expert listener."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -144,8 +145,8 @@
       "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 59715,
-      "sha256": "5a521c38a6413b2fed7eba41e10e20e4582524c405f4337e941070ed2582c93c"
+      "bytes": 69238,
+      "sha256": "91613a9642fb1e3a6b8f7e9b8c6549dbdf904d708ba429b5ebb3b6fe9cae68c3"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,
