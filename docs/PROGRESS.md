@@ -8902,3 +8902,26 @@ and unresolved-intro behavior is retained. One final uniform peak master remains
 The automatic path requires fresh WAV and MP3 checks at both joins. It adds no
 customer timing or gain knob. Fresh cloud controls and real case14 verification
 are required; no source-only proposal is a new audio acceptance.
+
+
+## Localize a native-admission refusal without weakening the admission
+
+Actual run38912761364 passed all180 controls, including the real FFmpeg
+synthetic full-render fixture, and the retained metadata/source-clock preflight.
+The selected-native helper then refused after17 ranges and5,127,211 bytes in
+13.063s. Its owned report erased the specific predicate; no observed evidence
+identifies a network, range, CRC, SHA or input cause. Restoration and actual
+case14 rendering were not reached. The failed receipt is retained, including
+the finish cascade and missing post-failure guard fields. This is no new song
+gain, join or listening result.
+
+The bounded diagnostic changes only the workflow caller. It invokes the same
+public admit_selected function with the same arguments and original guard,
+source pins, selected-member checks and limits. On error it records only the
+exception class and bounded traceback basename/function/line locations, with
+no exception message, URLs, arguments or local values, then refuses. It does
+not suppress the original owned refusal, alter any admission predicate or
+modify the renderer, SOURCE45, tests, canonical code or audio. The same180
+controls and complete actual saved-output gates remain mandatory. The purpose
+is a localized refusal or an independently verified normal result, not a
+presumed transport repair. Fresh cloud execution remains required.

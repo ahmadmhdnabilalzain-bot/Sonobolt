@@ -1,47 +1,31 @@
 {
+  "admission_predicates_changed": false,
   "canonical_implementation_changed": false,
-  "case14_prior_intro_passes": true,
-  "case14_prior_outro_advisory_failed": true,
-  "case16_actual_run": 38909087052,
-  "case16_source_ci": 38909101991,
   "case_order": 14,
-  "development_behavior_changed": true,
   "expected_control_cases": 180,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 58189,
-      "sha256": "33183014dc41771336582d891f9fc5a6aa4eff20b5ff5b6019e1d871cbdc10e1"
-    },
-    "development/playlist24-engine/SOURCE.json": {
-      "bytes": 12582,
-      "sha256": "679ff91bf7b27d9a13bbe3b5be6e14ba24d0a577563dc46f3cde026432216a0f"
-    },
-    "development/playlist24-engine/runner.py": {
-      "bytes": 69238,
-      "sha256": "91613a9642fb1e3a6b8f7e9b8c6549dbdf904d708ba429b5ebb3b6fe9cae68c3"
-    },
-    "development/playlist24-engine/test_automatic_outro_level.py": {
-      "bytes": 14315,
-      "sha256": "ee1405579d29e37add1a578000db197674229559adc75935fbe32f79d546deaf"
+      "bytes": 59291,
+      "sha256": "ea5ba07d8e572ad295fc4cd486c1013109bbf1904fb31d3b65b9b0f7fb8aa672"
     },
     "docs/PROGRESS.md": {
-      "bytes": 732171,
-      "sha256": "156377b26b80b8664fca80209466e002e5f37b3879467cd63061fe0fc3811f68"
+      "bytes": 733568,
+      "sha256": "8c8c8e90147af864ed248e7ba034da12e3231aa502ec25eecfff10145135ca15"
     },
-    "evidence/playlist24/20261016/automatic-outro-level-independent.json": {
-      "bytes": 4664,
-      "sha256": "4da7cb32671244c1f946c56108c9a9b9a85d8944504267d87af1e31c36dd7efd"
+    "evidence/playlist24/20261016/automatic-outro-38912761364-native-refusal.json": {
+      "bytes": 22275,
+      "sha256": "28fed78feb6f6aee748b450835108d574a5c1732d83668a679d14fa430d904f8"
     },
-    "evidence/playlist24/20261016/automatic-outro-workflow-independent.json": {
-      "bytes": 4182,
-      "sha256": "5c8552485d34b89a8f1a4c10faa21423a5f040e93886526f1e625bd781d1ddb8"
-    },
-    "evidence/playlist24/20261016/case16-adjacent-pickup-38909087052.json": {
-      "bytes": 27314,
-      "sha256": "20bb2efc7fc431fedbbe1d3a54a7633b1f9f67e1c831df4d0208782f67d82508"
+    "evidence/playlist24/20261016/automatic-outro-native-diagnostic-source-review.json": {
+      "bytes": 2923,
+      "sha256": "0c649deefe62d5eabf7653485b1efd65080bd6c49aa3523752a678c15d3949a7"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "8c9574b73469d480a15cb64cb8fa18598ca43b9a"
+  "parent": "f1d109fd903898ac2d2565d39548167f1eb4564f",
+  "prior_actual_native_admission_failed": true,
+  "prior_actual_run": 38912761364,
+  "production_renderer_changed": false,
+  "sanitized_native_failure_locations_only": true
 }

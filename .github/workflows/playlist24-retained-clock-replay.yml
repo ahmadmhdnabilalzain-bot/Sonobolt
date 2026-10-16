@@ -28,7 +28,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='8c9574b73469d480a15cb64cb8fa18598ca43b9a';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
+          parent='f1d109fd903898ac2d2565d39548167f1eb4564f';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -185,13 +185,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: python
         run: |
-          import json,os,pathlib,subprocess
-          root=pathlib.Path(os.environ['RUNNER_TEMP']);p=json.loads((root/'CLOCK-PREFLIGHT.json').read_bytes())
-          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B',
-              'development/playlist24-engine/admit_selected_native.py','--order',os.environ['REPLAY_ORDER'],'--normalization',p['paths']['normalization'],
-              '--normalization-sha256',p['identities']['normalization']['sha256'],'--recovery',p['paths']['recovery'],
-              '--recovery-sha256',p['identities']['recovery']['sha256'],'--expected-sources','development/playlist24-engine/EXPECTED-SOURCES.json',
-              '--output',str(root/'clock-native')],check=True)
+          import subprocess
+          code = r"""
+          import json,os,pathlib,traceback
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          try:
+              import admit_selected_native as S
+              p=json.loads((root/'CLOCK-PREFLIGHT.json').read_bytes())
+              q=S.admit_selected(int(os.environ['REPLAY_ORDER']),p['paths']['normalization'],p['paths']['recovery'],
+                  'development/playlist24-engine/EXPECTED-SOURCES.json',root/'clock-native',
+                  normalization_sha256=p['identities']['normalization']['sha256'],recovery_sha256=p['identities']['recovery']['sha256'])
+          except Exception as error:
+              diagnostic={'schema':'selected_native_failure_locations_only_v1','status':'selected_native_admission_refused',
+                  'order':int(os.environ['REPLAY_ORDER']),'exception_type':type(error).__name__,
+                  'frames':[{'basename':pathlib.Path(frame.filename).name,'function':frame.name,'line':frame.lineno}
+                      for frame in traceback.extract_tb(error.__traceback__)[-12:]],
+                  'exception_message_URL_and_locals_omitted':True,'admission_predicates_unchanged':True}
+              with (root/'CLOCK-NATIVE-DIAGNOSTIC.json').open('x',encoding='utf8') as stream:
+                  json.dump(diagnostic,stream,indent=2,allow_nan=False);stream.write(chr(10))
+              print(json.dumps(diagnostic,allow_nan=False),flush=True)
+              raise SystemExit(2) from None
+          print(json.dumps({'status':q['status'],'order':q['order'],'transported_bytes':q['transported_bytes'],'full_archive_SHA_computed':False}))
+          """
+          subprocess.run(['python','-B','scripts/run_guarded_check.py','--minimum-launch-mib','1536','--','python','-B','-c',code],check=True)
+
       - name: Restore seven roles and preserve both existing small0 stage clock inputs
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
@@ -468,6 +485,7 @@ jobs:
           name: playlist24-retained-clock-metadata-${{ env.REPLAY_ORDER }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/CLOCK-PREFLIGHT.json
+            ${{ runner.temp }}/CLOCK-NATIVE-DIAGNOSTIC.json
             ${{ runner.temp }}/CLOCK-REPLAY-RESULT.json
             ${{ runner.temp }}/CLOCK-VIEWER-RESULT.json
             ${{ runner.temp }}/CLOCK-INTRO-HANDOFF-WAV.json
