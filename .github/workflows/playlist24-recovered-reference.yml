@@ -1,8 +1,8 @@
-name: Preserve sung words crossing bar lines and render Enter Sandman
+name: Render a jointly fitted outro with measured next-context vocal release
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
-    paths: [development/playlist24-engine/CONSUMER-GRID-MANIFEST.json]
+    paths: [development/playlist24-engine/PREPARATION-REPAIR-MANIFEST.json]
 permissions:
   contents: read
   actions: read
@@ -34,7 +34,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='83a439a1bd045903c81d09a3387abeab6495707c';name='development/playlist24-engine/CONSUMER-GRID-MANIFEST.json'
+          parent='520dd544b1474248d4b8ecaa09d40d4a256fcc07';name='development/playlist24-engine/PREPARATION-REPAIR-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -67,6 +67,13 @@ jobs:
           development/playlist24-engine/test_labelled_outro_integration.py
           development/playlist24-engine/test_propose_cut.py
           --junitxml=verification/word-boundary-tests.xml
+      - name: Require all seventy-six connected controls before recordings
+        shell: python
+        run: |
+          import xml.etree.ElementTree as E
+          rows=list(E.parse('verification/word-boundary-tests.xml').getroot().iter('testcase'))
+          assert len(rows)==76 and len({(r.get('classname'),r.get('name')) for r in rows})==76
+          assert not any(r.find(k) is not None for r in rows for k in ('failure','error','skipped'))
       - name: Admit exact saved ASR and official metric metadata without audio
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,12 +135,17 @@ jobs:
               '--metric',str(case/'metric/METRIC-ANALYSIS.json'),'--normalization',str(case/'analysis/common/NORMALIZATION-RESULT.json'),
               '--reference',f'development/lyric-section-agent/recovered-references/{order:02d}.json',
               '--output',str(root/'CUT-WINDOW-CHECK.json')],check=True)
-      - name: Reuse the existing thirty-track native archive on cloud only
+      - name: Admit only case26 original and stems against independent saved metadata
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          python -B development/playlist24-engine/admit_artifact.py
-          "${{ runner.temp }}/generic-native"
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);rows=[p for p in (root/'recovered-reference-evidence/metric').rglob('GENERIC-METRIC-RESULT.json') if json.loads(p.read_bytes())['order']==26];assert len(rows)==1
+          n=rows[0].parent/'analysis/common/NORMALIZATION-RESULT.json';r=rows[0].parent/'analysis/RECOVERY-RESULT.json'
+          ns='c5d73911f19e511c9225e8d793e3f2caaeedf0066df0654d6a45251a9405c723';rs='eff5c217b2fdbabc5d19ff4499b51f88f753b018cfd521ea7664d9c33db0a017'
+          assert len(n.read_bytes())==10495 and hashlib.sha256(n.read_bytes()).hexdigest()==ns and len(r.read_bytes())==3927 and hashlib.sha256(r.read_bytes()).hexdigest()==rs
+          subprocess.run(['python','-B','development/playlist24-engine/admit_selected_native.py','--order','26','--normalization',str(n),'--normalization-sha256',ns,'--recovery',str(r),'--recovery-sha256',rs,'--expected-sources','development/playlist24-engine/EXPECTED-SOURCES.json','--output',str(root/'generic-native')],check=True)
       - name: Render the source-bound eight-bar intro and third-chorus outro
         id: render
         env:
@@ -151,18 +163,18 @@ jobs:
               '--metric',str(case/'metric/METRIC-ANALYSIS.json'),
               '--normalization',str(case/'analysis/common/NORMALIZATION-RESULT.json'),
               '--reference',f'development/lyric-section-agent/recovered-references/{order:02d}.json',
-              '--work-root',str(root/'recovered-reference-render'),'--order',str(order)],check=True)
+              '--work-root',str(root/'recovered-reference-render'),'--order',str(order),'--pickup-release'],check=True)
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-consumer-window-metadata-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-outro-physical-metadata-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/CUT-WINDOW-CHECK.json
             verification/word-boundary-tests.xml
             ${{ runner.temp }}/recovered-reference-evidence/ADMISSION.json
             ${{ runner.temp }}/recovered-reference-replay/*.json
-            ${{ runner.temp }}/generic-native/ARTIFACT-ADMISSION.json
-            ${{ runner.temp }}/generic-native/ARTIFACT-TRANSFER-FAILED.json
+            ${{ runner.temp }}/generic-native/SELECTED-ARTIFACT-ADMISSION.json
+            ${{ runner.temp }}/generic-native/SELECTED-ARTIFACT-FAILED.json
             ${{ runner.temp }}/recovered-reference-render/*.json
             ${{ runner.temp }}/recovered-reference-render/analysis/*-RESULT.json
             ${{ runner.temp }}/recovered-reference-render/analysis/common/*-RESULT.json
@@ -178,7 +190,7 @@ jobs:
       - if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-consumer-window-audio-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-outro-physical-audio-${{ matrix.order }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/recovered-reference-render/render/export/full.wav
             ${{ runner.temp }}/recovered-reference-render/render/export/full.mp3

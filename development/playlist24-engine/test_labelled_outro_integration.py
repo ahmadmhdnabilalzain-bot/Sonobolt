@@ -148,3 +148,58 @@ def test_missing_terminal_line_cannot_be_borrowed_from_next_selected_section(tmp
     E.write(spec,docs,'alignment');cut['alignment']=spec['alignment'];entry['inputs']['alignment']=E.pin(Path(spec['alignment']['path']))
     with pytest.raises(ValueError,match='labelled_outro_binding_invalid'):
         R.prepare_labelled_outro(cut,entry,grid,inputs,frames)
+
+
+def test_joint_donor_filter_precedes_eight_vs_four_priority_and_keeps_three_percent():
+    rate=8000;bounds=[4200*i for i in range(9)]+[34000+4000*i for i in range(5)]
+    drums=np.full((bounds[-1],2),.1,np.float32);other=np.zeros_like(drums);other[34000:]=.001
+    grid={'downbeat_frames':bounds,'downbeat_indices':list(range(0,36,4))+list(range(40,60,4)),'beats_per_bar':4}
+    default=R.select_donor(drums,other,grid,rate)
+    joint=R.select_donor(drums,other,grid,rate,4000)
+    assert default['repeat']==1 and default['source_start_frame']==0
+    assert joint['repeat']==2 and joint['source_start_frame']==34000
+    assert joint['joint_outro_geometry']['maximum_relative_difference']==0
+    assert joint['joint_outro_geometry']['required_bar_frames']==4000
+    with pytest.raises(ValueError):R.select_donor(drums,other,grid,rate,3000)
+    with pytest.raises(ValueError):R.select_donor(drums,other,grid,rate,True)
+
+
+def test_connected_release_keeps_original_body_and_single_uniform_master(tmp_path,monkeypatch):
+    binding=tmp_path/'release-binding';binding.mkdir()
+    proposed,_,entry,metric_grid,inputs,frames,*_=selected_window_fixture(binding)
+    proposed['vocal_release']='measured_next_context_pickup_release_v1'
+    bound=R.prepare_labelled_outro(proposed,entry,metric_grid,inputs,frames)
+    assert bound['vocal_release_policy']==proposed['vocal_release']
+    assert bound['last_matched_word_end_frame']==round(247.26*44100)
+    proposed['vocal_release']='unrecognized_release'
+    with pytest.raises(ValueError,match='labelled_outro_binding_invalid'):
+        R.prepare_labelled_outro(proposed,entry,metric_grid,inputs,frames)
+    import test_runner as B
+    import soundfile as sf
+    job,arrays,state=B.render_seam(tmp_path,monkeypatch);D=B.D;rate=44100;cut=20*rate;previous=18*rate
+    old_voice=arrays['vocals'].copy();arrays['vocals'][round(19.2*rate):round(19.85*rate)]=0
+    arrays['source'][:]=(arrays['source'].astype(np.float64)-old_voice+arrays['vocals']).astype(np.float32)
+    grid={'status':'estimated','source_sha256':job['inputs']['source']['sha256'],'beats_per_bar':4,'professional_qualified':False,
+        'meter_authority':'synthetic software seam','beat_frames':list(range(0,len(arrays['source'])+1,rate//2)),
+        'downbeat_frames':list(range(0,len(arrays['source'])+1,2*rate)),'downbeat_indices':list(range(0,49,4)),
+        'local_observed_evidence':{'software_seam':True}}
+    loader=D.load_ending_component
+    fake_entry=SimpleNamespace(prepare=lambda *a,**k:(dict(grid),dict(state['cue']),{'software_seam':True,
+        'original_source_identity':{'bytes':100,'sha256':'a'*64}}),check_unchanged=lambda *a:None)
+    monkeypatch.setattr(D,'load_ending_component',lambda repo,name:fake_entry if name=='labelled_entry' else loader(repo,name))
+    path=tmp_path/'alignment.json';path.write_text('{}');pin=D.identity(path)
+    selection={'entry_frame':cut,'previous_bar_frame':previous,'unchanged_source_prefix_end_frame':19*rate,'alignment_identity':pin,
+        'section_end_verified':False,'policy':'after_third_chorus_candidate_v1','vocal_release_policy':'measured_next_context_pickup_release_v1',
+        'last_matched_word_end_frame':round(18.8*rate),'next_selected_contexts':[{'start_word_interval_frames':[round(19.95*rate),round(20.3*rate)]}]}
+    monkeypatch.setattr(D,'prepare_labelled_outro',lambda *a:dict(selection))
+    job.update(labelled_entry={'software_seam':True},labelled_outro={'alignment':{'path':str(path),'sha256':pin['sha256']},
+        'vocal_release':'measured_next_context_pickup_release_v1'})
+    result=D.render_saved(job,tmp_path/'render',review_policy='reference_engineering',grid_policy='local_observed')
+    assert len(state['masters'])==1 and result['reference_handoff']['accepted'] is True
+    assert result['single_uniform_gain_no_compression'] is True
+    saved,rate=sf.read(tmp_path/'render/export/full.wav',dtype='float32',always_2d=True)
+    assert np.array_equal(saved[16*rate:31*rate],(arrays['source'][4*rate:19*rate].astype(np.float64)*.5).astype(np.float32))
+    release=result['labelled_outro']['vocal_release']
+    assert release['policy']=='measured_next_context_pickup_release_v1'
+    assert release['removed_vocal_range_frames'][0]<=round(19.95*rate) and release['protected_word_end_frame']==round(18.8*rate)
+    assert result['musical_acceptance'] is result['professional_audio_review_passed'] is False

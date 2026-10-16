@@ -88,3 +88,39 @@ def test_emission_once_and_current_input_model_readback_prevent_false_publicatio
     def mutate(model,samples):private.write_bytes(b'PRIVATE SECRET mutation');return torch.zeros((400,32)),{}
     monkeypatch.setattr(C,'infer_once',mutate);q=C.probe(vocal,reference,normal,private,C.identity(private)['sha256'],C.identity(normal)['sha256'],model,tmp_path/'bad')
     assert q['status']=='forced_alignment_diagnostic_refused'and 'SECRET'not in json.dumps(q)
+
+
+def test_installer_accepts_exact_official_CDN_and_retains_closed_download_and_loader_failures(tmp_path,monkeypatch):
+    import io
+    import urllib.error
+    data=b'controlled-safe-asset';assets={'model.safetensors':{'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}}
+    monkeypatch.setattr(C,'ASSETS',assets)
+    class Response(io.BytesIO):
+        status=200
+    class Opener:
+        def __init__(self,mode):self.mode=mode;self.calls=[]
+        def open(self,request,timeout):
+            self.calls.append(request);assert not any(k.lower()=='authorization'for k in request.headers)
+            if len(self.calls)==1:
+                location='https://attacker.invalid/x?sig=PRIVATE-SECRET'if self.mode=='host'else'https://us.aws.cdn.hf.co/opaque?sig=PRIVATE-SECRET'
+                raise urllib.error.HTTPError(request.full_url,302,'PRIVATE-SECRET',{'Location':location},None)
+            if self.mode=='HTTP':raise urllib.error.HTTPError(request.full_url,403,'PRIVATE-SECRET',{},None)
+            return Response(b'x'*len(data)if self.mode=='digest'else(b'bad'if self.mode=='size'else data))
+    for mode in ('success','host','HTTP','digest','size','loader'):
+        opener=Opener(mode);monkeypatch.setattr(C.urllib.request,'build_opener',lambda *a:opener);smokes=[]
+        def smoke(root):
+            smokes.append(True)
+            if mode=='loader':raise ValueError('PRIVATE-SECRET loader detail')
+            return {'status':'passed_safe_CPU_synthetic_smoke','actual_song_inferences':0}
+        monkeypatch.setattr(C,'smoke_model',smoke);root=tmp_path/mode;q=C.install(root)
+        if mode=='success':
+            assert q['status']=='pinned_safe_model_installed'and smokes==[True]and (root/'model.safetensors').read_bytes()==data
+            assert C.read(root/'INSTALL-RESULT.json')['loader_smoke']['actual_song_inferences']==0
+        else:
+            assert q['status']=='checkpoint_install_refused';f=C.read(root/'INSTALL-FAILED.json');assert 'PRIVATE-SECRET'not in json.dumps(f)
+            d=f['diagnostic'];assert d['asset_basename']=='model.safetensors'and d['expected_bytes']==len(data)
+            if mode=='host':assert d['closed_reason']=='redirect_host_not_allowed'and len(opener.calls)==1 and smokes==[]
+            elif mode=='HTTP':assert d['HTTP_status']==403 and d['closed_reason']=='HTTP_status_refused'and smokes==[]
+            elif mode=='digest':assert d['downloaded_bytes']==len(data)and d['digest_stage']=='checking'and d['closed_reason']=='asset_digest_mismatch'and smokes==[]
+            elif mode=='size':assert d['downloaded_bytes']==3 and d['digest_stage']=='checking'and d['closed_reason']=='asset_size_mismatch'and smokes==[]
+            else:assert f['phase']=='safe_loader_smoke'and smokes==[True]and d['closed_reason']=='owned_validation_or_runtime_refused'

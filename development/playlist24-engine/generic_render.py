@@ -14,9 +14,9 @@ def canonical(q):return hashlib.sha256(json.dumps(q,sort_keys=True,separators=('
 def local(name):
     G.require(name in ('launch','normalize','batch_render','runner','labelled_entry','propose_cut','render_labelled'))
     p=Path(__file__).with_name(name+'.py');s=importlib.util.spec_from_file_location('generic_render_'+name,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
-def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric_path,normalization_path,reference_path,work_root,*,order):
+def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric_path,normalization_path,reference_path,work_root,*,order,pickup_release=False):
     started=time.monotonic();G.require(not any(os.environ.get(k) for k in ('GH_TOKEN','GITHUB_TOKEN','MVSEP_API_KEY')))
-    G.require(type(order) is int and 1<=order<=30);pins=G.read(expected_sources_path);G.require(pins.get('schema')=='playlist24-original-source-pins-v1')
+    G.require(type(pickup_release) is bool);G.require(type(order) is int and 1<=order<=30);pins=G.read(expected_sources_path);G.require(pins.get('schema')=='playlist24-original-source-pins-v1')
     rows=pins['files'];orders=[r['order'] for r in rows];G.require(all(type(n) is int and n>0 for n in orders) and len(set(orders))==len(orders))
     selected=[r for r in rows if r['order']==order];G.require(len(selected)==1);original={k:selected[0][k] for k in ('bytes','sha256')}
     paths={k:Path(v).absolute() for k,v in [('alignment',alignment_path),('metric',metric_path),('normalization',normalization_path),('reference',reference_path)]}
@@ -52,6 +52,7 @@ def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric
         job['labelled_entry']={'policy':'labelled_main_section_entry_v2','section_id':choice['section_id'],
             **{name:{'path':str(paths[name]),'sha256':before[paths[name]]['sha256']} for name in ('alignment','metric','normalization')}}
         job['labelled_outro']=dict(cut,alignment=job['labelled_entry']['alignment'])
+        if pickup_release:job['labelled_outro']['vocal_release']='measured_next_context_pickup_release_v1'
         phase='boundary_measurement';remaining();G.save(root/'VOCAL-BOUNDARY.json',T.boundary_measurement(job['inputs']['vocals']['path'],cut['cut_frame']))
         G.save(root/'PRIVATE-LABELLED-JOB.json',job)
         for p in (root/'PRIVATE-LABELLED-JOB.json',root/'VOCAL-BOUNDARY.json'):before[p]=G.identity(p)
@@ -59,6 +60,8 @@ def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric
         export=root/'render/export';report=export/'RESULT.json';G.require(G.read(report)==q)
         G.require(q.get('status')=='rendered_engineering_candidate' and q.get('single_uniform_gain_no_compression') is True and all(q.get(k) is False for k in ('musical_acceptance','professional_audio_review_passed')))
         G.require(q['labelled_entry']['policy']=='labelled_main_section_entry_v2' and q['labelled_entry']['selected_section_id']==choice['section_id'])
+        if pickup_release:
+            G.require(q['labelled_outro']['vocal_release']['policy']=='measured_next_context_pickup_release_v1' and q.get('original_vocals_unity_through_cut') is False)
         G.require(q['reference_handoff']['accepted'] is True and q['reference_handoff']['policy']=='declared_labelled_cut_eight_bar_reference_v1' and q['reference_handoff']['status']=='passed_declared_cut_construction')
         for name in ('full.wav','full.mp3'):
             p=export/name;G.require(not p.is_symlink() and G.identity(p)=={k:q['exports'][name][k] for k in ('bytes','sha256')})
@@ -68,6 +71,7 @@ def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric
         outcome={'status':'rendered_engineering_candidate','order':order,'original_source':original,'normalization_identity':before[common/'NORMALIZATION-RESULT.json'],
             'retained_input_identities':{k:before[p] for k,p in paths.items()},'export_result_identity':before[report],'cue':q['cue'],'donor':q['donor'],'exports':q['exports'],
             'selected_main_section':choice,'third_chorus_outro_candidate':True,'single_uniform_gain_no_compression':True,**FALSE}
+        if pickup_release:outcome.update(vocal_release=q['labelled_outro']['vocal_release'],original_vocals_unity_through_cut=False)
     except Exception as error:outcome=refusal(phase,error)
     finally:
         try:G.require(all(G.identity(p)==pin for p,pin in before.items()));unchanged=True
@@ -78,10 +82,11 @@ def render_saved_order(artifact_root,expected_sources_path,alignment_path,metric
     except Exception:outcome=refusal('export_readback_after_cleanup')
     if time.monotonic()-started>=600:outcome=refusal('shared_deadline')
     outcome.update(all_observed_inputs_unchanged_before_cleanup=unchanged,cleanup_removed_replayable_PCM=removed)
+    if pickup_release:outcome['pickup_release_requested']=True
     G.save(root/'RENDER-RESULT.json',outcome);return outcome
 def main():
     p=argparse.ArgumentParser()
     for name in ('artifact-root','expected-sources','alignment','metric','normalization','reference','work-root'):p.add_argument('--'+name,type=Path,required=True)
-    p.add_argument('--order',type=int,required=True);a=p.parse_args();q=render_saved_order(a.artifact_root,a.expected_sources,a.alignment,a.metric,a.normalization,a.reference,a.work_root,order=a.order)
+    p.add_argument('--order',type=int,required=True);p.add_argument('--pickup-release',action='store_true');a=p.parse_args();q=render_saved_order(a.artifact_root,a.expected_sources,a.alignment,a.metric,a.normalization,a.reference,a.work_root,order=a.order,pickup_release=a.pickup_release)
     print(json.dumps({'order':q['order'],'status':q['status']}));return 0 if q['status']=='rendered_engineering_candidate' else 2
 if __name__=='__main__':raise SystemExit(main())

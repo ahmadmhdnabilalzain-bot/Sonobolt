@@ -2,7 +2,7 @@ name: Diagnose one source-bound vocal opening against fixed acoustic decoys
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
-    paths: [development/playlist24-engine/FORCED-VOCAL-PILOT-MANIFEST.json]
+    paths: [development/playlist24-engine/PREPARATION-REPAIR-MANIFEST.json]
 permissions:
   actions: read
 env:
@@ -30,7 +30,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='35627fc5cee7c9394dca5101603e23403d5f9421';name='development/playlist24-engine/FORCED-VOCAL-PILOT-MANIFEST.json'
+          parent='520dd544b1474248d4b8ecaa09d40d4a256fcc07';name='development/playlist24-engine/PREPARATION-REPAIR-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -49,7 +49,7 @@ jobs:
           python -m pip install numpy==2.2.6 scipy==1.15.3 soundfile==0.13.1 psutil==7.2.2 pytest==8.4.2
           python -m pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e . transformers==4.57.1 safetensors==0.6.2
-      - name: Twelve original controls before model or private input admission
+      - name: 13 source-bound controls before model or private input admission
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
         run: >-
@@ -59,12 +59,19 @@ jobs:
           development/playlist24-engine/test_admit_selected_native.py
           development/playlist24-engine/test_forced_vocal_pilot.py
           --junitxml=verification/forced-vocal-tests.xml
-      - name: Require all twelve controls
+      - name: Require all 13 controls
         shell: python
         run: |
           import xml.etree.ElementTree as E
           r=E.parse('verification/forced-vocal-tests.xml').getroot();cases=list(r.iter('testcase'))
-          assert len(cases)==12 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+          assert len(cases)==13 and not any(c.find(k) is not None for c in cases for k in ('failure','error','skipped'))
+      - name: Verify exact checkpoint download and CPU loader before any private input
+        env:
+          PYTHONPATH: src:development/lyric-section-agent
+        run: >-
+          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
+          python -B development/lyric-section-agent/forced_vocal_alignment.py install
+          --model-root "${{ runner.temp }}/forced-model"
       - name: Admit the original case05 metric evidence without recordings
         env:
           GH_TOKEN: ${{ github.token }}
@@ -118,13 +125,6 @@ jobs:
           ns='efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0';rs='685cea91851311169e62902d2b4e8943e80168b731e3812a0f75b755a94d0496'
           assert len(n.read_bytes())==10486 and hashlib.sha256(n.read_bytes()).hexdigest()==ns and len(r.read_bytes())==3654 and hashlib.sha256(r.read_bytes()).hexdigest()==rs
           subprocess.run(['python','-B','development/playlist24-engine/admit_selected_native.py','--order','5','--normalization',str(n),'--normalization-sha256',ns,'--recovery',str(r),'--recovery-sha256',rs,'--expected-sources','development/playlist24-engine/EXPECTED-SOURCES.json','--output',str(root/'forced-native')],check=True)
-      - name: Acquire only the exact reviewed safe checkpoint assets
-        env:
-          PYTHONPATH: src:development/lyric-section-agent
-        run: >-
-          python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
-          python -B development/lyric-section-agent/forced_vocal_alignment.py install
-          --model-root "${{ runner.temp }}/forced-model"
       - name: Run one source-bound CPU vocal alignment with identical-emission decoys
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
@@ -141,7 +141,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-forced-vocal-pilot-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-forced-vocal-repair-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             verification/forced-vocal-tests.xml
             ${{ runner.temp }}/forced-metric/ADMISSION.json

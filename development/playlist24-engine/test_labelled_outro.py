@@ -74,3 +74,77 @@ def test_loud_sweep_cannot_mask_cancelled_dry_music():
     output,_=C.assemble(source,voice,bed,pre,final,rate,**k);result=C.review(source,voice,bed,output,pre,final,rate,**k)
     assert result['reference_PCM_matches_with_float32_tolerance'] is True
     assert result['dry_prebar_energy']['passed'] is False and result['accepted'] is False
+
+
+def release_fixture():
+    source,voice,bed,pre,final,rate,k=fixture()
+    original_voice=voice.copy();voice[62400:63600]=0
+    source=(source.astype(np.float64)-original_voice+voice).astype(np.float32)
+    bounds={'cut_frame':k['cut_frame'],'previous_bar_frame':k['previous_bar_frame'],
+        'protected_word_end_frame':61500,'next_context_start_frame':63800}
+    return source,voice,bed,pre,final,rate,k,bounds
+
+
+def test_explicit_quiet_release_removes_next_pickup_without_changing_dry_bed_or_body():
+    source,voice,bed,pre,final,rate,k,bounds=release_fixture()
+    before=[C.pcm_identity(v) for v in (source,voice,bed,pre,final)]
+    plan=C.plan_pickup_release(voice,rate,**bounds)
+    assert plan['ramp_frames']==[63440,63600] and plan['quiet_run_frames']==[62400,63600]
+    assert plan['preserved_vocal_unity_range_frames']==[0,63440] and plan['removed_vocal_range_frames']==[63600,64000]
+    assert plan['ramp_frames'][0]>=bounds['protected_word_end_frame']+round(.1*rate)
+    original,_=C.assemble(source,voice,bed,pre,final,rate,**k)
+    changed,record=C.assemble(source,voice,bed,pre,final,rate,**k,vocal_release=plan)
+    gains=np.ones(64000);gains[63440:63600]=np.cos(np.linspace(0,np.pi/2,160))**2;gains[63600:]=0
+    delta=voice[:64000].astype(np.float64)*(gains[:,None]-1)
+    assert np.array_equal(changed[:63440],original[:63440])
+    assert np.allclose(changed[:64000]-original[:64000],delta,atol=2e-7)
+    assert np.array_equal(changed[64000:],original[64000:])
+    assert record['saved_vocal_unity_gain_until_cut'] is False and record['vocal_release']==plan
+    assert record['body_edited_range_frames']==[62000,64000]
+    reviewed=C.review(source,voice,bed,changed,pre,final,rate,**k,vocal_release=plan)
+    assert reviewed['accepted'] is True and reviewed['dry_prebar_energy']['passed'] is True
+    assert reviewed['physical_vocal_tail_verified'] is reviewed['musical_acceptance'] is False
+    assert before==[C.pcm_identity(v) for v in (source,voice,bed,pre,final)]
+
+
+def test_release_refuses_no_quiet_short_quiet_or_word_tail_inside_search():
+    for fault in ('sustained_tail','short_quiet','word_crosses_release','no_next_overlap'):
+        source,voice,bed,pre,final,rate,k,bounds=release_fixture();diagnostics=[]
+        if fault=='sustained_tail':voice[62400:63600]=.02
+        elif fault=='short_quiet':voice[62400:62800]=.02
+        elif fault=='word_crosses_release':bounds['protected_word_end_frame']=63200
+        else:bounds['next_context_start_frame']=k['cut_frame']+1
+        with pytest.raises(ValueError):
+            C.plan_pickup_release(voice,rate,**bounds,diagnostic_sink=diagnostics.append)
+        if fault in ('sustained_tail','short_quiet'):assert diagnostics and diagnostics[0]['quiet_cells']
+
+
+def test_release_deadline_input_mutation_and_forged_plan_refuse():
+    source,voice,bed,pre,final,rate,k,bounds=release_fixture()
+    clock=iter((0.,11.)).__next__
+    with pytest.raises(ValueError):C.plan_pickup_release(voice,rate,**bounds,clock=clock)
+    def mutate(report):voice[0,0]+=.001
+    with pytest.raises(ValueError):C.plan_pickup_release(voice,rate,**bounds,diagnostic_sink=mutate)
+    source,voice,bed,pre,final,rate,k,bounds=release_fixture();plan=C.plan_pickup_release(voice,rate,**bounds)
+    plan['ramp_frames'][0]-=1
+    with pytest.raises(ValueError):C.assemble(source,voice,bed,pre,final,rate,**k,vocal_release=plan)
+
+
+def test_release_reference_rejects_restored_next_voice_or_lost_music():
+    source,voice,bed,pre,final,rate,k,bounds=release_fixture();plan=C.plan_pickup_release(voice,rate,**bounds)
+    valid,_=C.assemble(source,voice,bed,pre,final,rate,**k,vocal_release=plan)
+    for fault in ('next_voice','music_cut'):
+        changed=valid.copy()
+        if fault=='next_voice':changed[63800:64000]+=voice[63800:64000]
+        else:changed[63000:64000]=0
+        assert C.review(source,voice,bed,changed,pre,final,rate,**k,vocal_release=plan)['accepted'] is False
+    source,voice,bed,pre,final,rate,k,bounds=release_fixture();plan=C.plan_pickup_release(voice,rate,**bounds)
+    cut=k['cut_frame'];half=len(pre);fade=cut-half
+    envelope=(.2*np.exp(-(np.linspace(-1,1,half)/.1)**2)).astype(np.float32)
+    bed[-half:]=envelope[:,None];source[k['previous_bar_frame']:fade]=voice[k['previous_bar_frame']:fade]
+    source[fade:cut]=(voice[fade:cut].astype(np.float64)-bed[-half:]).astype(np.float32)
+    pre[:]=(.3*np.hanning(half))[:,None];pre[[0,-1]]=0
+    exact,_=C.assemble(source,voice,bed,pre,final,rate,**k,vocal_release=plan)
+    reviewed=C.review(source,voice,bed,exact,pre,final,rate,**k,vocal_release=plan)
+    assert reviewed['reference_PCM_matches_with_float32_tolerance'] is True
+    assert reviewed['dry_prebar_energy']['passed'] is False and reviewed['accepted'] is False

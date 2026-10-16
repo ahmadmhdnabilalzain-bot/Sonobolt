@@ -70,3 +70,28 @@ def test_final_input_mutation_overrides_render_success_and_preserves_candidate_f
     x,paths,a,events,flags,run=setup(tmp_path,monkeypatch);flags['input_mutation']=True;q=run()
     assert q['status']=='generic_render_refused' and q['phase']=='input_readback' and x.cleanups==[True]
     assert (tmp_path/'out-render/render/export/full.wav').exists() and q['all_observed_inputs_unchanged_before_cleanup'] is False
+
+
+def test_pickup_release_is_explicit_forwarded_and_consumer_must_acknowledge(tmp_path,monkeypatch):
+    x,paths,a,events,flags,run=setup(tmp_path,monkeypatch)
+    module=C.local('runner');original=module.render_saved;seen=[]
+    def render(job,root,**kwargs):
+        seen.append(job['labelled_outro'].get('vocal_release'))
+        result=original(job,root,**kwargs)
+        result['labelled_outro']={'vocal_release':{'policy':'measured_next_context_pickup_release_v1'}}
+        result['original_vocals_unity_through_cut']=False
+        T.put(Path(root)/'export/RESULT.json',result);return result
+    monkeypatch.setattr(module,'render_saved',render)
+    q=C.render_saved_order(x.artifact,x.expected,paths['alignment'],paths['metric'],paths['normalization'],paths['reference'],
+        tmp_path/'out-release',order=19,pickup_release=True)
+    assert q['status']=='rendered_engineering_candidate' and seen==['measured_next_context_pickup_release_v1']
+    assert T.C.read(tmp_path/'out-release/PRIVATE-LABELLED-JOB.json')['labelled_outro']['vocal_release']==seen[0]
+    assert q['pickup_release_requested'] is True and q['musical_acceptance'] is False
+    monkeypatch.setattr(module,'render_saved',original)
+    refused=C.render_saved_order(x.artifact,x.expected,paths['alignment'],paths['metric'],paths['normalization'],paths['reference'],
+        tmp_path/'missing-release-acknowledgement',order=19,pickup_release=True)
+    assert refused['status']=='generic_render_refused' and refused['phase']=='render'
+    with pytest.raises(ValueError):
+        C.render_saved_order(x.artifact,x.expected,paths['alignment'],paths['metric'],paths['normalization'],paths['reference'],
+            tmp_path/'invalid-release',order=19,pickup_release=1)
+    assert not (tmp_path/'invalid-release').exists()

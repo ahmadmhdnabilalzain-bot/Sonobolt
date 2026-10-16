@@ -195,3 +195,42 @@ audio, and record the crossing. Do not reject solely because that word ends
 in the following bar; retain the independent grid qualification and source
 evidence. A lyric section start and a sustained edit-entry decision remain
 distinct, so this correction does not admit an isolated opening tag.
+
+
+
+### Actual-recording crossmatching and bounded outro assembly evidence
+
+DJAI-018/019/043/047: the user's Genius correction remains the source of the
+section-identification method: credible published labels, then actual-recording
+word alignment. Source520dd544 adds a separate three-line acoustic diagnostic for
+an opening missed by the existing voice gate. Actual run38854044333 is pending;
+guided alignment does not become unprompted recognition or an accepted cue.
+
+DJAI-012/022/023/024/025: case26 run38852400615 passed69 controls and real lyric
+entry/cut-consumer checks, but refused assembly. Its donor and source final bar
+missed the unchanged3% compatibility limit; its cut also overlaps the following
+chorus's estimated vocal pickup. The correction under review chooses the donor
+jointly with that final bar. An explicit optional tail-release policy may remove
+only a measured later-context pickup after the selected chorus's complete last
+matched word and100ms tail allowance, with a supported quiet interval. This is
+an implementation proposal for the requested end transition, not a new user
+instruction or a universal safety claim. It must record the exact modified range
+and cannot claim the old unedited-body-through-cut invariant for that range.
+Default body/vocal unity stays unchanged. Missing quiet evidence refuses the edit.
+Actual render, source-preservation checks outside the declared transition and
+independent review remain required. No listening acceptance is claimed.
+
+DJAI-035/036/037: selected-native run38853246913 at35627fc passed9 controls,
+24 selected content checks, seven fresh normalized PCM comparisons and a real
+waveform probe identical to the old whole-archive result. The independent receipt
+is .runtime/selected-grid-actual-independent/ACTUAL-REVIEW.json. Only selected
+members were transferred/verified. The source branches remain draft and unmerged;
+new heads require their own green applicable CI and integration evidence.
+
+
+DJAI-018/019/035/047 update: acoustic pilot38854044333 passed12 controls and input
+admission but stopped at model installation before inference. The next attempt
+adds one officially observed public download host while retaining exact asset
+hashes, performs a safe CPU loader/synthetic check before audio transfer, and
+records installation diagnostics. This dependency failure is not evidence for or
+against vocal-alignment quality. Model output and a production cue remain unverified.

@@ -21,7 +21,7 @@ ASSETS={
  'preprocessor_config.json':{'bytes':159,'sha256':'b225d617c025463b9e157e06afea8b90dc7078fc70b013c533328423e0486b4a'},
  'tokenizer_config.json':{'bytes':163,'sha256':'dc790594f5bc351a4311c6624f40acd95850d4aaf2a5cb3c656c9b610720b608'}}
 FALSE={k:False for k in ('renderer_activation','physical_cue_activation','musical_acceptance','professional_audio_review_passed','text_actually_sung_verified','PANN_vocal_gate_pass_claimed')}
-HOSTS={'huggingface.co','cdn-lfs.huggingface.co','cdn-lfs-us-1.hf.co','cas-bridge.xethub.hf.co'}
+HOSTS={'huggingface.co','cdn-lfs.huggingface.co','cdn-lfs-us-1.hf.co','cas-bridge.xethub.hf.co','us.aws.cdn.hf.co'}
 
 
 def require(value):
@@ -51,32 +51,68 @@ def storage_url(url):
     p=urllib.parse.urlsplit(url);require(p.scheme=='https'and p.hostname in HOSTS and p.username is None and p.password is None and p.port in(None,443));return True
 
 
+class InstallRefused(ValueError):
+    def __init__(self,reason):self.reason=reason;super().__init__('checkpoint_install_refused')
+
+
+def smoke_model(root):
+    import torch
+    model=load_model(root);logp,_=infer_once(model,torch.zeros(16000,dtype=torch.float32))
+    require(logp.ndim==2 and logp.shape[0]>0 and logp.shape[1]==32 and torch.isfinite(logp).all()and logp.device.type=='cpu'and logp.dtype==torch.float32)
+    return {'status':'passed_safe_CPU_synthetic_smoke','synthetic_input_samples':16000,'inference_rate_hz':16000,'log_probability_shape':list(logp.shape),'all_finite':True,'CPU_float32':True,'actual_song_inferences':0}
+
+
 def install(root):
-    root=Path(root);require(not root.exists()and not root.is_symlink());root.mkdir(parents=True);started=time.monotonic();phase='asset_download'
+    root=Path(root);require(not root.exists()and not root.is_symlink());root.mkdir(parents=True);started=time.monotonic()
+    diagnostic={'asset_basename':None,'phase':'asset_download','allowed_public_hostname':None,'HTTP_status':None,'downloaded_bytes':0,'expected_bytes':None,'digest_stage':'not_started','closed_reason':None}
+    def refuse(reason):raise InstallRefused(reason)
     try:
         opener=urllib.request.build_opener(NoRedirect())
         for name,pin in ASSETS.items():
+            diagnostic.update(asset_basename=name,phase='request_open',allowed_public_hostname=None,HTTP_status=None,downloaded_bytes=0,expected_bytes=pin['bytes'],digest_stage='not_started',closed_reason=None)
             url=f'https://huggingface.co/{MODEL}/resolve/{REVISION}/{name}';response=None
             for attempt in range(4):
-                storage_url(url);remaining=600-(time.monotonic()-started);require(remaining>0)
+                diagnostic['phase']='redirect_validation'
+                host=urllib.parse.urlsplit(url).hostname
+                if host not in HOSTS:refuse('redirect_host_not_allowed')
+                storage_url(url);diagnostic['allowed_public_hostname']=host
+                remaining=600-(time.monotonic()-started)
+                if remaining<=0:refuse('shared_deadline_expired')
+                diagnostic['phase']='request_open'
                 try:response=opener.open(urllib.request.Request(url,headers={'User-Agent':'DJAI-bounded-public-checkpoint/1'}),timeout=min(30,remaining))
                 except urllib.error.HTTPError as error:
-                    if error.code not in(301,302,303,307,308):raise ValueError('forced_vocal_alignment_invalid')from None
-                    url=urllib.parse.urljoin(url,error.headers.get('Location',''));continue
+                    diagnostic['HTTP_status']=error.code if type(error.code)is int and 100<=error.code<=599 else None
+                    if error.code not in(301,302,303,307,308):refuse('HTTP_status_refused')
+                    location=error.headers.get('Location')
+                    if not location:refuse('redirect_location_missing')
+                    url=urllib.parse.urljoin(url,location);continue
+                diagnostic['HTTP_status']=response.status if type(response.status)is int else None
                 break
-            require(response is not None and response.status==200)
-            target=root/(name+'.part');count=0;digest=hashlib.sha256()
+            if response is None:refuse('redirect_limit_exceeded')
+            if response.status!=200:refuse('HTTP_status_refused')
+            diagnostic['phase']='download_stream';diagnostic['digest_stage']='streaming';target=root/(name+'.part');count=0;digest=hashlib.sha256()
             with response,target.open('xb')as f:
                 while True:
-                    require(time.monotonic()-started<600);b=response.read(min(1024**2,pin['bytes']-count+1))
-                    if not b:break
-                    count+=len(b);require(count<=pin['bytes']);digest.update(b);f.write(b)
+                    if time.monotonic()-started>=600:refuse('shared_deadline_expired')
+                    chunk=response.read(min(1024**2,pin['bytes']-count+1))
+                    if not chunk:break
+                    count+=len(chunk);diagnostic['downloaded_bytes']=count
+                    if count>pin['bytes']:refuse('asset_size_exceeded')
+                    digest.update(chunk);f.write(chunk)
                 f.flush();os.fsync(f.fileno())
-            require(count==pin['bytes']and digest.hexdigest()==pin['sha256']);target.rename(root/name)
-        phase='verification';verify_assets(root);save(root/'INSTALL-RESULT.json',{'status':'pinned_safe_model_installed','model':MODEL,'revision':REVISION,'assets':ASSETS,'serialization':'safetensors_only','model_card_license':'Apache-2.0','no_credentials_used':True})
+            diagnostic['phase']='asset_verification';diagnostic['digest_stage']='checking'
+            if count!=pin['bytes']:refuse('asset_size_mismatch')
+            if digest.hexdigest()!=pin['sha256']:refuse('asset_digest_mismatch')
+            diagnostic['digest_stage']='verified';target.rename(root/name)
+        diagnostic['phase']='safe_loader_smoke';verify_assets(root);smoke=smoke_model(root)
+        diagnostic['phase']='final_model_verification';verify_assets(root)
+        if time.monotonic()-started>=600:refuse('shared_deadline_expired')
+        save(root/'INSTALL-RESULT.json',{'status':'pinned_safe_model_installed','model':MODEL,'revision':REVISION,'assets':ASSETS,'serialization':'safetensors_only','model_card_license':'Apache-2.0','no_credentials_used':True,'loader_smoke':smoke,'elapsed_seconds':time.monotonic()-started})
         return {'status':'pinned_safe_model_installed'}
     except Exception as error:
-        save(root/'INSTALL-FAILED.json',{'status':'checkpoint_install_refused','phase':phase,'exception_type':type(error).__name__});return {'status':'checkpoint_install_refused'}
+        diagnostic['closed_reason']=error.reason if type(error)is InstallRefused else 'owned_validation_or_runtime_refused'
+        save(root/'INSTALL-FAILED.json',{'status':'checkpoint_install_refused','phase':diagnostic['phase'],'exception_type':type(error).__name__,'diagnostic':diagnostic})
+        return {'status':'checkpoint_install_refused'}
 
 
 def validated_text(reference,packet):

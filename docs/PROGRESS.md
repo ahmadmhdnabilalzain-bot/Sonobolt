@@ -8467,3 +8467,50 @@ waveform probe. Its probe JSON was byte-identical to the earlier whole-archive
 run while transporting 55,188,435 bytes. It verified selected members only and
 did not compute the full native archive hash or check its untransferred members.
 Fresh installation, controls and actual acoustic-pilot results remain pending.
+
+
+## 16 October: choose the loop jointly with the actual outro handoff
+
+The case26 attempt passed69 controls, lyric replay and actual edit-point
+validation, then failed before assembling an output. The selected loop's median
+bar and the source final bar differed by3.0612%, outside the unchanged3% guard.
+Donor selection now filters candidates against the already-bound final-bar
+geometry before preserving its existing eight-bar/four-bar priority and score.
+The geometry tolerance is unchanged.
+
+The planned downbeat also occurs80ms after the next selected chorus's estimated
+vocal onset. The isolated vocal is active around that cut. An explicit opt-in
+release therefore searches only the original final half-bar, after the selected
+chorus's complete last matched word plus100ms and before that next onset. It
+requires at least150ms of measured quiet vocal cells under the existing activity
+threshold before placing a20ms cosine release. If support is absent, it refuses
+that edit. The original body remains untouched before the recorded bounded vocal
+edit; saved instrumental content, the same eight-bar bed and uniform gain remain.
+
+Default vocal unity remains unchanged. The report retains measured quiet-cell
+evidence, protected words, original/edited ranges and next-onset uncertainty.
+Stem subtraction and inferred word tails are not certified musical truth or
+professional listening. The actual workflow repeats all connected controls,
+saved lyric replay, independent source/stem restoration and fresh render checks
+on Ubicloud using only the selected native members. Fresh source and actual
+render verification are required before any candidate or merge clearance.
+
+
+The first acoustic pilot38854044333 passed12 controls and all input admissions,
+then refused checkpoint installation before music inference. Its initial report
+did not retain enough detail to attribute the refusal. Fixed-URL public HEAD
+metadata subsequently exposed a redirect to us.aws.cdn.hf.co with the exact
+377,607,901-byte content length; that host was missing from the closed allowlist.
+The successor admits that exact additional public host, retains all asset hashes,
+and records safe asset/stage/status diagnostics. It verifies CPU loading and a
+synthetic finite inference immediately after installation, before admitting
+private lyrics or native audio. A shared publication runs this dependency repair
+and the bounded outro correction as separate actual cloud jobs; neither changes
+production cue activation or declares professional listening acceptance.
+
+
+The four independently retained predecessor outcome summaries are committed in
+evidence/playlist24/20261016/ with their original byte hashes, including failed
+attempts. They preserve the actual run/head, scoped checks and limits in the
+GitHub source history rather than relying on a laptop-only report or the Actions
+artifact retention period. They contain no media, model, credential or lyric text.

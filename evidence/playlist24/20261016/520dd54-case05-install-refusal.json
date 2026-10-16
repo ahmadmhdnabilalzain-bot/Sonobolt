@@ -1,0 +1,136 @@
+{
+  "decision": "VERIFIED_ACTUAL_SAFE_CHECKPOINT_INSTALL_REFUSAL_BEFORE_ACOUSTIC_PILOT",
+  "run": {
+    "conclusion": "failure",
+    "event": "push",
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "520dd544b1474248d4b8ecaa09d40d4a256fcc07",
+    "id": 38854044333,
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "retention": {
+    "artifact_id": 12026113789,
+    "group": "metadata",
+    "run": 38854044333,
+    "attempt": 1,
+    "head": "520dd544b1474248d4b8ecaa09d40d4a256fcc07",
+    "bytes": 18751,
+    "sha256": "6a281a6648cf1070b4fd3fd842af923a58d5c75655a9b3b00742b44c12370794",
+    "official_digest_match": true,
+    "all_member_CRC_passed": true,
+    "safe_paths_and_no_symlinks": true,
+    "member_count": 11,
+    "elapsed_seconds": 1.578,
+    "media_artifact_requested": false
+  },
+  "tests": {
+    "unique_passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "real_synthetic_CTC_kernel_control_passed": true,
+    "known_torchaudio28_deprecation_warning_only": true
+  },
+  "original_guards": [
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-723c5079ea834f3ba97e77ec3afa65a8/result.json",
+      "identity": {
+        "bytes": 18872,
+        "sha256": "bd44beaa3a254b98277f5915c9b060ee97be7f7ce9531a5c34163d08bf12f7c1"
+      },
+      "status": "complete",
+      "returncode": 0,
+      "elapsed_seconds": 4.512044399000004,
+      "peak_RSS_MiB": 291.64453125,
+      "final_inventory_stream_proofs_present": true
+    },
+    {
+      "member": "djai-engine/djai-engine/.runtime/verification/guarded-f31dc9fff63447209a4f53f23b486796/result.json",
+      "identity": {
+        "bytes": 18547,
+        "sha256": "a8ad79b36aba20bd5811e17e376a944dafb5cb9c76a4c25bae8b0bb9aca0836d"
+      },
+      "status": "failed",
+      "returncode": 2,
+      "elapsed_seconds": 0.4100141239999857,
+      "peak_RSS_MiB": 23.7265625,
+      "final_inventory_stream_proofs_present": false
+    }
+  ],
+  "both_launch_source124_Git_hashes_verified": true,
+  "successful_controls_guard_final_inventory_and_streams_verified": true,
+  "failed_installer_final_inventory_stream_hashes_missing_not_assumed": true,
+  "metric_admission": {
+    "artifact": 12021947548,
+    "bytes": 186177,
+    "sha256": "6cc636c8039c05dc1bec28c56cc44eb325f348ee7d844b8b71a2605e22e14466",
+    "producer": 38842723430,
+    "head": "cb4ba880bd224f55c1f7c4742323bb4840413ff5",
+    "all_members_CRC_verified": true,
+    "recordings_downloaded": false
+  },
+  "private_input_admission": {
+    "release_id": 414007390,
+    "asset_id": 646193255,
+    "bytes": 1679,
+    "sha256": "439e98a6c2bec3f69e51b4a79f287e74f4cc7af9ebada71e910ad97d75fa10e6",
+    "private_draft_verified_before_and_after": true,
+    "text_printed": false
+  },
+  "selected_native_admission": {
+    "order": 5,
+    "artifact_id": 11994365596,
+    "producer_run": 38772293354,
+    "producer_head": "4fbadbc578d4dd3dac94c277a1604d7602d1de66",
+    "artifact_expected_bytes": 1788794083,
+    "artifact_expected_full_sha256": "98c5c7e17f96e8bb10b0f846f1984c3d9d2faf8b1815c12e5294f5bebd9bbbc9",
+    "full_archive_SHA_computed": false,
+    "all_members_CRC_verified": false,
+    "selected_files_CRC_and_SHA_verified": true,
+    "selected_member_count": 23,
+    "central_directory_paths_and_declared_bounds_checked": true,
+    "selected_local_header_extents_verified": true,
+    "transported_bytes": 55834464,
+    "range_requests": 175,
+    "elapsed_seconds": 125.256,
+    "deadline_seconds": 900,
+    "provider_requests": 0
+  },
+  "selected7_native_SHA_equal_independent_retainedN": true,
+  "installer_failure_identity": {
+    "bytes": 108,
+    "sha256": "e052b34a87b07dbd36ea02ef750246dc44854b105c568090217f49f4e3c90374"
+  },
+  "installer_failure": {
+    "status": "checkpoint_install_refused",
+    "phase": "asset_download",
+    "exception_type": "ValueError"
+  },
+  "actual_failure_observability_limits": [
+    "No assetbasename, HTTPstatus, redirecthost, receivedbytecount or digeststage retained in originalfailure.",
+    "Failedguardstderr is empty; stdout only fixed checkpoint_install_refused. Cannot claim an original detailednetwork cause or actualcloud downloadedbytecount."
+  ],
+  "separate_public_HEAD_only_diagnosis": {
+    "fixed_model_revision": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
+    "asset": "model.safetensors",
+    "observed_HF_status": 302,
+    "observed_redirect_public_host": "us.aws.cdn.hf.co",
+    "redirect_HEAD_status": 200,
+    "content_length": 377607901,
+    "current_allowlist_missing_exact_host": true,
+    "original_cloud_host_not_retained": true,
+    "model_body_bytes_downloaded_locally": 0,
+    "signed_query_retained": false,
+    "interpretation": "Fresh public HEAD metadata plus exactsource identifies a concrete deliveryhost incompatibility, consistent with the genericcloud ValueError. It is not a recoveredcloudtrace."
+  },
+  "actual_model_loader_inference": "not_reached",
+  "actual_acoustic_scores_or_lyric_alignment": "not_available",
+  "source_author_disclosure": "Reviewer authored model/helper6, accepted independently through Adapter37ac74. This receipt audits official actualmetadata and does not self-approve a repair.",
+  "limitations": [
+    "No audio/native/model/privateplaintext/rawNPY downloaded locally. Nativecontent admission happened oncloud beforeinstaller in thisattempt; no actualacousticpilot occurred.",
+    "Selected23memberproof doesnotcompute fullarchive SHA orCRC remainingmembers.",
+    "A subsequent installer repair mustretain assetpins/noauth/knownhosts/safe serialization and be independentlyreviewed; rootshould order installer+syntheticloader before private/nativeadmission.",
+    "No singingaccuracy/lyricsvalidation/cue/modelactivation/musicalacceptance."
+  ],
+  "musical_acceptance": false
+}

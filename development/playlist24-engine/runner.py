@@ -286,9 +286,11 @@ def _spectral_fingerprint(value):
     return spectrum/norm if norm>1e-12 else spectrum
 
 
-def select_donor(drums, other, grid, rate=RATE):
+def select_donor(drums, other, grid, rate=RATE, required_outro_bar_frames=None):
     validate_pcm(drums); validate_pcm(other)
     if drums.shape != other.shape:
+        raise ValueError('donor_geometry_mismatch')
+    if required_outro_bar_frames is not None and (type(required_outro_bar_frames) is not int or required_outro_bar_frames<=0):
         raise ValueError('donor_geometry_mismatch')
     anchors = grid['downbeat_frames']
     energies = [_rms(drums[a:b]) for a,b in zip(anchors,anchors[1:])]
@@ -306,6 +308,8 @@ def select_donor(drums, other, grid, rate=RATE):
             offsets = [x-bounds[0] for x in bounds]
             widths = np.diff(offsets)
             if np.max(np.abs(widths/np.median(widths)-1)) > .03:
+                continue
+            if required_outro_bar_frames is not None and abs(required_outro_bar_frames/float(np.median(widths))-1)>.03:
                 continue
             rms_bars = energies[index:index+count]
             if min(rms_bars) < reference*.2 or max(rms_bars)/max(min(rms_bars),1e-12)>2.:
@@ -342,7 +346,12 @@ def select_donor(drums, other, grid, rate=RATE):
     chosen = candidates[8] or candidates[4]
     if not chosen:
         raise ValueError('no_stable_active_four_or_eight_bar_donor')
-    return min(chosen,key=lambda row:(row['score'],row['source_start_frame']))
+    selected=min(chosen,key=lambda row:(row['score'],row['source_start_frame']))
+    if required_outro_bar_frames is not None:
+        selected['joint_outro_geometry']={'required_bar_frames':required_outro_bar_frames,
+            'maximum_relative_difference':abs(required_outro_bar_frames/float(np.median(np.diff(selected['bar_offsets_frames'])))-1),
+            'limit':.03,'filtered_before_eight_or_four_bar_priority':True}
+    return selected
 
 
 def load_adapter(repo, name):
@@ -440,7 +449,10 @@ def prepare_labelled_outro(spec,entry,grid,inputs,frames):
     def require(value):
         if not value:raise ValueError('labelled_outro_binding_invalid')
     require(type(frames) is int and frames>0)
-    require(isinstance(entry,dict) and isinstance(spec,dict) and set(spec)=={'policy','cut_frame','previous_bar_frame','alignment'})
+    require(isinstance(entry,dict) and isinstance(spec,dict) and set(spec) in (
+        {'policy','cut_frame','previous_bar_frame','alignment'},
+        {'policy','cut_frame','previous_bar_frame','alignment','vocal_release'}))
+    if 'vocal_release' in spec:require(spec['vocal_release']=='measured_next_context_pickup_release_v1')
     require(spec['policy']=='after_third_chorus_candidate_v1' and grid.get('events_inferred_by_decoder') is True)
     require(grid.get('source_sha256')==inputs['source']['sha256'] and grid.get('metric_analysis_identity')==entry['inputs']['metric'])
     row=spec['alignment'];require(isinstance(row,dict) and set(row)=={'path','sha256'})
@@ -482,7 +494,7 @@ def prepare_labelled_outro(spec,entry,grid,inputs,frames):
     require(type(cut) is int and type(previous) is int and 0<=previous<last<=cut<=frames)
     require(cut in anchors and anchors.index(cut)>0 and anchors[anchors.index(cut)-1]==previous)
     require(identity(path)==before)
-    return {'policy':'after_third_chorus_candidate_v1','entry_frame':cut,'previous_bar_frame':previous,
+    result={'policy':'after_third_chorus_candidate_v1','entry_frame':cut,'previous_bar_frame':previous,
         'unchanged_source_prefix_end_frame':previous+(cut-previous)//2,'alignment_identity':before,'selected_section_id':section['section_id'],
         'last_matched_word_end_frame':last,'matched_context_hit_count':len(hits),'matched_context_evidence':hits,
         'original_unique_neighbor_bounds_frames':bounds,'selected_context_window_frames':[start,stop],
@@ -490,6 +502,10 @@ def prepare_labelled_outro(spec,entry,grid,inputs,frames):
         'cut_beyond_selected_context_frames':max(0,cut-stop),'physical_pickup_overlap_unverified':cut>stop,
         'omitted_source_range_frames':[cut,frames],'section_end_verified':False,'physical_vocal_tail_verified':False,
         'musical_acceptance':False,'professional_audio_review_passed':False}
+    if 'vocal_release' in spec:
+        require(later and min(s['start_word_interval_frames'][0] for s in later)<cut)
+        result['vocal_release_policy']=spec['vocal_release']
+    return result
 
 
 def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', grid_policy='global'):
@@ -616,7 +632,14 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         else:
             cue=select_vocal_cue(vocals,grid)
     save_json(root/'CUE.json',cue)
-    donor=select_donor(drums,other,grid)
+    bound_outro_selection=None
+    if 'labelled_outro' in job:
+        if review_policy!='reference_engineering':
+            raise ValueError('unsupported_explicit_review_policy')
+        bound_outro_selection=prepare_labelled_outro(job['labelled_outro'],labelled,grid,identities,len(source))
+        save_json(root/'LABELLED-OUTRO-SELECTION.json',bound_outro_selection)
+    donor=(select_donor(drums,other,grid,RATE,bound_outro_selection['entry_frame']-bound_outro_selection['previous_bar_frame'])
+        if bound_outro_selection is not None else select_donor(drums,other,grid))
     save_json(root/'DONOR.json',donor)
     start,end=donor['source_start_frame'],donor['source_end_frame']
     base,construction=intro.pair_intro(drums[start:end],other[start:end],RATE,donor['bar_offsets_frames'])
@@ -653,10 +676,7 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     if donor['repeat']==2:
         offsets=offsets+[offsets[-1]+x for x in offsets[1:]]
     if 'labelled_outro' in job:
-        if review_policy!='reference_engineering':
-            raise ValueError('unsupported_explicit_review_policy')
-        selection=prepare_labelled_outro(job['labelled_outro'],labelled,grid,identities,len(source))
-        save_json(root/'LABELLED-OUTRO-SELECTION.json',selection)
+        selection=bound_outro_selection
         tail_width=selection['entry_frame']-selection['previous_bar_frame']
         half_width=tail_width-tail_width//2
         final_width=offsets[-1]-offsets[-2];final_half=final_width-final_width//2
@@ -668,6 +688,13 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         cut_kwargs=dict(cut_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
             observed_downbeats_frames=grid['downbeat_frames'],bed_bar_offsets_frames=offsets,
             original_identity=labelled['original_source_identity'])
+        release=None
+        if selection.get('vocal_release_policy') is not None:
+            release=component.plan_pickup_release(vocals,RATE,cut_frame=selection['entry_frame'],previous_bar_frame=selection['previous_bar_frame'],
+                protected_word_end_frame=selection['last_matched_word_end_frame'],
+                next_context_start_frame=min(s['start_word_interval_frames'][0] for s in selection['next_selected_contexts']),
+                diagnostic_sink=lambda q:save_json(root/'VOCAL-RELEASE-MEASUREMENTS.json',q))
+            save_json(root/'VOCAL-RELEASE.json',release);cut_kwargs['vocal_release']=release
         raw_source,tail_join=component.assemble(source,vocals,base,tail_effect,final_effect,RATE,**cut_kwargs)
         reference_handoff=component.review(source,vocals,base,raw_source,tail_effect,final_effect,RATE,**cut_kwargs)
         save_json(root/'REFERENCE-HANDOFF.json',reference_handoff)
@@ -679,6 +706,10 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
             raise ValueError('pre_master_reference_handoff_not_accepted')
         labelled_outro={'selection':selection,'final_effect':final_effect_info,'source_cut_is_explicit_candidate':True,
             'section_end_verified':False,'physical_vocal_tail_verified':False}
+        if release is not None:
+            labelled_outro.update(vocal_release=release,original_vocals_unity_through_cut=False,
+                unchanged_source_prefix_range_frames=tail_join['unchanged_source_prefix_range_frames'],
+                body_edited_range_frames=tail_join['body_edited_range_frames'])
         save_json(root/'LABELLED-OUTRO.json',labelled_outro)
     else:
         tail=outro.analyze_tail(source,drums,other,vocals,RATE,
@@ -810,6 +841,10 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['outro_clock']=outro_clock
     if labelled_outro is not None:
         result['labelled_outro']=labelled_outro
+        if 'vocal_release' in labelled_outro:
+            result['original_vocals_unity_through_cut']=False
+            result['verified_original_body_source_range_frames']=[cue_frame,body_end]
+            result['limitations'].append('Explicit measured next-context vocal release edits only the declared final transition; source unity through the cut, physical tail truth, and stem-remix quality are not established.')
     if labelled is not None:
         result['labelled_entry']=labelled
         result['limitations'].append('Explicit labelled Verse1 entry uses estimated ASR and DBN clocks; the legacy RMS cue guard was not applied or asserted to pass.')
