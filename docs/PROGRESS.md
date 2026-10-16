@@ -8720,3 +8720,26 @@ spoofed method/geometry/proof. Combined121 controls precede any media admission.
 Actual case04 results and this successor's exact source CI remain pending.
 The new waveform is an export diagnostic, not canonical attachment analysis,
 improved beat/chorus truth, expert listening or Rekordbox parity. No merge.
+
+
+## 16 October: complete case04 engineering audit; preserve utility fixture failure
+
+Atd69b09a3 source CI38895378922 passed Linux/Windows. Actual04 run38895359981
+passed121 controls and all seven original guards. Fresh source/native/common
+inputs, independent reference, full saved vocal EOF, source-body PCM mapping,
+uniform+0.1dB master and both -3.2dBTP exports were independently verified.
+The16s intro uses a genuine0.88s short opening with zero measured vocal pickup.
+Intro M/S advisory FAILS(-11.4/-3.8LU); outro advisory passes(-0.3/+1.3).
+Twenty-one unique orders now have recorded engineering exports across epochs,
+not21 accepted tracks. Remaining without export:03,11,13,16,22,27,28,29,30.
+Full-EOF mode still does not prove the default after-third-chorus behavior.
+
+The separate source-recovery utility run38896817291 passed14/15 controls on
+each platform. The last synthetic destination was a working repository with
+published checked out; fetching the preserved base branch into itself failed
+with Git128. Archive/extraction/bundle construction had already succeeded.
+Correct only this fixture to a bare destination. Preserve all15 controls and
+exact five-ref assertions. Producer and consumer code remain unchanged. Keep
+the failed receipt, and retain complete guard metadata in the next workflow
+artifact. Fresh two-platform controls and actual source recovery are required.
+Source preservation does not qualify the application or grant merge clearance.

@@ -121,7 +121,7 @@ class RecoveryControls(unittest.TestCase):
         self.assertEqual((extracted / 'ignored-source/.runtime/original.py').read_bytes(), self.original.read_bytes())
         recovered = self.directory / 'recovered'
         recovered.mkdir()
-        git(recovered, 'init', '--initial-branch=published')
+        git(recovered, 'init', '--bare')
         git(recovered, 'fetch', str(self.root), 'refs/heads/published:refs/heads/published')
         bundle = extracted / 'git-history/five-unpublished-commits.bundle'
         git(recovered, 'bundle', 'verify', str(bundle))

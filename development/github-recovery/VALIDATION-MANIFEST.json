@@ -3,27 +3,24 @@
   "expected_controls": 15,
   "files": {
     ".github/workflows/source-recovery-controls.yml": {
-      "bytes": 3923,
-      "sha256": "ba9aa4da74a33e295da215f14d01fd0027c47dab70bba6165e6150754f3c95c8"
-    },
-    "development/github-recovery/README.md": {
-      "bytes": 2129,
-      "sha256": "176384635efd41ae6a1006b3557919bed314a8f427e1be8bf51d9f5d67469ece"
-    },
-    "development/github-recovery/package_recovery.py": {
-      "bytes": 27598,
-      "sha256": "d0ed24fba9222e39b8215bed19e9553fc5570ad0717310ff95820131ad79653b"
-    },
-    "development/github-recovery/recovery_archive.py": {
-      "bytes": 8933,
-      "sha256": "ec79a8562e70c8c80efe3d2e2526777142f85f915f77efec05e5d70ad6486e84"
+      "bytes": 4009,
+      "sha256": "5db984a85a00b3cbc2be134dfe051d49e9b45f44dfb4a746598b5fad2b3a4372"
     },
     "development/github-recovery/test_recovery.py": {
-      "bytes": 14609,
-      "sha256": "677277e25e735afa71b01011bfefbffee8bc116409e01fc38c7cd0f2a5837270"
+      "bytes": 14589,
+      "sha256": "d22693dd89570de8b8c7fa16896b56076fea35a90750f3ca67285ee38dc51a81"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 722216,
+      "sha256": "8606ed9ca4cd97af81093454451879f2206574be5b9894c26ad3a1db6a5ba99b"
+    },
+    "evidence/handover/20261016/recovery-38896817291-failed-fixture.json": {
+      "bytes": 6458,
+      "sha256": "2dd57710888f5b717243939c95bad69e7efa73922a69c6f987e4f0fd345a5e8e"
     }
   },
   "merge_clearance": false,
-  "parent": "d69b09a34deafad0dae77174b16c3cc439d685d9",
+  "parent": "b5d1422b6526829e88e734a844505842ea674425",
+  "producer_consumer_changed": false,
   "source_activation": false
 }
