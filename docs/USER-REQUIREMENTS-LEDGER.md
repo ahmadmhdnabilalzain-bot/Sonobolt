@@ -123,3 +123,13 @@ or call unresolved candidates ready for rendering.
 4. Preserve fixed batch denominator, source/edition identities, every attempt/refusal/route and export proof. Workflow success alone is not musical acceptance.
 5. Next: DJAI-016/018/019/043 actual case17 word crossmatch, then DJAI-022/023/024 third-chorus outro/reference contract. Lexical matching does not establish chorus identity or authorize cues. Track DJAI-044/045 as distinct work.
 6. Publish ledger with source changes, check documentation whitespace, and report remaining unverified IDs before handoff/closure. Apply DJAI-036 before any merge.
+
+
+### Complete reference coverage with visible missing labels
+
+DJAI-047: the complete30-order reference index preserves missing labelled
+sources as explicit ASR-only inputs. Never rename repeated Verse labels to
+Chorus without evidence, import another edition's timestamps, skip an earlier
+main vocal merely because a later Verse is easier to match, or treat a third
+published Chorus as the final Chorus. The user's after-third-chorus cut policy
+remains distinct from lyric-reference coverage and actual boundary verification.

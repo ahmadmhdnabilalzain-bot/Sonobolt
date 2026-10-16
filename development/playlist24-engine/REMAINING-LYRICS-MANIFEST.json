@@ -1,0 +1,123 @@
+{
+  "files": {
+    ".github/workflows/playlist24-remaining-lyrics.yml": {
+      "bytes": 7033,
+      "sha256": "f0aadc13a3e9e2c26bfbe1ecbea6e7ee10ffa66b5274d85683d811ed8c7bdefa"
+    },
+    "development/playlist24-engine/lyric-references/01.json": {
+      "bytes": 130178,
+      "sha256": "5e9a2eb73c7a937824e85fdb230feba292bf37521f0d02902c8300b53f35b54b"
+    },
+    "development/playlist24-engine/lyric-references/02.json": {
+      "bytes": 121289,
+      "sha256": "2094ff2a911b9c68be6e1697554ead2855a8e5bfdff173cc4541005f52715a61"
+    },
+    "development/playlist24-engine/lyric-references/04.json": {
+      "bytes": 227041,
+      "sha256": "77a9902d738e918ee86550082083276667b09d290bd757307a8198fe53b7f372"
+    },
+    "development/playlist24-engine/lyric-references/05.json": {
+      "bytes": 153436,
+      "sha256": "846bdb26dcab04cb622ee3092a16ad6a1aff310ae1386969d50fa63f3aefd8a2"
+    },
+    "development/playlist24-engine/lyric-references/06.json": {
+      "bytes": 327668,
+      "sha256": "eb6af343a554db0e49ca49b2520089d86ab96ebbf303c06e87ea8bfd72570e58"
+    },
+    "development/playlist24-engine/lyric-references/07.json": {
+      "bytes": 89614,
+      "sha256": "4f35e94e6b512314c91dec7e7decee0a4375d6169463d13ba4eb0b6383c9140a"
+    },
+    "development/playlist24-engine/lyric-references/08.json": {
+      "bytes": 27135,
+      "sha256": "38cd96488b7a5efa5105b2bb0b3bde9085b889e90871d16d6447f83743847787"
+    },
+    "development/playlist24-engine/lyric-references/09.json": {
+      "bytes": 290723,
+      "sha256": "5a03d0360ac0f24382307b0fd28cd1987d0092fc662f14b7e824bf36a61843f4"
+    },
+    "development/playlist24-engine/lyric-references/10.json": {
+      "bytes": 3286,
+      "sha256": "5060165eafa5b6ec5956a7550693e4432afb650cc82159ee71cafaedf48dbbd8"
+    },
+    "development/playlist24-engine/lyric-references/12.json": {
+      "bytes": 140232,
+      "sha256": "eac0fb684fc3ee5a5edbb760bad04a607cef2784d79085f34b007d152a210bb9"
+    },
+    "development/playlist24-engine/lyric-references/14.json": {
+      "bytes": 220299,
+      "sha256": "dec3dd401beda85976aff43e285d5883c00000d2c4d61d4164806d8e71c7df0f"
+    },
+    "development/playlist24-engine/lyric-references/15.json": {
+      "bytes": 85454,
+      "sha256": "91d392fe85a4d1cbcd94c7f91bdddada009054435e42029e7ac832bae6cd5613"
+    },
+    "development/playlist24-engine/lyric-references/17.json": {
+      "bytes": 250003,
+      "sha256": "eb2131c7978558ac568e897ce2b6c0a569f4ecf97633f296a8e518c5bbd9cda7"
+    },
+    "development/playlist24-engine/lyric-references/18.json": {
+      "bytes": 173124,
+      "sha256": "69f192619ffee4c486d14c6e2ff02ef9f8d7fdf6c38059c51f3d320d5cc6619c"
+    },
+    "development/playlist24-engine/lyric-references/19.json": {
+      "bytes": 78499,
+      "sha256": "7c0d769d91375479e6c812771f938b0829e2d6df2e5aafdceacb8bb14760b3f5"
+    },
+    "development/playlist24-engine/lyric-references/20.json": {
+      "bytes": 82743,
+      "sha256": "ed1503c9056c5ebbd598db555923831df463e217156aa1ff536cdc4096b2c97a"
+    },
+    "development/playlist24-engine/lyric-references/21.json": {
+      "bytes": 162811,
+      "sha256": "bf4c40f8ee82792871da76ba79185bdf4a90c191aba695c4d96e2ae6a02a6ca1"
+    },
+    "development/playlist24-engine/lyric-references/22.json": {
+      "bytes": 284314,
+      "sha256": "5b65e6f8be3ac644fbe98c4ef99192422962a5de01ad87d98803636c06c3a350"
+    },
+    "development/playlist24-engine/lyric-references/23.json": {
+      "bytes": 131329,
+      "sha256": "6d64d087fb79d3f7a4a4fd3ee57dbd5c9b881a7c55edfa5bbf39161974c3ab54"
+    },
+    "development/playlist24-engine/lyric-references/24.json": {
+      "bytes": 372251,
+      "sha256": "671c85241b888f089fcb0c607e4e2b6d1675ea8d72363979171c84eaf23a2638"
+    },
+    "development/playlist24-engine/lyric-references/26.json": {
+      "bytes": 106140,
+      "sha256": "fe44bf43d7d98d5731630ab8a5d6f34c49bd1a536111b9088f7df955f7f506dc"
+    },
+    "development/playlist24-engine/lyric-references/27.json": {
+      "bytes": 96324,
+      "sha256": "888c722585941cb351060954f7f33936537fee22ada09ad5ab37a6feaf60580d"
+    },
+    "development/playlist24-engine/lyric-references/28.json": {
+      "bytes": 236911,
+      "sha256": "82d492ea453e31fceb8a59049975d2cc3fc94411a01c41ca9b43022c7b5b6052"
+    },
+    "development/playlist24-engine/lyric-references/29.json": {
+      "bytes": 186723,
+      "sha256": "30cc296bf19130a68116ddd0e42cad39e1abd752815ba2ce1fe2f8a7d4b4a1d1"
+    },
+    "development/playlist24-engine/lyric-references/INDEX.json": {
+      "bytes": 7514,
+      "sha256": "9e59875d6ccce8f605a7ee831df38ea66aee34513d727fc362b2e9a6881de4a2"
+    },
+    "development/playlist24-engine/lyric-references/STRUCTURE-COVERAGE.json": {
+      "bytes": 115497,
+      "sha256": "11f35bb8b26faedb56976372653af0f8d09d2aa6da5c963b3b59147da5bd5ed0"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 688067,
+      "sha256": "83bdd2c6d8a8eb6477b9ea5dc2ed5ea2bb09a0439478a9513009b0583d79ae24"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 17316,
+      "sha256": "214466eb5e3161e68fbd28bd0390e231b365d1170892fd8b8a3ad80d42785d70"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "d6f78555846ae3fea427352d49194f0146fc1a5a"
+}

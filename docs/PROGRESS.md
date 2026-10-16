@@ -8176,3 +8176,24 @@ external lyric plaintext or catalogue timestamps are committed. Models and
 the existing private native archive are reused, with zero provider separation
 requests. Missing or ambiguous alignment remains explicit. All generic
 controls and actual next-six outcomes are pending this exact-source cloud run.
+
+
+## 16 October: complete reference denominator and remaining full-song ASR
+
+All30 source-reference profiles are now preserved with exact original pins.
+Twenty-seven have published labels;21 include at least three Chorus groups.
+Seven songs have main labelled vocal material before Verse1, so Verse1-only
+entry is not a general policy. Published Intro headers remain candidates,
+not proof of speech or permission to discard them. Orders7/8 have primary
+lyrics without section headers;10 has trusted matching track metadata but
+no accessible trusted labelled breakdown. Their index entries explicitly
+request ASR-only, retaining the reference limitation rather than inventing
+labels. Six labelled sources lack a third Chorus header. Editions and source
+label inconsistencies stay recorded and require matching actual audio words.
+
+The unchanged generic adapter now has a separate four-job Ubicloud matrix
+for the remaining23 recordings. Each order still receives its own guarded
+full-song transcription and explicit case result. This complements the
+six-case run and the existing source-bound7Days evidence; it does not turn
+reference coverage into successful ASR, accepted entry/outro boundaries or
+30 successful renders. Those actual outcomes remain pending.
