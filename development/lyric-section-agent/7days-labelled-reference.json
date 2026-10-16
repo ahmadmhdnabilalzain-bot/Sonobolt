@@ -1,0 +1,972 @@
+{
+  "schema": "labelled_lyric_reference_v1",
+  "reference_id": "shazam_1207938311_rendered_76lines",
+  "source_url": "https://www.shazam.com/song/1207938311/7-days",
+  "research_metadata": {
+    "artist": "Craig David",
+    "title": "7 Days",
+    "catalogue_edition": "Born to Do It; exact uploaded narrative edition remains distinct",
+    "retrieval_surface": "web tool rendered/extracted source text, this session",
+    "line_number_definition": "One-based nonempty lyric lines excluding bracketed headers; exact rendered page line indices retained",
+    "canonical_normalizer": "NFC, casefold, retain Unicode L/M/N characters, replace others with spaces, split; English reference tokens verified ASCII",
+    "hash_definition": "SHA256 UTF8 of canonical tokens joined by one space",
+    "rendered_response_sha256": "dfb35705f5e993a58dba07117066cd0d233d8d3443ebebb8bca205baf0d72dc6",
+    "normalized_lyric_lines_document_sha256": "2da13cd35c34c5d1c7113df877333bf5307ee18c3d7cf71829f7ba16175174c0",
+    "lyric_line_count": 76,
+    "section_count": 9,
+    "external_reference_plaintext_persisted": false,
+    "catalogue_timestamps_used": false,
+    "genius_access": "Exact song URL was non-retryably inaccessible through web tool; no bypass attempted",
+    "direct_HTTP_variant_mixed_into_descriptor": false
+  },
+  "sections": [
+    {
+      "section_id": "intro_1",
+      "label": "intro",
+      "occurrence": 1,
+      "source_header": "Intro",
+      "lines": [
+        {
+          "line_number": 1,
+          "source_rendered_page_line": 110,
+          "token_count": 3,
+          "normalized_tokens_sha256": "663d3d2432d831d015f56f1c0096419efb87e0241ccf03c102304ec53f6a4be7"
+        },
+        {
+          "line_number": 2,
+          "source_rendered_page_line": 112,
+          "token_count": 4,
+          "normalized_tokens_sha256": "18d1241f89ee1bad3673e0bbe51663190b298bfdee66e312614585cae8851563"
+        },
+        {
+          "line_number": 3,
+          "source_rendered_page_line": 114,
+          "token_count": 2,
+          "normalized_tokens_sha256": "90368ccfa3bdd585b4d231f95283e421a6f9c83bb8f09d8c80a0c48d80d7a189"
+        },
+        {
+          "line_number": 4,
+          "source_rendered_page_line": 116,
+          "token_count": 2,
+          "normalized_tokens_sha256": "8b737047753be238f934f5c172c0a7cbb8d61671206319d379f3c4e09fbcd789"
+        },
+        {
+          "line_number": 5,
+          "source_rendered_page_line": 118,
+          "token_count": 4,
+          "normalized_tokens_sha256": "3886a11a2fa592380cd46264e88d0069431ed7d7a2f64b3d3f51d9bb6c326901"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 1,
+          "last_line": 2,
+          "token_count": 7,
+          "normalized_tokens_sha256": "8f4dcac9f19cfa84a3a25cb0f73bef1e8557fed94da583e56564a0ae396090ef"
+        },
+        {
+          "first_line": 2,
+          "last_line": 3,
+          "token_count": 6,
+          "normalized_tokens_sha256": "49250e5b0ced2ebdf18ecc64e556f1478c2e1bd0bed91b0b05cccf8416971dff"
+        },
+        {
+          "first_line": 3,
+          "last_line": 4,
+          "token_count": 4,
+          "normalized_tokens_sha256": "19c860bfec1925486cdcc56eb21c457f38fc81ff9cec6a6923ff6df90e2e2f0f"
+        },
+        {
+          "first_line": 4,
+          "last_line": 5,
+          "token_count": 6,
+          "normalized_tokens_sha256": "4b988c9e5c2929330f8add72ec7d28597f09452d46adc4a016d83852eb328883"
+        }
+      ]
+    },
+    {
+      "section_id": "verse_1",
+      "label": "verse",
+      "occurrence": 1,
+      "source_header": "Verse 1",
+      "lines": [
+        {
+          "line_number": 6,
+          "source_rendered_page_line": 122,
+          "token_count": 7,
+          "normalized_tokens_sha256": "861c7f743dede7c54fe44cab3adffdd0dc2a4acec05da0154bf0189f05fd1f29"
+        },
+        {
+          "line_number": 7,
+          "source_rendered_page_line": 124,
+          "token_count": 9,
+          "normalized_tokens_sha256": "17225e55370cae1a8e48c7039163050981e7ccfac4618719aff39f4e9032d1bd"
+        },
+        {
+          "line_number": 8,
+          "source_rendered_page_line": 126,
+          "token_count": 6,
+          "normalized_tokens_sha256": "40e6628b8889b735f9a1ff3e91412e63042500b0eb368c26b47a0bb2db410f34"
+        },
+        {
+          "line_number": 9,
+          "source_rendered_page_line": 128,
+          "token_count": 8,
+          "normalized_tokens_sha256": "f47707cdb4a8cafae5d39ed88979f9cd14a175292f31c3550c50aebc1c26e371"
+        },
+        {
+          "line_number": 10,
+          "source_rendered_page_line": 130,
+          "token_count": 4,
+          "normalized_tokens_sha256": "2e983580d095e254782aa318d31f5f287457d078380a123014a8f4dd29d271b0"
+        },
+        {
+          "line_number": 11,
+          "source_rendered_page_line": 132,
+          "token_count": 9,
+          "normalized_tokens_sha256": "b8255248a50ff85021adcc516a5dd75f9bc245c9912cc8a1f8380cd146b64c4d"
+        },
+        {
+          "line_number": 12,
+          "source_rendered_page_line": 134,
+          "token_count": 6,
+          "normalized_tokens_sha256": "dd8c51318b3266d447220d3e46366acb5ab997a5d75d5db21088113d89077d7d"
+        },
+        {
+          "line_number": 13,
+          "source_rendered_page_line": 136,
+          "token_count": 8,
+          "normalized_tokens_sha256": "8dad94ec765d86254136ba9c38751200663865db4b6029408c595c0859556b8d"
+        },
+        {
+          "line_number": 14,
+          "source_rendered_page_line": 138,
+          "token_count": 12,
+          "normalized_tokens_sha256": "86e79f4e29e3c626f74d7110a64a3a2770300b2907c8252a09273089b30a5835"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 6,
+          "last_line": 7,
+          "token_count": 16,
+          "normalized_tokens_sha256": "27c0663b3b284417391d3981acda6b70e886cee3e41e1aefda154ed40e60da0d"
+        },
+        {
+          "first_line": 7,
+          "last_line": 8,
+          "token_count": 15,
+          "normalized_tokens_sha256": "5ae3e3991034f06619bd03125b394494f434a34610503484f2eec4592d7bdd9c"
+        },
+        {
+          "first_line": 8,
+          "last_line": 9,
+          "token_count": 14,
+          "normalized_tokens_sha256": "b652946bf70f4dd1fbfbf3c436f9d6279e2b9a758c6208ec191f8ea90661e2f8"
+        },
+        {
+          "first_line": 9,
+          "last_line": 10,
+          "token_count": 12,
+          "normalized_tokens_sha256": "dd8266f6e79042b35b2bfbf5992296d0b74fac718953093e29b69cab93719a86"
+        },
+        {
+          "first_line": 10,
+          "last_line": 11,
+          "token_count": 13,
+          "normalized_tokens_sha256": "4dbf234ef94c52739b58a221dd8f002880019c6643d942f82a11bc76a837d929"
+        },
+        {
+          "first_line": 11,
+          "last_line": 12,
+          "token_count": 15,
+          "normalized_tokens_sha256": "237f51b565b4b8b564d857d0b73d9bdc5ed2a3bec035f57461600a5b19d7483b"
+        },
+        {
+          "first_line": 12,
+          "last_line": 13,
+          "token_count": 14,
+          "normalized_tokens_sha256": "02b85762310ba43902483e37cb0bd73efec392f72d5442187997c562c8832572"
+        },
+        {
+          "first_line": 13,
+          "last_line": 14,
+          "token_count": 20,
+          "normalized_tokens_sha256": "749d70bc6e70df6662d032d0de5234cfeb567a5c16ac338225cb2d357a2d0bc4"
+        }
+      ]
+    },
+    {
+      "section_id": "prechorus_1",
+      "label": "prechorus",
+      "occurrence": 1,
+      "source_header": "PreChorus",
+      "lines": [
+        {
+          "line_number": 15,
+          "source_rendered_page_line": 142,
+          "token_count": 4,
+          "normalized_tokens_sha256": "5d36f0bd1db9b37390ce9cdef965323c0dc98a8424d649895245cbab8f49764f"
+        },
+        {
+          "line_number": 16,
+          "source_rendered_page_line": 143,
+          "token_count": 9,
+          "normalized_tokens_sha256": "7229736913a6d0922152bbb2cb1ab52ad911156470464bccb9d91c7eb8fa704d"
+        },
+        {
+          "line_number": 17,
+          "source_rendered_page_line": 145,
+          "token_count": 6,
+          "normalized_tokens_sha256": "e61815393db13fc5706b4919672dcaab9874354970f057f210f3b824ee141b87"
+        },
+        {
+          "line_number": 18,
+          "source_rendered_page_line": 147,
+          "token_count": 10,
+          "normalized_tokens_sha256": "00d451d9b9337c31a1ce14e1d17a70757d853c05b1ea2fc5ea36aa04528cbb58"
+        },
+        {
+          "line_number": 19,
+          "source_rendered_page_line": 149,
+          "token_count": 8,
+          "normalized_tokens_sha256": "1ebc3397b51915c91aea7e7947d814e9e159e0c348fe6d06fc1e83eeedd57413"
+        },
+        {
+          "line_number": 20,
+          "source_rendered_page_line": 151,
+          "token_count": 5,
+          "normalized_tokens_sha256": "4f545fdf0946b5898c23749beb6b530f13a88531dd23ca3622a4cf04a7a49457"
+        },
+        {
+          "line_number": 21,
+          "source_rendered_page_line": 153,
+          "token_count": 10,
+          "normalized_tokens_sha256": "91f83aeb1885580fbe8e3979b9489979b81b651feb8b0edd8fcb93318bda2373"
+        },
+        {
+          "line_number": 22,
+          "source_rendered_page_line": 155,
+          "token_count": 1,
+          "normalized_tokens_sha256": "b8a201afe114d8d6e7b9fb56dd3a3ad6fc33a96fda253ba13b0281aa29c1002f"
+        },
+        {
+          "line_number": 23,
+          "source_rendered_page_line": 157,
+          "token_count": 8,
+          "normalized_tokens_sha256": "478705b2afbd68d9bbc25ca8b69429470d7e3d1d128e9297bc4350606bef012b"
+        },
+        {
+          "line_number": 24,
+          "source_rendered_page_line": 159,
+          "token_count": 11,
+          "normalized_tokens_sha256": "c94e4aeec6bb4fe67906a6912e836b5043fccc6805ada6649a86b9386a85885b"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 15,
+          "last_line": 16,
+          "token_count": 13,
+          "normalized_tokens_sha256": "4073cd48de56646f143d1adc50165bf17e65b03ecaf890b40302fb1639ee45bf"
+        },
+        {
+          "first_line": 16,
+          "last_line": 17,
+          "token_count": 15,
+          "normalized_tokens_sha256": "bd3563c2c1eef44113a61c4159d55344c63357f94b9b0038554888f8ba62e46c"
+        },
+        {
+          "first_line": 17,
+          "last_line": 18,
+          "token_count": 16,
+          "normalized_tokens_sha256": "39687fe6dc34a917c68e56db6a61c8373deebfd4822ff14484325b18fabe8e7d"
+        },
+        {
+          "first_line": 18,
+          "last_line": 19,
+          "token_count": 18,
+          "normalized_tokens_sha256": "e4cd0bf55e539106bbad1f1998d33d13710b0a247448817cf3c14a7a78e21618"
+        },
+        {
+          "first_line": 19,
+          "last_line": 20,
+          "token_count": 13,
+          "normalized_tokens_sha256": "8513f43d9cbacc7d43cf9ea4bed026ba6588466781135893d174ae853ea8bb61"
+        },
+        {
+          "first_line": 20,
+          "last_line": 21,
+          "token_count": 15,
+          "normalized_tokens_sha256": "e8af4a48c8f4625c577ce2844f49234c36ec00d216c51894b25f50a684811de2"
+        },
+        {
+          "first_line": 21,
+          "last_line": 22,
+          "token_count": 11,
+          "normalized_tokens_sha256": "7a0d4c8b7e9ac1b0416d54f16c9dcd1ec34dc18fabc6a4b9458e4b4ce63e61fa"
+        },
+        {
+          "first_line": 22,
+          "last_line": 23,
+          "token_count": 9,
+          "normalized_tokens_sha256": "e4c4c3faf3f85544dc8f2013478006021b2cc5bcf43bdc66ebb2355489dc9c7e"
+        },
+        {
+          "first_line": 23,
+          "last_line": 24,
+          "token_count": 19,
+          "normalized_tokens_sha256": "47d0354e252f2c2243001be730fac2a575d63df9d0b811fd810032d32d8d826a"
+        }
+      ]
+    },
+    {
+      "section_id": "chorus_1",
+      "label": "chorus",
+      "occurrence": 1,
+      "source_header": "Chorus",
+      "lines": [
+        {
+          "line_number": 25,
+          "source_rendered_page_line": 163,
+          "token_count": 1,
+          "normalized_tokens_sha256": "d618fb157a4b382e92fcd4a830c5fa8adef45a809543c524f7904e38f867dac8"
+        },
+        {
+          "line_number": 26,
+          "source_rendered_page_line": 165,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 27,
+          "source_rendered_page_line": 167,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 28,
+          "source_rendered_page_line": 169,
+          "token_count": 11,
+          "normalized_tokens_sha256": "2b2bb86341e00bc3a5f9682669e035754b74eaee5e8719a567eabbfac06a914a"
+        },
+        {
+          "line_number": 29,
+          "source_rendered_page_line": 171,
+          "token_count": 6,
+          "normalized_tokens_sha256": "39d6f23b251ba16e7c5f8afbc7c4c2205bf8fbf8c6e117652559037368a0e316"
+        },
+        {
+          "line_number": 30,
+          "source_rendered_page_line": 172,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 31,
+          "source_rendered_page_line": 174,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 32,
+          "source_rendered_page_line": 176,
+          "token_count": 11,
+          "normalized_tokens_sha256": "2b2bb86341e00bc3a5f9682669e035754b74eaee5e8719a567eabbfac06a914a"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 25,
+          "last_line": 26,
+          "token_count": 8,
+          "normalized_tokens_sha256": "8bb5b345dbda9ec3a4bf7c17c19fd7e47b965a158ad32329b9821612f64fa290"
+        },
+        {
+          "first_line": 26,
+          "last_line": 27,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 27,
+          "last_line": 28,
+          "token_count": 17,
+          "normalized_tokens_sha256": "ecf04a4a54c9eb1ff834aef932dcd1e02bf08743ff2b90c0406d7398944e06aa"
+        },
+        {
+          "first_line": 28,
+          "last_line": 29,
+          "token_count": 17,
+          "normalized_tokens_sha256": "e8e29526d20a31fcbf19b7951a2dd01a0ee727d162abc1028b853e75f1bedf46"
+        },
+        {
+          "first_line": 29,
+          "last_line": 30,
+          "token_count": 13,
+          "normalized_tokens_sha256": "6459f2d6a1dcc3c96a1384c320acbad9fa55d08a33058e758a3759eff1992f6b"
+        },
+        {
+          "first_line": 30,
+          "last_line": 31,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 31,
+          "last_line": 32,
+          "token_count": 17,
+          "normalized_tokens_sha256": "ecf04a4a54c9eb1ff834aef932dcd1e02bf08743ff2b90c0406d7398944e06aa"
+        }
+      ]
+    },
+    {
+      "section_id": "verse_2",
+      "label": "verse",
+      "occurrence": 2,
+      "source_header": "Verse 2",
+      "lines": [
+        {
+          "line_number": 33,
+          "source_rendered_page_line": 180,
+          "token_count": 4,
+          "normalized_tokens_sha256": "0b8dd3138c48e55e775e1efe7c36296dc027992532760f453ae9701dc9755d7b"
+        },
+        {
+          "line_number": 34,
+          "source_rendered_page_line": 182,
+          "token_count": 6,
+          "normalized_tokens_sha256": "34d6abf85a7a87dd456a58bb360a5a2a4f316e5484d70be5bac10ca50d0abae2"
+        },
+        {
+          "line_number": 35,
+          "source_rendered_page_line": 184,
+          "token_count": 5,
+          "normalized_tokens_sha256": "bf83ce3ac26d13375b3e2049e8b5a4c6e2997235d687739e1ba239ce73b368d7"
+        },
+        {
+          "line_number": 36,
+          "source_rendered_page_line": 186,
+          "token_count": 2,
+          "normalized_tokens_sha256": "a26698527c0eb64a8ddcf7cd7c9fe5b4e4638db4a568290029ab3c49a6561020"
+        },
+        {
+          "line_number": 37,
+          "source_rendered_page_line": 188,
+          "token_count": 3,
+          "normalized_tokens_sha256": "4444ef3cad1205727c6aaf97e97dd1b5fe6b397626baa739d1b78f7215f294b8"
+        },
+        {
+          "line_number": 38,
+          "source_rendered_page_line": 190,
+          "token_count": 9,
+          "normalized_tokens_sha256": "f7dcdcb863d1a6d1c504cd789479aacf73fd4a138ce4bb40ddf2340621ead540"
+        },
+        {
+          "line_number": 39,
+          "source_rendered_page_line": 192,
+          "token_count": 8,
+          "normalized_tokens_sha256": "ea5840365a9df41fffb67f82030b4f5745d86a476343a2676e2bf2cc547d0203"
+        },
+        {
+          "line_number": 40,
+          "source_rendered_page_line": 194,
+          "token_count": 18,
+          "normalized_tokens_sha256": "cbc45f78c57cda63f58fe3ed1766ee6cc3d6bc7f6b507a017b733c8e2e79793b"
+        },
+        {
+          "line_number": 41,
+          "source_rendered_page_line": 196,
+          "token_count": 6,
+          "normalized_tokens_sha256": "82af1918725a164556513eacf33d718a7ccdcf807da41e056fa7f661ea99d83c"
+        },
+        {
+          "line_number": 42,
+          "source_rendered_page_line": 198,
+          "token_count": 5,
+          "normalized_tokens_sha256": "27bfe49c7dba2c71bae6543729a0aab9b434f62e4739c6143dc5955461e8928b"
+        },
+        {
+          "line_number": 43,
+          "source_rendered_page_line": 200,
+          "token_count": 12,
+          "normalized_tokens_sha256": "8244cc38650034b2003f1d117748f13083252cc9bb917a0f27e31cebe394ffab"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 33,
+          "last_line": 34,
+          "token_count": 10,
+          "normalized_tokens_sha256": "17eeb10c646ec76f995208cb7b9b9caefc6205389e2ce2a235cdcfa27086399f"
+        },
+        {
+          "first_line": 34,
+          "last_line": 35,
+          "token_count": 11,
+          "normalized_tokens_sha256": "566c20e36c40c49596a3c95bdacedb3eb9a600783e0e74080141a78eb540d807"
+        },
+        {
+          "first_line": 35,
+          "last_line": 36,
+          "token_count": 7,
+          "normalized_tokens_sha256": "ee807286eb5ae0b4d71b330868a06615e8c468f4d7f5360a4a0a3b814b1d3ca2"
+        },
+        {
+          "first_line": 36,
+          "last_line": 37,
+          "token_count": 5,
+          "normalized_tokens_sha256": "5499b3cfa996e21a7aa21f67efd80512426402e253ae3aae4950d8298ef5b558"
+        },
+        {
+          "first_line": 37,
+          "last_line": 38,
+          "token_count": 12,
+          "normalized_tokens_sha256": "d35467eea6bc813bce9e05638c8bfb0cc4bcf81c6121064aea9e0f22771d144f"
+        },
+        {
+          "first_line": 38,
+          "last_line": 39,
+          "token_count": 17,
+          "normalized_tokens_sha256": "2a529fb11252cbfdb4a1f956b10501d6a9e733c5b52140e7f6c02f07b5cac0bb"
+        },
+        {
+          "first_line": 39,
+          "last_line": 40,
+          "token_count": 26,
+          "normalized_tokens_sha256": "27103ac80f6f3459e77a59aa3344f1711866ed51a337a7200113a38244d5091c"
+        },
+        {
+          "first_line": 40,
+          "last_line": 41,
+          "token_count": 24,
+          "normalized_tokens_sha256": "cb81da521c7e47aa60822b98f03b1e4838bbb745462a9f1593ec6ca2b36f4b6c"
+        },
+        {
+          "first_line": 41,
+          "last_line": 42,
+          "token_count": 11,
+          "normalized_tokens_sha256": "9534f27d0af0bfbdb7caf9908b132f7223320657af37eccc398802d76aa683c9"
+        },
+        {
+          "first_line": 42,
+          "last_line": 43,
+          "token_count": 17,
+          "normalized_tokens_sha256": "592b655e6c993a2498250e87af8a944c9ea22260941174d377c43e97a7c450a7"
+        }
+      ]
+    },
+    {
+      "section_id": "prechorus_2",
+      "label": "prechorus",
+      "occurrence": 2,
+      "source_header": "PreChorus",
+      "lines": [
+        {
+          "line_number": 44,
+          "source_rendered_page_line": 203,
+          "token_count": 11,
+          "normalized_tokens_sha256": "228c4a71144947895f5a7b2bdcc0b72d5e3ee6d5ea7aede00300ba3274de7a43"
+        },
+        {
+          "line_number": 45,
+          "source_rendered_page_line": 205,
+          "token_count": 9,
+          "normalized_tokens_sha256": "af459fb049cc6df585f39aa2cdf9e53f9c5b830a90c515551aa0f706bb8463b7"
+        },
+        {
+          "line_number": 46,
+          "source_rendered_page_line": 207,
+          "token_count": 14,
+          "normalized_tokens_sha256": "06e1e4604abfdced0a625b89b0262a6afbf9fdcf89462512f3c3035590c0346f"
+        },
+        {
+          "line_number": 47,
+          "source_rendered_page_line": 209,
+          "token_count": 15,
+          "normalized_tokens_sha256": "49be71ed0cff68ab314b4b7325a6604ea9d6610916289824e74994996eb3c653"
+        },
+        {
+          "line_number": 48,
+          "source_rendered_page_line": 211,
+          "token_count": 6,
+          "normalized_tokens_sha256": "64566d4cdf4e9f2b97941b3310bafb818ce0af77375796f12d962e2baf003c6f"
+        },
+        {
+          "line_number": 49,
+          "source_rendered_page_line": 213,
+          "token_count": 5,
+          "normalized_tokens_sha256": "e316166d513fa4484c6fee7ed2e5028068e7ed4d38e8c9e03669bfa5e3612a3f"
+        },
+        {
+          "line_number": 50,
+          "source_rendered_page_line": 215,
+          "token_count": 5,
+          "normalized_tokens_sha256": "d6b33d04999d9fea30de6c4b779b6877d22dc1376337684163e0de9003a709be"
+        },
+        {
+          "line_number": 51,
+          "source_rendered_page_line": 217,
+          "token_count": 4,
+          "normalized_tokens_sha256": "da7486f7628248763f17dcdac9089bb01139083edb3088d6c14909fd45cb06c5"
+        },
+        {
+          "line_number": 52,
+          "source_rendered_page_line": 219,
+          "token_count": 6,
+          "normalized_tokens_sha256": "28da933c219fa59a0bd41f24bbed1a93119cbf81fdf25bbca46d79edc0ec18e6"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 44,
+          "last_line": 45,
+          "token_count": 20,
+          "normalized_tokens_sha256": "4bb85923ae477bedc02683cc055374c2d233bfa3aa69260654749b6c6ced945f"
+        },
+        {
+          "first_line": 45,
+          "last_line": 46,
+          "token_count": 23,
+          "normalized_tokens_sha256": "19294371daa213b5a2e7eeb8ba28000ce6b9d98b2722bc3456a210bdd51d84dc"
+        },
+        {
+          "first_line": 46,
+          "last_line": 47,
+          "token_count": 29,
+          "normalized_tokens_sha256": "91052a4a947fd1642ddc38900efcbeea1e924b7456986c52c919ba23bbe10737"
+        },
+        {
+          "first_line": 47,
+          "last_line": 48,
+          "token_count": 21,
+          "normalized_tokens_sha256": "f3d5c9a2a21134cd7e3cbcb5f16bd0ae1908edc90db5cabe3913a329e43e20d1"
+        },
+        {
+          "first_line": 48,
+          "last_line": 49,
+          "token_count": 11,
+          "normalized_tokens_sha256": "daa4a1994e44db4d1cb32c5c4ed90b9fd8e47dba53bb9ee5970b2596aef0f269"
+        },
+        {
+          "first_line": 49,
+          "last_line": 50,
+          "token_count": 10,
+          "normalized_tokens_sha256": "f784c078b9557c5b51d2f7abde3afb865799dd7c46ba3c391a86c7dab6e5c3bf"
+        },
+        {
+          "first_line": 50,
+          "last_line": 51,
+          "token_count": 9,
+          "normalized_tokens_sha256": "68f0ab5a7f435c7318ccab822ab5492e9a7f3b1a62e9c8b37e90dedf799e6627"
+        },
+        {
+          "first_line": 51,
+          "last_line": 52,
+          "token_count": 10,
+          "normalized_tokens_sha256": "4f25a7bdca14056aa6faf64c9f734e6d35624ced700721a4a220ad2bf7e3c784"
+        }
+      ]
+    },
+    {
+      "section_id": "chorus_2",
+      "label": "chorus",
+      "occurrence": 2,
+      "source_header": "Chorus",
+      "lines": [
+        {
+          "line_number": 53,
+          "source_rendered_page_line": 223,
+          "token_count": 1,
+          "normalized_tokens_sha256": "d618fb157a4b382e92fcd4a830c5fa8adef45a809543c524f7904e38f867dac8"
+        },
+        {
+          "line_number": 54,
+          "source_rendered_page_line": 225,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 55,
+          "source_rendered_page_line": 227,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 56,
+          "source_rendered_page_line": 228,
+          "token_count": 11,
+          "normalized_tokens_sha256": "2b2bb86341e00bc3a5f9682669e035754b74eaee5e8719a567eabbfac06a914a"
+        },
+        {
+          "line_number": 57,
+          "source_rendered_page_line": 230,
+          "token_count": 6,
+          "normalized_tokens_sha256": "39d6f23b251ba16e7c5f8afbc7c4c2205bf8fbf8c6e117652559037368a0e316"
+        },
+        {
+          "line_number": 58,
+          "source_rendered_page_line": 232,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 59,
+          "source_rendered_page_line": 234,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 60,
+          "source_rendered_page_line": 236,
+          "token_count": 11,
+          "normalized_tokens_sha256": "2b2bb86341e00bc3a5f9682669e035754b74eaee5e8719a567eabbfac06a914a"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 53,
+          "last_line": 54,
+          "token_count": 8,
+          "normalized_tokens_sha256": "8bb5b345dbda9ec3a4bf7c17c19fd7e47b965a158ad32329b9821612f64fa290"
+        },
+        {
+          "first_line": 54,
+          "last_line": 55,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 55,
+          "last_line": 56,
+          "token_count": 17,
+          "normalized_tokens_sha256": "ecf04a4a54c9eb1ff834aef932dcd1e02bf08743ff2b90c0406d7398944e06aa"
+        },
+        {
+          "first_line": 56,
+          "last_line": 57,
+          "token_count": 17,
+          "normalized_tokens_sha256": "e8e29526d20a31fcbf19b7951a2dd01a0ee727d162abc1028b853e75f1bedf46"
+        },
+        {
+          "first_line": 57,
+          "last_line": 58,
+          "token_count": 13,
+          "normalized_tokens_sha256": "6459f2d6a1dcc3c96a1384c320acbad9fa55d08a33058e758a3759eff1992f6b"
+        },
+        {
+          "first_line": 58,
+          "last_line": 59,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 59,
+          "last_line": 60,
+          "token_count": 17,
+          "normalized_tokens_sha256": "ecf04a4a54c9eb1ff834aef932dcd1e02bf08743ff2b90c0406d7398944e06aa"
+        }
+      ]
+    },
+    {
+      "section_id": "bridge_1",
+      "label": "bridge",
+      "occurrence": 1,
+      "source_header": "Bridge",
+      "lines": [
+        {
+          "line_number": 61,
+          "source_rendered_page_line": 240,
+          "token_count": 6,
+          "normalized_tokens_sha256": "131031a106c08b6d4d6562eab223acbb5a2b92f12e57459bd96bac3b7151a790"
+        },
+        {
+          "line_number": 62,
+          "source_rendered_page_line": 242,
+          "token_count": 6,
+          "normalized_tokens_sha256": "507c1a6a4c247b051e72eb19f622ea1136a5c932ba363d4b0333f7dfa67ae7ab"
+        },
+        {
+          "line_number": 63,
+          "source_rendered_page_line": 244,
+          "token_count": 2,
+          "normalized_tokens_sha256": "ba64f78d0ac5025ad1acff4e4d0d390cf7ca654c08fbad1ea3319b023e2ae0bd"
+        },
+        {
+          "line_number": 64,
+          "source_rendered_page_line": 246,
+          "token_count": 8,
+          "normalized_tokens_sha256": "0f483435f4b80e71e025bce94a4831a7a1be9dd40fae5690a4017976479c237b"
+        },
+        {
+          "line_number": 65,
+          "source_rendered_page_line": 248,
+          "token_count": 6,
+          "normalized_tokens_sha256": "b0a848ffcd893d4e8c2913d1213deab1c87a272b3cc76b1fe03f9e6f1b6aef42"
+        },
+        {
+          "line_number": 66,
+          "source_rendered_page_line": 250,
+          "token_count": 8,
+          "normalized_tokens_sha256": "c7bc09cf592071762e098dcfd295b66049a804470bbcb588a098516da59bcf3e"
+        },
+        {
+          "line_number": 67,
+          "source_rendered_page_line": 252,
+          "token_count": 7,
+          "normalized_tokens_sha256": "c4b735cc5dc1ef585119c63d7a22f3cb2a3e1517f7dcf3c76a19fa45a03f44d4"
+        },
+        {
+          "line_number": 68,
+          "source_rendered_page_line": 254,
+          "token_count": 3,
+          "normalized_tokens_sha256": "f21a11e2381142aaba50796143d7448274c724aca3bfed03b5b741cbeaa601e3"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 61,
+          "last_line": 62,
+          "token_count": 12,
+          "normalized_tokens_sha256": "9c4e95abe7ab2bf758fee443a93b07a917bf78a31b1a80c19f8b9d3cbbb9fdd3"
+        },
+        {
+          "first_line": 62,
+          "last_line": 63,
+          "token_count": 8,
+          "normalized_tokens_sha256": "2040a13b832a2ca98a298cd402db8b0ae87634679a234878fcd43e2d26dfef33"
+        },
+        {
+          "first_line": 63,
+          "last_line": 64,
+          "token_count": 10,
+          "normalized_tokens_sha256": "54a95fac0e87c854117fddced3fcfe4236b8954129e6e36d45d501ca0aa60898"
+        },
+        {
+          "first_line": 64,
+          "last_line": 65,
+          "token_count": 14,
+          "normalized_tokens_sha256": "0bc3dfb0c19547d484fdd7530db8b195c7a2981a24efe6646c275d4903b11396"
+        },
+        {
+          "first_line": 65,
+          "last_line": 66,
+          "token_count": 14,
+          "normalized_tokens_sha256": "4653a1064023f3410fd1594559c6db445976e947d5c60f59152210841cb6d818"
+        },
+        {
+          "first_line": 66,
+          "last_line": 67,
+          "token_count": 15,
+          "normalized_tokens_sha256": "b445e3e07a671bde1f89ee2de4bfa4fd8fcda213a45273b85e4006224de8be58"
+        },
+        {
+          "first_line": 67,
+          "last_line": 68,
+          "token_count": 10,
+          "normalized_tokens_sha256": "48d4906ffa128e406b40a351ddbdc79af7cbde5d19cc2f53d757d7ea0f349fb0"
+        }
+      ]
+    },
+    {
+      "section_id": "chorus_3",
+      "label": "chorus",
+      "occurrence": 3,
+      "source_header": "Chorus",
+      "lines": [
+        {
+          "line_number": 69,
+          "source_rendered_page_line": 258,
+          "token_count": 1,
+          "normalized_tokens_sha256": "d618fb157a4b382e92fcd4a830c5fa8adef45a809543c524f7904e38f867dac8"
+        },
+        {
+          "line_number": 70,
+          "source_rendered_page_line": 260,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 71,
+          "source_rendered_page_line": 262,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 72,
+          "source_rendered_page_line": 263,
+          "token_count": 11,
+          "normalized_tokens_sha256": "2b2bb86341e00bc3a5f9682669e035754b74eaee5e8719a567eabbfac06a914a"
+        },
+        {
+          "line_number": 73,
+          "source_rendered_page_line": 265,
+          "token_count": 6,
+          "normalized_tokens_sha256": "39d6f23b251ba16e7c5f8afbc7c4c2205bf8fbf8c6e117652559037368a0e316"
+        },
+        {
+          "line_number": 74,
+          "source_rendered_page_line": 267,
+          "token_count": 7,
+          "normalized_tokens_sha256": "b0d069072163e927da0839b49a84e5e1ed8d593241d6e993649d368b7d78a39c"
+        },
+        {
+          "line_number": 75,
+          "source_rendered_page_line": 269,
+          "token_count": 6,
+          "normalized_tokens_sha256": "c54bd293530584924785f147f88e77717e31e04562d1b1ef56930d6245823b69"
+        },
+        {
+          "line_number": 76,
+          "source_rendered_page_line": 271,
+          "token_count": 15,
+          "normalized_tokens_sha256": "4c1077f33ca7b97f10007ce3c4eabc9a857fe1463fe4c5af2e426c0126523e79"
+        }
+      ],
+      "adjacent_pairs": [
+        {
+          "first_line": 69,
+          "last_line": 70,
+          "token_count": 8,
+          "normalized_tokens_sha256": "8bb5b345dbda9ec3a4bf7c17c19fd7e47b965a158ad32329b9821612f64fa290"
+        },
+        {
+          "first_line": 70,
+          "last_line": 71,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 71,
+          "last_line": 72,
+          "token_count": 17,
+          "normalized_tokens_sha256": "ecf04a4a54c9eb1ff834aef932dcd1e02bf08743ff2b90c0406d7398944e06aa"
+        },
+        {
+          "first_line": 72,
+          "last_line": 73,
+          "token_count": 17,
+          "normalized_tokens_sha256": "e8e29526d20a31fcbf19b7951a2dd01a0ee727d162abc1028b853e75f1bedf46"
+        },
+        {
+          "first_line": 73,
+          "last_line": 74,
+          "token_count": 13,
+          "normalized_tokens_sha256": "6459f2d6a1dcc3c96a1384c320acbad9fa55d08a33058e758a3759eff1992f6b"
+        },
+        {
+          "first_line": 74,
+          "last_line": 75,
+          "token_count": 13,
+          "normalized_tokens_sha256": "50ffaf5b7d268924dede8f5337b391e8cb8035f52960e6120ccd7d66abe0cf51"
+        },
+        {
+          "first_line": 75,
+          "last_line": 76,
+          "token_count": 21,
+          "normalized_tokens_sha256": "08fbb92c125b80c5127b2c831ec4e61273c258d887a091b73cdef4312ef57bf7"
+        }
+      ]
+    }
+  ]
+}

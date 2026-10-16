@@ -82,6 +82,12 @@ Persistent instructions from the full conversation, including supersessions. Upd
 | --- | --- | --- |
 | DJAI-046 | Automatically analyze every attached track before editing: source/edition, BPM, beat/downbeat/bar grid and meter, key estimate, stems, voice/lyrics and structure in one connected track record. Reuse existing analyses; missing or uncertain data must stay explicit and cannot be called complete. | Required. At e8a5265 public engine/automatic analysis and playlist rendering remain disconnected: playlist launch consumes rhythm/stems, not the complete fused map. Existing triad candidates are not reliable key detection. The connected entry pilot now calls the existing original-file analyzer and joins separate stem ASR/provenance; actual run38832708685 passed111controls and measured393beats/133downbeats on the original native clock; two shifted rescans returned45/80estimated words. ReferenceHTTP429 prevented lexical replay. Actual83.333-versus166.667 pulse/bar-unit disagreement remains unresolved; the editor still does not consume the full map. Key estimation and wider launch/editor integration remain required. |
 
+## Labelled lyric references are the primary section source
+
+| ID | Requirement / decision | Status / evidence |
+| --- | --- | --- |
+| DJAI-047 | Use credible labelled lyric references, including Genius when accessible, then crossmatch the words against the actual uploaded edition's ASR timestamps. Preserve Intro/Verse/Pre-Chorus/Chorus/Bridge labels and repeated occurrences. Grid and level evidence support alignment or expose conflicts; they do not replace lyric labels with new dB heuristics. | Primary current correction. Reproduced existing actual output:34lexical anchors but no section labels. New generic hashed-reference matcher and saved-ASR workflow are source changes pending actual cloud verification. Shazam provides the labelled7Days reference; no other-edition timestamps are transferred. No renderer activation or musical acceptance from label matching alone. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

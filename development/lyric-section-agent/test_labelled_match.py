@@ -1,0 +1,73 @@
+"""Toy lexical controls; cloud execution is required, not recognition accuracy."""
+import copy
+import hashlib
+import json
+import pytest
+import labelled_match as C
+
+def digest(text):return hashlib.sha256(' '.join(C.E.tokens(text)).encode()).hexdigest()
+def descriptor(rows):
+    sections=[];number=0
+    for label,occurrence,lines in rows:
+        values=[]
+        for text in lines:
+            number+=1;values.append({'line_number':number,'token_count':len(C.E.tokens(text)),'normalized_tokens_sha256':digest(text)})
+        sections.append({'section_id':label+str(occurrence),'label':label,'occurrence':occurrence,'lines':values})
+    return {'schema':'labelled_lyric_reference_v1','reference_id':'toy','source_url':'https://example.org/reference','research_metadata':{},'sections':sections}
+def analysis(phrases,*,offset=0,kind='full',name='full'):
+    frames=4410000 if kind=='full' else 1323000;sha='b'*64 if kind=='full' else 'c'*64
+    words=[{'text':text,'start_seconds':float(start),'end_seconds':float(start)+.2} for start,text in phrases]
+    raw={'status':'complete','source_sha256':sha,'duration_seconds':frames/44100,
+        'source_timeline':{'frames':frames,'sample_rate_hz':44100,'channels':2,'method':'native_decoded_frame_count'},
+        'supervision':{'cleanup_complete':True},'windows':[{'status':'transcribed_candidate','start_seconds':0.,'end_seconds':frames/44100,
+        'segments':[{'status':'estimated','start_seconds':0.,'end_seconds':frames/44100,'words':words}]}]}
+    body=json.dumps(raw).encode();return {'id':name,'kind':kind,'raw_bytes':body,'raw_identity':{'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest()},
+        'source_identity':{'bytes':100,'sha256':sha},'frames':frames,'offset_frames':offset}
+def run(reference,rows):
+    return C.match_labelled(reference,rows,original_source={'sha256':'a'*64,'bytes':99,'native_frames':4800000,'sample_rate_hz':48000},
+        vocal_source={'sha256':'b'*64,'bytes':100,'frames':4410000,'sample_rate_hz':44100})
+
+def test_opening_line_survives_missing_later_lines_and_preserves_source_proofs():
+    reference=descriptor([('intro',1,['quiet first words','missing later words']),('verse',1,['unique verse begins','unheard continuation'])])
+    result=run(reference,[analysis([(10,'quiet first words'),(20,'unique verse begins')])])
+    assert 'sections' not in {'anchors':[{'start_seconds':20}]}
+    intro,verse=result['sections'];assert intro['selected_candidate']['start_word_interval_frames']==[441000,449820]
+    assert verse['selected_candidate']['start_word_interval_seconds']==[20.,20.2]
+    assert verse['unmatched_reference_lines']==[4] and verse['selected_candidate']['proofs'][0]['accepted_token_range']==[3,6]
+    assert result['original_source']['sha256']!=result['vocal_source']['sha256']
+    assert result['renderer_activation'] is result['musical_acceptance'] is False
+    assert 'unique verse begins' not in json.dumps(result)
+
+def test_three_choruses_use_unique_neighbors_and_monotone_interior_repeat_support():
+    chorus=['bright day','next morning','we meet bright day','last evening']
+    reference=descriptor([('verse',1,['first story']),('chorus',1,chorus),('verse',2,['second story']),('chorus',2,chorus),('bridge',1,['bridge story']),('chorus',3,chorus)])
+    rows=[(1,'first story'),(30,'second story'),(60,'bridge story')]
+    for start in (10,40,70):rows.extend([(start,'bright day'),(start+1,'next morning'),(start+3,'we meet bright day'),(start+4,'next morning'),(start+5,'last evening')])
+    result=run(reference,[analysis(sorted(rows))]);choruses=[s for s in result['sections'] if s['label']=='chorus']
+    assert [s['selected_candidate']['start_word_interval_seconds'][0] for s in choruses]==[10.,40.,70.]
+    for section in choruses:
+        chosen=section['selected_candidate'];assert chosen['ordered_line_support_count']==4
+        assert any(c['within_unique_neighbor_bounds'] and c['ordered_line_support_count']<4 for c in section['candidates'])
+        assert len(section['candidates'])==6
+
+def test_ambiguous_repetitions_and_overlapping_clip_proofs_remain_distinct():
+    reference=descriptor([('chorus',1,['bright day']),('chorus',2,['bright day'])])
+    result=run(reference,[analysis([(10,'bright day'),(40,'bright day')]),analysis([(0,'bright day')],offset=441000,kind='clip',name='clip')])
+    for section in result['sections']:
+        assert section['status']=='unresolved' and section['selected_candidate'] is None and len(section['candidates'])==2
+        assert len(section['candidates'][0]['proofs'])==2
+    assert result['catalog_timestamps_used'] is False
+
+def test_wrong_raw_source_clock_offset_and_descriptor_are_rejected():
+    reference=descriptor([('verse',1,['unique opening'])]);base=analysis([(2,'unique opening')])
+    for fault in ('raw','source','offset','clock','cleanup','descriptor'):
+        ref=copy.deepcopy(reference);row=copy.deepcopy(base)
+        if fault=='raw':row['raw_identity']['sha256']='f'*64
+        elif fault=='source':row['source_identity']['sha256']='f'*64
+        elif fault=='offset':row['offset_frames']=True
+        elif fault=='clock':row['frames']-=44100
+        elif fault=='descriptor':ref['sections'][0]['lines'][0]['normalized_tokens_sha256']='invalid'
+        else:
+            q=json.loads(row['raw_bytes']);q['supervision']['cleanup_complete']=False;row['raw_bytes']=json.dumps(q).encode()
+            row['raw_identity']={'bytes':len(row['raw_bytes']),'sha256':hashlib.sha256(row['raw_bytes']).hexdigest()}
+        with pytest.raises(ValueError):run(ref,[row])

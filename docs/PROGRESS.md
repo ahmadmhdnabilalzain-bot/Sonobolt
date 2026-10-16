@@ -8062,3 +8062,19 @@ The existing83MB private case17 subset replaces repeated1.8GB cohort transfers.
 Source/native/common identities, static-build provenance and original guard
 receipts remain separate from musical acceptance. Fresh compiled controls and
 actual key/decoder results are required; no local target execution occurred.
+
+
+## 16 October: connect labelled lyric references to actual-edition word times
+
+The existing saved actual replay has34lexical anchors and no labelled sections.
+This is the reproduced gap. The successor matches hashed reference lines and
+ordered section sequences to the full ASR and two separate source-bound clips.
+Labels come from the credible reference; timestamps come from the uploaded
+edition. No reference timestamp transfer, new ASR, new stems or new models.
+The descriptor retains line hashes/counts and section labels, not lyric text.
+
+The actual workflow must select Verse1 and three ordered chorus candidates;
+the same metadata check fails on the existing unlabelled output. DBN containing
+bars remain estimates with unverified phase. This is a necessary input to the
+editor, not an approved cue, completed intro/outro or musical-quality verdict.
+The batch remains16technical candidates/14refusals until fresh actual renders.
