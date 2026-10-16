@@ -1,0 +1,385 @@
+{
+  "decision": "VERIFIED_121_CONTROLS_AND_CURRENT04_FULL_EOF_ENGINEERING_EXPORT_WITH_FAILED_INTRO_LOUDNESS_ADVISORY",
+  "run": {
+    "conclusion": "success",
+    "event": "push",
+    "head_branch": "codex/playlist24-outro-window-20261016",
+    "head_sha": "d69b09a34deafad0dae77174b16c3cc439d685d9",
+    "id": 38895359981,
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "retention": {
+    "artifact_id": 12043582862,
+    "group": "metadata",
+    "run": 38895359981,
+    "attempt": 1,
+    "head": "d69b09a34deafad0dae77174b16c3cc439d685d9",
+    "bytes": 361707,
+    "sha256": "3e596540f07ccef550872d0baadd42c3160af6663fb657dd46796f3a08430f06",
+    "official_digest_match": true,
+    "all_member_CRC_passed": true,
+    "safe_paths_and_no_symlinks": true,
+    "member_count": 49,
+    "elapsed_seconds": 5.688,
+    "media_artifact_requested": false
+  },
+  "official_audio_viewer_pointer_only": {
+    "digest": "sha256:4dcef08ed44c1372ac8d022899379de64a9a6375986970bc5df8267909350c34",
+    "expired": false,
+    "id": 12043233524,
+    "name": "playlist24-retained-clock-audio-04-38895359981-1",
+    "size_in_bytes": 114044993,
+    "workflow_run": {
+      "head_branch": "codex/playlist24-outro-window-20261016",
+      "head_repository_id": 1408814680,
+      "head_sha": "d69b09a34deafad0dae77174b16c3cc439d685d9",
+      "id": 38895359981,
+      "repository_id": 1408814680
+    }
+  },
+  "audio_downloaded": false,
+  "tests": {
+    "unique_passed": 121,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_identity": {
+      "bytes": 20474,
+      "sha256": "495029ad12772673894b9ac9b365b40df92976d1cef48fdee4aa8c01e065a627"
+    }
+  },
+  "seven_original_guards": [
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-22e9d22590bf48c0a826d9bf91bc9a59/result.json",
+      "identity": {
+        "bytes": 21137,
+        "sha256": "763768c508aab7428b198f0a252a685d47d3df5b64c42b37d64ab4d1cb77fb37"
+      },
+      "role": "guarded_inline_caller",
+      "seconds": 8.720481027999995,
+      "RSS_MiB": 362.2421875,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-4222cd867b564ff1ae8c18420160f7e8/result.json",
+      "identity": {
+        "bytes": 31154,
+        "sha256": "fe85a56b1a4e4c4e5ceb01affddb2568ab9c0b0822f109927842c710cfdeca07"
+      },
+      "role": "guarded_inline_caller",
+      "seconds": 2.2376129900000024,
+      "RSS_MiB": 41.8515625,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-43fb52ec23a243fcbe435f015cf09431/result.json",
+      "identity": {
+        "bytes": 26248,
+        "sha256": "b0cef4c3b8c6c30776ebf631219829c852babd697de09a7e4c8c3e87dc1ef90e"
+      },
+      "role": "guarded_inline_caller",
+      "seconds": 0.4161123309999937,
+      "RSS_MiB": 38.03125,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-4e39056426834cca8b8ca3310f9b3cd6/result.json",
+      "identity": {
+        "bytes": 19471,
+        "sha256": "5e8b84bedf6aa9fd35944830278da203c0d0b8e4519bee3d562b911c64950961"
+      },
+      "role": "controls",
+      "seconds": 12.048086876000006,
+      "RSS_MiB": 419.40234375,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-7bdb24237d7344bebf1d8d26f760a1a5/result.json",
+      "identity": {
+        "bytes": 18866,
+        "sha256": "ed0d8cb3c03b9a5d5f2350b7ade84943b728b1a18948d64e00fa1040b3ef9255"
+      },
+      "role": "actual_renderer",
+      "seconds": 32.253760787999994,
+      "RSS_MiB": 1422.05078125,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-8783fe809b9448b1a0c6a57b0558cccd/result.json",
+      "identity": {
+        "bytes": 19228,
+        "sha256": "e223d8a1cae8759440118344c26228d0b12879f06c7d75efdc9bb04d751a9a0a"
+      },
+      "role": "native_admission",
+      "seconds": 120.960761216,
+      "RSS_MiB": 34.625,
+      "source124_Git_final_inventory_streams_verified": true
+    },
+    {
+      "path": "djai-engine/djai-engine/.runtime/verification/guarded-bcc3d6bdbe6645b7aceefddbdebb9a91/result.json",
+      "identity": {
+        "bytes": 19637,
+        "sha256": "e1bfedd7c9b1d65f5e3320683cb54a3c97e97cc8a51836df017694720f23cc2a"
+      },
+      "role": "guarded_inline_caller",
+      "seconds": 12.379373406000013,
+      "RSS_MiB": 200.0,
+      "source124_Git_final_inventory_streams_verified": true
+    }
+  ],
+  "all124_launch_source_hashes_exact_Git_head_final_inventory_streams_resources_verified": true,
+  "canonical_src_tests_unchanged_from482": true,
+  "all45_reused_runtime_and9_published_payload_pins_exact_head": true,
+  "source": {
+    "bytes": 5616508,
+    "sha256": "2b7c123093cf753d58e5e7c08eebbb3dcbb69c876408710c27e8568b03accc5a"
+  },
+  "normalization_identity": {
+    "bytes": 10495,
+    "sha256": "4e97116f7cc75840613e044738121f0902ccf9beb4020b19714c5d4804429acc"
+  },
+  "selected_native": {
+    "artifact_id": 11994365596,
+    "producer_run": 38772293354,
+    "producer_head": "4fbadbc578d4dd3dac94c277a1604d7602d1de66",
+    "selected_member_count": 23,
+    "selected_files_CRC_and_SHA_verified": true,
+    "full_archive_SHA_computed": false,
+    "all_members_CRC_verified": false,
+    "transported_bytes": 51768941,
+    "range_requests": 172,
+    "elapsed_seconds": 120.788,
+    "provider_requests": 0
+  },
+  "fresh7_native_common_geometry_PCM_file_identities_and15cleanup_joined": true,
+  "actual_result_identity": {
+    "bytes": 670899,
+    "sha256": "b3933317e0fa7ae5e1a1046ae28aeaf4f82c16f25f1d4e18ab8badfe17f1b949"
+  },
+  "export_result_identity": {
+    "bytes": 758223,
+    "sha256": "9d69aa02c28477c5e1c2dc39dc4809f0caf4942a13f844dd6a0b5502f556697f"
+  },
+  "caller_job_identity": {
+    "bytes": 1435,
+    "sha256": "94b338fb5aaef453b5ef54e029b4e2547c96d27807741ba80fc0891e70746f49"
+  },
+  "clock_change": {
+    "all11_preflight_pins_match_original_retained_records": true,
+    "both_current_fields_use_measured_final0": {
+      "bytes": 187832,
+      "sha256": "25600608459837aec420cb9ff6a8850ef9ebac9d261b26c3e0952b753a4c47c7"
+    },
+    "old_small0_identity": {
+      "bytes": 216011,
+      "sha256": "19a34c83f0c673d51928b41df6d16feb1465f66debee4f9782694eacaee9d305"
+    },
+    "old_failure_identity": {
+      "bytes": 2608,
+      "sha256": "2c1595095705036c1ec062584a3151bd2530bf7cb18bf29fbf31d1e7b748a414"
+    },
+    "old_failure": {
+      "location": {
+        "file": "development/playlist24-engine/ending_pulse.py",
+        "function": "select_with_ending_pulse",
+        "is_origin": true,
+        "line": 147
+      },
+      "reason_code": null
+    },
+    "old_fit": {
+      "bed_frames": 705600,
+      "last_four_beat_index_spacings": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "last_four_widths_frames": [
+        88200,
+        88200,
+        88200,
+        88200
+      ],
+      "profile": "small0",
+      "reason_text_was_not_retained": true,
+      "remaining_original_frames": 791854,
+      "source_derived_reason": "ending_pulse_complete_original_tail_does_not_fit_bed"
+    },
+    "new_fit": {
+      "bed_frames": 705600,
+      "last_four_beat_index_spacings": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "last_four_widths_frames": [
+        88200,
+        88200,
+        87318,
+        89082
+      ],
+      "remaining_original_frames": 703654,
+      "runtime_pass_inferred": false
+    },
+    "current_model_installed_claimed": false
+  },
+  "arrangement": {
+    "intro_frames": 705600,
+    "intro_seconds": 16.0,
+    "eight_bar_offsets_frames": [
+      0,
+      87318,
+      176400,
+      264600,
+      352800,
+      440118,
+      528318,
+      617400,
+      705600
+    ],
+    "source_cue_frame": 38808,
+    "activity_onset_frame": 38808,
+    "pickup_frames": 0,
+    "one_bar_pickup_available": false,
+    "actual_source_opening_preroll_frames": 38808,
+    "preroll_is_not_positive_vocal_pickup": true,
+    "short_junction_method": "actual_short_opening_pickup_no_fabricated_source_preroll",
+    "tail_transition_start_frame": 9299808,
+    "tail_entry_frame": 9388890,
+    "original_EOF_source_frame": 10092544,
+    "original_EOF_output_frame": 10759336,
+    "output_frames": 10761282,
+    "output_seconds": 244.02,
+    "unchanged_source_body_frames": [
+      38808,
+      9299808
+    ],
+    "body_verified_frames": 9261000,
+    "saved_vocal_unity_through_full_EOF_reference_passed": true,
+    "fullmix_instruments_remixed_in_tail": true,
+    "post_EOF_fade_frames": 1946
+  },
+  "reference": {
+    "accepted": true,
+    "whole_reference_matched": true,
+    "prebar_dry_floor_ratio_dB": 17.706180596505504,
+    "dry_floor_is_not_loudness_balance": true,
+    "inputs_unchanged": true
+  },
+  "mastering": {
+    "uniform_gain_dB": 0.09999999999999973,
+    "uniform_gain_linear": 1.0115794542598986,
+    "whole_expected_saved_F32_PCM_hash": "119b30c7f50d38bd1b2a599a82fb10c99fa4d403004f414b9d1c521b0503b920",
+    "zero_inserted_removed_frames": true,
+    "compression_or_LUFS_normalization": false
+  },
+  "exports": {
+    "full.mp3": {
+      "bytes": 9763570,
+      "meter": {
+        "complete_source_duration_seconds": 244.02,
+        "integrated_lufs": -14.4,
+        "limitations": [
+          "Below-gate and sub-400ms loudness is unavailable.",
+          "Short recordings may not characterize loudness range meaningfully.",
+          "Channel layout follows decoder metadata or its layout inference.",
+          "This measures loudness and headroom, not perceived musical energy."
+        ],
+        "loudness_range_lu": 3.0,
+        "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+        "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+        "status": "measured",
+        "true_peak_dbfs": -3.2
+      },
+      "sha256": "dd5b8d5d7d7cca34a24b0c9862fd6b60de06b337df03e37adfff9d1cf8b68874"
+    },
+    "full.wav": {
+      "bytes": 86090344,
+      "meter": {
+        "complete_source_duration_seconds": 244.02,
+        "integrated_lufs": -14.4,
+        "limitations": [
+          "Below-gate and sub-400ms loudness is unavailable.",
+          "Short recordings may not characterize loudness range meaningfully.",
+          "Channel layout follows decoder metadata or its layout inference.",
+          "This measures loudness and headroom, not perceived musical energy."
+        ],
+        "loudness_range_lu": 3.0,
+        "method": "FFmpeg ebur128, oversampled true peak; native source channels; dualmono=false.",
+        "resolution": "Summary rounded by FFmpeg to 0.1 LU/dB.",
+        "status": "measured",
+        "true_peak_dbfs": -3.2
+      },
+      "sha256": "ae8f6ef473442c2143eb04ea78d5d9e6448c1c2323158b5b3d6c7ebd67ebc0a2"
+    }
+  },
+  "viewer": {
+    "manifest_identity": {
+      "bytes": 5687,
+      "sha256": "a498390606b0026db7d67a68c5eefcc43667983d5e21e8fee3a734ad61765797"
+    },
+    "body_map": {
+      "source_start_frame": 38808,
+      "output_start_frame": 705600,
+      "frames": 9261000,
+      "single_gain": 1.0115794542598986,
+      "saved_PCM_equivalence_rechecked": true,
+      "outside_range": "display_only_no_playback_map"
+    },
+    "source_geometry": {
+      "frames": 10092544,
+      "sample_rate_hz": 44100,
+      "channels": 2
+    },
+    "output_geometry": {
+      "frames": 10761282,
+      "sample_rate_hz": 44100,
+      "channels": 2
+    },
+    "files_pointer_only": {
+      "viewer.js": {
+        "bytes": 10441,
+        "sha256": "ea7ea8186e393b4a8e50559089e310949d19562443eaaacad135f96ea83cd405"
+      },
+      "index.html": {
+        "bytes": 17501823,
+        "sha256": "f068d1936c12305f0403ece852dff30f59598a575fa7f98d0c687101cce62c71"
+      },
+      "DATA.json": {
+        "bytes": 17499467,
+        "sha256": "b50057a256d94a33c3c3f41b44afb6fc80e9a7f8745e6b2e35a4c164864745e5"
+      }
+    },
+    "audio_unchanged": true,
+    "all7_source_and_export_and_code_readbacks_bound": true,
+    "browser_or_screenshot_audit_performed": false
+  },
+  "original_M_S_advisories": {
+    "intro": {
+      "status": "failed",
+      "momentary_delta_lu": -11.399999999999999,
+      "short_term_delta_lu": -3.799999999999999
+    },
+    "outro": {
+      "status": "passed_engineering_policy",
+      "momentary_delta_lu": -0.29999999999999716,
+      "short_term_delta_lu": 1.299999999999999
+    }
+  },
+  "limitations": [
+    "Only compact metadata retained; no audio/native/model/largeviewerarrays/localDSP/targetimports/tests.",
+    "Cloud independent source-body sample/reference reconstruction is joined through metadata; not independently recomputed locally.",
+    "Pronounced intro advisory FAIL M-11.4/S-3.8 LU remains. Peak and reference do not establish a smooth handoff. Outro passes M-0.3/S+1.3.",
+    "Cue/onset are stem/grid estimates; zero measured pickup remains zero. 0.88s source opening is not positive vocal pickup or fullmix sampleidentity.",
+    "Selected23 member proof is CRC/SHA/localheaders only, not whole native archive SHA/allmemberCRC. Compact archive separately fully verified.",
+    "No browser playback/listening/word/phase/section truth/afterChorus3/full30 acceptance or merge clearance.",
+    "Distinct recorded export orders across epochs may increase20 to21; not an accepted-song count."
+  ],
+  "musical_acceptance": false,
+  "after_third_chorus_candidate": false,
+  "professional_audio_review_passed": false,
+  "merge_clearance": false
+}

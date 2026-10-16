@@ -325,3 +325,13 @@ DJAI-016/022/035/036/046: case04 tries a different existing source-bound clock
 under unchanged runtime tolerances; the prior refusal remains evidence. Short
 opening viewer mapping must prove actual saved source PCM independently. This
 is a limited recovery/diagnostic trial, not a universal cue/grid or product fix.
+
+
+DJAI-015/024/025/026 automatic short-opening correction: use the existing
+bounded measured final-bar prefix choice when the recording has less than one
+intro bar before its cue. Preserve song body/identity and existing stem rhythm;
+do not boost the entire intro to repair a drop into a quiet source opening.
+No customer tuning field, invented pickup, new kick or blanket body processing.
+Require unchanged3LU actual saved WAV/MP3 seam measurements and existing peak,
+sample/reference/frame/source guards. Source review is not actual acceptance;
+verify on the failing track and another genuine short opening before promotion.

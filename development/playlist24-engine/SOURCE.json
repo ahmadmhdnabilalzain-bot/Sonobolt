@@ -14,7 +14,8 @@
     "Read-only handoff probes require exact historical bed and full-WAV reconstruction, phase-matched dry cycles and saved-MP3 clock evidence; measurements never erase advisory failures or establish musical acceptance.",
     "The demixed timing pilot retains raw uncalibrated model output and rejected-cue activity evidence on two existing saved tracks only; no renderer/default activation, new separation request or musical acceptance follows from successful execution.",
     "The checkpoint container successor admits the actual builtin OrderedDict while preserving restricted loading, finite tensors and strict state matching; public synthetic and real-song compatibility remain separate required checks.",
-    "Optional generated_outro_copy_gain_v1 scales only a separately referenced full-EOF generated bed. The default source body remains unchanged before one final uniform master. The five explicit gain trials and112 controls are pending fresh cloud verification; no gain chooser, labelled-outro support, level/taste acceptance or full30 success is implied."
+    "Optional generated_outro_copy_gain_v1 scales only a separately referenced full-EOF generated bed. The default source body remains unchanged before one final uniform master. The five explicit gain trials and112 controls are pending fresh cloud verification; no gain chooser, labelled-outro support, level/taste acceptance or full30 success is implied.",
+    "Automatic genuine short-opening prefix construction reuses existing bounded measured final-bar fades/lifts, with no50ms fallback or source-body processing. Fresh saved short-path WAV continuity is required; independent WAV/MP3 actual verification and second-track transfer remain pending. No expert hearing, universal-track or merge claim follows."
   ],
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
@@ -140,8 +141,8 @@
       "sha256": "704df1fe1764805461ccc24596f42ae633cad9c708fcbf8ad038cc8ffc321e8d"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 55742,
-      "sha256": "cff82994cd371660ffd646310b81b55fac3a32973965df9a8eed524eeba808c4"
+      "bytes": 57118,
+      "sha256": "54a9acf410188af6edfd8c9e8bef0a6f5c169a29158c8929e66d56f2e9f205b4"
     },
     "development/playlist24-engine/tail_endpoint_probe.py": {
       "bytes": 10781,

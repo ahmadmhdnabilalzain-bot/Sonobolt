@@ -8743,3 +8743,33 @@ exact five-ref assertions. Producer and consumer code remain unchanged. Keep
 the failed receipt, and retain complete guard metadata in the next workflow
 artifact. Fresh two-platform controls and actual source recovery are required.
 Source preservation does not qualify the application or grant merge clearance.
+
+
+## 16 October: automatically adapt the final intro bar to a quiet song opening
+
+The actual case04 failure is a local drop into the original first bar, not a
+quiet generated bed. Saved momentary level changes-18.8 to-30.2LUFS and
+short-term-15.4 to-19.2LUFS at the16s join. The intro and16s source passage
+both measured-15.3LUFS, so passage averaging missed the quiet0.88..2.88s source
+bar. The short-opening branch used a hardcoded50ms exit; increasing all intro
+gain would worsen the observed drop. Preserve the baseline and its failed M/S.
+
+Eligible short openings now automatically use the existing production measured
+prefix routine, which tries at most nine actual final-bar fade/lift candidates.
+There is no new job field, reference gain change or50ms fallback. The first
+seven bars, counted length, original source pickup and post-cue body remain on
+their existing clocks. No source-body EQ, compression, resampling or extra kick
+is added. The long-preroll branch and existing outro behavior are unchanged.
+The routine can refuse when no bounded candidate passes. Fresh saved WAV intro
+M/S must pass the unchanged3LU numeric policy even in reference-engineering mode.
+
+The actual workflow independently meters both final WAV and MP3, retaining
+their identities and full measurement reports. It still proves original body,
+full vocal EOF, independent reference, eight-bar construction, one final
+uniform master, both true-peak ceilings and cleanup. All121 existing controls
+plus10 focused short-opening controls must pass before media admission.
+One control uses real FFmpeg on an old50ms synthetic failure and the measured
+replacement; others exercise the public renderer and fail-closed boundaries.
+Fresh131 controls, actual04 correction and a different genuine short-opening
+track remain pending. This is an engineering continuity correction, not a
+professional listening verdict, universal-track guarantee or merge clearance.

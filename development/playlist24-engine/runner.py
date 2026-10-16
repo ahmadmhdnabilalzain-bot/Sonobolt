@@ -33,6 +33,7 @@ OWNED_REASON_CODES = frozenset({
     'rhythm_events_invalid', 'rhythm_file_identity_mismatch', 'rhythm_native_event_collision',
     'rhythm_source_binding_invalid', 'rhythm_unavailable',
     'saved_handoff_exceeds_existing_3LU_policy', 'saved_true_peak_ceiling_failed',
+    'short_opening_measured_prefix_refused', 'short_opening_saved_handoff_failed',
     'source_and_stem_native_geometry_mismatch_no_crop_or_pad', 'source_duration_outside_pilot_bound',
     'ending_pulse_runtime_PCM_binding_invalid', 'ending_pulse_runtime_input_changed',
     'ending_pulse_runtime_frame_clock_invalid', 'sweep_identity_mismatch', 'unsupported_explicit_review_policy', 'unsupported_explicit_tail_policy',
@@ -671,14 +672,19 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     protected=max(round(.1*RATE),cue['pickup_frames'])
     if protected>len(base)-final_bar:
         raise ValueError('vocal_pickup_does_not_fit_final_intro_bar')
-    if cue_frame>=len(base)-final_bar:
+    short_opening=cue_frame<len(base)-final_bar
+    if not short_opening:
         raw_intro,junction=intro.join_pair(base,effect,source,other,cue_frame,final_bar,protected)
     else:
         # A song may open immediately with singing. There is no preceding
         # complete source bar to invent; retain only its actual saved pickup.
-        from djai.intro_audio import assemble_prefix
-        prefix,junction=assemble_prefix(base,effect,source[:cue_frame],final_bar,
-            base_fade_frames=min(round(.05*RATE),len(base)-final_bar))
+        from djai.intro_preparation import prepare_prefix_with_level_review
+        try:
+            prefix,junction=prepare_prefix_with_level_review(base,effect,source[:cue_frame],RATE,
+                final_bar,grid['beats_per_bar'],source[cue_frame:cue_frame+len(base)],
+                defer_output_headroom=True)
+        except ValueError as error:
+            raise ValueError('short_opening_measured_prefix_refused') from error
         raw_intro=np.concatenate((prefix,source[cue_frame:]))
         junction.update(source_cue_frame=cue_frame,source_pickup_available_frames=cue_frame,
             original_body_PCM_identity_before_global_gain=True,
@@ -823,6 +829,11 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
     outro_output_frame=len(base)+selection['entry_frame']-cue_frame
     handoffs={name:audit_intro_handoff(export/'full.wav',frame)
         for name,frame in (('intro',len(base)),('outro',outro_output_frame))}
+    if short_opening and (handoffs['intro'].get('status')!='passed_engineering_policy'
+            or any(type(handoffs['intro'].get(key)) not in (int,float)
+                or not math.isfinite(handoffs['intro'][key]) or abs(handoffs['intro'][key])>3.
+                for key in ('momentary_delta_lu','short_term_delta_lu'))):
+        raise ValueError('short_opening_saved_handoff_failed')
     if review_policy=='legacy' and any(row['status']!='passed_engineering_policy' for row in handoffs.values()):
         raise ValueError('saved_handoff_exceeds_existing_3LU_policy')
     exports={}
@@ -855,6 +866,14 @@ def render_saved(job, root, *, review_policy='legacy', tail_policy='legacy', gri
         result['grid_policy']=grid_policy
         result['grid_selection']=grid['local_observed_evidence']
         result['grid_publication_identity']=identity(root/'GRID.json')
+    if short_opening:
+        result['short_opening_handoff']={'policy':'automatic_measured_short_opening_v1',
+            'candidate_method':'unchanged_bounded_production_prefix_review',
+            'fresh_saved_WAV_required':True,'saved_M_S_passed':True,
+            'maximum_absolute_delta_lu':3.,'source_body_gain_before_global':1.,
+            'inserted_gap_frames':0,'professional_qualified':False,
+            'limitations':['Measured local loudness continuity does not establish musical taste.',
+                'Full saved MP3 continuity needs its separate verification; no source body processing is added.']}
     if generated_gain is not None:
         result['generated_outro_gain']=reference_handoff['generated_outro_gain']
         result['limitations'].append('Optional generated-outro copy gain is explicit engineering control; it does not establish loudness matching, safe headroom before the final master, or musical acceptance.')

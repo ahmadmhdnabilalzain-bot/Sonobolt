@@ -93,3 +93,15 @@ now tries its already saved final0 clock, retaining the old small0 refusal.
 No additional export is counted before actual output verification. Full-EOF
 mode remains distinct from the required after-third-chorus default; all30 and
 the complete preparation stage are unfinished. No musical or merge clearance.
+
+
+## Automatic short-opening level correction under verification
+
+Case04's existing21st distinct engineering export has failed intro M/S:
+-11.4/-3.8LU. The original first source bar is quieter than the donor intro;
+the previous50ms exit is the specific seam defect. The automatic short-opening
+branch now reuses measured final-bar prefix choice and requires fresh saved
+continuity; no source-body dynamics change. All131 controls and fresh actual04
+WAV/MP3 results remain required. Do not count source changes as an accepted song.
+Remaining without a recorded export stays03,11,13,16,22,27,28,29,30 until new
+actual evidence exists. The after-third-chorus/full30/listening targets remain.

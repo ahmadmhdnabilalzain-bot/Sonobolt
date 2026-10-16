@@ -1,42 +1,50 @@
 {
-  "audio_runtime_changed": false,
+  "automatic_short_opening_change": true,
   "canonical_implementation_changed": false,
-  "expected_control_cases": 121,
+  "expected_control_cases": 131,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
-      "bytes": 38678,
-      "sha256": "964c29e8de6ffe8855be3085c925f5bad87fec38eb9b65eebb262e08e994f326"
+      "bytes": 45448,
+      "sha256": "35927b7c7bdf28860115c0ce007599a28605e2611c0ec0f26c0b67f82bb4fbdb"
     },
-    "development/waveform-diagnostic/test_waveform_diagnostic.py": {
-      "bytes": 11838,
-      "sha256": "130daf8cb80485dccd50d8dede119a87158dd17acdffd708c06b2bd85de39ae8"
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 10676,
+      "sha256": "f533ad77bdb983ac97a9a61d561a8e0e525fe112e19cf25ebc3793a535f51885"
     },
-    "development/waveform-diagnostic/waveform_diagnostic.py": {
-      "bytes": 19036,
-      "sha256": "010c4b66045c61b0d562b0292ee0ca813fd48f14d8aa9cfcf01b8917d738922c"
+    "development/playlist24-engine/runner.py": {
+      "bytes": 57118,
+      "sha256": "54a9acf410188af6edfd8c9e8bef0a6f5c169a29158c8929e66d56f2e9f205b4"
+    },
+    "development/playlist24-engine/test_short_opening_handoff.py": {
+      "bytes": 7446,
+      "sha256": "6dbedf17e02ef63163d00f1f68fe0e52d6a75772d9ae9d0d8a8824b04792ccf3"
     },
     "docs/PLAYLIST24-STATUS.md": {
-      "bytes": 6148,
-      "sha256": "3a5553c41b216b4352bfa006ecfc131d761b742e5ff3e727201cf849bb68c5b1"
+      "bytes": 6837,
+      "sha256": "9c2d5347ade2340718c747d0f74d74cf845ba8441cef88fb43f7ce9546479c74"
     },
     "docs/PROGRESS.md": {
-      "bytes": 720744,
-      "sha256": "b676e36423e0ab72dee52284e30cf39836a3e9172756d13ff2dd0924e1297aa2"
+      "bytes": 724154,
+      "sha256": "4462c9e8ef1a849702ff0ca6984edef5c5238ce14d4642fd37003cf4c7d26735"
     },
     "docs/USER-REQUIREMENTS-LEDGER.md": {
-      "bytes": 28411,
-      "sha256": "67a21abad094667ecad7e22d50f6cf0186a428cd1d4d0590a5e18fc0e9ee6db4"
+      "bytes": 29038,
+      "sha256": "74b13eff5bea998dd0f7ec925ccbc9c235b18bf63c24dcd6f9c47a86540e30ae"
     },
-    "evidence/playlist24/20261016/generated-gain-38893452323-actual-review.json": {
-      "bytes": 33204,
-      "sha256": "9804330a258736deebdd52172b09d73c6cac9bb16be43abfc9c7285cf30d5914"
+    "evidence/playlist24/20261016/automatic-short-opening-component-source-review.json": {
+      "bytes": 4321,
+      "sha256": "25041355eeb955389f5e5568d13a5d9ed61737bc319940f9ca98c04651c30fcc"
     },
-    "evidence/playlist24/20261016/remaining-ten-metadata-triage.md": {
-      "bytes": 2343,
-      "sha256": "c81967fcd85c765b9444923176ca39ea2a2845ccc8e4b8d0077eecae39f0144c"
+    "evidence/playlist24/20261016/case04-38895359981-failed-intro-advisory.json": {
+      "bytes": 13591,
+      "sha256": "483e7d9cd3ea1c1af304bd7221b6fdc56ea582cc8e5058a231fd1a01ee3b83d7"
+    },
+    "evidence/playlist24/20261016/case04-intro-local-level-diagnosis.json": {
+      "bytes": 8583,
+      "sha256": "4d123c82ce49c8503a68fcb3044722a062e8d1faaba4f4bfefbf56186b4a71c6"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "28595e8af216fa27ee1bbcaac2c20d17c9800a59"
+  "parent": "09db6fe759cefc339595a7062a118ecb88942bf0"
 }
