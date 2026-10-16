@@ -55,9 +55,28 @@ def download(endpoint,path,expected):
     require(type(expected['bytes']) is int and 0<expected['bytes']<=MAX_ASSET,'asset_size_outside_bounds')
     require(re.fullmatch('[0-9a-f]{64}',expected['sha256']) is not None,'invalid_asset_digest')
     require(shutil.disk_usage(path.parent).free>expected['bytes']+1024**3,'insufficient_workspace_capacity')
+    actions=re.fullmatch(r'actions/artifacts/[0-9]+/zip',endpoint) is not None
+    release=re.fullmatch(r'releases/assets/[0-9]+',endpoint) is not None
+    require(actions or release,'unsupported_binary_endpoint')
+    accept='application/vnd.github+json' if actions else 'application/octet-stream'
     with path.open('xb') as stream:
-        result=subprocess.run(['gh','api','-H','Accept: application/octet-stream','repos/'+REPO+'/'+endpoint],
+        result=subprocess.run(['gh','api','-H','Accept: '+accept,'repos/'+REPO+'/'+endpoint],
             stdout=stream,stderr=subprocess.PIPE,timeout=1200)
+    if result.returncode!=0:
+        # Project only closed scalar metadata. Never save stderr, URLs, response messages or auth.
+        statuses=set(re.findall(r'\bHTTP\s+(\d{3})\b',result.stderr.decode('utf8',errors='replace')))
+        unsupported=False
+        if path.stat().st_size<=4096:
+            try:
+                error=json.loads(path.read_bytes())
+                unsupported=isinstance(error,dict) and error.get('status')=='415' and 'Unsupported' in str(error.get('message','')) and 'Accept' in str(error.get('message',''))
+            except (ValueError,UnicodeError):pass
+        write_json(path.parent/'DOWNLOAD-FAILED.json',{'stage':'GitHub_binary_download',
+            'endpoint_kind':'actions_artifact_zip' if actions else 'release_asset',
+            'Accept':accept,'returncode':result.returncode,
+            'HTTP_status':int(next(iter(statuses))) if len(statuses)==1 else None,
+            'unsupported_Accept_classified':unsupported,'received_bytes':path.stat().st_size,
+            'response_text_URLs_or_credentials_retained':False})
     require(result.returncode==0,'GitHub_binary_download_failed')
     require(path.stat().st_size==expected['bytes'] and sha_file(path)==expected['sha256'],
         'download_identity_mismatch')

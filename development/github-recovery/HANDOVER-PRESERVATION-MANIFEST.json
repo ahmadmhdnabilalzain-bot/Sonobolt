@@ -1,18 +1,14 @@
 {
   "schema": "djai-private-GitHub-preservation-v1",
-  "parent": "6d6b218a3216499b88836afcb1b71a736015a585",
+  "parent": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
   "files": {
+    "development/github-recovery/preserve_remote.py": {
+      "bytes": 14005,
+      "sha256": "bddcbc83590b74c99f0ae48074d18ca6260f508a39ae8973e9688eebd237a169"
+    },
     ".github/workflows/claude-handover-preservation.yml": {
       "bytes": 5016,
-      "sha256": "49369aa2295082366c38acf66aa85d2889f31e3b7e5655ace890cff75fc5e2fb"
-    },
-    "development/github-recovery/PLAYLIST24-PORTABLE-INPUT-MAP.json": {
-      "bytes": 25240,
-      "sha256": "fc9b4010985ae532c2782ac16c3edc5ecb5d7fb114b20d31706c17c44c154c9f"
-    },
-    "development/github-recovery/preserve_remote.py": {
-      "bytes": 12659,
-      "sha256": "2f9c39d979046f20162a4d50787d6b2befd779a9e38d77e9d5d2de44b18fafca"
+      "sha256": "741323222a40f49abc9130a27ecc055a4a17b3aec6a0374b8929990d08a918a3"
     }
   },
   "release_id": 415087261,
@@ -506,5 +502,12 @@
     "Cloud verifies every pinned published duplicate source blob from the complete GitHub clone",
     "All32 Actions ZIPs pass exact official metadata, wholeSHA, CRC, private-draft upload and whole remote readback",
     "Independent actual preservation audit passes; current runtime consumers remain unchanged"
-  ]
+  ],
+  "preserved_failed_run": {
+    "run_id": 38924078558,
+    "head": "f6c4aa18c7c439e5ffd12cffe0c49db10d6703ee",
+    "decision": "source_recovery_and_duplicate_Git_readback_passed_first_Actions_download_failed",
+    "actual_review_sha256": "19ec9bfd67adf3bb07346432ee2efc693071e5b8ad630658b36f0b49cf3c7bd9",
+    "completed_Actions_copies": 0
+  }
 }
