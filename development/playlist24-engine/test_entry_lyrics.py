@@ -188,3 +188,54 @@ def test_words_outside_their_own_decoded_window_still_refuse():
         bad=copy.deepcopy(good);word=bad['windows'][1]['segments'][0]['words'][0]
         word.update(start_seconds=start,end_seconds=end)
         with pytest.raises(ValueError):C.accepted_tokens(bad,'a'*64,frames)
+
+
+@pytest.mark.parametrize('delay',[0,1,5])
+def test_reference_429_retry_honors_bounded_retry_after_then_succeeds(tmp_path,monkeypatch,delay):
+    import urllib.error
+    from email.message import Message
+    monkeypatch.setattr(C,'__file__',str(tmp_path/'repo/development/playlist24-engine/entry_lyrics.py'))
+    calls=[];waits=[];headers=Message();headers['Retry-After']=str(delay)
+    class Reply:
+        def __enter__(self):return self
+        def __exit__(self,*args):pass
+        def geturl(self):return C.URL
+        def read(self,count):assert count==2*1024**2+1;return json.dumps(reference('One line\nSecond line')).encode()
+    def request(req,**kw):
+        calls.append((req.full_url,req.get_header('User-agent'),kw))
+        if len(calls)==1:raise urllib.error.HTTPError(C.URL,429,'private body',headers,None)
+        return Reply()
+    monkeypatch.setattr(C.urllib.request,'urlopen',request);monkeypatch.setattr(C.time,'sleep',waits.append)
+    path=tmp_path/'reference.json';result=C.fetch_reference(path)
+    assert result['record_id']==36940115 and path.is_file() and waits==[delay] and len(calls)==2
+    assert calls[0]==calls[1] and calls[0][0]==C.URL and calls[0][2]=={'timeout':30}
+
+
+def test_reference_429_retry_exhaustion_leaves_no_reference(tmp_path,monkeypatch):
+    import urllib.error
+    from email.message import Message
+    monkeypatch.setattr(C,'__file__',str(tmp_path/'repo/development/playlist24-engine/entry_lyrics.py'))
+    calls=[];waits=[];headers=Message();headers['Retry-After']='1'
+    def request(req,**kw):
+        calls.append((req.full_url,req.get_header('User-agent'),kw))
+        raise urllib.error.HTTPError(C.URL,429,'private body',headers,None)
+    monkeypatch.setattr(C.urllib.request,'urlopen',request);monkeypatch.setattr(C.time,'sleep',waits.append)
+    path=tmp_path/'not-created/reference.json'
+    with pytest.raises(urllib.error.HTTPError) as caught:C.fetch_reference(path)
+    assert caught.value.code==429 and len(calls)==3 and calls[0]==calls[1]==calls[2] and waits==[1,1]
+    assert not path.exists() and not path.parent.exists()
+
+
+@pytest.mark.parametrize('code,delay',[(403,'1'),(503,'1'),(429,None),(429,''),(429,'bad'),(429,'6'),(429,'-1'),(429,'1.0')])
+def test_reference_other_HTTP_or_invalid_retry_after_never_retries(tmp_path,monkeypatch,code,delay):
+    import urllib.error
+    from email.message import Message
+    monkeypatch.setattr(C,'__file__',str(tmp_path/'repo/development/playlist24-engine/entry_lyrics.py'))
+    calls=[];waits=[];headers=Message()
+    if delay is not None:headers['Retry-After']=delay
+    def request(req,**kw):
+        calls.append(req.full_url);raise urllib.error.HTTPError(C.URL,code,'private body',headers,None)
+    monkeypatch.setattr(C.urllib.request,'urlopen',request);monkeypatch.setattr(C.time,'sleep',waits.append)
+    path=tmp_path/'reference.json'
+    with pytest.raises(urllib.error.HTTPError):C.fetch_reference(path)
+    assert calls==[C.URL] and waits==[] and not path.exists()

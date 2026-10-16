@@ -8032,3 +8032,21 @@ with separate clip identities and exact source-frame offsets. Original raw ASR
 stays unchanged; lifted words remain alternatives, never silently spliced into
 accepted text. Key, functional section boundaries and cue authorization remain
 unverified. Fresh exact-head controls and actual replay/map/rescan are required.
+
+## 16 October: retained map and actual rescan; reference throttle recovery
+
+Actual run38832708685 produced the original-file trained beat/downbeat map and
+two normal-gated context transcriptions. The sparse60-90s region yielded45words
+in45-75s and80words in75-105s, with source frame offsets and unchanged fullASR.
+These are estimated word alternatives, not verified cue/chorus boundaries.
+Reference acquisition failedHTTP429 withRetry-After1, so replay did not succeed;
+continue-on-error step conclusions must not be mistaken for successful outcomes.
+
+The narrow successor honors a bounded429 Retry-After and reuses the official
+compact metadata with exact run/head/bytes/hash/CRC admission. It does not repeat
+native acquisition, separation, beat inference or ASR. Reference text stays out
+of Git and artifacts. Actual lyric matches and source-bound editing consumption
+remain separate; the editor has not yet integrated this partial map. Key is
+still unavailable. Production documents did not train the model or supply a
+runtime retrieval path; current knowledge use is explicit production-rule code.
+The30-song baseline remains16technical candidates/14refusals, not musical passes.

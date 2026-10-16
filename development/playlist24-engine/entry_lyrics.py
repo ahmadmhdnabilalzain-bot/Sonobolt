@@ -42,8 +42,15 @@ def fetch_reference(path):
     p=Path(path).absolute();repo=Path(__file__).resolve().parents[2]
     require(not p.resolve().is_relative_to(repo) and not p.exists() and not p.is_symlink())
     request=urllib.request.Request(URL,headers={'User-Agent':'DJAI-entry-lyrics-diagnostic/1.0 (https://github.com/ahmadmhdnabilalzain-bot/djai-engine)'})
-    with urllib.request.urlopen(request,timeout=30) as response:
-        require(response.geturl()==URL);raw=response.read(2*1024**2+1)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request,timeout=30) as response:
+                require(response.geturl()==URL);raw=response.read(2*1024**2+1)
+            break
+        except urllib.error.HTTPError as error:
+            delay=http_failure_details(error).get('retry_after_seconds')
+            if error.code!=429 or attempt==2 or delay is None or not 0<=delay<=5:raise
+            error.close();time.sleep(delay)
     require(len(raw)<=2*1024**2);q=reference_document(json.loads(raw));p.parent.mkdir(parents=True,exist_ok=True)
     with p.open('xb') as f:f.write(raw)
     return {'status':'plain_lyric_reference_acquired','record_id':q['id'],'identity':identity(p),'catalog_duration_seconds':q['duration'],'audio_uploaded':False}
