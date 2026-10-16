@@ -1,49 +1,36 @@
 {
   "canonical_implementation_changed": false,
-  "case14_actual_run": 38906346780,
-  "case14_source_ci": 38906364529,
   "case_order": 16,
   "changed_runner_function": "select_vocal_cue",
-  "expected_control_cases": 155,
+  "expected_control_cases": 160,
   "files": {
     ".github/workflows/playlist24-retained-clock-replay.yml": {
       "bytes": 46743,
-      "sha256": "c6edc2e79ca3287f00671056927b82f0b447a04d9d66664b1edff07980593410"
+      "sha256": "9dbf2140cbc84213dd2573b92b414e6e92d10443fd9abfecec9a35eb1a2a418d"
     },
     "development/playlist24-engine/SOURCE.json": {
-      "bytes": 11640,
-      "sha256": "242c64fc37931545e75ef75785817a76e0110c6c8c8dfbc98c436e6d0fc2cb80"
+      "bytes": 11994,
+      "sha256": "56dea6c2e1770ab056dea28ba309c1fd4e5681d67c13f5154868f721487f5b5d"
     },
     "development/playlist24-engine/runner.py": {
-      "bytes": 59650,
-      "sha256": "d8daa13114e710090d231ed9f93b9c45c9704e6f664d0249d7f1d10671a2e218"
+      "bytes": 59715,
+      "sha256": "5a521c38a6413b2fed7eba41e10e20e4582524c405f4337e941070ed2582c93c"
     },
     "development/playlist24-engine/test_adjacent_pickup.py": {
-      "bytes": 9254,
-      "sha256": "5a5f8243216efd299a027d6d4898a3de7a9ed052b80debd1ac3690426929e583"
+      "bytes": 10084,
+      "sha256": "3e3be5ab4b5fc869f9bca3d9e5e5dc008386d29e1abb238d3354b6c5bfdf7559"
     },
     "docs/PROGRESS.md": {
-      "bytes": 729650,
-      "sha256": "2fa9dc53294c7a075dcf50b0e89db039bb80285db9b52cf13cb65d6cb430a5b9"
+      "bytes": 730666,
+      "sha256": "1b609ecb3f856c9a9b15019bbe28154aef68dd83db8d16c5114212c00b46ad95"
     },
-    "evidence/playlist24/20261016/adjacent-vocal-pickup-case16-source-diagnosis.json": {
-      "bytes": 15818,
-      "sha256": "07e27c3616f7749d255b40560b76a64cc048644f2a71f4f13d02ea716d3a31c7"
-    },
-    "evidence/playlist24/20261016/adjacent-vocal-pickup-integrated-source-review.json": {
-      "bytes": 2553,
-      "sha256": "f014386d67d0681c18ed987b6fbc6587edaccd489ec27acc6b38f4ed17966ecb"
-    },
-    "evidence/playlist24/20261016/case14-refined-short-opening-38906346780.json": {
-      "bytes": 24877,
-      "sha256": "aa9528fd10661a3ebe08842232e4182640f5927ca99b0915ba5c889ef46f88ac"
-    },
-    "evidence/playlist24/20261016/case16-retained-small0-ending-geometry.json": {
-      "bytes": 16053,
-      "sha256": "a87644e9324fb85b95166dcab570fe0aed3b36987a104bf4abd6eee931514fbc"
+    "evidence/playlist24/20261016/case16-38908074914-integer-counter-contract-failure.json": {
+      "bytes": 12552,
+      "sha256": "8444d868e97e9c89bb93fffdc6dfc7de120c972a8dba504374810aea94c00386"
     }
   },
   "merge_clearance": false,
   "musical_acceptance": false,
-  "parent": "45ed43f6accdcff28c318f0946c76638a30c36ce"
+  "parent": "491ed93de720a6b1b105815105f2f6c4f1f01428",
+  "producer_integer_zero_count_preserved": true
 }

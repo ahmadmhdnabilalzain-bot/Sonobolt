@@ -28,7 +28,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='45ed43f6accdcff28c318f0946c76638a30c36ce';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
+          parent='491ed93de720a6b1b105815105f2f6c4f1f01428';name='development/playlist24-engine/RETAINED-CLOCK-REPLAY-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -68,15 +68,15 @@ jobs:
           development/playlist24-engine/test_short_opening_handoff.py
           development/playlist24-engine/test_adjacent_pickup.py
           --junitxml=verification/clock-replay-tests.xml
-      - name: Require all155 collected controls (existing135 plus20 adjacent pickup controls) with no skips before admission
+      - name: Require all160 collected controls (existing135 plus25 adjacent pickup controls) with no skips before admission
         shell: python
         run: |
           import hashlib,json,pathlib,xml.etree.ElementTree as E
           p=pathlib.Path('verification/clock-replay-tests.xml');tree=E.parse(p).getroot();cases=list(tree.iter('testcase'));suites=list(tree.iter('testsuite'))
-          assert len(cases)==155 and sum(int(s.attrib['tests']) for s in suites)==155 and len({(c.attrib.get('classname'),c.attrib['name']) for c in cases})==155
+          assert len(cases)==160 and sum(int(s.attrib['tests']) for s in suites)==160 and len({(c.attrib.get('classname'),c.attrib['name']) for c in cases})==160
           assert all(int(s.attrib.get(k,'0'))==0 for s in suites for k in ('errors','failures','skipped'))
           assert all(not any(c.find(k) is not None for k in ('error','failure','skipped')) for c in cases)
-          pathlib.Path('verification/clock-replay-controls.json').write_text(json.dumps({'controls':155,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest()},indent=2)+'\n')
+          pathlib.Path('verification/clock-replay-controls.json').write_text(json.dumps({'controls':160,'errors':0,'failures':0,'skipped':0,'junit_sha256':hashlib.sha256(p.read_bytes()).hexdigest()},indent=2)+'\n')
       - name: Admit the exact historical case16 cue refusal and seven-role restoration metadata
         env:
           GH_TOKEN: ${{ github.token }}

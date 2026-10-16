@@ -271,7 +271,8 @@ def select_vocal_cue(vocals, grid, rate=RATE, *, diagnostic_sink=None):
                 and type(previous) is int and type(earlier) is int
                 and 0<=previous<=earlier<selected['onset_frame']<=selected['cue_source_frame']
                 and anchors[previous_index]==previous
-                and grid.get('invented_or_projected_anchors') is False
+                and type(grid.get('invented_or_projected_anchors')) is int
+                and grid['invented_or_projected_anchors']==0
                 and type(qualifying) is list
                 and all(type(x) is int and 0<=x<len(anchors)-4 for x in qualifying)
                 and previous_index in qualifying

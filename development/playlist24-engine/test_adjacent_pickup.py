@@ -24,6 +24,8 @@ def fixture():
 def test_public_selector_preserves_adjacent_activity_and_rechecks_same_guard(monkeypatch):
     runner, local, grid, vocals = fixture()
     original_grid, original_pcm = copy.deepcopy(grid), vocals.tobytes()
+    assert type(grid['invented_or_projected_anchors']) is int
+    assert grid['invented_or_projected_anchors'] == 0
     calls = []
     def guard(active, supplied_grid, **kwargs):
         result = local.earlier_sustained_voice(active, supplied_grid, **kwargs)
@@ -63,7 +65,9 @@ def test_public_selector_preserves_adjacent_activity_and_rechecks_same_guard(mon
 
 @pytest.mark.parametrize('fault', ['unqualified_previous', 'three_beats', 'negative_index',
                                   'boolean_index', 'wrong_phase_frame', 'missing_beat_phase',
-                                  'projected_anchor', 'noninteger_qualified_index'])
+                                  'projected_anchor', 'missing_projection_count', 'boolean_false_projection_count',
+                                  'float_zero_projection_count', 'negative_projection_count',
+                                  'nonzero_projection_count', 'noninteger_qualified_index'])
 def test_unproven_previous_bar_never_buys_automatic_pickup(monkeypatch, fault):
     runner, local, grid, vocals = fixture()
     if fault == 'unqualified_previous':
@@ -82,6 +86,16 @@ def test_unproven_previous_bar_never_buys_automatic_pickup(monkeypatch, fault):
         grid['beat_frames'][12] += 1
     elif fault == 'projected_anchor':
         grid['invented_or_projected_anchors'] = True
+    elif fault == 'missing_projection_count':
+        del grid['invented_or_projected_anchors']
+    elif fault == 'boolean_false_projection_count':
+        grid['invented_or_projected_anchors'] = False
+    elif fault == 'float_zero_projection_count':
+        grid['invented_or_projected_anchors'] = 0.
+    elif fault == 'negative_projection_count':
+        grid['invented_or_projected_anchors'] = -1
+    elif fault == 'nonzero_projection_count':
+        grid['invented_or_projected_anchors'] = 1
     elif fault == 'noninteger_qualified_index':
         grid['qualifying_local_four_bar_start_indices'].append(3.)
     before_grid, before_pcm = copy.deepcopy(grid), vocals.tobytes()

@@ -8862,3 +8862,19 @@ full vocal EOF, eight bars, one uniform gain, both peak ceilings, waveform and
 cleanup checks are required. Long-opening WAV/MP3 M/S remain measured advisories.
 This is an estimated-activity preservation rule, not lyrics/word/section truth
 or a professional listening verdict. Fresh155 controls and real16 remain pending.
+
+
+## Fix a producer-schema mismatch in the adjacent pickup predicate
+
+Case16 run38908074914 stopped before media at155 controls:153passed and2failed.
+The new selector compared invented_or_projected_anchors to BooleanFalse, while
+the unchanged real grid producer emits an integer count0. This was a runtime
+schema bug; the positive and second-guard tests correctly exposed the refusal.
+The predicate now requires typeint and value0. BooleanFalse and floating0.0
+are explicitly tested as invalid. All existing source, adjacency, phase, onset
+and repeated earlier-activity guard requirements remain unchanged. The canonical
+grid producer, canonical source/tests, cue/rhythm thresholds, body processing
+and all other renderer functions are unchanged. The earlier source review missed
+the producer-type distinction; retain the failed run rather than recasting it as
+an audio test. No song was rendered in that failure. Fresh160 controls and real
+case16 pickup/body/reference/EOF/peak/cleanup verification remain pending.
