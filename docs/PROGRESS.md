@@ -8115,3 +8115,15 @@ source review caught the missing trusted loader name before publication; it is
 fixed with an unmocked loader regression. Cloud controls and actual render are
 pending. Current full-EOF outro remains explicit; third-chorus cut is separate.
 No finished music, musical phase, universal support or merge approval claimed.
+
+
+## 16 October: overlap regression fixture correction before media
+
+Actual38838979623 atf4be071 passed30controls and failed one new synthetic
+overlap fixture. The fixture unintentionally contained a full reference line,
+whose correctly longer extent blocked the expected touching partial. The
+implementation returned the correct nonoverlapping result for that input.
+Two unobserved fourth reference tokens now make the intended partial-only
+scenario explicit. Expected overlap/touch/later assertions and all production
+code remain unchanged. Replay, media admission and rendering were not reached;
+no audio was processed. Fresh controls and actual rendering remain required.
