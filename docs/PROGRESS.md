@@ -7913,3 +7913,28 @@ saved hashes, accepted references and finite minus3dB peaks enter the private
 audio artifact; an incomplete cohort still makes the workflow fail. No model,
 inference or provider request occurs.206 controls gate all media admission.
 These are engineering checks, not musical approval or a claim of30 passes.
+
+## 16 October: connect actual lyric evidence for the extended opening
+
+User corrected case17: introductory material precedes the main beat around50s.
+The old vocal-occupancy/earlier-voice veto does not distinguish a preamble from
+a verse. This bounded case17 inspection measures actual held stems and invokes
+the existing genuine sound-gated Whisper word worker. No50s cue is hardcoded.
+Catalogue lyrics are a text reference only: their shorter recording clock is
+not transferred to the uploaded file. Ordered lexical matches retain repeated
+alternatives; none supplies chorus identity or render authority by itself.
+
+The user also permits an outro after chorus3. That needs an explicit versioned
+after_third_chorus edit/reference policy; the current full-EOF renderer remains
+unchanged. Existing full-song preparation remains a separate behavior.
+The chorus3 exit sweep belongs in the second half of its final bar. The next
+downbeat starts exactly8 instrumental outro bars with no gap or extra bar;
+another sweep belongs inside outro bar8. Their sum participates in the same
+uniform-gain true-peak ceiling. These are requirements, not rendered evidence.
+
+Current30 baseline uses the previous cue/ending policy. This additive inspection
+does not make that batch lyric-driven, qualify a chorus detector, or activate
+automatic preamble removal. New models are not introduced: the existing pinned
+Turbo and sound-gate models are acquired afresh on the ephemeral Ubicloud runner.
+Fresh runtime outcomes remain pending. No API key, audio upload, new provider
+submission, limiter, compression, merge clearance or professional review claim.

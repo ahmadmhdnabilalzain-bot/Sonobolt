@@ -1,0 +1,34 @@
+{
+  "files": {
+    ".github/workflows/playlist24-entry-evidence.yml": {
+      "bytes": 8131,
+      "sha256": "f0fc74665ea56a9a995b8555461980b90fffdc92266dacafdaf04262cb1b56eb"
+    },
+    "development/playlist24-engine/entry_lyrics.py": {
+      "bytes": 11954,
+      "sha256": "bf8b717c73e55b288e3734f80f8bee40b011e272df8f4baec70103ba8e062ddb"
+    },
+    "development/playlist24-engine/entry_measurement.py": {
+      "bytes": 10103,
+      "sha256": "509d3904c9292bcd5036ec1e5104d88515701e747653aa187def7a47a0e31ddb"
+    },
+    "development/playlist24-engine/test_entry_lyrics.py": {
+      "bytes": 8365,
+      "sha256": "c07939453ad27d60f259a5d9e71442a964df25a0e35b1d7c905f455e5f5654fc"
+    },
+    "development/playlist24-engine/test_entry_measurement.py": {
+      "bytes": 7901,
+      "sha256": "2bb864d72db14ff884689cc3c485c2db863926a69bc118d3a0c16814344e71d3"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 671860,
+      "sha256": "948eb8db10e3f07d274f44b65b53974a180713b080881a366e0334db0737c5b4"
+    }
+  },
+  "musical_acceptance": false,
+  "order": 17,
+  "parent": "e3e6b833ffa2c7542909546a4420332650ef299a",
+  "professional_qualified": false,
+  "renderer_activation": false,
+  "schema": "playlist24-focused-entry-evidence-v1"
+}
