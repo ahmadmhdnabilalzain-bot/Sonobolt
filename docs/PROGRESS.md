@@ -8672,3 +8672,23 @@ master change against baseline, including any attenuation of the song body.
 No automatic winner or general production policy is selected. Fresh112-control
 and actual trial results remain pending; no musical or merge clearance follows
 from source review. The default after-third-chorus requirement is not closed.
+
+
+## 16 October: preserve a red gain-pilot gate; repair only its test fixture
+
+Run38892525327 at125d7dd failed before any media admission or audio trial.
+Of112 unique controls,111 passed: all98 existing controls, all11 gain-component
+controls and two driver controls. One driver negative test tried to replace its
+own synthetic RESULT through R.save_json, whose exclusive-create contract
+correctly raised FileExistsError before the negative verifier was exercised.
+The final missing-preflight error is a cleanup-step cascade, not a render result.
+The failed guards retain exact launch hashes/limits and raw streams; absent
+success-only final/stream fields are not assumed. Source-only peers missed this
+test-lifecycle defect; their earlier acceptance is not runtime acceptance.
+
+The successor changes one fixture-writing line to an explicit overwrite of that
+owned pytest temporary RESULT. Production exclusive writes, runtime renderer,
+reference, driver, all four negative predicates and112-case gate remain intact.
+The workflow only advances its reviewed parent and manifest. A fresh112-case
+cloud run and five actual trial outcomes remain required. Nothing is merged,
+and no DSP/gain/level result is claimed from this failed pre-media attempt.

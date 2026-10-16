@@ -306,3 +306,10 @@ define a universal loudness target or compression rule. Source-only component
 review is accepted; fresh cloud controls/audio comparison remain necessary.
 The12dB cap and trial values are engineering choices, not user-specified levels
 or asserted music-production standards.
+
+
+DJAI-025/026/035/036 verification update: the first112-control gain pilot was
+111 pass/1 fixture failure before media. Correct only the synthetic test's owned
+JSON rewrite; preserve production exclusive writes, negative verification and
+all source/peak/reference guards. Failed receipt remains evidence. Fresh exact
+successor CI/controls/actual audio are required; source review is not clearance.

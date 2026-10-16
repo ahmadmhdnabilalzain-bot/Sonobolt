@@ -27,7 +27,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='0dde692b1b9acb6715821965df2e80f7a315d55a';name='development/playlist24-engine/GENERATED-OUTRO-GAIN-PILOT-MANIFEST.json'
+          parent='125d7dd44ae142577b8aac9f22db5cd706a973cd';name='development/playlist24-engine/GENERATED-OUTRO-GAIN-PILOT-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}

@@ -112,7 +112,7 @@ def test_reference_peak_body_and_source_proofs_are_required_independently(tmp_pa
             samples,rate=sf.read(render/'export/full.wav',dtype='float32',always_2d=True);samples[9000,0]+=.01
             sf.write(render/'export/full.wav',samples,rate,subtype='FLOAT');q['exports']['full.wav'].update(c.R.identity(render/'export/full.wav'))
             q['mastering']['pcm_audit']['output_file_sha256']=q['exports']['full.wav']['sha256']
-        c.R.save_json(render/'export/RESULT.json',q)
+        (render/'export/RESULT.json').write_text(json.dumps(q)+'\n',encoding='utf8')
         with pytest.raises(ValueError):c.verify(render,n,p,None,npth.parent/'source.wav')
     with (npth.parent/'guitar.wav').open('ab') as stream:stream.write(b'changed')
     with pytest.raises(ValueError,match='common_role_changed'):c.pilot(jp,npth,pp,tmp_path/'must-not-run')

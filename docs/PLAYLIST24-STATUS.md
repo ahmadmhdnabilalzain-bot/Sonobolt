@@ -66,3 +66,13 @@ Next bounded test: explicit generated-outro-bed gain trials0,+1.5,+3,+4.5,+6dB
 on existing05, preserving source body, vocals, FX and one final uniform master.
 Source and driver controls total112; actual results remain pending. This does
 not increase the20 unique recorded-export count or accepted-track count.
+
+
+## Gain-pilot pre-media correction
+
+The first run38892525327 passed111 of112 controls and stopped on a synthetic
+fixture rewrite through an exclusive production writer. No song or stem was
+admitted and no audio trial ran. The successor fixes only that fixture line;
+the runtime,112 controls and negative predicates remain. New actual verification
+is pending. Verified waveform0dde and20 historical export-order counts remain
+separate from this unfinished gain comparison.
