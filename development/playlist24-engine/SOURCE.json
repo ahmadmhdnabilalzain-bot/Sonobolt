@@ -18,6 +18,14 @@
   "network_acquisition_in_adapter": false,
   "professional_qualified": false,
   "reused_files": {
+    "development/lyric-section-agent/labelled_match.py": {
+      "bytes": 15715,
+      "sha256": "732e3023cc14aef71b92f052d047c7b34d2a5083012849897f1ad135b0d57153"
+    },
+    "development/lyric-section-agent/replay_recovered_reference.py": {
+      "bytes": 12294,
+      "sha256": "1fa4e6fec9403da35638ea929855badb3c03ea3287a9d4e8f9d88cfb3cb5378f"
+    },
     "development/mvsep-intro-loop/runner.py": {
       "bytes": 17113,
       "sha256": "d6ed5ca33064ad975373d01c82e32f2aa874f764f48259b64ddce0545ec82854"
@@ -47,8 +55,8 @@
       "sha256": "2760c25842b147fd9f15a7f6a453c060310aede494b95de3630a0ae7ed05354b"
     },
     "development/playlist24-engine/check_cut_window.py": {
-      "bytes": 3676,
-      "sha256": "53a3b9240ebcfcb64394982329ed33a393da37649fd03a10eaf14190edcb9278"
+      "bytes": 3923,
+      "sha256": "fca0e25cbfb539f99f05610d54cb016d09dd3441f5da14a96f907a82724e569c"
     },
     "development/playlist24-engine/diagnose_dbn.py": {
       "bytes": 22190,

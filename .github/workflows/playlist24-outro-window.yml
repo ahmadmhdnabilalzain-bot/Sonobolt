@@ -2,6 +2,7 @@ name: Correct selected chorus cut bounds and render the actual track
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
+    paths: [development/playlist24-engine/RECOVERED-REFERENCE-MANIFEST.json]
 permissions:
   contents: read
   actions: read
@@ -26,7 +27,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='81466eedcfd24ea415df47d2ea9d4334c2ebf7a3';name='development/playlist24-engine/OUTRO-WINDOW-MANIFEST.json'
+          parent='81cae93adf8c0f3846a09f866309415646cf5556';name='development/playlist24-engine/RECOVERED-REFERENCE-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}

@@ -178,3 +178,12 @@ and the original full transcript; completing ASR alone is not a cue pass.
 DJAI-047: a later repeat of the same words cannot extend a selected chorus.
 The outro proposer and renderer must use the same source-bound section window,
 and a corrected proposal must pass the actual consumer before costly rendering.
+
+
+### Match the observed first words without requiring an entire flawless ASR line
+
+DJAI-047: an explicit exact opening prefix may locate an observed first word
+only when it belongs uniquely to that source line and at least two later
+canonical complete lines support the order. Word-boundary aliases retain exact
+whole-line letters. Reconstruct original full/context evidence and preserve
+the selected chorus before any real render; do not synthesize ASR proof.

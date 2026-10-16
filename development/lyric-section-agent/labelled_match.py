@@ -20,7 +20,7 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
     require(reference.get('schema')=='labelled_lyric_reference_v1' and type(reference.get('reference_id')) is str)
     require(type(reference.get('source_url')) is str and reference['source_url'].startswith('https://'))
     sections=reference.get('sections');require(type(sections) is list and 0<len(sections)<=100)
-    specs=[];partials={};aliases=[];numbers=[];ids=[]
+    specs=[];partials={};aliases=[];prefixes={};numbers=[];ids=[]
     for si,section in enumerate(sections):
         require(type(section.get('section_id')) is str and type(section.get('label')) is str and positive(section.get('occurrence')))
         ids.append(section['section_id']);lines=section.get('lines');require(type(lines) is list and 0<len(lines)<=500)
@@ -38,6 +38,10 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
                 require(type(a) is int and type(b) is int and type(count) is int and 0<=a<b<=line['token_count'])
                 require(b-a==count and 3<=count<=5 and count<line['token_count'] and sha(chunk.get('normalized_tokens_sha256')))
                 key=(si,n,n,count,chunk['normalized_tokens_sha256']);partials.setdefault(key,[]).append([a,b])
+            if 'opening_prefix' in line:
+                prefix=line['opening_prefix'];require(line is lines[0] and 'word_boundary_alias' not in line and type(prefix) is dict and set(prefix)=={'normalization','token_count','normalized_tokens_sha256','minimum_later_full_lines'})
+                require(prefix['normalization']=='canonical_lyric_tokens_v1' and type(prefix['token_count']) is int and prefix['token_count']==3 and sha(prefix['normalized_tokens_sha256']) and type(prefix['minimum_later_full_lines']) is int and prefix['minimum_later_full_lines']==2)
+                key=(si,n,n,3,prefix['normalized_tokens_sha256']);require(key in partials and [0,3] in partials[key]);prefixes[key]=prefix
         for pair in section.get('adjacent_pairs',[]):
             a,b=pair.get('first_line'),pair.get('last_line');require(a in local and b in local and local.index(b)==local.index(a)+1)
             require(positive(pair.get('token_count')) and pair['token_count']<=256 and sha(pair.get('normalized_tokens_sha256')))
@@ -45,6 +49,10 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
     require(len(set(ids))==len(ids) and numbers==sorted(set(numbers)) and len(numbers)<=500)
     require(len({alias[3] for alias in aliases})==len(aliases)) # A joined alias cannot name multiple reference lines.
     full_specs=specs.copy();specs.extend(partials)
+    owners3={}
+    for si,first,last,count,digest in specs:
+        if count==3:owners3.setdefault(digest,set()).add((si,first,last))
+    active_prefixes={key for key in prefixes if owners3[key[4]]=={key[:3]} and {tuple(v)for v in partials[key]}=={(0,3)}}
     require(type(analyses) is list and 0<len(analyses)<=8);hits=[];analysis_ids=[]
     for a in analyses:
         body=a['raw_bytes'];pin=a['raw_identity'];require(type(body) is bytes and len(body)<=8*1024**2 and identity(pin))
@@ -63,12 +71,13 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
                 start,end=offset+round(words[i][1]*rate),offset+round(words[i][2]*rate)
                 require(0<=start<end<=frames)
                 partial=partials.get((si,first,last,count,digest))
+                prefix=(si,first,last,count,digest) in active_prefixes
                 hits.append({'section_index':si,'reference_line_range':[first,last],'normalized_tokens_sha256':digest,
-                    'match_kind':'partial_line' if partial else ('full_line' if first==last else 'adjacent_pair'),
+                    'match_kind':'opening_prefix' if prefix else ('partial_line' if partial else ('full_line' if first==last else 'adjacent_pair')),
                     'reference_token_ranges':partial,
                     'start_word_interval_frames':[start,end],'matched_extent_frames':[start,offset+round(words[i+count-1][2]*rate)],
                     'proof':{'analysis_id':a['id'],'raw_report_identity':pin,'source_identity':a['source_identity'],'offset_frames':offset,
-                        'accepted_token_range':[i,i+count],'reference_line_range':[first,last]}})
+                        'accepted_token_range':[i,i+count],'reference_line_range':[first,last],**({'source_first_word_observed':True,'prefix_token_count':3}if prefix else {})}})
                 require(len(hits)<=30000)
         joined={}
         for count in {n for alias in aliases for n in range(alias[4],alias[5]+1)}:
@@ -106,21 +115,26 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
         lower=anchors[max(prior)][1] if prior else -1;upper=anchors[min(later)][0] if later else frames+1
         for c in candidates:
             start,end=c['start_word_interval_frames'];c['start_word_interval_seconds']=[start/rate,end/rate]
+            opening=[h for h in rows if h['reference_line_range']==[lines[0],lines[0]] and start<=h['start_word_interval_frames'][0]<=end and h['match_kind']!='partial_line']
+            prefix_only=bool(opening) and all(h['match_kind']=='opening_prefix' for h in opening)
             c['within_unique_neighbor_bounds']=lower<start<upper;cursor=start;support=[];matched=[]
             for line in lines:
                 matches=[h for h in rows if h['reference_line_range']==[line,line] and cursor<=h['start_word_interval_frames'][0]<upper]
                 if line==lines[0]:matches=[h for h in matches if h['start_word_interval_frames'][0]<=end]
+                if prefix_only:matches=[h for h in matches if h['match_kind']==('opening_prefix' if line==lines[0] else 'full_line') and h['matched_extent_frames'][1]<=upper]
                 if matches:
                     h=min(matches,key=lambda h:h['start_word_interval_frames']);support.append(line);cursor=h['matched_extent_frames'][1]
                     matched.append({'reference_line':line,'start_word_interval_frames':h['start_word_interval_frames'],
                         'matched_extent_frames':h['matched_extent_frames'],'match_kind':h['match_kind'],
                         'reference_token_range':h['reference_token_ranges'][0] if h['reference_token_ranges'] else None,'proof':h['proof']})
             c['ordered_matched_lines']=support;c['ordered_line_support_count']=len(support);c['ordered_line_matches']=matched
+            if prefixes:
+                c['opening_uses_explicit_prefix']=prefix_only;c['opening_prefix_later_full_line_count']=sum(h['reference_line']>lines[0] and h['match_kind']=='full_line' for h in matched)
             if aliases:
                 opening=[h for h in rows if h['reference_line_range']==[lines[0],lines[0]] and start<=h['start_word_interval_frames'][0]<=end]
                 c['opening_uses_word_boundary_alias']=bool(opening) and all(h['match_kind']=='word_boundary_alias' for h in opening)
                 c['alias_opening_has_later_canonical_full_line_support']=any(h['reference_line']>lines[0] and h['match_kind']=='full_line' for h in matched)
-        eligible=[c for c in candidates if c['within_unique_neighbor_bounds'] and (not c.get('opening_uses_word_boundary_alias') or c['alias_opening_has_later_canonical_full_line_support'])]
+        eligible=[c for c in candidates if c['within_unique_neighbor_bounds'] and (not c.get('opening_uses_word_boundary_alias') or c['alias_opening_has_later_canonical_full_line_support']) and (not c.get('opening_uses_explicit_prefix') or c['opening_prefix_later_full_line_count']>=2)]
         best=max([c['ordered_line_support_count'] for c in eligible],default=0)
         winners=[c for c in eligible if c['ordered_line_support_count']==best];opening=s['lines'][0]['normalized_tokens_sha256']
         selected=winners[0] if len(winners)==1 and (len(owners[opening])==1 or prior or later) else None
@@ -139,4 +153,5 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
         'catalog_timestamps_used':False,'renderer_activation':False,'musical_acceptance':False,'professional_audio_review_passed':False,
         'limitations':['Exact token hashes can miss ASR substitutions; missing matches do not mean missing vocals.',
             'Partial-line phrases support order only; they cannot supply an unmatched opening timestamp or prove section completion.',
-            'Neighbor bounds and monotone line support are lexical estimates, not verified section ends, beat grids or musical roles.']}
+            'Neighbor bounds and monotone line support are lexical estimates, not verified section ends, beat grids or musical roles.',
+            *(['Explicit opening-prefix matches observe only the declared first three tokens, not the complete opening line; two disjoint later canonical full lines are required.']if prefixes else [])]}

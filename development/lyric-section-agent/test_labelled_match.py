@@ -135,3 +135,33 @@ def test_ambiguous_repeated_aliases_and_malformed_alias_schemas_refuse():
     for key,value in [('minimum_ASR_tokens',True),('minimum_ASR_tokens',1),('maximum_ASR_tokens',5),('joined_tokens_sha256','invalid'),('normalization','prefix'),('extra',1)]:
         bad=copy.deepcopy(reference);bad['sections'][0]['lines'][0]['word_boundary_alias'][key]=value
         with pytest.raises(ValueError):run(bad,rows)
+
+
+def with_prefix(reference):
+    line=reference['sections'][0]['lines'][0];phrase='quiet silver moon';line['partial_ngrams']=[{'token_start':0,'token_end':3,'token_count':3,'normalized_tokens_sha256':digest(phrase)}]
+    line['opening_prefix']={'normalization':'canonical_lyric_tokens_v1','token_count':3,'normalized_tokens_sha256':digest(phrase),'minimum_later_full_lines':2};return reference
+
+def test_explicit_first_three_tokens_and_two_later_full_lines_preserve_real_clip_clock():
+    reference=with_prefix(descriptor([('verse',1,['quiet silver moon returns again','morning breaks softly','we walk together'])]));row=analysis([(1,'quiet silver moon'),(3,'morning breaks softly'),(5,'we walk together')],kind='clip',offset=20*44100,name='shifted')
+    old=copy.deepcopy(reference);del old['sections'][0]['lines'][0]['opening_prefix'];assert run(old,[row])['sections'][0]['selected_candidate'] is None
+    result=run(reference,[row]);chosen=result['sections'][0]['selected_candidate'];assert chosen['start_word_interval_seconds']==[21.,21.2]
+    assert [m['match_kind']for m in chosen['ordered_line_matches']]==['opening_prefix','full_line','full_line'] and chosen['opening_prefix_later_full_line_count']==2
+    first=chosen['ordered_line_matches'][0];assert first['reference_token_range']==[0,3] and first['proof']['source_first_word_observed'] is True and first['proof']['prefix_token_count']==3 and first['proof']['raw_report_identity']==row['raw_identity']
+    assert result['renderer_activation'] is False and 'returns again' not in json.dumps(result)
+
+def test_missing_first_word_one_later_full_or_overlapping_context_cannot_select_prefix():
+    reference=with_prefix(descriptor([('verse',1,['quiet silver moon returns again','morning breaks softly','we walk together'])]))
+    for words in ([(10,'silver moon returns'),(12,'morning breaks softly'),(14,'we walk together')],[(10,'quiet silver moon'),(12,'morning breaks softly')],[(10,'quiet silver moon'),(12,'morning breaks softly'),(12,'we walk together')]):
+        assert run(reference,[analysis(words)])['sections'][0]['selected_candidate'] is None
+    partial=copy.deepcopy(reference);line=partial['sections'][0]['lines'][2];line.update(token_count=4,normalized_tokens_sha256=digest('we walk together outside'),partial_ngrams=[{'token_start':0,'token_end':3,'token_count':3,'normalized_tokens_sha256':digest('we walk together')}])
+    assert run(partial,[analysis([(10,'quiet silver moon'),(12,'morning breaks softly'),(14,'we walk together')])])['sections'][0]['selected_candidate'] is None
+
+def test_prefix_shared_with_other_reference_closing_tag_is_not_an_opening():
+    for closing in ('quiet silver moon','night quiet silver moon'):
+        reference=with_prefix(descriptor([('verse',1,['quiet silver moon returns again','morning breaks softly','we walk together']),('bridge',1,['another section starts',closing])]))
+        if closing.startswith('night'):reference['sections'][1]['lines'][1]['partial_ngrams']=[{'token_start':1,'token_end':4,'token_count':3,'normalized_tokens_sha256':digest('quiet silver moon')}]
+        result=run(reference,[analysis([(10,'quiet silver moon'),(12,'morning breaks softly'),(14,'we walk together')])]);assert result['sections'][0]['selected_candidate'] is None and not any(h['match_kind']=='opening_prefix' for h in result['line_matches'])
+    reference=with_prefix(descriptor([('verse',1,['quiet silver moon returns again','morning breaks softly','we walk together'])]))
+    for key,value in [('token_count',True),('token_count',4),('minimum_later_full_lines',1),('normalized_tokens_sha256','bad'),('normalization','fuzzy')]:
+        bad=copy.deepcopy(reference);bad['sections'][0]['lines'][0]['opening_prefix'][key]=value
+        with pytest.raises(ValueError):run(bad,[analysis([(10,'quiet silver moon')])])

@@ -8316,3 +8316,36 @@ baseline proposer and unchanged renderer validator, reproduces the refusal,
 then requires the corrected proposal to pass that same consumer. Actual audio
 construction still runs afterwards; no clocks, master levels or source-word
 evidence are relaxed. Fresh guarded output and independent review are pending.
+
+
+## 16 October: recovered source-reference openings and actual consumer checks
+
+Case25 cut-window workflow38847482405 completed its controls, old/new actual
+consumer check and real render, publishing audio. Independent export auditing
+is retained separately; this does not qualify universal musical judgment.
+
+The next two actual recordings have specific retained-word evidence:26 has
+an exact source-first three-token prefix and several later canonical full
+lines, while29 has an exact full-line compound split into two ASR tokens.
+Separately versioned descriptors preserve their original lyric references.
+The optional prefix requires a unique reference owner and at least two later
+ordered canonical full lines; a repeated closing phrase cannot become an
+opening. No missing first word or approximate spelling is manufactured.
+
+Case29 is excluded from the production render matrix: its13.40-second title
+call ends at14.58, with no accepted words until33.18 and independently retained
+low vocal-stem energy between17 and33 seconds. The alias remains research-only;
+later lyrics cannot qualify this isolated tag as the sustained main entry.
+
+The metadata replay joins the unchanged full transcript and separately retained
+context reports to their real source clocks, reproduces each unresolved old
+alignment, then requires a supported first main entry and unchanged selected
+third-chorus time before native audio admission. A Ubicloud job then calls
+the actual generic renderer with the corrected selected-window cut proposer.
+The actual metadata entry/outro consumers must accept the proposed bindings
+before the large native archive is downloaded. The checker preserves case25's
+explicit old-failure baseline and admits no-baseline validation for26 without
+inventing an expected failure. Case25 is also rerun on this same new
+matcher/source head as a regression.
+No new models, transcription or stem requests are needed. Fresh integrated
+outcomes remain pending; these source changes grant no musical or merge pass.
