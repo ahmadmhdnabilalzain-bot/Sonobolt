@@ -1,0 +1,347 @@
+{
+  "schema": "acoustic-opening-interpretation-v1",
+  "status": "metadata_diagnosis_complete_not_render_authority",
+  "run": {
+    "id": 38855413655,
+    "head_sha": "482a5af1c379b3e48d36a09b13034e46053d7b70",
+    "attempt": 1,
+    "conclusion": "success"
+  },
+  "input_identities": {
+    "forced": {
+      "bytes": 47966,
+      "sha256": "9a414ed10de5597e7bfbefd849bef881044bc9614db11c1991164d1a7df70f93"
+    },
+    "install": {
+      "bytes": 1277,
+      "sha256": "5a574309241bb5281b703d6e24f230221b2c88ac6f9b1a1ee5889d37321d6602"
+    },
+    "pilot": {
+      "bytes": 9399,
+      "sha256": "062a1b01bdecfe2a283013c00a6aca8ea1ba2a7e0fb9161bd5343d0574d57fa9"
+    },
+    "N": {
+      "bytes": 10486,
+      "sha256": "efcbd7244714a694301c95d30d7167f2d866bcf785b24e639492e82227c521b0"
+    },
+    "rescan": {
+      "bytes": 4206,
+      "sha256": "1e46af159b46110732f866d824aceed8621bf3a505fe26b3735c962987b2cb87"
+    },
+    "clip03": {
+      "bytes": 42601,
+      "sha256": "79c5787016e5220b4e027b483f4aae35e1965ce91b96ba88267eaee2b91dd34c"
+    },
+    "clip03_pipeline": {
+      "bytes": 42600,
+      "sha256": "3e97bcd52f51756cb0421cadc683bd8692c55e3e12bd7e98b6f17e2245f502dc"
+    },
+    "alignment": {
+      "bytes": 1313659,
+      "sha256": "d8bf6ccc93e0150b3934735daf105edb5041ef7143ffcc226b0a57f47cfb0fe0"
+    },
+    "generic": {
+      "bytes": 4070,
+      "sha256": "e2942ad5fa7f964b6051b4fb4a4fc453bbd87fcb951b27d73e2b3bcf2d0103d2"
+    },
+    "full": {
+      "bytes": 148811,
+      "sha256": "9fc69cfd535b49baf6865d72001d900fb161b5e8ade2c129985896d3c451e862"
+    },
+    "metric": {
+      "bytes": 41703,
+      "sha256": "50d93c2051777c7eae649071829ac5d81b6207f785d17d9cf4a4e17c9dc7e7ba"
+    },
+    "saved_rhythm": {
+      "bytes": 219341,
+      "sha256": "18b43f8ad3c22a14650eb82f38257324da22aecbee12e8017835e7b031288fd8"
+    },
+    "saved_cue": {
+      "bytes": 971,
+      "sha256": "773f17231503e7a9b2c4541a5c9b153f19eeb7cab2c34c7db7e6b51dcc8f01da"
+    },
+    "saved_export_result": {
+      "bytes": 822697,
+      "sha256": "207d4877e45f273f0102c8c61ee47bd43592eca6d420fd0aacf6dd1e02dabb3e"
+    }
+  },
+  "source_joins": {
+    "original": {
+      "bytes": 3793376,
+      "sha256": "d0a3cd7fc93187991266b6244c0b408fa0444950fd17179f43a9b196f0f7fb23"
+    },
+    "common_vocal": {
+      "bytes": 85724786,
+      "sha256": "acf32e60986a4509d6a751281557c8c17b061cff754d5059cf5150614da7c056"
+    },
+    "common_source": {
+      "bytes": 85724786,
+      "sha256": "142f14d345eb04f31618dd2de92c624740eedc7edbb9cce2582ed315e2f69fda"
+    },
+    "frames": 10715584,
+    "rate_hz": 44100,
+    "all_original_N_vocal_clip_metric_and_code_joins_checked": true,
+    "clip_copy_and_pipeline_JSON_semantically_equal": true,
+    "clip_copy_has_distinct_serialization_identity": true
+  },
+  "text_fit": {
+    "target_mean": -1.1389027005934622,
+    "decoy_means": [
+      -5.024322140496224,
+      -4.986938159228885,
+      -7.9627653625793755
+    ],
+    "target_minus_best_decoy": 3.8480354586354224,
+    "existing_margin_threshold": 0.5,
+    "existing_status": "UNSUPPORTED",
+    "sole_failed_distinction_predicate": "tiny_word_span_count==0",
+    "tiny_words": [
+      {
+        "index": 0,
+        "characters": 1,
+        "emission_span": [
+          89,
+          90
+        ],
+        "parent_seconds": [
+          8.78,
+          8.8
+        ],
+        "minimum_character_posterior": 0.8987589469665074
+      },
+      {
+        "index": 19,
+        "characters": 1,
+        "emission_span": [
+          638,
+          639
+        ],
+        "parent_seconds": [
+          19.759999999999998,
+          19.78
+        ],
+        "minimum_character_posterior": 0.9748540066453562
+      }
+    ],
+    "first_forced_peak_seconds": [
+      8.78,
+      8.8
+    ],
+    "line3_forced_seconds": [
+      17.8,
+      20.4
+    ],
+    "greedy_word_multiset_overlap": [
+      8,
+      22
+    ],
+    "interpretation": "Strong preference over specified fixed decoys supports supplied-text fit, not every-word truth or physical word duration. One20ms high-posterior emission for a one-character word is compatible with peaky CTC; preserve existing refusal."
+  },
+  "old_ASR_correction": {
+    "full_first_window": {
+      "seconds": [
+        0,
+        30
+      ],
+      "status": "not_attempted_low_vocal_evidence",
+      "PANN_max": 0.19057266414165497,
+      "accepted_words": 0
+    },
+    "line3_origin": "context-03 shifted15..45s isolated-vocal crop; NOT full-song ASR",
+    "context_parent_frames": [
+      661500,
+      1984500
+    ],
+    "raw_clip_frames": 1323000,
+    "source_offset_seconds": 15,
+    "line3_exact_raw_word_range": [
+      0,
+      7
+    ],
+    "line3_parent_extent_seconds": [
+      15,
+      20.52
+    ],
+    "first_two_word_intervals": [
+      {
+        "index": 0,
+        "parent_seconds": [
+          15.0,
+          16.2
+        ],
+        "uncalibrated_decoder_score": 0.03660397604107857
+      },
+      {
+        "index": 1,
+        "parent_seconds": [
+          16.2,
+          18.0
+        ],
+        "uncalibrated_decoder_score": 0.9831209182739258
+      }
+    ],
+    "first_word_starts_at_clip_edge": true,
+    "inference": "15.0 physical onset is dubious: first word absorbs1.2s with score0.036604, next spans1.8s; forced start+2.8s is not demonstrated clock drift. Later line3 words/end broadly agree."
+  },
+  "bar_evidence": {
+    "source_clock": "normalized full-source44100Hz, zero time origin; original source identity kept separately",
+    "checkpoint": {
+      "bytes": 8451101,
+      "sha256": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b",
+      "profile": "small0"
+    },
+    "official_DBN_constraints": {
+      "beats_per_bar": [
+        3,
+        4
+      ],
+      "min_bpm": 55.0,
+      "max_bpm": 215.0,
+      "transition_lambda": 100,
+      "fps": 50
+    },
+    "metric_resolution": "unresolved",
+    "meter_verified": false,
+    "containing_first_peak_bar": {
+      "frames": [
+        306936,
+        405720
+      ],
+      "seconds": [
+        6.96,
+        9.2
+      ]
+    },
+    "nearby_downbeat_frames": [
+      209034,
+      306936,
+      405720,
+      503622,
+      601524,
+      699426
+    ],
+    "nearby_downbeat_seconds": [
+      4.74,
+      6.96,
+      9.2,
+      11.42,
+      13.64,
+      15.86
+    ],
+    "median_local_bar_frames": 97902,
+    "maximum_local_relative_width_difference": 0.009009009009008917,
+    "next_bar_starts_seconds": 9.2,
+    "peak_to_next_bar_margin_seconds": 0.41999999999999993,
+    "original_quiet_to_sustained_vocal_interval": "not available in inspected metadata; fresh cloud measurement needed"
+  },
+  "action": {
+    "first": "Use/verify the already-rendered source-bound05 full-song engineering candidate as the smallest route toward one reviewable intro: counted cue9.20s and genuine0.60s source pickup under final generated bar8. Do NOT move it to6.96s solely because a word lies in that bar, and do not remove the existing CTC tiny-span refusal. Parent can locate its pinned media in original retained cohort artifact without a new model/transcription/render. Fresh byte readback/listening remains necessary before accepting the intro.",
+    "if_existing_candidate_still_disputed": "One existing unprompted djai.turbo_probe_worker call on exact isolated-vocal7.00..20.52s crop (frames308700..904932), supervised via jobs.run_worker with checkpoint_profile=prequantized-int8, result_name=turbo-probe.json, timeout600/memory3072. No reference/initial prompt/language override; preserve separate source SHA/offset report. This moves old line3 away from a15s left edge without a new model type/provider.",
+    "diagnostic_boundary": "This resource probe openly bypasses outerPANN/silence gates but retains upstream decoder and inspect_decoded_segments acceptance. It is not a public-gate pass or production activation. The old full0..30 window was never attempted at PANNmax0.190573<.2.",
+    "bar_level_precision": "The requested product can use estimated bar-level pickup construction without certified20ms word duration. Existing RMS onset8.60 and CTCpeak8.78 support the same pickup region; neither proves exact phoneme boundaries. A quiet-to-sustained onset interval can be measured only if needed; no new bar schema/policy is required merely to reevaluate this saved candidate.",
+    "no_fabricated_semantic_candidate": "The current R candidate uses actual vocal RMS and saved BeatThis rhythm, not F/model text-fit or labelled_section selection. F is an external corroborating diagnostic only; do not claim it feeds current editing."
+  },
+  "primary_sources": [
+    {
+      "url": "https://docs.pytorch.org/audio/2.8/tutorials/ctc_forced_alignment_api_tutorial.html",
+      "finding": "No word-boundary training labels, ambiguous CTC blank ownership and peaky nonblank spans do not certify label duration."
+    },
+    {
+      "url": "https://arxiv.org/abs/2406.02560",
+      "finding": "Fine-grained peakyCTC alignment limitation shown on speech; not validation on singing."
+    }
+  ],
+  "local_scope": "Only retained JSON scalar/hash and exact Git source inspection plus public primary documentation; no target imports/tests/audio/DSP/model/emission-array execution/downloads. No private lyric plaintext stored.",
+  "renderer_activation": false,
+  "physical_cue_activation": false,
+  "musical_acceptance": false,
+  "professional_audio_review_passed": false,
+  "saved_existing_candidate": {
+    "status": "rendered_engineering_candidate",
+    "input_PCM_file_identities_equal_current_N": true,
+    "rhythm": {
+      "schema": "complete/analysis.rhythm",
+      "method": "Beat This! small0, CPU, no DBN; local checkpoint.",
+      "source_sha256": "142f14d345eb04f31618dd2de92c624740eedc7edbb9cce2582ed315e2f69fda",
+      "identity": {
+        "bytes": 219341,
+        "sha256": "18b43f8ad3c22a14650eb82f38257324da22aecbee12e8017835e7b031288fd8"
+      }
+    },
+    "policy": {
+      "review_policy": "reference_engineering",
+      "tail_policy": "terminal_endpoint",
+      "grid_policy": "local_observed"
+    },
+    "source_cue_frame": 405720,
+    "source_cue_seconds": 9.2,
+    "source_RMS_onset_frame": 379260,
+    "source_RMS_onset_seconds": 8.6,
+    "pickup_frames": 26460,
+    "source_pickup_seconds": [
+      8.6,
+      9.2
+    ],
+    "RMS_earlier_guard": {
+      "audit_windows_are_not_asserted_bars": true,
+      "limitations": "A short effect plus later singing can conservatively mimic sustained activity; absence is not proven.",
+      "method": "same50ms stem activity and four-group occupancy; actual beat endpoints only",
+      "status": "no_earlier_sustained_activity_found",
+      "word_onset_verified": false
+    },
+    "RMS_threshold": 0.021013604537894786,
+    "RMS_strongest99": 0.33304318781179404,
+    "intro_bars": 8,
+    "intro_frames": 784098,
+    "intro_seconds": 17.78,
+    "final_intro_bar_output_seconds": [
+      15.56,
+      17.78
+    ],
+    "pickup_output_seconds": [
+      17.18,
+      17.78
+    ],
+    "forced_first_peak_output_seconds": [
+      17.36,
+      17.380000000000003
+    ],
+    "inserted_gap_frames": 0,
+    "postcue_PCM_identity_before_gain": true,
+    "source_original_last_protected_pickup_exact": false,
+    "protected_tail_frames": 26460,
+    "pickup_formula_source_inspection": "fade_melody_preroll retains original source samples for entire protected26460-frame tail; assemble_prefix adds them under outgoing base+effect, hence mixture is not sample-equal to original alone except at counted handoff. Only128-frame source head fade is at6.98s, well before8.60s protected onset.",
+    "reference_status": "passed_reference_engineering_contract",
+    "reference_inputs_unchanged": true,
+    "whole_reference_matched": true,
+    "original_source_EOF_vocal_component_preserved_frames": 10715584,
+    "reference_original_EOF_edge_matched": true,
+    "unchanged_body_frames_verified_under_uniform_gain": 9897804,
+    "master_gain_linear": 0.3589219346450052,
+    "master_method": "whole_file_constant_peak_normalization",
+    "compression_or_limiting": false,
+    "exports": {
+      "full.mp3": {
+        "bytes": 10491864,
+        "sha256": "069ab4873b6ba33b57e15f8c30fbf3a43c9ed6b1d9aff4663e11f8666886cddd",
+        "true_peak_dbfs": -3.2
+      },
+      "full.wav": {
+        "bytes": 92511304,
+        "sha256": "1d6e1fb036fbeff606cda7694304bb60e55abccb2a24f60f64cbc4c8d1ea47a3",
+        "true_peak_dbfs": -3.2
+      }
+    },
+    "audio_bytes_independently_rehashed_or_listened_here": false,
+    "F_is_not_consumed_by_this_existing_renderer": true,
+    "after_third_chorus_cut_implemented_by_this_saved_output": false,
+    "limitations": "This existing full-EOF candidate predates semantic after-third-chorus cut route. It is a technical pickup/intro reference, not complete latest outro compliance or listening acceptance."
+  },
+  "interpretation_correction": {
+    "superseded_report": {
+      "bytes": 8941,
+      "sha256": "e917be6167fe68d9364fea9ddb66e3fa0142d654aaf2187abbc6ebf7b2f94bf2"
+    },
+    "correction": "Earlier recommendation overstated next-bar/pickup as a defect. Standing plan explicitly permits genuine pickups beneath introbar8 with counted downbeat atbar9. Containing-word-bar6.96 is an engineering convention, not musical truth overriding existing9.20 counted cue."
+  }
+}

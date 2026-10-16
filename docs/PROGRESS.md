@@ -8514,3 +8514,43 @@ evidence/playlist24/20261016/ with their original byte hashes, including failed
 attempts. They preserve the actual run/head, scoped checks and limits in the
 GitHub source history rather than relying on a laptop-only report or the Actions
 artifact retention period. They contain no media, model, credential or lyric text.
+
+
+## 16 October: current rendered transition and recovered full-song candidates
+
+At head482a5af1, source CI38855417673 passed Linux and Windows. Actual
+Enter Sandman run38855413620 passed76 controls and produced verified WAV/MP3
+files. Its declared20ms vocal release occupies248.38-248.40 source seconds,
+after the protected selected-chorus words and before the next estimated pickup.
+The source-prefix/body edit ranges are explicit; the edited tail does not claim
+the former unedited-vocals-through-cut invariant. Both exports measure-3.1dBTP
+under one uniform-6.1dB gain. Independent review is retained in
+evidence/playlist24/20261016/outro-physical-38855413620-actual-review.json.
+This is technical construction evidence, not listening or section-end truth.
+
+The same-head acoustic pilot38855413655 passed13 controls, the exact-model
+loader smoke and the actual shared-emission target/three-decoy comparison.
+The target margin is3.848035. Activation still refuses because two one-character
+words have only20ms nonblank spans. Guided CTC spikes are not reliable word
+duration labels. The old conflicting15.0s line onset is the left edge of a
+shifted15-45s ASR crop with a low-scoring first word, not independent evidence
+of a full-recording clock error. The original refusal is retained unchanged.
+
+An audit of historical run38826009227 found16 existing full-song engineering
+exports and14 refused cases, not zero files. Their uploaded-original identities
+join the current source pins. All16 have successful original render/cleanup
+guards, eight-bar construction, reference and saved-vocal EOF records, one
+constant gain and peak reports. Only02/07/09/19 pass both old M/S advisories.
+These historical files are not fresh-head, after-third-chorus or musical
+acceptance. The exact30-row inventory and current official audio-artifact
+availability snapshot are retained alongside the two actual reviews.
+
+The next narrow workflow replays existing case05's supported full-song profile:
+saved BeatThis intro and ending clocks, measured vocal activity, genuine pickup,
+reference_engineering review, terminal_endpoint tail and local_observed grids.
+No model, ASR, separator, renderer or cue-policy code is added. This separately
+authorized full-song mode does not satisfy the after-third-chorus default.
+The historical cue9.20s preserves original8.60-9.20s pickup beneath intro bar8;
+moving it merely to contain an acoustic word peak would change that arrangement.
+Fresh controls, source/PCM readback, rendering and independent actual review
+on the successor head remain pending. No merge or professional acceptance.

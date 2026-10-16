@@ -234,3 +234,24 @@ adds one officially observed public download host while retaining exact asset
 hashes, performs a safe CPU loader/synthetic check before audio transfer, and
 records installation diagnostics. This dependency failure is not evidence for or
 against vocal-alignment quality. Model output and a production cue remain unverified.
+
+
+DJAI-018/019/043/047 clarification: retain the user's Genius method: credible
+published section labels followed by actual-recording word crossmatching.
+Missing or clip-edge-biased ASR times do not invalidate a labelled reference.
+Preserve source labels, repeated occurrence order and uploaded-edition timing
+separately. Acoustic alignment remains a diagnostic until its own gates pass.
+
+DJAI-015/018/019 implementation clarification: the labelled-entry adapter's
+containing-word-bar convention is not universal musical authority over the
+existing pickup-capable renderer. A genuine source pickup can occupy bar8
+before the counted entry, with no gap or extra intro bar. The case05 replay
+keeps that existing RMS/grid route; it does not change labelled-entry defaults,
+waive the acoustic refusal or claim an independently verified musical downbeat.
+
+DJAI-022/024/035/036 update: the16 recovered historical full-song candidates
+are recorded with their refusals/advisories and producer identity. They are
+separate from after-third-chorus edits and current-head acceptance. The next
+one-case current-source replay reuses both saved clocks and the old successful
+terminal_endpoint profile. Source-only publication or green controls cannot
+substitute for fresh exported audio, independent verification or listening.

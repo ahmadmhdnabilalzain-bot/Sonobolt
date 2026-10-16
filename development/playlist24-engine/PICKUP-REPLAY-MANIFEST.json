@@ -1,0 +1,39 @@
+{
+  "files": {
+    ".github/workflows/playlist24-existing-pickup.yml": {
+      "bytes": 31337,
+      "sha256": "d930008158071e3a87a1f28d709e167deb9cf7b82cf2a4425e05ac1c885092a3"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 710147,
+      "sha256": "7dad2a8d98455c14abf5ed148c8fb6f9ea40dc8bdaa113ad2390fd944cda70f2"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 24201,
+      "sha256": "789331a766927a9c43f7787211d0b1a5ee19affe78ad3da8a0a8ba0c931696e2"
+    },
+    "evidence/playlist24/20261016/case05-opening-interpretation.json": {
+      "bytes": 13589,
+      "sha256": "42f136bdfd761d6979fddb689cddfc85cf3fbf9c7cf13a5e3f69bcde8197d0f0"
+    },
+    "evidence/playlist24/20261016/forced-opening-38855413655-actual-review.json": {
+      "bytes": 15449,
+      "sha256": "caee36c9753c93f147ff25ee5992a32504e0acf86a0f74852357985d7a03f60f"
+    },
+    "evidence/playlist24/20261016/outro-physical-38855413620-actual-review.json": {
+      "bytes": 16939,
+      "sha256": "a41e9917db209f7ef3ec5e116824c9a560d7e1e721e42df1ec19222f8443abac"
+    },
+    "evidence/playlist24/20261016/retained-fullsong-cohort-audio-availability.json": {
+      "bytes": 1308,
+      "sha256": "dee414ec80c95f7916224925d6b2e51d2016a95cd2317cf748d194e90367a1ca"
+    },
+    "evidence/playlist24/20261016/retained-fullsong-cohort-inventory.json": {
+      "bytes": 28013,
+      "sha256": "956f233f4b0e9d47de9583f7cb9c9edae06bc3f7b78d7bbfb10beebb3a1db811"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "482a5af1c379b3e48d36a09b13034e46053d7b70"
+}

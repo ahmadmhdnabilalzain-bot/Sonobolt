@@ -1,0 +1,36 @@
+{
+  "read_at_UTC": "2026-10-16T05:40:56.640920+00:00",
+  "operation": "GET actions/runs/38826009227/artifacts?per_page=100",
+  "total_count": 2,
+  "artifacts": [
+    {
+      "id": 12016242746,
+      "name": "playlist24-retained-cohort-metadata-38826009227-1",
+      "size_in_bytes": 6683966,
+      "digest": "sha256:891e58004ec2e7660f9fd6399666fc872cda158e56098ff4caef193446334f7c",
+      "expired": false,
+      "created_at": "2026-10-16T00:22:50Z",
+      "expires_at": "2026-10-30T00:22:46Z",
+      "workflow_run": {
+        "id": 38826009227,
+        "head_sha": "e3e6b833ffa2c7542909546a4420332650ef299a",
+        "head_branch": "codex/playlist24-retained-cohort-20261016"
+      }
+    },
+    {
+      "id": 12015739580,
+      "name": "playlist24-retained-cohort-verified-audio-38826009227-1",
+      "size_in_bytes": 1461533120,
+      "digest": "sha256:cff464a932570d965dc4614680dfd63bb8c4e17605b3b02f23f36ea69d9daa40",
+      "expired": false,
+      "created_at": "2026-10-16T00:22:46Z",
+      "expires_at": "2026-10-30T00:21:58Z",
+      "workflow_run": {
+        "id": 38826009227,
+        "head_sha": "e3e6b833ffa2c7542909546a4420332650ef299a",
+        "head_branch": "codex/playlist24-retained-cohort-20261016"
+      }
+    }
+  ],
+  "media_body_bytes_downloaded": 0
+}
