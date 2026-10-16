@@ -144,3 +144,13 @@ remain separate contextual candidates, not automatically proved speech.
 DJAI beat-grid requirements: the per-order source producer preserves official
 decoder hypotheses and raw logits. Four-state spacing is an inferred grid,
 never independent proof that the music has four beats per bar.
+
+
+### Source-aware recovery before accepting a lyric cue
+
+DJAI-047: labelled references must be cross-matched to actual words decoded
+from the uploaded recording. Unrelated ASR output or an unresolved first main
+section cannot become a cue just because later material matches. Bounded
+shifted-context probes preserve the original full ASR and their own native
+source offsets; they do not replace the original transcript or certify a
+musical start merely by completing transcription.

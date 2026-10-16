@@ -1,0 +1,31 @@
+{
+  "files": {
+    ".github/workflows/playlist24-entry-context.yml": {
+      "bytes": 12864,
+      "sha256": "3d3ece8b6946b7de1b000507339c68da0a15771831c550bba65eefed7f76db91"
+    },
+    "development/playlist24-engine/SOURCE.json": {
+      "bytes": 8076,
+      "sha256": "5f0b4d6f07184cb2ebf2d48833b3fb01f9a36f4db268bd2f41b817d7a949b03f"
+    },
+    "development/playlist24-engine/labelled_rescan.py": {
+      "bytes": 12707,
+      "sha256": "9c00ef1466b27a407e58e17b0b453767cb92051c69d3c6ab9432f077c20b5f57"
+    },
+    "development/playlist24-engine/test_labelled_rescan.py": {
+      "bytes": 6613,
+      "sha256": "277b2c8030c5dc879c5e7520b3443072a47447e57546cc2d2c8ed06fd466d79f"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 690628,
+      "sha256": "d7cad38ec5a216b4c13e87498b1326c3e74e657efca20f72931b1b7b6b6cf81e"
+    },
+    "docs/USER-REQUIREMENTS-LEDGER.md": {
+      "bytes": 18382,
+      "sha256": "75d4a210c2eabb1caf5811d57a47bf610910eba8f090f30b90bba18f6f526e87"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "cb4ba880bd224f55c1f7c4742323bb4840413ff5"
+}

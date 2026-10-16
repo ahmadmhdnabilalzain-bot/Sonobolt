@@ -8216,3 +8216,26 @@ policy and its seven controls are preserved. Five additional entry controls,
 four generic-metric controls and the actual29 metric analyses await guarded
 cloud execution. Decoder constraints do not certify meter or beat phase;
 this source update does not itself establish any additional successful render.
+
+
+## 16 October: actual six-track alignment failure and bounded context recovery
+
+The six-track actual run38841561722 completed all six full-song ASR analyses
+and230 software executions covering115 distinct tests. Independent replay
+verified15268 lexical hits and source/native/common/worker bindings. Only
+order16 had its first reference main section selected; only25 had Chorus3
+selected. None had both. These results do not authorize generic rendering.
+
+The earliest30-second ASR windows contain unrelated subtitle/subscription
+text or repetitive non-lexical output on several cases. The source labels
+alone cannot supply words that were not correctly decoded. This successor
+therefore rescans bounded shifted audio contexts, following the successful
+7Days recovery route, while preserving the original full ASR unchanged.
+Context offsets are analysis probes, never song cue points. Exact FLOAT
+clip hashes/PCM roundtrips, original offsets and genuine public gated model
+calls remain linked. Auto-language is preserved rather than forcing English.
+Separate full and clip reports feed the existing labelled matcher; no lyric
+prompt, catalogue timestamps, invented words or cue activation is introduced.
+The workflow reproduces the five unresolved original main entries before
+recovery and then requires actual resolved first-main evidence. Fresh cloud
+controls, context results and that final gate are pending this source change.
