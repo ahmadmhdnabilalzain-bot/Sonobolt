@@ -171,3 +171,10 @@ rendering before reporting progress in prepared-song capability.
 DJAI-047: retain correct source-bound section evidence and target the missing
 opening context. Recovery must preserve the independently selected chorus
 and the original full transcript; completing ASR alone is not a cue pass.
+
+
+### Repeated lyrics must stay inside the selected musical occurrence
+
+DJAI-047: a later repeat of the same words cannot extend a selected chorus.
+The outro proposer and renderer must use the same source-bound section window,
+and a corrected proposal must pass the actual consumer before costly rendering.

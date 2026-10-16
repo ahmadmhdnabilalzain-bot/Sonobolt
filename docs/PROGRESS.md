@@ -8297,3 +8297,22 @@ auto-language requests, source/native offsets and original execution guards.
 All original source/descriptor identities remain explicit. Recovered lyric
 evidence must still reach a guarded actual render before a prepared-song
 capability can be reported. Fresh outcomes remain pending publication.
+
+
+## 16 October: align the cut proposer and consumer on the selected chorus window
+
+The actual case25 workflow38845858794 passed57 controls and the source-bound
+old/new lyric replay. Independent shifted contexts locate the same opening
+within40ms. Its actual render refused before export: the proposer searched
+past the selected Chorus3 upper bound and chose a repeated final line ending
+249.44s, while the consumer correctly considered the selected window ending
+142.94s and found its latest matched word at124.44s. No audio was published.
+
+The proposer now intersects the selected section's supplied neighbor bound,
+the next selected section and the source end. Two new controls preserve the
+old controls while rejecting late repeated-line leakage and malformed bounds.
+Before new audio admission, a real saved-metadata replay runs the published
+baseline proposer and unchanged renderer validator, reproduces the refusal,
+then requires the corrected proposal to pass that same consumer. Actual audio
+construction still runs afterwards; no clocks, master levels or source-word
+evidence are relaxed. Fresh guarded output and independent review are pending.

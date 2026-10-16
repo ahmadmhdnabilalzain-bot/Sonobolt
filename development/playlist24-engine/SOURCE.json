@@ -46,6 +46,10 @@
       "bytes": 18756,
       "sha256": "2760c25842b147fd9f15a7f6a453c060310aede494b95de3630a0ae7ed05354b"
     },
+    "development/playlist24-engine/check_cut_window.py": {
+      "bytes": 3676,
+      "sha256": "53a3b9240ebcfcb64394982329ed33a393da37649fd03a10eaf14190edcb9278"
+    },
     "development/playlist24-engine/diagnose_dbn.py": {
       "bytes": 22190,
       "sha256": "c82a0b1030604235326b7642346ce13fba183930e9ee8488ea399e9887984c24"
@@ -93,6 +97,10 @@
     "development/playlist24-engine/probe_handoff.py": {
       "bytes": 23738,
       "sha256": "61b312b0c6491bd954ec65c75e07f0e3ddf6935aae2cae115d85ea1391663674"
+    },
+    "development/playlist24-engine/propose_cut.py": {
+      "bytes": 3604,
+      "sha256": "474ff77c9eda7db10d816a8255b6778e3d364fa9b8e56704e413a5f7dbe14c9d"
     },
     "development/playlist24-engine/reference_handoff.py": {
       "bytes": 13061,
