@@ -20,7 +20,7 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
     require(reference.get('schema')=='labelled_lyric_reference_v1' and type(reference.get('reference_id')) is str)
     require(type(reference.get('source_url')) is str and reference['source_url'].startswith('https://'))
     sections=reference.get('sections');require(type(sections) is list and 0<len(sections)<=100)
-    specs=[];partials={};numbers=[];ids=[]
+    specs=[];partials={};aliases=[];numbers=[];ids=[]
     for si,section in enumerate(sections):
         require(type(section.get('section_id')) is str and type(section.get('label')) is str and positive(section.get('occurrence')))
         ids.append(section['section_id']);lines=section.get('lines');require(type(lines) is list and 0<len(lines)<=500)
@@ -28,6 +28,10 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
         for line in lines:
             n=line.get('line_number');require(positive(n) and positive(line.get('token_count')) and line['token_count']<=128 and sha(line.get('normalized_tokens_sha256')))
             numbers.append(n);local.append(n);specs.append((si,n,n,line['token_count'],line['normalized_tokens_sha256']))
+            if 'word_boundary_alias' in line:
+                alias=line['word_boundary_alias'];require(type(alias) is dict and set(alias)=={'normalization','joined_tokens_sha256','minimum_ASR_tokens','maximum_ASR_tokens'})
+                low,high=alias['minimum_ASR_tokens'],alias['maximum_ASR_tokens'];require(alias['normalization']=='joined_canonical_tokens_v1' and sha(alias['joined_tokens_sha256']) and type(low) is int and type(high) is int and 2<=low<=high<=4)
+                aliases.append((si,n,line['normalized_tokens_sha256'],alias['joined_tokens_sha256'],low,high))
             chunks=line.get('partial_ngrams',[]);require(type(chunks) is list and len(chunks)<=400)
             for chunk in chunks:
                 a,b,count=chunk.get('token_start'),chunk.get('token_end'),chunk.get('token_count')
@@ -39,6 +43,7 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
             require(positive(pair.get('token_count')) and pair['token_count']<=256 and sha(pair.get('normalized_tokens_sha256')))
             specs.append((si,a,b,pair['token_count'],pair['normalized_tokens_sha256']))
     require(len(set(ids))==len(ids) and numbers==sorted(set(numbers)) and len(numbers)<=500)
+    require(len({alias[3] for alias in aliases})==len(aliases)) # A joined alias cannot name multiple reference lines.
     full_specs=specs.copy();specs.extend(partials)
     require(type(analyses) is list and 0<len(analyses)<=8);hits=[];analysis_ids=[]
     for a in analyses:
@@ -65,6 +70,19 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
                     'proof':{'analysis_id':a['id'],'raw_report_identity':pin,'source_identity':a['source_identity'],'offset_frames':offset,
                         'accepted_token_range':[i,i+count],'reference_line_range':[first,last]}})
                 require(len(hits)<=30000)
+        joined={}
+        for count in {n for alias in aliases for n in range(alias[4],alias[5]+1)}:
+            for i in range(len(words)-count+1):joined.setdefault((count,hashlib.sha256(''.join(sequence[i:i+count]).encode()).hexdigest()),[]).append(i)
+        for si,line,canonical_digest,digest,low,high in aliases:
+            for count in range(low,high+1):
+                for i in joined.get((count,digest),[]):
+                    actual_digest=hashlib.sha256(' '.join(sequence[i:i+count]).encode()).hexdigest()
+                    if actual_digest==canonical_digest:continue # Already handled by unchanged canonical full-line matching.
+                    start,end=offset+round(words[i][1]*rate),offset+round(words[i][2]*rate);require(0<=start<end<=frames)
+                    hits.append({'section_index':si,'reference_line_range':[line,line],'normalized_tokens_sha256':canonical_digest,'match_kind':'word_boundary_alias','reference_token_ranges':None,
+                        'ASR_normalized_tokens_sha256':actual_digest,'joined_tokens_sha256':digest,'start_word_interval_frames':[start,end],'matched_extent_frames':[start,offset+round(words[i+count-1][2]*rate)],
+                        'proof':{'analysis_id':a['id'],'raw_report_identity':pin,'source_identity':a['source_identity'],'offset_frames':offset,'accepted_token_range':[i,i+count],'reference_line_range':[line,line],
+                            'alias_normalization':'joined_canonical_tokens_v1','joined_tokens_sha256':digest,'ASR_normalized_tokens_sha256':actual_digest}});require(len(hits)<=30000)
     require(len(set(analysis_ids))==len(analysis_ids))
     def merge(rows):
         out=[]
@@ -76,7 +94,7 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
         return out
     owners={s[4]:{r[0] for r in full_specs if r[4]==s[4]} for s in full_specs};anchors={}
     for si in range(len(sections)):
-        unique=[h for h in hits if h['section_index']==si and h['match_kind']!='partial_line' and len(owners[h['normalized_tokens_sha256']])==1]
+        unique=[h for h in hits if h['section_index']==si and h['match_kind'] in ('full_line','adjacent_pair') and len(owners[h['normalized_tokens_sha256']])==1]
         singles=[merge([h for h in unique if h['normalized_tokens_sha256']==digest]) for digest in {h['normalized_tokens_sha256'] for h in unique}]
         bounds=[r[0]['start_word_interval_frames'] for r in singles if len(r)==1]
         if bounds:anchors[si]=[min(b[0] for b in bounds),max(b[1] for b in bounds)]
@@ -98,7 +116,11 @@ def match_labelled(reference,analyses,*,original_source,vocal_source):
                         'matched_extent_frames':h['matched_extent_frames'],'match_kind':h['match_kind'],
                         'reference_token_range':h['reference_token_ranges'][0] if h['reference_token_ranges'] else None,'proof':h['proof']})
             c['ordered_matched_lines']=support;c['ordered_line_support_count']=len(support);c['ordered_line_matches']=matched
-        eligible=[c for c in candidates if c['within_unique_neighbor_bounds']]
+            if aliases:
+                opening=[h for h in rows if h['reference_line_range']==[lines[0],lines[0]] and start<=h['start_word_interval_frames'][0]<=end]
+                c['opening_uses_word_boundary_alias']=bool(opening) and all(h['match_kind']=='word_boundary_alias' for h in opening)
+                c['alias_opening_has_later_canonical_full_line_support']=any(h['reference_line']>lines[0] and h['match_kind']=='full_line' for h in matched)
+        eligible=[c for c in candidates if c['within_unique_neighbor_bounds'] and (not c.get('opening_uses_word_boundary_alias') or c['alias_opening_has_later_canonical_full_line_support'])]
         best=max([c['ordered_line_support_count'] for c in eligible],default=0)
         winners=[c for c in eligible if c['ordered_line_support_count']==best];opening=s['lines'][0]['normalized_tokens_sha256']
         selected=winners[0] if len(winners)==1 and (len(owners[opening])==1 or prior or later) else None

@@ -154,3 +154,13 @@ section cannot become a cue just because later material matches. Bounded
 shifted-context probes preserve the original full ASR and their own native
 source offsets; they do not replace the original transcript or certify a
 musical start merely by completing transcription.
+
+
+### Reference tokenization must not manufacture or discard a real lyric onset
+
+DJAI-047: when a published full line and the uploaded recording differ only
+in word boundaries, an explicitly sourced whole-line alternative may preserve
+the observed onset. Require exact joined characters, retained raw timing and
+later ordered full-line support. Keep original and revised reference versions
+distinct, replay the original failure, and connect a resolved match to actual
+rendering before reporting progress in prepared-song capability.

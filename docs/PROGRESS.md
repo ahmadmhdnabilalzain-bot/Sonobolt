@@ -8255,3 +8255,28 @@ It does not substitute the worker report, trust historical absolute paths,
 change ASR gates or weaken source binding. A regression uses the actual
 pipeline-versus-worker layout and checks missing/ambiguous matches. Fresh
 guarded controls and the same six actual recovery cases remain required.
+
+
+## 16 October: explicit reference word boundaries connected to actual rendering
+
+The29 retained original ASR results currently have zero cases with both the
+required first-main and third-chorus selection. The held whole-batch renderer
+is not published as a known-failing product run. One concrete cause on25 is
+an entire source line split into a different number of ASR words, while all
+joined canonical characters and three later full lines match exactly.
+
+This successor accepts an explicitly researched whole-line word-boundary
+alias, preserving the actual first-word interval and raw source identities.
+It changes no letters, invents no missing opening, and requires later ordered
+canonical full-line support. The original reference remains byte unchanged;
+the new descriptor is a separate, explicitly admitted version. A metadata
+replay must reproduce the old unresolved result and demonstrate the supported
+new source-first main selection before any audio archive is downloaded.
+
+The same workflow then runs the generic renderer directly with this new
+alignment/reference, the retained official metric and seven-role normalized
+source identities. It attempts an exact eight-bar intro and third-chorus outro
+under the existing guard and construction checks. Only a successful guarded
+render uploads audio. No new ASR, separation request or model installation
+is needed for this run. Fresh cloud controls, actual output and independent
+integration review remain pending; no musical or merge acceptance is granted.

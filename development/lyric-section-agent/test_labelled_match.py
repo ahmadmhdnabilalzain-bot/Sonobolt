@@ -100,3 +100,38 @@ def test_ordered_support_rejects_overlap_allows_touching_and_later_phrases():
     extents=[row['matched_extent_frames']for row in chosen['ordered_line_matches']]
     assert all(right[0]>=left[1]for left,right in zip(extents,extents[1:]))
     assert extents[2][0]==extents[1][1] and extents[3][0]>extents[2][1]
+
+
+def with_alias(reference,section=0,line=0,joined='sunriseskyline'):
+    reference['sections'][section]['lines'][line]['word_boundary_alias']={'normalization':'joined_canonical_tokens_v1','joined_tokens_sha256':hashlib.sha256(joined.encode()).hexdigest(),'minimum_ASR_tokens':2,'maximum_ASR_tokens':4};return reference
+
+def test_exact_joined_word_boundaries_preserve_intervals_and_require_later_canonical_support():
+    reference=with_alias(descriptor([('verse',1,['sunrise skyline','gentle rain follows'])]))
+    for text in ('sun rise skyline','sunrise sky line','sun rise sky line'):
+        row=analysis([(10,text),(12,'gentle rain follows')]);result=run(reference,[row]);chosen=result['sections'][0]['selected_candidate']
+        assert chosen['start_word_interval_seconds']==[10.,10.2] and chosen['ordered_line_support_count']==2
+        first=chosen['ordered_line_matches'][0];assert first['match_kind']=='word_boundary_alias' and first['matched_extent_frames']==[441000,449820]
+        assert first['proof']['raw_report_identity']==row['raw_identity'] and first['proof']['accepted_token_range']==[0,len(C.E.tokens(text))]
+        assert chosen['alias_opening_has_later_canonical_full_line_support'] is True and result['renderer_activation'] is False
+    merged=with_alias(descriptor([('verse',1,['sun rise skyline','gentle rain follows'])]));assert run(merged,[analysis([(10,'sunrise skyline'),(12,'gentle rain follows')])])['sections'][0]['selected_candidate'] is not None
+
+def test_changed_prefix_or_isolated_alias_cannot_supply_an_opening():
+    reference=with_alias(descriptor([('verse',1,['sunrise skyline','gentle rain follows'])]))
+    for text in ('sun rise sky','sun rise sky lines','sunrise sky liners','sunrise skyline'):
+        rows=[(10,text)]
+        if text!='sunrise skyline':rows.append((12,'gentle rain follows'))
+        result=run(reference,[analysis(rows)])
+        if text=='sunrise skyline':assert result['sections'][0]['selected_candidate'] is not None # Canonical opening behavior is unchanged.
+        else:assert result['sections'][0]['selected_candidate'] is None
+    assert run(reference,[analysis([(10,'sun rise skyline')])])['sections'][0]['selected_candidate'] is None
+    partial=copy.deepcopy(reference);line=partial['sections'][0]['lines'][1];line.update(token_count=4,normalized_tokens_sha256=digest('gentle rain follows today'),partial_ngrams=[{'token_start':0,'token_end':3,'token_count':3,'normalized_tokens_sha256':digest('gentle rain follows')}])
+    assert run(partial,[analysis([(10,'sun rise skyline'),(12,'gentle rain follows')])])['sections'][0]['selected_candidate'] is None
+
+def test_ambiguous_repeated_aliases_and_malformed_alias_schemas_refuse():
+    reference=with_alias(descriptor([('verse',1,['sunrise skyline','gentle rain follows'])]));rows=[analysis([(10,'sun rise skyline'),(12,'gentle rain follows'),(30,'sun rise skyline'),(32,'gentle rain follows')])]
+    result=run(reference,rows);assert result['sections'][0]['selected_candidate'] is None and len(result['sections'][0]['candidates'])==2
+    ambiguous=with_alias(with_alias(descriptor([('verse',1,['sunrise skyline','gentle rain follows']),('verse',2,['sun rise skyline','later story follows'])])),section=1)
+    with pytest.raises(ValueError):run(ambiguous,rows)
+    for key,value in [('minimum_ASR_tokens',True),('minimum_ASR_tokens',1),('maximum_ASR_tokens',5),('joined_tokens_sha256','invalid'),('normalization','prefix'),('extra',1)]:
+        bad=copy.deepcopy(reference);bad['sections'][0]['lines'][0]['word_boundary_alias'][key]=value
+        with pytest.raises(ValueError):run(bad,rows)

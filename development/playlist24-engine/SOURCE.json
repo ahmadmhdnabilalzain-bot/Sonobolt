@@ -62,6 +62,10 @@
       "bytes": 7531,
       "sha256": "6a37cbb12994bd5ac905cdf27340d50d867ada578d24e0633557fbf21600f49d"
     },
+    "development/playlist24-engine/generic_render.py": {
+      "bytes": 9110,
+      "sha256": "23509c26d071d1f594aac5a9929856ebe5bf04a1b74e43ec590d7424b4023918"
+    },
     "development/playlist24-engine/labelled_entry.py": {
       "bytes": 11952,
       "sha256": "c6495e3d0f090de610ac8ebf2ed4bb1618d0abbdeffc74725ffabdd0ee015687"
