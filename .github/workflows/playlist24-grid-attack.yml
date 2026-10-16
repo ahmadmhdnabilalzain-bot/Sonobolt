@@ -1,8 +1,8 @@
-name: Compare saved bar hypotheses against the actual drum waveform
+name: Verify selected native transfer through the actual drum-grid probe
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
-    paths: [development/playlist24-engine/CONSUMER-GRID-MANIFEST.json]
+    paths: [development/playlist24-engine/SELECTED-NATIVE-MANIFEST.json]
 permissions:
   contents: read
   actions: read
@@ -27,7 +27,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='83a439a1bd045903c81d09a3387abeab6495707c';name='development/playlist24-engine/CONSUMER-GRID-MANIFEST.json'
+          parent='2b1a253b488ad53d72b1d5e26c53efa12f77583f';name='development/playlist24-engine/SELECTED-NATIVE-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -52,6 +52,7 @@ jobs:
           python -B scripts/run_guarded_check.py --minimum-launch-mib 1536 --
           python -B -m pytest -q --import-mode=importlib -o addopts=''
           development/playlist24-engine/test_grid_attack_probe.py
+          development/playlist24-engine/test_admit_selected_native.py
           --junitxml=verification/grid-probe-tests.xml
       - name: Admit existing original-source metric metadata without audio
         env:
@@ -81,12 +82,20 @@ jobs:
                       with target.open('xb') as f:f.write(archive.read(row))
               receipts.append({'artifact':artifact,'producer':meta['workflow_run'],'bytes':size,'sha256':digest,'all_CRC_passed':True,'members':len(rows),'scope':scope})
           (root/'ADMISSION.json').write_text(json.dumps({'artifacts':receipts,'audio_or_models_downloaded':False},indent=2)+'\n')
-      - name: Reuse the existing thirty-track native archive on cloud only
+      - name: Admit only the selected recording with independently pinned content hashes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          python -B development/playlist24-engine/admit_artifact.py
-          "${{ runner.temp }}/generic-native"
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,subprocess
+          root=pathlib.Path(os.environ['RUNNER_TEMP']);rows=[p for p in (root/'grid-probe-evidence').rglob('GENERIC-METRIC-RESULT.json') if json.loads(p.read_bytes())['order']==29];assert len(rows)==1
+          case=rows[0].parent;n=case/'analysis/common/NORMALIZATION-RESULT.json';r=case/'analysis/RECOVERY-RESULT.json'
+          expected_n='56aca67fa045e512bbee633fa69f0e10a5f3906473ae602a106bc0917d19fe57';expected_r='e781f35d7cb9bc0b19181eb037b9f5c3ee6f252e1b5e1b84810ad6b828dc1180'
+          assert len(n.read_bytes())==10485 and hashlib.sha256(n.read_bytes()).hexdigest()==expected_n
+          assert len(r.read_bytes())==3788 and hashlib.sha256(r.read_bytes()).hexdigest()==expected_r
+          subprocess.run(['python','-B','development/playlist24-engine/admit_selected_native.py','--order','29',
+              '--normalization',str(n),'--normalization-sha256',expected_n,'--recovery',str(r),'--recovery-sha256',expected_r,
+              '--expected-sources','development/playlist24-engine/EXPECTED-SOURCES.json','--output',str(root/'generic-native')],check=True)
       - name: Measure the two retained hypotheses on the actual original and drum PCM
         env:
           PYTHONPATH: src:development/playlist24-engine:development/lyric-section-agent
@@ -104,12 +113,12 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-grid-attack-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-selected-grid-metadata-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             verification/grid-probe-tests.xml
             ${{ runner.temp }}/grid-probe-evidence/ADMISSION.json
-            ${{ runner.temp }}/generic-native/ARTIFACT-ADMISSION.json
-            ${{ runner.temp }}/generic-native/ARTIFACT-TRANSFER-FAILED.json
+            ${{ runner.temp }}/generic-native/SELECTED-ARTIFACT-ADMISSION.json
+            ${{ runner.temp }}/generic-native/SELECTED-ARTIFACT-FAILED.json
             ${{ runner.temp }}/saved-grid-probe/*.json
             ${{ runner.temp }}/saved-grid-probe/probe/*.json
             ${{ runner.temp }}/saved-grid-probe/analysis/*-RESULT.json

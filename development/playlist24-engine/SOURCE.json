@@ -50,6 +50,10 @@
       "bytes": 4480,
       "sha256": "324f53e83b390cdfbfb941e7a528db838c3fa25ecd28eb0fde9b5a9d5e4691ab"
     },
+    "development/playlist24-engine/admit_selected_native.py": {
+      "bytes": 14673,
+      "sha256": "e263e58898131d0f1cc997d647bba9683f20217ba248ea37295e28fab3619334"
+    },
     "development/playlist24-engine/batch_render.py": {
       "bytes": 18756,
       "sha256": "2760c25842b147fd9f15a7f6a453c060310aede494b95de3630a0ae7ed05354b"

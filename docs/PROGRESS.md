@@ -8414,3 +8414,23 @@ remain visible. It makes no phase selection and changes no editing grid.
 No new model, ASR, stem request or external audio destination is introduced.
 Fresh cloud controls, actual waveform measurements and independent auditing
 are pending; musical acceptance and merge clearance remain false.
+
+
+## 16 October: verify one recording without downloading the whole corpus archive
+
+Each current one-song job downloads the1,788,794,083-byte native archive.
+The selected-content route obtains only the chosen recording's seven original
+MP3s, raw stem manifest and every original provider ledger. It binds all seven
+content identities to independently retained normalization metadata, and the
+manifest/ledger identities to the retained recovery report before unchanged
+restore_saved_stems performs its own verification. Case29 has59,245,942bytes
+of selected MP3 content. Source and caller pins identify both metadata files.
+
+The new route verifies official artifact producer metadata, stable credential-
+free storage ranges, central-directory/path bounds, selected headers, CRCs,
+sizes and independent SHA256s. It explicitly does not claim to compute the
+whole archive SHA256 or check every archive member's CRC. The old full-download
+route remains available. The exact selected-content receipt is a separate
+schema. Actual selected transfer, genuine restoration and the unchanged
+windowed source/drum probe must pass on Ubicloud; source controls alone do not
+establish that behavior or musical quality. Fresh runtime outcomes pending.
