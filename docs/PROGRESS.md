@@ -8149,3 +8149,30 @@ the actual saved vocal stem at the proposed boundary, retaining semantic-tail
 uncertainty instead of labelling a quiet meter as a verified musical judgment.
 Four integration, six kernel and two proposal controls plus the existing
 31controls and the actual source render are pending guarded cloud execution.
+
+
+## 16 October: actual labelled-entry/outro proof and next six recordings
+
+Head99383790's actual Ubicloud run38840154436 passed43 controls and three
+guarded executions. Its source-bound labelled match selected the first verse
+and three choruses of the uploaded extended7Days recording. The containing
+bar75.20s starts the retained body after the eight-bar intro. A declared
+third-chorus candidate cuts at276.12s after the last supported final-line
+partial; original276.12s through EOF is explicitly omitted. The eight-bar
+intro bed is reused for the outro; both sweeps remain within the required
+half bars. Source-body and whole-render uniform-gain comparisons passed,
+and saved WAV/MP3 true peaks measured-3.1dBFS. The outro momentary-3.3LU
+advisory still fails the older absolute3LU threshold. Quiet vocal-stem
+measurements near the cut are not proof of the complete phrase ending.
+No human audition, professional-review parity or full30-track acceptance
+is claimed.
+
+This successor parameterizes the existing saved-stem and public transcription
+path for orders3,11,13,16,25,30, with automatic language detection and each
+recording's own hash/clock. Two Ubicloud groups run three full-song analyses
+serially, each under its own600-second3072MiB guard. Published labelled
+references are hashed descriptors, including partial phrase evidence; no
+external lyric plaintext or catalogue timestamps are committed. Models and
+the existing private native archive are reused, with zero provider separation
+requests. Missing or ambiguous alignment remains explicit. All generic
+controls and actual next-six outcomes are pending this exact-source cloud run.

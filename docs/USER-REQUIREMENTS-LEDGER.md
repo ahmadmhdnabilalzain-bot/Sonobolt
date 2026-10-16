@@ -106,6 +106,15 @@ Final-line phrase evidence proposes the saved DBN cut; actual vocal-boundary
 measurements and construction checks remain distinct from section-end truth.
 Fresh integrated cloud verification and broader30-track coverage are pending.
 
+### Labelled-reference matching across actual uploaded recordings
+
+DJAI-047 is now exercised on the actual extended7Days recording. The next
+six-case integration generalizes identity-bound full-song ASR and published
+label matching without a track17/English-only assumption. Reference labels
+and times from the uploaded edition remain distinct. Published labels can
+be missing or inconsistent; the adapter does not manufacture a third chorus
+or call unresolved candidates ready for rendering.
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

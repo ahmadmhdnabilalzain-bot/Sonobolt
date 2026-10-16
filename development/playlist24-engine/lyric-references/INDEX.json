@@ -1,0 +1,41 @@
+{
+  "files": [
+    {
+      "descriptor_path": "03.json",
+      "descriptor_sha256": "43d050fc98a88495159dd993a9fc9358d011fe5ff0ebf3f151c467702f3f0bae",
+      "order": 3,
+      "original_sha256": "0057dc579a63e38af5254f702b97e855d1e21ec6ef3dae54824f6a243ee5489b"
+    },
+    {
+      "descriptor_path": "11.json",
+      "descriptor_sha256": "6f3f1b686f32641c423dd4fbbb8d4300de95ca297e728c3e43feddcd742f2668",
+      "order": 11,
+      "original_sha256": "e9b94a7a6fc3c9586e068776b5b22abb21257bfd06c10c68f0b7397273fe33ce"
+    },
+    {
+      "descriptor_path": "13.json",
+      "descriptor_sha256": "fdb86d59407ce9264389d673f71e056a6a976ae34ff337e0b8eb05a52d89c563",
+      "order": 13,
+      "original_sha256": "908cd74e230243ff1a9d84a4ca325b89c9e714067490f2a0687e73a1eae40ef0"
+    },
+    {
+      "descriptor_path": "16.json",
+      "descriptor_sha256": "e434f2f64bb4148f11e257d1a9f5d14f44714e53f6a311f999c36853d137e9f5",
+      "order": 16,
+      "original_sha256": "2c77520cfa5ff937999a81132a90a6b6aadef3d7b54bcd569d3c2b15f354e169"
+    },
+    {
+      "descriptor_path": "25.json",
+      "descriptor_sha256": "64cb9274b2598773ac3579f0e71b9bf305a1ec9eac9fbfeec9ba6a47290dd616",
+      "order": 25,
+      "original_sha256": "1d9b1804146352d732f181c421f393ef35648137c20d1595f403fd7212102886"
+    },
+    {
+      "descriptor_path": "30.json",
+      "descriptor_sha256": "bc41e5bc1ac5047bfd68371199262e3e16561a2760a60890ede42c64737a19d6",
+      "order": 30,
+      "original_sha256": "87184f57f336287374289bb6bee725c1fc6ed61547867dbe9e4aabc0e29426fd"
+    }
+  ],
+  "schema": "playlist24-labelled-reference-index-v1"
+}
