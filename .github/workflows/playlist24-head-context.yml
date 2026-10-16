@@ -2,7 +2,7 @@ name: Analyze the missing source head and render supported lyric entries
 on:
   push:
     branches: [codex/playlist24-outro-window-20261016]
-    paths: [development/playlist24-engine/WORD-CROSSBAR-MANIFEST.json]
+    paths: [development/playlist24-engine/CROSSBAR-TEST-REPAIR-MANIFEST.json]
 permissions:
   contents: read
   actions: read
@@ -32,7 +32,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='cbfbeba6fec04bc26619de84ec19b746a46fd4c6';name='development/playlist24-engine/WORD-CROSSBAR-MANIFEST.json'
+          parent='ae4af54adfd43a64bf63a3d6c4558f928f0d6980';name='development/playlist24-engine/CROSSBAR-TEST-REPAIR-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}
@@ -222,7 +222,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-head-context-${{ matrix.orders }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-head-repair-${{ matrix.orders }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             verification/labelled-rescan-tests.xml
             ${{ runner.temp }}/head-metric/ADMISSION.json
@@ -260,7 +260,7 @@ jobs:
       - if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: playlist24-head-context-audio-${{ matrix.orders }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: playlist24-head-repair-audio-${{ matrix.orders }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/head-render/render/export/full.wav
             ${{ runner.temp }}/head-render/render/export/full.mp3

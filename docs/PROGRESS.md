@@ -8376,3 +8376,17 @@ may report no runtime compute type because Whisper was not loaded, while all
 requested configuration fields must still match. The two jobs require a
 resolved main entry and retained third chorus before actual rendering; any
 remaining uncertainty is a failure, not a manufactured vocal cue.
+
+
+## 16 October: correct an aliased test list before actual audio processing
+
+Run38850318683 at ae4af54 passed65 controls and failed one new irregular-grid
+regression. Its fixture shared the downbeat-seconds and beat-index list, so
+the test's4.5-second edit also changed an integer index to a float and caused
+an earlier refusal. The test now copies the index list before changing times.
+Runtime source and all previous controls remain unchanged; the negative still
+requires the real irregular containing grid to refuse instead of moving later.
+The dependent04/05 jobs were cancelled before media/model acquisition rather
+than proceed with that known shared-suite failure. Fresh exact-head tests,
+entry replay, actual audio processing and independent auditing remain required.
+No musical or merge acceptance follows from this source-only fixture repair.

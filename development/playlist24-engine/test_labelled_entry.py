@@ -194,6 +194,7 @@ def test_main_v2_crossbar_does_not_skip_irregular_containing_run_for_later_grid(
     candidate['ordered_line_matches'][0]['start_word_interval_frames']=interval.copy()
     candidate['ordered_line_matches'][0]['matched_extent_frames']=[interval[0],9*44100]
     dbn=docs['metric']['decoders']['dbn']
+    dbn['downbeat_beat_indices']=list(dbn['downbeat_beat_indices'])
     dbn['beats_seconds'][4]=4.5;dbn['beat_frames'][4]=round(4.5*44100)
     dbn['downbeats_seconds'][1]=4.5;dbn['downbeat_frames'][1]=round(4.5*44100)
     write(spec,docs,'alignment');write(spec,docs,'metric')

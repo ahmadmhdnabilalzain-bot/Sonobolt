@@ -1,0 +1,23 @@
+{
+  "files": {
+    ".github/workflows/playlist24-head-context.yml": {
+      "bytes": 19047,
+      "sha256": "909a620b87c07ee47de8dd37f2cf295ac274ad687f2f9e503de07cac55845775"
+    },
+    ".github/workflows/playlist24-recovered-reference.yml": {
+      "bytes": 12662,
+      "sha256": "9786916c2f95960077946a398354f1d1c3537d94ed4f31b4597d2a37398a790e"
+    },
+    "development/playlist24-engine/test_labelled_entry.py": {
+      "bytes": 17166,
+      "sha256": "259be285db05f59b46b8b27013a57478e1a802e7d968b6cc5ce9629ef0ddc269"
+    },
+    "docs/PROGRESS.md": {
+      "bytes": 699710,
+      "sha256": "094400004159b648f3b18d7bb1564cc7af5e7c2a0075e2cf9d4d6a18d3426940"
+    }
+  },
+  "merge_clearance": false,
+  "musical_acceptance": false,
+  "parent": "ae4af54adfd43a64bf63a3d6c4558f928f0d6980"
+}
