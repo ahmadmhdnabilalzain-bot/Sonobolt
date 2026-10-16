@@ -27,6 +27,8 @@ def plan(raw,alignment):
     G.require(len(result['contexts_frames'])<=5);return result
 def inside(path,root):
     p=Path(path);root=Path(root).absolute();G.require(p.is_file() and p.resolve(strict=True).is_relative_to(root.resolve(strict=True)) and all(not a.is_symlink() for a in (p,*p.parents) if a.is_relative_to(root)));return p
+def retained_raw(case,pin):
+    paths=[inside(p,case) for p in (case/'transcription').rglob('*.json')];paths=[p for p in paths if G.identity(p)==pin];G.require(len(paths)==1);return paths[0]
 def make_clip(source,destination,start,end):
     import numpy as np
     import soundfile as sf
@@ -45,7 +47,7 @@ def work(artifact_root,expected_sources,asr_case,reference,work_root,*,order):
     try:
         G.require(q['status']=='full_song_ASR_complete_labelled_candidates' and q['order']==order and q['original_source']==original and before[ap]==q['section_alignment_identity'] and before[np]==q['normalization_identity'] and before[ref]==q['descriptor_identity'])
         G.require(q['genuine_public_vocal_gate_used'] is True and q['ASR_prompt_supplied'] is False and q['all_observed_inputs_unchanged_before_cleanup'] is True and n['schema']=='playlist24-common-rate-admission-v1' and n['status']=='seven_common_rate_files_equal_length')
-        raw_paths=[inside(p,old) for p in (old/'transcription').rglob('lyrics.json')];raw_paths=[p for p in raw_paths if G.identity(p)==q['transcription_identity']];G.require(len(raw_paths)==1);rp=raw_paths[0];before[rp]=G.identity(rp);raw=G.read(rp);frames=q['shared_native_frames'];vocal=q['vocal_stem_source'];native=q['original_native_geometry'];reference_doc=G.read(ref)
+        rp=retained_raw(old,q['transcription_identity']);before[rp]=G.identity(rp);raw=G.read(rp);frames=q['shared_native_frames'];vocal=q['vocal_stem_source'];native=q['original_native_geometry'];reference_doc=G.read(ref)
         G.require(type(frames) is int and 0<frames<=600*44100 and q['sample_rate_hz']==44100 and n['common_frames']==frames and n['files']['source']['input_identity']==original and n['files']['vocals']['output_identity']==vocal and raw['supervision']['cleanup_complete'] is True)
         G.require(q['seven_common_identities']=={role:n['files'][role]['output_identity'] for role in G.ROLES} and all(type(native[k]) is int and native[k]>0 and native[k]==n['files']['source']['native_geometry'][k] for k in ('frames','sample_rate_hz','channels')))
         G.require(n['sample_rate_hz']==44100 and n['channels']==native['channels']==2 and a['original_source']['native_frames']==native['frames'] and a['original_source']['sample_rate_hz']==native['sample_rate_hz'] and all(type(n['files'][r]['common_geometry'][k]) is int and n['files'][r]['common_geometry'][k]==v for r in G.ROLES for k,v in (('frames',frames),('sample_rate_hz',44100),('channels',2))))

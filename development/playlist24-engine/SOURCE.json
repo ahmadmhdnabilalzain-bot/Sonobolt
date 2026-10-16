@@ -71,8 +71,8 @@
       "sha256": "d127275e799623f11b893d83f889c8378ff6c4e7131b957845be5f2c4ae4efd9"
     },
     "development/playlist24-engine/labelled_rescan.py": {
-      "bytes": 12707,
-      "sha256": "9c00ef1466b27a407e58e17b0b453767cb92051c69d3c6ab9432f077c20b5f57"
+      "bytes": 12745,
+      "sha256": "c709cc63c1b14d33877f00ed2eda763ee16885792bf488d50a6ff333be42dc33"
     },
     "development/playlist24-engine/launch.py": {
       "bytes": 16511,

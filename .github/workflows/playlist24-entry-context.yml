@@ -31,7 +31,7 @@ jobs:
         run: |
           import ast,hashlib,json,os,pathlib,subprocess
           git=lambda *a:subprocess.check_output(['git',*a]);head=os.environ['GITHUB_SHA']
-          parent='cb4ba880bd224f55c1f7c4742323bb4840413ff5';name='development/playlist24-engine/LABELLED-RESCAN-MANIFEST.json'
+          parent='c2e4e35de581f77022f84c4fd73b5990c9651210';name='development/playlist24-engine/LABELLED-RESCAN-MANIFEST.json'
           assert os.environ['GITHUB_RUN_ATTEMPT']=='1' and git('rev-parse','HEAD').decode().strip()==head
           m=json.loads(pathlib.Path(name).read_bytes());assert m['parent']==parent==git('rev-parse','HEAD^').decode().strip()
           assert set(git('diff','--name-only',parent,head).decode().splitlines())==set(m['files'])|{name}

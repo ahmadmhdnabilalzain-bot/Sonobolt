@@ -54,3 +54,13 @@ def test_clip_roundtrip_exact_pcm_geometry_and_overrun_rejection(tmp_path):
     source=tmp_path/'vocal.wav';samples=np.arange(12000,dtype=np.float32).reshape(-1,2)/24000;sf.write(source,samples,44100,subtype='FLOAT');clip=tmp_path/'clip.wav'
     pin=C.make_clip(source,clip,700,5000);decoded,rate=sf.read(clip,dtype='float32',always_2d=True);assert np.array_equal(decoded,samples[700:5000]) and rate==44100 and pin==C.G.identity(clip)
     with pytest.raises(ValueError):C.make_clip(source,tmp_path/'bad.wav',5000,7000)
+
+def test_public_pipeline_identity_is_selected_instead_of_different_worker_lyrics(tmp_path,monkeypatch):
+    x,old,ref,worker,calls,flags,run=setup(tmp_path,monkeypatch);worker_before=C.G.identity(worker);returned=C.G.read(worker);pipeline=worker.with_name('pipeline-controlled.json');returned.update(result_path=str(pipeline),public_pipeline_enrichment=True);T.put(pipeline,returned)
+    p=old/'GENERIC-LYRICS-RESULT.json';q=C.G.read(p);q['transcription_identity']=C.G.identity(pipeline);q['transcription_result_path']='Z:/previous-run/pipeline-controlled.json';T.put(p,q)
+    result=run('pipeline');assert result['status']=='labelled_rescan_complete' and result['full_ASR_identity']==C.G.identity(pipeline)!=worker_before and C.G.identity(worker)==worker_before
+    assert C.retained_raw(old,q['transcription_identity'])==pipeline
+    body=pipeline.read_bytes();pipeline.unlink()
+    with pytest.raises(ValueError):C.retained_raw(old,q['transcription_identity'])
+    pipeline.write_bytes(body);pipeline.with_name('duplicate.json').write_bytes(body)
+    with pytest.raises(ValueError):C.retained_raw(old,q['transcription_identity'])

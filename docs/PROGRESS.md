@@ -8239,3 +8239,19 @@ prompt, catalogue timestamps, invented words or cue activation is introduced.
 The workflow reproduces the five unresolved original main entries before
 recovery and then requires actual resolved first-main evidence. Fresh cloud
 controls, context results and that final gate are pending this source change.
+
+
+## 16 October: correct saved ASR result discovery before recovery
+
+The first context-recovery run38844630351 was cancelled while admitting the
+native archive, before rescan inference. Independent inspection found that
+the saved public transcription identity names a pipeline JSON result, while
+the helper searched only worker files named lyrics.json. These are distinct
+files and hashes; the restricted filename search would refuse every case.
+
+This repair searches JSON candidates beneath the owned transcription tree
+and requires exactly one file with the recorded public result identity.
+It does not substitute the worker report, trust historical absolute paths,
+change ASR gates or weaken source binding. A regression uses the actual
+pipeline-versus-worker layout and checks missing/ambiguous matches. Fresh
+guarded controls and the same six actual recovery cases remain required.
