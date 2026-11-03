@@ -1,9 +1,14 @@
-"""Prices, presets and song-count estimates for mix orders (ledger DJAI-064).
+"""Prices, presets and song-count estimates for mix orders (ledger DJAI-064, DJAI-067).
 
-* US$50 per hour of mix, pro-rata to the minute (the ordered length is rounded to
-  the nearest whole minute and every minute costs 50/60 dollars).
-* DJ-mix preset only: "Clean mix?" adds US$10 per hour, same pro-rata rule.
-  The flag is stored and invoiced; clean audio processing itself is not built yet.
+* US$50 per hour of mix, pro-rata to the minute (a length is rounded to the nearest
+  whole minute and every minute costs 50/60 dollars).
+* Billing is by the ACTUAL delivered length (DJAI-067): the order shows a quote for
+  the requested hours; when the mix is ready the invoice is finalized for the real
+  mix duration (``bill_delivered``), capped at the requested length, so the final
+  amount is never more than the quote. No VAT line.
+* "Clean mix?" (DJ-mix preset only, +US$10 per hour, same pro-rata rule) is hidden
+  while ``CLEAN_AVAILABLE`` is False: ``quote(clean=True)`` is refused ("coming
+  soon"). The code path is kept; setting the flag to True re-enables the option.
 * Amounts are ``Decimal`` rounded half-up to the cent per line; total = sum of lines.
 
 Song-count estimates (method and limits)
@@ -23,6 +28,8 @@ from decimal import ROUND_HALF_UP, Decimal
 CURRENCY = "USD"
 RATE_USD_PER_HOUR = Decimal("50")
 CLEAN_USD_PER_HOUR = Decimal("10")
+CLEAN_AVAILABLE = False          # DJAI-067: hidden until clean processing exists
+CLEAN_COMING_SOON = "Clean mixes are coming soon; this option is not available yet."
 DJ_AVG_SONG_MINUTES = 2.2
 FULL_AVG_SONG_MINUTES = 3.5
 CENT = Decimal("0.01")
@@ -38,6 +45,15 @@ PRESETS = {
 
 class PricingError(ValueError):
     """Invalid order parameters (message is shown to the client)."""
+
+
+def clean_available() -> bool:
+    return bool(CLEAN_AVAILABLE)
+
+
+def public_presets() -> list[dict]:
+    """Presets as offered right now (``clean_allowed`` is False while clean is hidden)."""
+    return [{**p, "clean_allowed": bool(p["clean_allowed"] and clean_available())} for p in PRESETS.values()]
 
 
 def money(x: Decimal) -> str:
@@ -70,6 +86,29 @@ def billed_minutes(hours: float) -> int:
     return int((Decimal(str(hours)) * 60).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+def seconds_to_minutes(seconds: float) -> int:
+    """Delivered length in whole minutes (nearest minute, halves rounded up)."""
+    s = max(0.0, float(seconds or 0.0))
+    if not math.isfinite(s):
+        raise PricingError("Delivered length is not a finite number.")
+    return int((Decimal(str(s)) / 60).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _lines(preset: str, minutes: int, clean: bool, suffix: str = "") -> list[dict]:
+    p = PRESETS[preset]
+    qty_h = Decimal(minutes) / 60
+    lines = [{"code": f"mix_{preset}", "description": f"{p['label']} — {fmt_length(minutes)}{suffix}",
+              "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
+              "unit_price_usd": money(RATE_USD_PER_HOUR), "unit": "per hour, pro-rata per minute",
+              "amount_usd": money(RATE_USD_PER_HOUR * minutes / 60)}]
+    if clean:
+        lines.append({"code": "clean", "description": f"Clean mix — {fmt_length(minutes)}{suffix}",
+                      "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
+                      "unit_price_usd": money(CLEAN_USD_PER_HOUR), "unit": "per hour, pro-rata per minute",
+                      "amount_usd": money(CLEAN_USD_PER_HOUR * minutes / 60)})
+    return lines
+
+
 def quote(preset: str, hours: float, clean: bool = False, *, min_minutes: float = 1.0,
           max_minutes: float = 360.0) -> dict:
     """Price of an order. Raises ``PricingError`` for an unknown preset, a length out
@@ -81,22 +120,36 @@ def quote(preset: str, hours: float, clean: bool = False, *, min_minutes: float 
     if not min_minutes <= minutes <= max_minutes:
         raise PricingError(f"Length must be between {fmt_length(math.ceil(min_minutes))} and "
                            f"{fmt_length(int(max_minutes))}.")
+    if clean and not clean_available():
+        raise PricingError(CLEAN_COMING_SOON)
     if clean and not p["clean_allowed"]:
         raise PricingError(f"Clean mix is only offered for the DJ mix preset, not {p['label']}.")
     qty_h = Decimal(minutes) / 60
-    lines = [{"code": f"mix_{preset}", "description": f"{p['label']} — {fmt_length(minutes)}",
-              "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
-              "unit_price_usd": money(RATE_USD_PER_HOUR), "unit": "per hour, pro-rata per minute",
-              "amount_usd": money(RATE_USD_PER_HOUR * minutes / 60)}]
-    if clean:
-        lines.append({"code": "clean", "description": f"Clean mix — {fmt_length(minutes)}",
-                      "quantity_hours": float(round(qty_h, 4)), "minutes": minutes,
-                      "unit_price_usd": money(CLEAN_USD_PER_HOUR), "unit": "per hour, pro-rata per minute",
-                      "amount_usd": money(CLEAN_USD_PER_HOUR * minutes / 60)})
+    lines = _lines(preset, minutes, bool(clean))
     total = sum((Decimal(line["amount_usd"]) for line in lines), Decimal(0))
     return {"preset": preset, "preset_label": p["label"], "hours": float(round(qty_h, 4)),
             "minutes": minutes, "length": fmt_length(minutes), "clean": bool(clean),
             "currency": CURRENCY, "lines": lines, "total_usd": money(total), "total": fmt_usd(total)}
+
+
+def bill_delivered(quote: dict, delivered_seconds: float) -> dict:
+    """Final charge for a finished mix (DJAI-067): the real mix duration, pro-rata per
+    minute at the quote's rates, never more than the quoted length (so never more than
+    the quoted total). ``quote`` is a ``quote()`` result."""
+    delivered = seconds_to_minutes(delivered_seconds)
+    requested = int(quote["minutes"])
+    billed = min(delivered, requested)
+    lines = _lines(quote["preset"], billed, bool(quote.get("clean")), " delivered")
+    total = sum((Decimal(line["amount_usd"]) for line in lines), Decimal(0))
+    quoted = Decimal(quote["total_usd"])
+    if total > quoted:                     # cannot happen (same rates, fewer minutes); belt and braces
+        total = quoted
+    return {"delivered_seconds": round(float(delivered_seconds or 0.0), 2), "delivered_minutes": delivered,
+            "delivered_length": fmt_length(delivered), "requested_minutes": requested,
+            "billed_minutes": billed, "billed_length": fmt_length(billed),
+            "billed_hours": float(round(Decimal(billed) / 60, 4)), "capped": delivered > requested,
+            "lines": lines, "total_usd": money(total), "total": fmt_usd(total),
+            "quoted_total_usd": money(quoted)}
 
 
 def estimate_songs(preset: str, minutes: float, uploaded: int, song_minutes: list[float] | None = None,

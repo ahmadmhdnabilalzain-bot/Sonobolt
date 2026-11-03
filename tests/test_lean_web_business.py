@@ -1,5 +1,6 @@
-"""Business rules of the web app (ledger DJAI-064): pricing, presets, song-count
-estimates, rights acceptance, 48 h retention with cleanup, invoices, and the
+"""Business rules of the web app (ledger DJAI-064, DJAI-067): pricing, presets,
+song-count estimates, rights acceptance, 48 h retention with cleanup, invoices
+billed by the delivered mix length, the hidden "Clean mix" option, and the
 "Full songs" deck adapter. The audio engine is mocked (``FakeEngine`` from
 test_lean_web.py); the clock is simulated."""
 from __future__ import annotations
@@ -43,6 +44,26 @@ class FullEngine(FakeEngine):
         return self.render(songs, work, out)
 
 
+class LengthEngine(FakeEngine):
+    """FakeEngine whose mix lasts exactly ``duration_s`` (to test billing by delivered length)."""
+
+    def __init__(self, duration_s):
+        super().__init__()
+        self.duration_s = duration_s
+
+    def render(self, songs, work, out):
+        rep = super().render(songs, work, out)
+        rep["duration_s"] = float(self.duration_s)
+        (out / "mix_report.json").write_text(json.dumps(rep))
+        return rep
+
+
+@pytest.fixture
+def clean_on(monkeypatch):
+    """Flip the DJAI-067 flag: the clean option (+US$10/h, DJ mix only) comes back."""
+    monkeypatch.setattr(pricing, "CLEAN_AVAILABLE", True)
+
+
 def make(tmp_path, engine=None, clock=None, **kw):
     settings = Settings(data_dir=tmp_path / "data", cleanup_interval_s=0, **kw)
     app = create_app(settings, engine or FakeEngine(), clock=clock or Clock())
@@ -67,7 +88,7 @@ def test_price_one_hour_dj_is_50():
     assert [line["amount_usd"] for line in q["lines"]] == ["50.00"]
 
 
-def test_price_three_and_a_half_hours_clean_dj_is_210():
+def test_price_three_and_a_half_hours_clean_dj_is_210(clean_on):
     q = pricing.quote("dj", 3.5, clean=True)
     assert q["total_usd"] == "210.00"
     assert [(line["code"], line["amount_usd"]) for line in q["lines"]] == [("mix_dj", "175.00"), ("clean", "35.00")]
@@ -82,7 +103,7 @@ def test_price_pro_rata_to_the_minute():
     assert pricing.billed_minutes(3.999) == 240                         # nearest minute
 
 
-def test_full_songs_has_no_clean_option():
+def test_full_songs_has_no_clean_option(clean_on):
     assert pricing.PRESETS["full"]["clean_allowed"] is False
     with pytest.raises(pricing.PricingError, match="only offered for the DJ mix"):
         pricing.quote("full", 2, clean=True)
@@ -95,18 +116,67 @@ def test_full_songs_has_no_clean_option():
 def test_quote_endpoint_and_config(tmp_path):
     client, _ = make(tmp_path)
     with client:
-        r = client.post("/api/quote", json={"preset": "dj", "hours": 3.5, "clean": True, "uploaded": 10}).json()
-        assert r["quote"]["total_usd"] == "210.00"
+        r = client.post("/api/quote", json={"preset": "dj", "hours": 3.5, "uploaded": 10}).json()
+        assert r["quote"]["total_usd"] == "175.00"
         assert "upload ≈86 more songs" in r["estimate"]["message"]
-        assert client.post("/api/quote", json={"preset": "full", "hours": 2, "clean": True}).status_code == 400
         assert client.post("/api/quote", json={"preset": "dj", "hours": "abc"}).status_code == 400
         c = client.get("/api/config").json()
         assert [p["id"] for p in c["presets"]] == ["dj", "full"]
-        assert c["pricing"]["mix_usd_per_hour"] == "50.00" and c["pricing"]["clean_usd_per_hour"] == "10.00"
+        assert c["pricing"]["mix_usd_per_hour"] == "50.00"
         assert c["retention_hours"] == 48 and "licen" in c["rights_statement"]
 
 
-def test_order_with_clean_full_songs_is_refused(tmp_path):
+# ---------------------------------------------------------------- clean mix hidden (DJAI-067)
+
+def test_clean_is_hidden_and_refused_while_flag_is_off(tmp_path):
+    assert pricing.CLEAN_AVAILABLE is False
+    with pytest.raises(pricing.PricingError, match="(?i)clean mixes are coming soon"):
+        pricing.quote("dj", 1, clean=True)
+    client, _ = make(tmp_path)
+    with client:
+        for preset in ("dj", "full"):
+            r = client.post("/api/quote", json={"preset": preset, "hours": 2, "clean": True})
+            assert r.status_code == 400 and "clean mixes are coming soon" in r.json()["detail"].lower()
+            r = order(client, preset=preset, clean="1")
+            assert r.status_code == 400 and "clean mixes are coming soon" in r.json()["detail"].lower()
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
+        assert not (tmp_path / "data" / "invoices").exists()
+        c = client.get("/api/config").json()
+        assert c["clean_available"] is False and "clean_usd_per_hour" not in c["pricing"]
+        assert all(p["clean_allowed"] is False for p in c["presets"])
+        page = client.get("/").text                                     # question hidden by default
+        assert re.search(r'id="cleanBox" class="hidden"', page) and "clean_available" in page
+        r = order(client, clean="")                                     # "no" is still fine
+        assert r.status_code == 201, r.text
+        assert r.json()["job"]["clean"]["requested"] is False
+        assert [line["code"] for line in r.json()["quote"]["lines"]] == ["mix_dj"]
+
+
+def test_flipping_clean_flag_restores_pricing(tmp_path, clean_on):
+    assert pricing.quote("dj", 3.5, clean=True)["total_usd"] == "210.00"
+    client, _ = make(tmp_path, LengthEngine(90 * 60))
+    with client:
+        c = client.get("/api/config").json()
+        assert c["clean_available"] is True and c["pricing"]["clean_usd_per_hour"] == "10.00"
+        assert [p["clean_allowed"] for p in c["presets"]] == [True, False]
+        r = client.post("/api/quote", json={"preset": "dj", "hours": 3.5, "clean": True}).json()
+        assert r["quote"]["total_usd"] == "210.00"
+        assert client.post("/api/quote", json={"preset": "full", "hours": 2, "clean": True}).status_code == 400
+        r = order(client, hours="2", clean="1")
+        assert r.status_code == 201, r.text
+        jid = r.json()["id"]
+        assert r.json()["invoice"]["total_usd"] == "120.00"                # quote: 100 + 20
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        inv = client.get(f"/api/jobs/{jid}/invoice").json()
+        assert inv["clean"] is True and inv["unit_prices_usd"]["clean_per_hour"] == "10.00"
+        assert [(line["code"], line["amount_usd"]) for line in inv["lines"]] == [("mix_dj", "75.00"),
+                                                                                 ("clean", "15.00")]
+        assert inv["total_usd"] == "90.00" and inv["quoted_total_usd"] == "120.00"   # 1 h 30 min delivered
+        assert "clean processing is a later feature" in client.get(f"/api/jobs/{jid}/invoice.html").text
+        assert client.get(f"/api/jobs/{jid}").json()["result"]["clean"] == "requested"
+
+
+def test_order_with_clean_full_songs_is_refused(tmp_path, clean_on):
     client, _ = make(tmp_path)
     with client:
         r = order(client, preset="full", clean="1")
@@ -287,36 +357,101 @@ def test_restart_keeps_expiry_and_cleanup_runs_on_start(tmp_path):
 
 def test_invoice_content(tmp_path):
     clock = Clock()
-    client, _ = make(tmp_path, clock=clock)
+    client, _ = make(tmp_path, clock=clock)                  # FakeEngine mix: 448 s ≈ 7 min
     with client:
-        r = order(client, hours="3.5", clean="1", name="<b>Ahmad</b> & Co", email="ahmad@example.ae")
+        r = order(client, hours="3.5", name="<b>Ahmad</b> & Co", email="ahmad@example.ae")
         assert r.status_code == 201, r.text
         jid = r.json()["id"]
-        assert r.json()["invoice"]["total_usd"] == "210.00"
+        assert r.json()["invoice"]["total_usd"] == "175.00" and r.json()["invoice"]["billing"] == "quoted"
         inv = client.get(f"/api/jobs/{jid}/invoice").json()
         assert inv["number"] == "DJAI-2027-000001"
         assert inv["issued_at"] == clock.t and inv["issued_at_iso"] == "2027-01-15T08:00:00Z"
         assert inv["customer"] == {"name": "<b>Ahmad</b> & Co", "email": "ahmad@example.ae"}
-        assert (inv["preset"], inv["preset_label"], inv["hours"], inv["minutes"], inv["clean"]) == \
-            ("dj", "DJ mix", 3.5, 210, True)
-        assert inv["unit_prices_usd"] == {"mix_per_hour": "50.00", "clean_per_hour": "10.00"}
-        assert sum(Decimal(line["amount_usd"]) for line in inv["lines"]) == Decimal(inv["total_usd"])
-        assert inv["total_usd"] == "210.00" and inv["currency"] == "USD" and inv["job_id"] == jid
+        assert inv["requested"] == {"hours": 3.5, "minutes": 210, "length": "3 h 30 min"}
+        assert (inv["preset"], inv["preset_label"], inv["clean"]) == ("dj", "DJ mix", False)
+        assert inv["unit_prices_usd"] == {"mix_per_hour": "50.00"}
         assert inv["status"] == "unpaid" and inv["status_note"] == "unpaid (payment integration pending)"
+        wait_for(client, jid, lambda j: j["status"] == "done")
+        inv = client.get(f"/api/jobs/{jid}/invoice").json()
+        assert inv["billing"] == "final" and inv["delivered"]["minutes"] == 7
+        assert inv["requested"]["length"] == "3 h 30 min" and inv["delivered"]["length"] == "7 min"
+        assert inv["minutes"] == 7 and inv["quoted_total_usd"] == "175.00"
+        assert sum(Decimal(line["amount_usd"]) for line in inv["lines"]) == Decimal(inv["total_usd"])
+        assert inv["total_usd"] == "5.83" and inv["currency"] == "USD" and inv["job_id"] == jid
+        assert inv["status"] == "unpaid" and inv["status_note"] == "unpaid (payment integration pending)"
+        assert not any("vat" in line["code"].lower() or "vat" in line["description"].lower()
+                       for line in inv["lines"])
         page = client.get(f"/api/jobs/{jid}/invoice.html")
         assert page.status_code == 200 and "text/html" in page.headers["content-type"]
         t = page.text
-        assert "DJAI-2027-000001" in t and "US$210.00" in t and "US$175.00" in t and "US$35.00" in t
+        assert "DJAI-2027-000001" in t and "US$5.83" in t and "US$175.00" in t
+        assert "Requested length" in t and "3 h 30 min" in t and "Delivered length" in t and "7 min" in t
+        assert "VAT" not in t and "Clean mix" not in t
         assert "&lt;b&gt;Ahmad&lt;/b&gt; &amp; Co" in t and "<b>Ahmad</b>" not in t      # escaped
-        assert jid in t and "payment integration pending" in t and "clean processing is a later feature" in t
+        assert jid in t and "payment integration pending" in t
         job = client.get(f"/api/jobs/{jid}").json()
-        assert job["clean"]["status"] == "requested" and job["invoice"]["number"] == "DJAI-2027-000001"
-        wait_for(client, jid, lambda j: j["status"] == "done")
-        assert client.get(f"/api/jobs/{jid}").json()["result"]["clean"] == "requested"
+        assert job["clean"]["status"] == "not requested" and job["invoice"]["number"] == "DJAI-2027-000001"
+        assert job["invoice"]["total_usd"] == "5.83" and job["invoice"]["delivered_length"] == "7 min"
+        assert any("finalized for 7 min delivered" in line for line in job["log"])
         # numbers are sequential
         r2 = order(client, preset="full", hours="2")
         assert client.get(f"/api/jobs/{r2.json()['id']}/invoice").json()["number"] == "DJAI-2027-000002"
         assert client.get("/api/jobs/" + "0" * 32 + "/invoice").status_code == 404
+
+
+def test_bill_delivered_pro_rata_and_capped_at_quote():
+    q = pricing.quote("dj", 2)
+    assert q["total_usd"] == "100.00"
+    b = pricing.bill_delivered(q, (60 + 47) * 60)                      # 1 h 47 min delivered
+    assert b["total_usd"] == "89.17" and b["billed_minutes"] == 107 and not b["capped"]
+    assert b["delivered_length"] == "1 h 47 min" and b["quoted_total_usd"] == "100.00"
+    assert pricing.bill_delivered(q, 107 * 60 + 29)["billed_minutes"] == 107      # nearest minute
+    assert pricing.bill_delivered(q, 107 * 60 + 30)["billed_minutes"] == 108
+    long = pricing.bill_delivered(q, 3 * 3600)                         # longer than ordered
+    assert long["total_usd"] == "100.00" and long["capped"] and long["billed_minutes"] == 120
+    assert long["delivered_minutes"] == 180
+    for secs in range(0, 4 * 3600, 37):                                # never more than the quote
+        assert Decimal(pricing.bill_delivered(q, secs)["total_usd"]) <= Decimal(q["total_usd"])
+
+
+@pytest.mark.parametrize("delivered_s,total,capped,billed", [
+    ((60 + 47) * 60, "89.17", False, "1 h 47 min"),
+    (2 * 3600 + 25 * 60, "100.00", True, "2 h"),
+])
+def test_invoice_billed_for_delivered_length(tmp_path, delivered_s, total, capped, billed):
+    client, _ = make(tmp_path, LengthEngine(delivered_s))
+    with client:
+        r = order(client, hours="2")
+        assert r.status_code == 201, r.text
+        jid = r.json()["id"]
+        assert r.json()["quote"]["total_usd"] == "100.00" and r.json()["invoice"]["total_usd"] == "100.00"
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        inv = client.get(f"/api/jobs/{jid}/invoice").json()
+        assert inv["total_usd"] == total and inv["quoted_total_usd"] == "100.00"
+        assert inv["requested"]["length"] == "2 h" and inv["length"] == billed
+        assert inv["delivered"]["duration_s"] == delivered_s and inv["capped_at_quote"] is capped
+        assert inv["status"] == "unpaid" and inv["status_note"] == "unpaid (payment integration pending)"
+        assert [e["event"] for e in inv["history"]] == ["issued", "finalized"]
+        assert j["invoice"]["total_usd"] == total and j["invoice"]["billing"] == "final"
+        t = client.get(f"/api/jobs/{jid}/invoice.html").text
+        assert f"US${total}" in t and "Quoted for the requested length: US$100.00" in t
+    client2, app2 = make(tmp_path, LengthEngine(60))                   # restart: finalized once only
+    with client2:
+        again = app2.state.manager.invoices.finalize(jid, 60)
+        assert again["total_usd"] == total and len(again["history"]) == 2
+
+
+def test_void_invoice_is_not_finalized(tmp_path):
+    client, app = make(tmp_path)
+    with client:
+        r = order(client, files=[("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))], hours="2")
+        jid = r.json()["id"]
+        assert wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))["status"] == "failed"
+        inv = app.state.manager.invoices.finalize(jid, 3600)
+        assert inv["status"] == "void" and inv["delivered"] is None and inv["total_usd"] == "100.00"
+        assert "nothing is owed" in inv["status_note"]
+        assert "none — the mix could not be made" in client.get(f"/api/jobs/{jid}/invoice.html").text
 
 
 # ---------------------------------------------------------------- Full songs preset

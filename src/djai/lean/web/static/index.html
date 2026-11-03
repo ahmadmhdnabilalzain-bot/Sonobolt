@@ -201,7 +201,7 @@
         <label class="opt"><input type="radio" name="preset" value="full">
           <span class="ot">Full songs</span><span class="od">Every song plays in full, joined by 8-bar intros/outros. For stores and venues.</span></label>
       </div>
-      <div id="cleanBox" style="margin-top:14px">
+      <div id="cleanBox" class="hidden" style="margin-top:14px">
         <div class="meta" style="margin:0 0 6px"><span>Clean mix? <span class="muted">(+US$10 per hour)</span></span></div>
         <div class="yn" role="radiogroup" aria-label="Clean mix">
           <label class="opt"><input type="radio" name="clean" value="0" checked><span class="ot">No</span></label>
@@ -309,7 +309,8 @@
     $("limits").textContent = `up to ${cfg.max_files} files · ${cfg.max_file_mb} MB each`;
     if (cfg.rights_statement) $("rightsText").textContent = cfg.rights_statement;
     if (cfg.retention_hours) $("ret").textContent = cfg.retention_hours;
-    if (cfg.pricing) $("rate").textContent = `US$${cfg.pricing.mix_usd_per_hour.replace(/\.00$/, "")} / hour · billed per minute`;
+    if (cfg.pricing) $("rate").textContent = `US$${cfg.pricing.mix_usd_per_hour.replace(/\.00$/, "")} / hour · billed per minute delivered`;
+    showClean(); scheduleQuote();          // after config: clean option only if clean_available
   }
   const fmtWhen = (ts) => new Date(ts * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -365,11 +366,14 @@
   // ---------------------------------------------------------- preset, length, quote
   const range = $("range"), hours = $("hours");
   const preset = () => document.querySelector('input[name="preset"]:checked').value;
-  const clean = () => preset() === "dj" && document.querySelector('input[name="clean"]:checked').value === "1";
+  // DJAI-067: the clean option is hidden until the server reports clean_available
+  const cleanOn = () => cfg.clean_available === true;
+  const clean = () => cleanOn() && preset() === "dj" && document.querySelector('input[name="clean"]:checked').value === "1";
+  const showClean = () => $("cleanBox").classList.toggle("hidden", !(cleanOn() && preset() === "dj"));
   range.oninput = () => { hours.value = range.value; scheduleQuote(); };
   hours.oninput = () => { const v = +hours.value; if (v >= +range.min && v <= +range.max) range.value = v; scheduleQuote(); };
   document.querySelectorAll('input[name="preset"], input[name="clean"]').forEach(r => r.onchange = () => {
-    $("cleanBox").classList.toggle("hidden", preset() !== "dj"); scheduleQuote(); });
+    showClean(); scheduleQuote(); });
   ["name", "email"].forEach(id => $(id).oninput = updateGo);
   $("rights").onchange = updateGo;
   let quoteState = null, qTimer = null, qSeq = 0;
@@ -391,9 +395,11 @@
       est.textContent = ""; return; }
     const add = (a, b, cls) => { const tr = el("tr", cls); tr.append(el("td", null, a), el("td", "r", b)); tb.append(tr); };
     add("Style", q.quote.preset_label);
-    if (preset() === "dj") add("Clean mix", q.quote.clean ? "requested" : "no");
+    if (cleanOn() && preset() === "dj") add("Clean mix", q.quote.clean ? "requested" : "no");
     q.quote.lines.forEach(l => add(`${l.description} · US$${l.unit_price_usd}/h`, `US$${l.amount_usd}`));
-    add("Total", q.quote.total, "total");
+    add("Quoted total (maximum)", q.quote.total, "total");
+    const n = el("tr"); n.append(el("td", "muted", "You are billed for the delivered mix length, pro-rata per minute, never more than this quote."));
+    n.firstChild.colSpan = 2; tb.append(n);
     $("go").textContent = `Create mix · ${q.quote.total}`;
     if (!files.length) { est.className = "estimate"; est.textContent = `≈${q.estimate.needed} songs needed for ${q.quote.length}.`; }
     else { est.className = "estimate" + (q.estimate.enough ? "" : " short"); est.textContent = q.estimate.message; }
@@ -529,7 +535,7 @@
     if (job.expires_at && !gone) { const sp = el("span"); sp.append("Available until ", el("b", null, fmtWhen(job.expires_at))); ex.append(sp); }
     ex.append(el("span", "badge ok", job.preset_label || "DJ mix"));
     if (job.clean && job.clean.requested) ex.append(el("span", "badge", "clean: requested"));
-    if (job.invoice) { $("invoice").href = job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number} · US$${job.invoice.total_usd} · ${job.invoice.status}`; $("invoice").classList.remove("hidden"); }
+    if (job.invoice) { $("invoice").href = job.invoice.html_url; $("invoice").textContent = `Invoice ${job.invoice.number} · US$${job.invoice.total_usd}${job.invoice.billing === "final" && job.invoice.delivered_length ? " for " + job.invoice.delivered_length : ""} · ${job.invoice.status}`; $("invoice").classList.remove("hidden"); }
     else $("invoice").classList.add("hidden");
     $("rdur").textContent = `${r.duration} · ${r.tracklist.length} songs`;
     const tb = $("tracks"); tb.replaceChildren();

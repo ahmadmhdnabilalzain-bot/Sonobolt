@@ -4,14 +4,16 @@ Run: ``uvicorn djai.lean.web.app:app --host 0.0.0.0 --port 8000``
 
 Endpoints
 * ``GET  /``                      the single-page UI (static/index.html)
-* ``GET  /api/config``            upload limits, allowed extensions, MVSEP on/off
+* ``GET  /api/config``            upload limits, allowed extensions, MVSEP on/off, clean_available
 * ``POST /api/parse``             preview what a request text means ({text, titles})
-* ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes})
+* ``POST /api/quote``             price + song-count estimate ({preset, hours, clean, uploaded, song_minutes});
+                                  clean=true -> 400 "coming soon" while pricing.CLEAN_AVAILABLE is False
 * ``POST /api/jobs``              multipart ``files`` (repeat), ``preset``, ``hours`` (or ``minutes``),
                                   ``clean``, ``rights``, ``name``, ``email``, ``request`` -> job id
 * ``GET  /api/jobs/{id}``         status, stage, per-stage progress, log, result, expiry, invoice
 * ``GET  /api/jobs/{id}/mix.mp3`` the finished mix (supports Range); 410 after the retention period
-* ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry)
+* ``GET  /api/jobs/{id}/invoice`` invoice JSON; ``/invoice.html`` printable page (kept after expiry).
+                                  Issued with the quote; finalized for the delivered length (DJAI-067)
 * ``GET  /api/health``
 """
 from __future__ import annotations
@@ -133,10 +135,13 @@ def create_app(settings: Settings | None = None, engine=None, clock=None) -> Fas
                 "max_minutes": settings.max_minutes, "max_song_minutes": settings.max_song_minutes,
                 "stages": [{"name": s, "label": STAGE_LABELS[s]} for s in STAGES],
                 "mvsep_enabled": bool(mvsep.api_key()),
-                "presets": list(pricing.PRESETS.values()),
+                "presets": pricing.public_presets(),
+                "clean_available": pricing.clean_available(),
                 "pricing": {"currency": pricing.CURRENCY, "mix_usd_per_hour": pricing.money(pricing.RATE_USD_PER_HOUR),
-                            "clean_usd_per_hour": pricing.money(pricing.CLEAN_USD_PER_HOUR),
-                            "pro_rata": "per minute"},
+                            **({"clean_usd_per_hour": pricing.money(pricing.CLEAN_USD_PER_HOUR)}
+                               if pricing.clean_available() else {}),
+                            "pro_rata": "per minute",
+                            "billing": "delivered length (the quote for the requested length is the maximum)"},
                 "song_estimate": {"dj_avg_minutes": pricing.DJ_AVG_SONG_MINUTES,
                                   "full_avg_minutes": pricing.FULL_AVG_SONG_MINUTES},
                 "retention_hours": settings.retention_hours,
