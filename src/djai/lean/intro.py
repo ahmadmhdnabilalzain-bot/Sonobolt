@@ -100,6 +100,16 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
         if (s["pre_cue"] and s["drum_db"] >= top_drum - 9 and s["vocal_rel_db"] <= -25
                 and s["repetition"] >= 0.5):
             s["score"] += 1.5
+    # the loop must run at the tempo of the bars the vocal enters on (songs can change
+    # tempo, e.g. 103 -> 111 BPM): bar length within 2 % of the cue bars, else skipped
+    if cue_bar is not None and cue_bar + 2 < len(bars):
+        cue_len = float(np.mean(np.diff(bars[cue_bar:cue_bar + 3])))
+        for s in scores:
+            k = s["bar"]
+            dl = float(np.mean(np.diff(bars[k:k + 5])))
+            s["tempo_mismatch"] = abs(dl - cue_len) / cue_len
+            if s["tempo_mismatch"] > 0.02:
+                s["score"] -= 100.0
     best = max(scores, key=lambda s: s["score"])
     return {"bar": best["bar"], "frames": best["frames"], "candidates": len(scores),
             "metrics": {k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "vocal_rel_db",
@@ -137,8 +147,13 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     donor = select_donor(stems, grid, rate, phase_bar=donor_phase_bar, cue_bar=cue_bar)
     a, b = donor["frames"][0], donor["frames"][-1]
     offsets = [f - a for f in donor["frames"]]
-    base, effect, info = make_intro(stems["drums"][a:b], stems["bass"][a:b], stems["other"][a:b],
-                                    rate, offsets)
+    # if the only usable loop bars carry loud singing, keep drums + bass and pull the
+    # OTHER stem (melody instruments, where separation leakage lives) down 9 dB
+    other = stems["other"][a:b]
+    if donor["metrics"]["vocal_rel_db"] > -8:
+        other = other * np.float32(10 ** (-9 / 20))
+        donor["other_reduced_db"] = -9.0
+    base, effect, info = make_intro(stems["drums"][a:b], stems["bass"][a:b], other, rate, offsets)
     bars = grid.bars
     cue = int(round(bars[cue_bar] * rate))
     bar_len = int(round(grid.bar_period * rate))

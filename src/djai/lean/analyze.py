@@ -11,7 +11,7 @@ import numpy as np
 
 from . import SAMPLE_RATE
 from .audio_io import load, save_wav, write_json
-from .grid import Grid, build_grid, estimate_beats
+from .grid import Grid, build_grid, estimate_beats, resolve_half_bar_phase
 from .lyrics import bar_tokens, transcribe
 from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
 
@@ -197,7 +197,9 @@ def refine_entry(vocals: np.ndarray, grid: Grid, cue: int, rate: int) -> tuple[i
 
 def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, dict]:
     """Shift the whole grid by the median offset between grid beats and the
-    strongest drum hits within ±80 ms (so cuts land on the actual transient)."""
+    strongest drum hits within ±80 ms (so cuts land on the actual transient),
+    then settle an undecided half-bar downbeat phase by the kick
+    (``grid.resolve_half_bar_phase``)."""
     import librosa
 
     sr = 22050
@@ -218,6 +220,7 @@ def snap_grid_to_drums(grid: Grid, drums: np.ndarray, rate: int) -> tuple[Grid, 
         if spread < 0.02 and abs(off) <= 0.05:
             grid.beats = np.clip(grid.beats + off, 0, grid.duration)
             info["applied"] = True
+    grid, info["half_bar_phase"] = resolve_half_bar_phase(grid, drums, rate)
     return grid, info
 
 
