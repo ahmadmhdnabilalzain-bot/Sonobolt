@@ -152,3 +152,33 @@ def test_warp_copies_native_bars_and_stretches_to_exact_lengths():
         pytest.skip(f"rubberband unavailable: {exc}")
     assert len(y) == sum(lens)
     assert np.array_equal(y[:RATE * 2], src[:RATE * 2])
+
+
+def test_sustain_exit_moves_past_a_held_note_but_not_into_a_new_line():
+    from djai.lean.sections import sustain_exit
+    bars = np.arange(0, 20, 2.0)
+    t = np.arange(int(20 * RATE)) / RATE
+    tone = 0.3 * np.sin(2 * np.pi * 300 * t)
+    held = np.where((t > 5) & (t < 8.6), tone, 0.0)            # crosses bar 4 (8 s), ends 8.6 s
+    v = np.stack([held, held], axis=1).astype(np.float32)
+    bar, info = sustain_exit(v, bars, 4, RATE, active_db=-30)
+    assert bar == 5 and info["extended_bars"] == 1
+    sung = np.where((t > 5) & (t < 12), tone, 0.0)              # keeps singing through bar 4
+    v2 = np.stack([sung, sung], axis=1).astype(np.float32)
+    bar2, _ = sustain_exit(v2, bars, 4, RATE, active_db=-30)
+    assert bar2 == 4
+
+
+def test_plan_starts_incoming_deck_so_cue_lands_on_outgoing_exit():
+    a, b = _deck("a", 120, 60, 50), _deck("b", 120, 60)
+    for ov in (4, 6, 8):
+        p = plan([a, b], overlap=ov)
+        first_b, _ = p["spans"][1]
+        assert first_b == 8 - ov
+        # incoming cue (prepared bar 8) = global bar starts[1] + ov = outgoing exit (50)
+        assert p["starts"][1] + (8 - first_b) == 50
+
+
+def test_plan_rejects_exit_too_close_to_entry():
+    with pytest.raises(ValueError):
+        plan([_deck("a", 120, 60, 50), _deck("b", 120, 12, 12), _deck("c", 120, 40)])

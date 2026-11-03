@@ -79,6 +79,17 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     body[cut - bar_len:cut] += lift
     bed = timeline["bed"].astype(np.float32).copy()
     effect = timeline["bed_effect"].astype(np.float32)
+    # level-match the outro bed to the last two bars before the cut, without vocals
+    def _rdb(x):
+        return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
+    ref = deck.mix[cut - 2 * bar_len:cut] - deck.vocals[cut - 2 * bar_len:cut]
+    out_gain_db = float(np.clip(_rdb(ref) - _rdb(bed), -6.0, 6.0))
+    song_peak = float(np.abs(deck.mix[:cut]).max())
+    bed_peak = float(np.abs(bed + effect).max())
+    if bed_peak > 0:   # the loop may not peak above the original song
+        out_gain_db = min(out_gain_db, 20 * np.log10(song_peak / bed_peak))
+    g = np.float32(10 ** (out_gain_db / 20))
+    bed, effect = bed * g, effect * g
     outro = bed + effect
     # bed enters with a 10 ms fade; the last bar fades to silence inside bar 8
     n_in = int(0.01 * rate)
@@ -86,13 +97,15 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     final_bar = len(bed) - (timeline["bed_offsets"][-1] - timeline["bed_offsets"][-2])
     w = len(bed) - final_bar
     outro[final_bar:] *= np.cos(np.linspace(0, np.pi / 2, w))[:, None]
-    # outgoing body releases over 1 beat after the cut, vocals over 60 ms
+    # body instruments release over the last 1/8 beat before the cut so the bed's
+    # first hit is not summed with the song's; the vocal tail fades over 60 ms
     beat = bar_len // deck.beats_per_bar
-    tail = deck.mix[cut:cut + beat] - deck.vocals[cut:cut + beat]
-    tail = tail * np.cos(np.linspace(0, np.pi / 2, len(tail)))[:, None]
+    r = beat // 8
+    inst_tail = body[cut - r:cut] - vocals[cut - r:cut]
+    body[cut - r:cut] = vocals[cut - r:cut] + inst_tail * (
+        0.5 + 0.5 * np.cos(np.linspace(0, np.pi, r)))[:, None]
     vt = deck.vocals[cut:cut + int(0.06 * rate)]
     vt = vt * np.linspace(1, 0, len(vt))[:, None]
-    outro[:len(tail)] += tail
     outro[:len(vt)] += vt
     bed_bars = [cut + o for o in timeline["bed_offsets"][:4]] + \
                [cut + timeline["bed_offsets"][-1] + o for o in timeline["bed_offsets"][:4]]
@@ -103,7 +116,7 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     deck.vocals = deck.vocals[:len(deck.mix)]
     deck.exit_bar = cut_bar + 8
     deck.info["outro"] = {"cut_prepared_bar": cut_bar, "cut_frame": cut,
-                          "after_chorus": 3, "bars": 8}
+                          "bars": 8, "bed_gain_db": out_gain_db}
 
 
 def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:

@@ -56,15 +56,23 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
     if not scores:
         raise ValueError("No 4-bar donor candidate")
     top_drum = max(s["drum_db"] for s in scores)
+    # loud singing in the donor bars leaks into the OTHER/drum stems: prefer bars
+    # where the voice is at least 25 dB below the song's loud vocal level
+    win = int(0.05 * rate)
+    m = vocals.mean(axis=1).astype(np.float64)
+    nw = len(m) // win
+    vocal_p95 = float(np.percentile(10 * np.log10(np.mean(m[:nw * win].reshape(nw, win) ** 2,
+                                                          axis=1) + 1e-12), 95))
     for s in scores:
+        s["vocal_rel_db"] = s["vocal_db"] - vocal_p95
         s["score"] = (2.0 * s["repetition"]
                       - 0.15 * max(0.0, top_drum - s["drum_db"])   # want strong drums
                       - 0.2 * s["drum_spread_db"]                   # steady across bars
-                      - 0.03 * max(0.0, s["vocal_db"] + 40))        # little vocal bleed
+                      - 0.12 * max(0.0, s["vocal_rel_db"] + 25))    # little vocal bleed
     best = max(scores, key=lambda s: s["score"])
     return {"bar": best["bar"], "frames": best["frames"], "candidates": len(scores),
-            "metrics": {k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "repetition",
-                                             "score")}}
+            "metrics": {k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "vocal_rel_db",
+                                             "repetition", "score")}}
 
 
 def vocal_pickup(vocals: np.ndarray, cue_frame: int, bar_frames: int, rate: int,
@@ -102,6 +110,20 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
                                     rate, offsets)
     bars = grid.bars
     cue = int(round(bars[cue_bar] * rate))
+    # level-match the bed to the song's own first two bars after the cue (without
+    # vocals), so the intro neither drops nor jumps into the song (DJAI-025)
+    ref_end = int(round(bars[min(cue_bar + 2, len(bars) - 1)] * rate))
+    ref = mix[cue:ref_end] - stems["vocals"][cue:ref_end]
+    bed_gain_db = float(np.clip(_rms_db(ref) - _rms_db(base), -6.0, 6.0)) if len(ref) else 0.0
+    # ...but never let the generated bed peak above the original song, so the
+    # single master gain stays set by the song itself, not by our loop
+    song_peak = float(np.abs(mix).max())
+    bed_peak = float(np.abs(base + effect).max())
+    if bed_peak > 0:
+        bed_gain_db = min(bed_gain_db, 20 * np.log10(song_peak / bed_peak))
+    g = np.float32(10 ** (bed_gain_db / 20))
+    base, effect = base * g, effect * g
+    info["bed_gain_db"] = bed_gain_db
     bar_len = int(round(grid.bar_period * rate))
     voc = stems["vocals"]
     floor = float(np.percentile(10 * np.log10(np.mean(

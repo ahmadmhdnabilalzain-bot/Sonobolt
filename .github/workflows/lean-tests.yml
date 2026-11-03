@@ -1,0 +1,27 @@
+name: Lean pipeline tests
+
+on:
+  push:
+    branches: ['claude/**', main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install FFmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Install dependencies
+        run: pip install numpy scipy librosa soundfile soxr pytest
+      - name: Run lean tests
+        env:
+          PYTHONPATH: src
+        run: python -m pytest -q tests/test_lean.py -p no:cacheprovider
