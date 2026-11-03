@@ -280,10 +280,29 @@ def sustain_exit(vocals: np.ndarray, bars: np.ndarray, exit_bar: int, rate: int,
     return exit_bar, info
 
 
-def first_vocal_bar(feat: dict, sustain: int = 4, need: int = 3) -> int:
-    """First bar starting a sustained vocal run (``need`` of ``sustain`` bars active)."""
+def first_vocal_bar(feat: dict, tokens: list[list[str]] | None = None, sustain: int = 4,
+                    need: int = 3) -> int:
+    """First bar starting the first *main* vocal (DJAI-016).
+
+    Energy: ``need`` of ``sustain`` bars active on the vocal stem. When lyrics are
+    available, the run must also contain recognised words in at least 2 of its
+    bars, so wordless intro humming, breaths or ad-lib tags do not count (they stay
+    in the original audio before the cue). Falls back to energy only when the ASR
+    has too few words to judge.
+    """
     act = feat["vocal_active"]
+    have_words = tokens is not None and sum(bool(t) for t in tokens) >= 8
+    first_energy = None
     for k in range(len(act) - sustain):
         if act[k] and act[k:k + sustain].sum() >= need:
-            return int(k)
+            if first_energy is None:
+                first_energy = k
+            if not have_words:
+                return int(k)
+            worded = [bool(tokens[j]) for j in range(k, k + sustain)]
+            if sum(worded) >= 2:
+                # start at the first worded bar of the run (or k if it has words)
+                return int(k if worded[0] else k + worded.index(True))
+    if first_energy is not None:
+        return int(first_energy)
     raise ValueError("No sustained vocal entry found")
