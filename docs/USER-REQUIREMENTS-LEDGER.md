@@ -141,6 +141,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-060 | (4 Nov 2026, 00:14) **No hosting until the app is perfect**; more features to come. Supersedes the DJAI-059 hosting step; development and previews stay in the Claude workspace. | Recorded. |
 
+| DJAI-061 | (4 Nov 2026, 00:39) **Genre remixes**: the client attaches a song (e.g. Michael Jackson – Beat It) and requests a remix in another genre (e.g. house); the app produces a full reproduction in that genre. Research the complete method and workflow first. | Recorded; research in progress (docs to follow). |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
