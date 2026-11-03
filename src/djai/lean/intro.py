@@ -100,6 +100,16 @@ def select_donor(stems: dict, grid: Grid, rate: int, *, phase_bar: int = 0,
         if (s["pre_cue"] and s["drum_db"] >= top_drum - 9 and s["vocal_rel_db"] <= -25
                 and s["repetition"] >= 0.5):
             s["score"] += 1.5
+    # the loop must run at the tempo of the bars the vocal enters on (songs can change
+    # tempo, e.g. 103 -> 111 BPM): bar length within 2 % of the cue bars, else skipped
+    if cue_bar is not None and cue_bar + 2 < len(bars):
+        cue_len = float(np.mean(np.diff(bars[cue_bar:cue_bar + 3])))
+        for s in scores:
+            k = s["bar"]
+            dl = float(np.mean(np.diff(bars[k:k + 5])))
+            s["tempo_mismatch"] = abs(dl - cue_len) / cue_len
+            if s["tempo_mismatch"] > 0.02:
+                s["score"] -= 100.0
     best = max(scores, key=lambda s: s["score"])
     return {"bar": best["bar"], "frames": best["frames"], "candidates": len(scores),
             "metrics": {k: best[k] for k in ("drum_db", "drum_spread_db", "vocal_db", "vocal_rel_db",

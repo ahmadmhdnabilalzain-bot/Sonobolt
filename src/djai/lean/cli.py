@@ -223,8 +223,9 @@ def edit_issues(r: dict) -> list[str]:
         iss.append("no chorus found")
     if r.get("outro_after_chorus") is None:
         iss.append("no outro")
-    if r.get("vocal_after_intro_s") is not None and r["vocal_after_intro_s"] > 1.0:
-        iss.append("vocal starts >1 s after intro")
+    beat = 60.0 / r["bpm"] if r.get("bpm") else 0.5
+    if r.get("vocal_after_intro_s") is not None and r["vocal_after_intro_s"] > 2 * beat + 0.05:
+        iss.append("vocal starts >2 beats after intro")
     for k, lo, hi in (("intro_join_db", -4.0, 4.0), ("outro_join_db", -6.0, 3.0)):
         if r.get(k) is not None and not lo <= r[k] <= hi:
             iss.append(f"{k.split('_')[0]} level jump {r[k]:+.1f} dB")
