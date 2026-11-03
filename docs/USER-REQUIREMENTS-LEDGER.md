@@ -137,6 +137,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-058 | (3 Nov 2026, 22:09) Risers, sweeps, echoes and any transition effect **end exactly at the bar boundary** of the transition (or major event: intro end, chorus start, outro). They occupy the last half bar or one bar before it and never extend past it; bar counting (the "one" of the next section) must stay clean. | Recorded; echo-out tail removed (repeats decay inside the last bar), riser already ends on the downbeat; intro roll/lift and chorus-3 sweep already end at their cue. |
 
+| DJAI-059 | (3 Nov 2026, 22:00–22:55) Target: working app by **Saturday 7 Nov 2026**. Delivery form: **web page** (upload songs, duration, optional request → mix). The engine analyses all songs, verifies every intro/outro, then queues them in the most suitable order: default energy build-up (last song highest), accommodating client requests (e.g. start high / end lowest); BPM matters most, then energy and key (prefer next song slightly higher/similar energy with a compatible key). A short sweep/riser of half a bar or one bar precedes every major event (intro end, outro, transition); a varied bank of copyright-free sweeps at optimal (low) levels. Do not assume Codex's work is correct; use parallel agents. | Recorded. FX bank (40 synthesized presets), set planner (key/energy/BPM, shapes, start/end, minutes) and `set` command implemented; web app in progress. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
