@@ -137,8 +137,13 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     donor = select_donor(stems, grid, rate, phase_bar=donor_phase_bar, cue_bar=cue_bar)
     a, b = donor["frames"][0], donor["frames"][-1]
     offsets = [f - a for f in donor["frames"]]
-    base, effect, info = make_intro(stems["drums"][a:b], stems["bass"][a:b], stems["other"][a:b],
-                                    rate, offsets)
+    # if the only usable loop bars carry loud singing, keep drums + bass and pull the
+    # OTHER stem (melody instruments, where separation leakage lives) down 9 dB
+    other = stems["other"][a:b]
+    if donor["metrics"]["vocal_rel_db"] > -8:
+        other = other * np.float32(10 ** (-9 / 20))
+        donor["other_reduced_db"] = -9.0
+    base, effect, info = make_intro(stems["drums"][a:b], stems["bass"][a:b], other, rate, offsets)
     bars = grid.bars
     cue = int(round(bars[cue_bar] * rate))
     bar_len = int(round(grid.bar_period * rate))
