@@ -9,10 +9,10 @@ Timeline rules
 * Only the outgoing song sings during the overlap; the intro is instrumental.
   If the incoming vocal pickup collides with outgoing singing, the outgoing
   vocal is faded just before the pickup (DJAI-004).
-* Tempo: the outgoing song ramps over 8 bars to the midpoint tempo, both
-  play at the midpoint during the overlap, and the incoming song ramps back to
-  its native tempo over 8 bars (DJAI-005). Pairs more than ``max_tempo_gap``
-  apart are refused.
+* Tempo (DJAI-053): the outgoing song ramps slowly (16 bars) to the midpoint
+  BPM, reaching it exactly at the start of its 2nd chorus, and holds it through
+  the overlap; the incoming song plays the overlap at the midpoint and ramps
+  slowly back to its own BPM afterwards. Pairs more than 10 BPM apart are refused.
 * Bass exchange (DJAI-052): a 150 Hz zero-phase crossover; over overlap bars
   1–6 the outgoing lows fall and the incoming lows rise (equal power), so from
   bar 7 all bass is the incoming song's. The outgoing song then fades out
@@ -128,15 +128,21 @@ def _span(i: int, d: Deck, overlap: int) -> tuple[int, int]:
     return first, end
 
 
-def plan(decks: list[Deck], overlap: int = 8, ramp: int = 8,
-         max_tempo_gap: float = 0.06) -> dict:
-    """Assign every deck bar to a global output bar and a tempo."""
+def plan(decks: list[Deck], overlap: int = 8, ramp: int = 16,
+         max_tempo_gap_bpm: float = 10.0) -> dict:
+    """Assign every deck bar to a global output bar and a tempo (DJAI-053).
+
+    The outgoing song ramps slowly (``ramp`` bars) to the midpoint BPM, arriving
+    exactly at the start of its 2nd chorus (``info['tempo_hold_bar']``, prepared
+    bar) and holding it through the overlap. The incoming song plays the overlap
+    at the midpoint, then ramps slowly back to its own BPM after the transition.
+    """
     if not 4 <= overlap <= 8:
         raise ValueError("overlap must be 4..8 bars")
     for a, b in zip(decks, decks[1:]):
-        gap = abs(a.bpm - b.bpm) / min(a.bpm, b.bpm)
-        if gap > max_tempo_gap:
-            raise ValueError(f"{a.name}→{b.name}: tempo gap {gap:.1%} is too far to blend")
+        if abs(a.bpm - b.bpm) > max_tempo_gap_bpm:
+            raise ValueError(f"{a.name}→{b.name}: {abs(a.bpm - b.bpm):.1f} BPM apart; "
+                             f"blending allows at most {max_tempo_gap_bpm:g} BPM")
     for d in decks[:-1]:
         if d.exit_bar is None:
             raise ValueError(f"{d.name} has no exit bar")
@@ -149,24 +155,35 @@ def plan(decks: list[Deck], overlap: int = 8, ramp: int = 8,
     tempo = np.zeros(total_bars)
     ramps = []
     for i, (d, n) in enumerate(zip(decks, counts)):
+        first = spans[i][0]
         incoming, outgoing = i > 0, i < len(decks) - 1
-        avail = n - overlap * (int(incoming) + int(outgoing))
-        if avail < 0:
-            raise ValueError(f"{d.name}: only {n} bars between entry and exit; "
-                             f"needs at least {overlap * (int(incoming) + int(outgoing))}")
-        in_r = min(ramp, avail // (2 if outgoing else 1)) if incoming else 0
-        out_r = min(ramp, avail - in_r) if outgoing else 0
-        ramps.append({"in": int(in_r), "out": int(out_r)})
+        need = overlap * (int(incoming) + int(outgoing))
+        if n < need:
+            raise ValueError(f"{d.name}: only {n} bars between entry and exit; needs at least {need}")
         t = np.full(n, d.bpm)
+        in_end = overlap if incoming else 0          # first bar after the incoming overlap
+        info = {"in": 0, "out": 0, "hold_from": None}
         if incoming:
             meet = (decks[i - 1].bpm + d.bpm) / 2
             t[:overlap] = meet
-            t[overlap:overlap + in_r] = meet + (d.bpm - meet) * (np.arange(1, in_r + 1) / (in_r + 1))
         if outgoing:
-            meet = (d.bpm + decks[i + 1].bpm) / 2
-            t[n - overlap:] = meet
-            r0 = n - overlap - out_r
-            t[r0:n - overlap] = d.bpm + (meet - d.bpm) * (np.arange(1, out_r + 1) / (out_r + 1))
+            meet_out = (d.bpm + decks[i + 1].bpm) / 2
+            hold = d.info.get("tempo_hold_bar")
+            hold = n - overlap if hold is None else min(max(hold - first, in_end), n - overlap)
+            t[hold:] = meet_out
+            info["hold_from"] = int(hold)
+        # incoming return ramp, then outgoing approach ramp; split the room if both
+        room_end = info["hold_from"] if outgoing else n
+        room = max(0, room_end - in_end)
+        in_r = min(ramp, room // 2 if outgoing else room) if incoming else 0
+        out_r = min(ramp, room - in_r) if outgoing else 0
+        if incoming and in_r:
+            t[in_end:in_end + in_r] = meet + (d.bpm - meet) * (np.arange(1, in_r + 1) / (in_r + 1))
+        if outgoing and out_r:
+            r0 = info["hold_from"] - out_r
+            t[r0:info["hold_from"]] = d.bpm + (meet_out - d.bpm) * (np.arange(1, out_r + 1) / (out_r + 1))
+        info.update(**{"in": int(in_r), "out": int(out_r)})
+        ramps.append(info)
         g = starts[i]
         seg = tempo[g:g + n]
         # in overlaps both decks agree on the meet tempo by construction

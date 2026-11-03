@@ -70,20 +70,26 @@ def _deck(name, bpm, nbars, exit_bar=None):
                 beats_per_bar=4, exit_bar=exit_bar)
 
 
-def test_plan_meets_at_midpoint_tempo_and_overlaps_exactly():
-    a, b, c = _deck("a", 116, 60, 50), _deck("b", 118, 70, 56), _deck("c", 120, 40)
-    p = plan([a, b, c], overlap=8, ramp=8)
-    assert p["starts"] == [0, 42, 90]
+def test_plan_meets_at_midpoint_by_chorus2_and_returns_slowly():
+    # DJAI-053 example: 130 -> 140 meets at 135
+    a = _deck("a", 130, 80, 70)
+    a.info["tempo_hold_bar"] = 54          # chorus 2 starts at prepared bar 54, exit 70
+    b, c = _deck("b", 140, 90, 70), _deck("c", 132, 40)
+    p = plan([a, b, c], overlap=8, ramp=16)
     t = p["tempo"]
-    assert np.allclose(t[42:50], 117.0)                 # a/b meet
-    assert np.allclose(t[90:98], 119.0)                 # b/c meet
-    assert np.all(np.diff(t[34:43]) >= 0)               # a ramps up before the overlap
-    assert t[0] == 116 and t[-1] == 120
+    assert p["starts"] == [0, 62, 124]
+    assert np.allclose(t[54:70], 135.0)                 # held from chorus 2 through the overlap
+    assert np.all(np.diff(t[37:55]) >= 0) and t[37] == 130   # slow 16-bar rise before chorus 2
+    g = p["starts"][1]
+    assert np.allclose(t[g + 8:g + 8 + 16], np.sort(t[g + 8:g + 8 + 16]))  # b returns gradually
+    assert abs(t[g + 30] - 140) < 1e-9
+    assert np.allclose(t[124:132], 136.0)
 
 
-def test_plan_refuses_distant_tempos():
+def test_plan_refuses_more_than_10_bpm_apart():
     with pytest.raises(ValueError):
-        plan([_deck("a", 90, 40, 32), _deck("b", 128, 40)])
+        plan([_deck("a", 120, 40, 32), _deck("b", 131, 40)])
+    plan([_deck("a", 120, 40, 32), _deck("b", 130, 40)])
 
 
 def test_vocal_overlap_counts_only_simultaneous_singing():

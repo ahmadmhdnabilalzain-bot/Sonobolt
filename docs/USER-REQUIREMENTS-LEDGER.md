@@ -126,6 +126,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-052 | User listened to the first 3-song mix (3 Nov 2026, 20:10): "there is no mixing at all". During the 8 bars where song A's 2nd chorus plays with song B's 8-bar intro, the **bass must move gradually from A to B through the intro bars; by bar 7 all bass comes from B; when the 8-bar intro ends, A must be completely faded out.** B's intro must be clearly audible in the overlap. Refines DJAI-002/003. | Recorded; implementation follows in `src/djai/lean/mix.py`. Previous render (intro −9→−3 dB under the chorus, bass swap bars 3–6, intro bed faded across its last bar, A cut at the downbeat) is rejected. |
 
+| DJAI-053 | Tempo workflow (3 Nov 2026, 20:14). Find the midpoint BPM of the two songs; allowed only when they are at most **10 BPM apart**. Example 130→140: song A slowly speeds up and is **exactly 135 BPM when it reaches its 2nd chorus**; song B already plays at 135 instead of 140; once the transition is fully done, B is brought back **slowly** to 140. Beats stay aligned throughout. Refines DJAI-005 (replaces its "nearby" examples and the earlier 6 % limit / 8-bar ramps). | Recorded; implemented in `mix.plan` (16-bar ramps, hold at midpoint from chorus 2 start through the overlap). |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
