@@ -160,8 +160,12 @@ def find_choruses(feat: dict, tokens: list[list[str]] | None, window: int = 8) -
     # adjacent windows are halves of one longer chorus
     spans: list[list[int]] = []
     for o in occ:
-        if spans and o <= spans[-1][1]:
+        # merge adjacent windows into one chorus, but never beyond 16 bars (very
+        # repetitive songs would otherwise merge into one song-long "chorus")
+        if spans and o <= spans[-1][1] and o + length - spans[-1][0] <= 16:
             spans[-1][1] = max(spans[-1][1], o + length)
+        elif spans and o < spans[-1][1]:
+            continue
         else:
             spans.append([o, o + length])
     best["occurrences"] = [{"start_bar": int(a), "end_bar": int(b)} for a, b in spans]
