@@ -19,6 +19,9 @@ from .mix import Deck, add_outro, plan, render
 from .sections import sustain_exit
 
 
+MVSEP_ROOT: Path | None = None   # set by --mvsep-root: DIR/<song stem>/{drums,bass,...}.mp3
+
+
 def _vocal_active_db(vocals: np.ndarray, rate: int) -> float:
     """Same activity rule as the mix report: 50 ms RMS, p95 - 15 dB, >= -45 dBFS."""
     win = int(0.05 * rate)
@@ -66,7 +69,7 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
                save_prepared: Path | None = None, outro: bool = True,
                style: str = "chorus") -> tuple[Deck, dict]:
-    rec = analyze(path, work)
+    rec = analyze(path, work, mvsep_dir=(MVSEP_ROOT / path.stem) if MVSEP_ROOT else None)
     grid = grid_of(rec)
     mix = load(path)
     stems = load_stems({k: Path(v) for k, v in rec["stems"]["paths"].items()}, len(mix))
@@ -167,10 +170,16 @@ def main(argv=None) -> None:
                    help="chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
                         "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=-3.0)
+    for sp in (a, pr, m):
+        sp.add_argument("--mvsep-root", type=Path, default=None,
+                        help="use provider stems from DIR/<song stem>/ instead of local HTDemucs")
     args = ap.parse_args(argv)
+    global MVSEP_ROOT
+    MVSEP_ROOT = args.mvsep_root
     if args.cmd == "analyze":
         for s in args.songs:
-            r = analyze(s, args.work / s.stem)
+            r = analyze(s, args.work / s.stem,
+                        mvsep_dir=(args.mvsep_root / s.stem) if args.mvsep_root else None)
             print(s.name, json.dumps(r["chorus"]["occurrences"]))
         return
     if args.cmd == "prepare":

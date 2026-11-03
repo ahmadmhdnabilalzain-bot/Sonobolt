@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from . import SAMPLE_RATE
-from .audio_io import load, write_json
+from .audio_io import load, save_wav, write_json
 from .grid import Grid, build_grid, estimate_beats
 from .lyrics import bar_tokens, transcribe
 from .sections import bar_features, find_choruses, first_vocal_bar, refine_boundaries
@@ -24,6 +24,57 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+MVSEP_PARTS = {"drums": ("drums",), "bass": ("bass",), "vocals": ("vocals",),
+               "other": ("other", "guitar", "piano")}
+
+
+def _lag(ref: np.ndarray, est: np.ndarray, rate: int, max_lag: int = 8192) -> int:
+    """Samples by which ``est`` is delayed relative to ``ref`` (FFT xcorr, mono)."""
+    n = min(len(ref), len(est), rate * 60)
+    a = ref[:n].mean(axis=1).astype(np.float64)
+    b = est[:n].mean(axis=1).astype(np.float64)
+    size = 1 << int(np.ceil(np.log2(2 * n)))
+    xc = np.fft.irfft(np.fft.rfft(b, size) * np.conj(np.fft.rfft(a, size)), size)
+    lags = np.concatenate((np.arange(0, max_lag + 1), np.arange(-max_lag, 0)))
+    vals = np.concatenate((xc[:max_lag + 1], xc[-max_lag:]))
+    return int(lags[np.argmax(vals)])
+
+
+def import_mvsep(src: Path, mix: np.ndarray, work: Path) -> tuple[dict[str, Path], dict]:
+    """Use provider stems (MVSEP BS-RoFormer SW 6-stem: drums, bass, guitar, piano,
+    other, vocals) as four groups, aligned to the original by cross-correlation of
+    the stem sum against the mix (MP3 encoder delay differs between files)."""
+    out = work / "stems" / "mvsep"
+    out.mkdir(parents=True, exist_ok=True)
+    raw = {f.stem: load(f) for f in sorted(src.glob("*.mp3")) if f.stem != "source"}
+    total = sum(raw.values()) if raw else None
+    if total is None or not all(k in raw for parts in MVSEP_PARTS.values() for k in parts):
+        raise FileNotFoundError(f"incomplete MVSEP stems in {src}")
+    n = min(len(x) for x in raw.values())
+    total = sum(x[:n] for x in raw.values())
+    lag = _lag(mix, total, SAMPLE_RATE)
+    paths = {}
+    aligned_sum = np.zeros_like(mix)
+    for name, parts in MVSEP_PARTS.items():
+        x = sum(raw[k][:n] for k in parts)
+        y = np.zeros_like(mix)
+        if lag >= 0:
+            seg = x[lag:lag + len(mix)]
+        else:
+            seg = np.concatenate((np.zeros((-lag, 2), np.float32), x))[:len(mix)]
+        y[:len(seg)] = seg
+        aligned_sum += y
+        p = out / f"{name}.wav"
+        save_wav(p, y)
+        paths[name] = p
+    err = mix - aligned_sum
+    info = {"provider": "MVSEP", "model": "BS-RoFormer SW 6-stem (bs6stem)", "lag_samples": lag,
+            "reconstruction_error_db": float(10 * np.log10(np.mean(err.astype(np.float64) ** 2) /
+                                                       (np.mean(mix.astype(np.float64) ** 2) + 1e-12)))}
+    write_json(out / "import.json", info)
+    return paths, info
 
 
 def separate(path: Path, work: Path) -> dict[str, Path]:
@@ -47,7 +98,8 @@ def load_stems(paths: dict[str, Path], frames: int) -> dict[str, np.ndarray]:
 
 
 def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-turbo",
-            language: str | None = None, force: bool = False) -> dict:
+            language: str | None = None, force: bool = False,
+            mvsep_dir: str | Path | None = None) -> dict:
     path, work = Path(path), Path(work)
     work.mkdir(parents=True, exist_ok=True)
     record_path = work / "analysis.json"
@@ -56,7 +108,16 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     rate = SAMPLE_RATE
     mix = load(path)
     duration = len(mix) / rate
-    stem_paths = separate(path, work)
+    stem_info = {"model": "htdemucs"}
+    if mvsep_dir is not None and Path(mvsep_dir).is_dir():
+        imported = work / "stems" / "mvsep" / "import.json"
+        if imported.exists():
+            stem_paths = {k: work / "stems" / "mvsep" / f"{k}.wav" for k in MVSEP_PARTS}
+            stem_info = json.loads(imported.read_text())
+        else:
+            stem_paths, stem_info = import_mvsep(Path(mvsep_dir), mix, work)
+    else:
+        stem_paths = separate(path, work)
     stems = load_stems(stem_paths, len(mix))
 
     beats_path = work / "beats.json"
@@ -68,7 +129,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
         write_json(beats_path, raw)
     grid = build_grid(np.array(raw["beats"]), np.array(raw["downbeats"]), duration)
 
-    asr_path = work / "asr.json"
+    asr_path = work / ("asr.json" if stem_info.get("provider") != "MVSEP" else "asr_mvsep.json")
     if asr_path.exists():
         asr = json.loads(asr_path.read_text())
     else:
@@ -83,7 +144,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
     record = {
         "source": {"path": str(path), "sha256": sha256(path), "frames": len(mix),
                    "sample_rate": rate, "duration_s": duration},
-        "stems": {"model": "htdemucs", "paths": {k: str(v) for k, v in stem_paths.items()}},
+        "stems": {**stem_info, "paths": {k: str(v) for k, v in stem_paths.items()}},
         "grid": grid.to_json(),
         "lyrics": {"model": asr["model"], "language": asr["language"],
                    "language_probability": asr["language_probability"],
@@ -93,6 +154,8 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
                  "vocal_active": feat["vocal_active"].astype(int).tolist(),
                  "tokens": [" ".join(t) for t in tokens]},
         "chorus": chorus,
+        "lyric_coverage": float(np.mean([bool(t) for t, a in zip(tokens, feat["vocal_active"]) if a]))
+        if feat["vocal_active"].any() else 0.0,
         "first_vocal_bar": cue,
         "limits": [
             "Chorus occurrences are a repetition heuristic (chroma + ASR word overlap + loudness),"
