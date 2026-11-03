@@ -1,0 +1,540 @@
+"""Web app tests (FastAPI TestClient). The heavy pipeline (ffprobe, stems,
+analysis, key/energy profiles, rendering) is replaced by ``FakeEngine``; job
+queue, persistence, request parsing, set planning (real ``setplan.plan_order``),
+tracklist building and the HTTP layer are real."""
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from djai.lean.web import mvsep  # noqa: E402
+from djai.lean.web.app import create_app  # noqa: E402
+from djai.lean.web.jobs import (Settings, build_tracklist, display_title, json_safe, plan_set,  # noqa: E402
+                                sanitize_filename, sniff_audio)
+from djai.lean.web.request_parse import parse_request  # noqa: E402
+
+MP3 = b"ID3\x03\x00\x00\x00\x00\x00\x00"
+
+
+def song(bpm=120, dur=200, energy=0.5, tag="", chorus=2) -> bytes:
+    return MP3 + f"BPM={bpm};DUR={dur};EN={energy};CH={chorus};{tag}".encode() + b"\x00" * 256
+
+
+def _field(data: bytes, key: str, cast=float):
+    m = re.search(rf"{key}=([0-9.]+)".encode(), data)
+    return cast(m.group(1)) if m else None
+
+
+class FakeEngine:
+    """Stands in for LeanEngine; writes analysis.json so the SHA cache is exercised."""
+
+    def __init__(self, gate: threading.Event | None = None):
+        self.gate = gate
+        self.separated, self.analyzed, self.rendered = [], [], []
+
+    def probe(self, path):
+        return _field(Path(path).read_bytes(), "DUR")
+
+    def separate(self, source, cache_dir, duration_s, *, log, progress):
+        self.separated.append(Path(cache_dir).name)
+        log("fake separation")
+        progress(0.5)
+        return {"stems": "htdemucs", "mvsep_dir": None}
+
+    def analyze(self, source, cache_dir, mvsep_dir):
+        p = Path(cache_dir) / "analysis.json"
+        if p.exists():
+            return json.loads(p.read_text())
+        data = Path(source).read_bytes()
+        n = _field(data, "CH", int)
+        rec = {"source": {"path": str(source), "sha256": Path(cache_dir).name},
+               "grid": {"bpm": _field(data, "BPM"), "bars": [i * 2.0 for i in range(100)]},
+               "chorus": {"occurrences": [{"start_bar": 16 * k, "end_bar": 16 * k + 16} for k in range(1, n + 1)]},
+               "first_vocal_bar": 8, "energy": _field(data, "EN")}
+        p.write_text(json.dumps(rec))
+        self.analyzed.append(Path(cache_dir).name)
+        return rec
+
+    def profile(self, song_id, work_root):
+        rec = json.loads((Path(work_root) / "tracks" / song_id / "analysis.json").read_text())
+        # deliberately wrong id/title: cached profiles can come from another job
+        return {"id": "99", "title": "stale", "bpm": rec["grid"]["bpm"], "energy": rec["energy"],
+                "camelot": "8A", "key_conf": 0.2}
+
+    def played_minutes(self, record):
+        return 3.0
+
+    def render(self, songs, work, out):
+        out.mkdir(parents=True, exist_ok=True)
+        names = [p.stem for p in songs]
+        for i, n in enumerate(names):
+            print(f"prepared {i + 1}/{len(names)} {n}", flush=True)
+            if self.gate is not None and i == 0:
+                assert self.gate.wait(10)
+        events, t = [], 0.0
+        for i, n in enumerate(names):
+            events.append({"deck": n, "event": "enter", "output_s": t, "global_bar": 0, "first_prepared_bar": 0})
+            if i < len(names) - 1:
+                ex = t + 150.0
+                events.append({"deck": n, "event": "echo_out_and_riser", "riser": "x", "output_s": ex - 2, "bar_s": 2})
+                events.append({"deck": n, "event": "exit_after_chorus2", "output_s": ex, "overlap_start_s": ex - 16})
+                t = ex - 16
+        rep = {"duration_s": t + 180.0, "events": events, "master": {"uniform_gain_db": -6.0},
+               "tracks": [{"name": n, "bpm": 120.0} for n in names]}
+        (out / "mix_report.json").write_text(json.dumps(rep))
+        (out / "mix.mp3").write_bytes(MP3 + b"\xff\xfb" * 5000)
+        (out / "mix.wav").write_bytes(b"RIFF....WAVE")
+        (out / "decks").mkdir(exist_ok=True)
+        self.rendered.append(names)
+        return rep
+
+
+def make_client(tmp_path, engine=None, **kw):
+    settings = Settings(data_dir=tmp_path / "data", **kw)
+    app = create_app(settings, engine or FakeEngine())
+    return TestClient(app), app
+
+
+def wait_for(client, job_id, pred, timeout=10.0):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        j = client.get(f"/api/jobs/{job_id}").json()
+        if pred(j):
+            return j
+        time.sleep(0.02)
+    raise AssertionError(f"timeout; last state {j['status']} {j['stage']} {j.get('error')}")
+
+
+def post(client, files, minutes="10", request=""):
+    return client.post("/api/jobs", data={"minutes": minutes, "request": request},
+                       files=[("files", (name, data, "audio/mpeg")) for name, data in files])
+
+
+THREE = [("01. Alpha_-_Song (Official Video).mp3", song(118, energy=0.3, tag="a")),
+         ("Beta Track.mp3", song(120, energy=0.6, tag="b")),
+         ("Gamma.mp3", song(122, energy=0.9, tag="c"))]
+
+
+# ---------------------------------------------------------------- HTTP flow
+
+def test_index_and_config(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        r = client.get("/")
+        assert r.status_code == 200 and "Create mix" in r.text and "text/html" in r.headers["content-type"]
+        c = client.get("/api/config").json()
+        assert c["allowed_extensions"] == [".mp3", ".wav", ".m4a", ".flac"]
+        assert [s["name"] for s in c["stages"]] == ["upload", "stems", "analysis", "planning", "rendering"]
+        assert c["mvsep_enabled"] in (True, False)
+
+
+def test_job_runs_to_done_with_tracklist_and_download(tmp_path):
+    eng = FakeEngine()
+    client, app = make_client(tmp_path, eng)
+    with client:
+        r = post(client, THREE, minutes="30", request="start with beta track, end calm")
+        assert r.status_code == 201, r.text
+        jid = r.json()["id"]
+        assert re.fullmatch(r"[0-9a-f]{32}", jid)
+        job = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert job["status"] == "done", job.get("error")
+        assert all(s["state"] == "done" and s["progress"] == 1.0 for s in job["stage_list"])
+        assert job["progress"] == 1.0
+        assert job["request"]["shape"] == "descend" and job["request"]["start"] == "02"
+        res = job["result"]
+        assert res["order"][0] == "02"                         # requested opener
+        assert [t["title"] for t in res["tracklist"]][0] == "Beta Track"
+        titles = {t["title"] for t in res["tracklist"]}
+        assert titles == {"Alpha - Song", "Beta Track", "Gamma"}  # display titles from filenames
+        assert [t["start_s"] for t in res["tracklist"]] == [0.0, 134.0, 268.0]
+        assert res["transitions"][0]["start"] == "2:14" and res["transitions"][0]["end"] == "2:30"
+        assert res["duration"] == "7:28"
+        assert res["download_url"] == f"/api/jobs/{jid}/mix.mp3"
+        m = client.get(res["download_url"])
+        assert m.status_code == 200 and m.headers["content-type"] == "audio/mpeg"
+        assert m.content.startswith(b"ID3")
+        part = client.get(res["download_url"], headers={"Range": "bytes=0-99"})
+        assert part.status_code == 206 and len(part.content) == 100
+        assert "attachment" in client.get(res["download_url"] + "?download=1").headers["content-disposition"]
+        jd = tmp_path / "data" / "jobs" / jid
+        # originals preserved byte-for-byte; intermediates removed; plan written
+        assert (jd / "uploads" / "01. Alpha_-_Song (Official Video).mp3").read_bytes() == THREE[0][1]
+        assert not (jd / "out" / "mix.wav").exists() and not (jd / "out" / "decks").exists()
+        assert json.loads((jd / "out" / "set_plan.json").read_text())["order"] == res["order"]
+        assert any("prepared 3/3" in line for line in job["log"])     # engine stdout captured
+        assert json.loads((jd / "job.json").read_text())["status"] == "done"
+
+
+def test_status_progression_and_render_progress(tmp_path):
+    gate = threading.Event()
+    client, _ = make_client(tmp_path, FakeEngine(gate))
+    with client:
+        jid = post(client, THREE).json()["id"]
+        j = wait_for(client, jid, lambda j: j["stage"] == "rendering" and "prepared 1" in
+                     (j["stages"]["rendering"]["detail"] or ""))
+        assert j["status"] == "running"
+        assert [j["stages"][s]["state"] for s in ("upload", "stems", "analysis", "planning")] == ["done"] * 4
+        assert j["stages"]["rendering"]["state"] == "running"
+        assert 0 < j["stages"]["rendering"]["progress"] < 1
+        assert 0.6 < j["progress"] < 1.0
+        assert j["result"] is None
+        assert client.get(f"/api/jobs/{jid}/mix.mp3").status_code == 409
+        gate.set()
+        assert wait_for(client, jid, lambda j: j["status"] != "running")["status"] == "done"
+
+
+def test_second_job_uses_sha_cache(tmp_path):
+    eng = FakeEngine()
+    client, _ = make_client(tmp_path, eng)
+    with client:
+        a = post(client, THREE[:2]).json()["id"]
+        wait_for(client, a, lambda j: j["status"] == "done")
+        assert len(eng.separated) == 2 and len(eng.analyzed) == 2
+        renamed = [("other name.mp3", THREE[0][1]), ("again.mp3", THREE[1][1]), THREE[2]]
+        b = post(client, renamed).json()["id"]
+        jb = wait_for(client, b, lambda j: j["status"] == "done")
+        assert len(eng.separated) == 3 and len(eng.analyzed) == 3      # only the new song
+        assert [s.get("cached") for s in jb["songs"]] == [True, True, False]
+        assert {t["title"] for t in jb["result"]["tracklist"]} == {"other name", "again", "Gamma"}
+
+
+def test_duplicate_uploads_collapse_and_same_song_twice_is_rejected(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        r = post(client, [("a.mp3", THREE[0][1]), ("b.mp3", THREE[0][1])])
+        assert r.status_code == 400 and "same song" in r.json()["detail"]
+        r = post(client, [THREE[0], ("copy.mp3", THREE[0][1]), THREE[1]])
+        assert r.status_code == 201 and len(r.json()["job"]["songs"]) == 2
+
+
+# ---------------------------------------------------------------- validation
+
+def test_validation_errors(tmp_path):
+    client, _ = make_client(tmp_path, max_file_mb=0.001)          # ~1 KB per file
+    with client:
+        assert client.post("/api/jobs", data={"minutes": "10"}).status_code == 400            # no files
+        assert post(client, THREE[:1]).status_code == 400                                       # one song
+        r = post(client, [("a.mp3", song()), ("evil.exe", b"MZ" + b"\x00" * 50)])
+        assert r.status_code == 415 and "evil.exe" in r.json()["detail"]
+        r = post(client, [("a.mp3", song()), ("b.txt.mp3", b"just text, not audio")])
+        assert r.status_code == 415 and "does not look like" in r.json()["detail"]
+        r = post(client, [("a.mp3", song()), ("big.mp3", MP3 + b"\x00" * 5000)])
+        assert r.status_code == 413
+        assert post(client, THREE[:2], minutes="abc").status_code == 400
+        assert post(client, THREE[:2], minutes="0").status_code == 400
+        assert post(client, THREE[:2], minutes="9999").status_code == 400
+        assert post(client, THREE[:2], request="x" * 1001).status_code == 400
+        assert post(client, [("a.mp3", song()), ("empty.wav", b"")]).status_code == 400
+        # failed uploads leave nothing behind
+        assert list((tmp_path / "data" / "jobs").iterdir()) == []
+
+
+def test_total_size_limit_by_content_length(tmp_path):
+    client, _ = make_client(tmp_path, max_total_mb=0.5)
+    with client:
+        big = MP3 + b"\x00" * (2 * 1024 * 1024)
+        r = post(client, [("a.mp3", big), ("b.mp3", big + b"1")])
+        assert r.status_code == 413
+
+
+def test_unknown_and_malformed_job_ids(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        assert client.get("/api/jobs/" + "0" * 32).status_code == 404
+        assert client.get("/api/jobs/..%2F..%2Fetc").status_code == 404
+        assert client.get("/api/jobs/not-a-job/mix.mp3").status_code == 404
+
+
+def test_songs_refused_in_pipeline_are_reported(tmp_path):
+    client, _ = make_client(tmp_path, max_song_minutes=10)
+    files = THREE + [("Too Long.mp3", song(dur=1200, tag="long")),
+                     ("No Chorus.mp3", song(chorus=0, tag="nc")),
+                     ("Too Fast.mp3", song(bpm=175, tag="fast"))]
+    with client:
+        jid = post(client, files, minutes="60").json()["id"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "done", j["error"]
+        reasons = {s["title"]: s["reason"] for s in j["result"]["skipped"]}
+        assert "longer than 10 minutes" in reasons["Too Long"]
+        assert "no chorus" in reasons["No Chorus"]
+        assert "BPM" in reasons["Too Fast"]
+        assert len(j["result"]["tracklist"]) == 3
+        assert "shorter than the requested" in j["result"]["note"]
+
+
+def test_job_fails_cleanly_when_nothing_blends(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        jid = post(client, [("a.mp3", song(bpm=90, tag="x")), ("b.mp3", song(bpm=140, tag="y"))]).json()["id"]
+        j = wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+        assert j["status"] == "failed" and "10 BPM" in j["error"]
+        assert j["stages"]["planning"]["state"] == "failed"
+
+
+# ---------------------------------------------------------------- persistence
+
+def test_restart_reports_status_and_marks_interrupted(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        jid = post(client, THREE[:2]).json()["id"]
+        wait_for(client, jid, lambda j: j["status"] == "done")
+    # a job that was running when the server died
+    ghost = "f" * 32
+    gd = tmp_path / "data" / "jobs" / ghost
+    gd.mkdir(parents=True)
+    (gd / "job.json").write_text(json.dumps({"id": ghost, "status": "running", "stage": "analysis",
+                                             "created_at": 1, "stages": {}, "log": [], "songs": []}))
+    client2, _ = make_client(tmp_path)
+    with client2:
+        j = client2.get(f"/api/jobs/{jid}").json()
+        assert j["status"] == "done" and j["result"]["tracklist"]
+        assert client2.get(f"/api/jobs/{jid}/mix.mp3").status_code == 200
+        g = client2.get(f"/api/jobs/{ghost}")
+        assert g.status_code == 200 and g.json()["status"] == "failed" and "restarted" in g.json()["error"]
+
+
+# ---------------------------------------------------------------- filenames
+
+@pytest.mark.parametrize("raw,expected", [
+    ("../../etc/passwd.mp3", "passwd.mp3"),
+    ("..\\..\\windows\\evil.wav", "evil.wav"),
+    ("/abs/path/song.flac", "song.flac"),
+    ("...hidden.mp3", "hidden.mp3"),
+    ("a\x00b\x1f.mp3", "ab.mp3"),
+    ("ثلاث دقات.mp3", "ثلاث دقات.mp3"),
+    ("Sapés comme jamais.m4a", "Sapés comme jamais.m4a"),
+    ("we<ird>|na:me?.mp3", "we_ird__na_me_.mp3"),
+    ("..", "song"),
+    ("....mp3", "song.mp3"),
+])
+def test_sanitize_filename(raw, expected):
+    out = sanitize_filename(raw)
+    assert out == expected
+    assert "/" not in out and "\\" not in out and not out.startswith(".")
+
+
+def test_traversal_filename_upload_stays_inside_job(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        r = post(client, [("../../../escape.mp3", song(tag="e")), ("..\\x\\two.mp3", song(tag="f"))])
+        assert r.status_code == 201
+        jid = r.json()["id"]
+        up = tmp_path / "data" / "jobs" / jid / "uploads"
+        assert sorted(p.name for p in up.iterdir()) == ["escape.mp3", "two.mp3"]
+        assert not (tmp_path / "escape.mp3").exists() and not (tmp_path / "data" / "escape.mp3").exists()
+        wait_for(client, jid, lambda j: j["status"] in ("done", "failed"))
+
+
+def test_display_title_and_sniff():
+    assert display_title("03 - Artist_-_Title (Official Music Video).mp3") == "Artist - Title"
+    assert display_title("ثلاث دقات.mp3") == "ثلاث دقات"
+    assert sniff_audio(b"RIFF\x00\x00\x00\x00WAVEfmt ", ".wav")
+    assert sniff_audio(b"fLaC\x00", ".flac")
+    assert sniff_audio(b"\x00\x00\x00\x20ftypM4A ", ".m4a")
+    assert sniff_audio(b"\xff\xfb\x90\x00", ".mp3")
+    assert not sniff_audio(b"<html>", ".mp3")
+
+
+# ---------------------------------------------------------------- tracklist / planning
+
+def test_build_tracklist_from_mix_report():
+    rep = {"duration_s": 429.467, "tracks": [{"name": "16", "bpm": 116.98}, {"name": "19", "bpm": 118.0},
+                                             {"name": "14", "bpm": 120.0}],
+           "events": [
+               {"deck": "16", "event": "echo_out_and_riser", "output_s": 145.46},
+               {"deck": "16", "event": "enter", "output_s": 0.0},
+               {"deck": "16", "event": "exit_after_chorus2", "output_s": 147.507, "overlap_start_s": 131.165},
+               {"deck": "19", "event": "enter", "output_s": 131.165},
+               {"deck": "19", "event": "exit_after_chorus2", "output_s": 277.333, "overlap_start_s": 261.199},
+               {"deck": "14", "event": "enter", "output_s": 261.199}]}
+    songs = {"16": {"title": "Say It Right"}, "19": {"title": "3 Daqat"}, "14": {"title": "Sapés comme jamais"}}
+    r = build_tracklist(rep, ["16", "19", "14"], songs, {"19": {"camelot": "8A"}})
+    assert [t["title"] for t in r["tracklist"]] == ["Say It Right", "3 Daqat", "Sapés comme jamais"]
+    assert [t["start"] for t in r["tracklist"]] == ["0:00", "2:11", "4:21"]
+    assert r["tracklist"][1]["key"] == "8A" and r["tracklist"][0]["bpm"] == 117.0
+    assert r["tracklist"][2]["end_s"] == pytest.approx(429.467)
+    assert [(t["start"], t["end"]) for t in r["transitions"]] == [("2:11", "2:28"), ("4:21", "4:37")]
+    assert r["duration"] == "7:09"
+
+
+def _profiles(*spec):
+    return [{"id": f"{i + 1:02d}", "bpm": b, "energy": e, "camelot": "8A", "key_conf": 0.2}
+            for i, (b, e) in enumerate(spec)]
+
+
+def test_plan_set_minutes_keeps_requested_end_song():
+    profs = _profiles((118, 0.2), (119, 0.4), (120, 0.6), (121, 0.8), (122, 0.9))
+    played = {p["id"]: 3.0 for p in profs}
+    r = plan_set(profs, played, shape="build", start=None, end="01", minutes=7)
+    assert r["order"][-1] == "01" and 2 <= len(r["order"]) <= 3
+    assert all(d["id"] not in r["order"] for d in r["dropped"])
+    full = plan_set(profs, played, shape="build", start=None, end=None, minutes=None)
+    assert full["order"] == ["01", "02", "03", "04", "05"]           # energy builds up
+    desc = plan_set(profs, played, shape="descend", start=None, end=None, minutes=None)
+    assert desc["order"][0] == "05" and desc["order"][-1] == "01"
+
+
+def test_plan_set_as_given_moves_fixed_songs():
+    profs = _profiles((118, 0.2), (119, 0.4), (120, 0.6))
+    r = plan_set(profs, {p["id"]: 3.0 for p in profs}, shape="as_given", start="02", end="01", minutes=None)
+    assert r["order"] == ["02", "03", "01"]
+
+
+def test_json_safe_replaces_infinities():
+    out = json_safe({"a": float("-inf"), "b": [1.0, float("nan")], "c": Path("/x")})
+    assert out == {"a": None, "b": [1.0, None], "c": "/x"}
+    json.dumps(out, allow_nan=False)
+
+
+# ---------------------------------------------------------------- request parsing
+
+TITLES = {"01": "Akon - Say It Right", "02": "3 Daqat", "03": "Sapés comme jamais", "04": "Blinding Lights"}
+
+
+@pytest.mark.parametrize("text,shape,start,end", [
+    ("", "build", None, None),
+    ("make it build up", "build", None, None),
+    ("start high energy, end calm", "descend", None, None),
+    ("calm ending please", "descend", None, None),
+    ("Start with high energy and end with something calm", "descend", None, None),
+    ("peak in the middle", "peak_middle", None, None),
+    ("keep my order", "as_given", None, None),
+    ("please don't reorder", "as_given", None, None),
+    ("start with say it right", "build", "01", None),
+    ("end with sapes comme jamais", "build", None, "03"),
+    ('start with "3 Daqat" and end with blinding lights', "build", "02", "04"),
+    ("play blinding lights last", "build", None, "04"),
+    ("song 2 first, wind down at the end", "descend", "02", None),
+    ("start with blinding lite, peak in the middle", "peak_middle", "04", None),
+    ("start calm, end high", "build", None, None),
+])
+def test_parse_request(text, shape, start, end):
+    r = parse_request(text, TITLES)
+    assert (r["shape"], r["start"], r["end"]) == (shape, start, end)
+    assert r["understood"]
+
+
+def test_parse_request_reports_unmatched_song_and_minutes():
+    r = parse_request("start with some unknown tune, 45 minutes", TITLES)
+    assert r["start"] is None and any("unknown tune" in w for w in r["warnings"])
+    assert r["minutes"] == 45
+    assert parse_request("a 1 hour mix", TITLES)["minutes"] == 60
+
+
+def test_parse_endpoint_and_minutes_from_text(tmp_path):
+    client, _ = make_client(tmp_path)
+    with client:
+        r = client.post("/api/parse", json={"text": "end with gamma", "titles": [n for n, _ in THREE]}).json()
+        assert r["end"] == "03" and r["end_title"] == "Gamma"
+        jid = post(client, THREE[:2], minutes="", request="about 20 minutes").json()["id"]
+        assert client.get(f"/api/jobs/{jid}").json()["minutes_requested"] == 20
+
+
+# ---------------------------------------------------------------- MVSEP client (fake HTTP)
+
+def test_mvsep_cost_guard():
+    assert mvsep.cost_plan(239)["credits"] == 3
+    assert mvsep.cost_plan(419)["usd"] <= 0.10
+    with pytest.raises(mvsep.MvsepRefused, match="cost"):
+        mvsep.cost_plan(430)                          # 7 credits > $0.10
+    with pytest.raises(mvsep.MvsepRefused, match="10 minutes"):
+        mvsep.cost_plan(601, max_usd=1.0)
+
+
+class _Resp:
+    def __init__(self, status=200, body=None, content=b""):
+        self.status_code, self._body, self._content = status, body, content
+
+    def json(self):
+        return self._body
+
+    def iter_content(self, n):
+        yield self._content
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class FakeSession:
+    def __init__(self, polls=("waiting", "processing", "done")):
+        self.polls, self.calls, self.posts = list(polls), [], 0
+
+    def request(self, method, url, **kw):
+        self.calls.append((method, url))
+        if url.endswith("/api/app/user"):
+            return _Resp(body={"success": True, "data": {"premium_minutes": 100}})
+        if url.endswith("/api/separation/create"):
+            self.posts += 1
+            return _Resp(body={"success": True, "data": {"hash": "abc123.mp3"}})
+        if url.endswith("/api/separation/get"):
+            st = self.polls.pop(0) if self.polls else "done"
+            body = {"success": True, "status": st}
+            if st == "done":
+                body["data"] = {"files": [{"type": r.capitalize(), "url": f"https://de2.mvsep.com/storage/p/x_{r}.mp3"}
+                                          for r in (*mvsep.ROLES, "instrum")]}
+            return _Resp(body=body)
+        raise AssertionError(url)
+
+    def get(self, url, **kw):
+        self.calls.append(("GET", url))
+        return _Resp(content=b"ID3stem-" + url.rsplit("_", 1)[-1].encode())
+
+
+def test_mvsep_fetch_stems_and_never_leaks_key(tmp_path):
+    src = tmp_path / "source.mp3"
+    src.write_bytes(song())
+    logs = []
+    sess = FakeSession()
+    key = "SECRET-KEY-123"
+    c = mvsep.MvsepClient(key, session=sess, sleep=lambda s: None)
+    dest = c.fetch_stems(src, tmp_path / "mvsep", 200, log=logs.append)
+    assert sorted(p.name for p in dest.glob("*.mp3")) == sorted(f"{r}.mp3" for r in mvsep.ROLES)
+    assert not (dest / "instrum.mp3").exists()                 # import_mvsep sums every mp3
+    assert sess.posts == 1
+    assert key not in " ".join(logs) and key not in repr(c)
+    assert key not in (dest / "mvsep_job.json").read_text()
+    # cached: no new requests
+    n = len(sess.calls)
+    c.fetch_stems(src, dest, 200)
+    assert len(sess.calls) == n
+
+
+def test_mvsep_resumes_saved_job_without_paying_twice(tmp_path):
+    src = tmp_path / "source.mp3"
+    src.write_bytes(song())
+    dest = tmp_path / "mvsep"
+    dest.mkdir()
+    (dest / "mvsep_job.json").write_text(json.dumps({"status": "created", "hash": "abc123.mp3"}))
+    sess = FakeSession(polls=("processing", "done"))
+    mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, dest, 200)
+    assert sess.posts == 0 and mvsep.stems_present(dest)
+
+
+def test_mvsep_refuses_long_song_before_upload(tmp_path):
+    src = tmp_path / "source.mp3"
+    src.write_bytes(song())
+    sess = FakeSession()
+    with pytest.raises(mvsep.MvsepRefused):
+        mvsep.MvsepClient("k", session=sess, sleep=lambda s: None).fetch_stems(src, tmp_path / "m", 500)
+    assert sess.posts == 0
+
+
+def test_mvsep_transport_error_hides_key(tmp_path):
+    class Boom:
+        def request(self, *a, **kw):
+            raise RuntimeError("https://x/?api_token=SECRET-KEY-123")
+    with pytest.raises(mvsep.MvsepRefused) as e:
+        mvsep.MvsepClient("SECRET-KEY-123", session=Boom()).balance()
+    assert "SECRET" not in str(e.value) and e.value.__cause__ is None
