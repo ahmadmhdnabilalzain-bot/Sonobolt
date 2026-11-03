@@ -116,17 +116,18 @@ def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
 
 def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int) -> None:
     """Cut after chorus 3 and append the intro bed as an 8-bar outro (DJAI-022..024)."""
-    from djai.intro_audio import source_drum_sweep
-
     cut_bar = source_bar_to_prepared(timeline, chorus3_end_source_bar)
     cut = deck.bar_frames[cut_bar]
     bar_len = deck.bar_frames[cut_bar] - deck.bar_frames[cut_bar - 1]
     body = deck.mix[:cut].copy()
     vocals = deck.vocals[:cut].copy()
     # sweep in the second half of chorus 3's final bar, from the song's own drums
-    half = bar_len // 2
-    lift, _ = source_drum_sweep(timeline["bed_drums"], rate, bar_len, half)
-    body[cut - bar_len:cut] += lift
+    # half-bar sweep from the FX bank ending exactly at the cut (DJAI-022/058)
+    from .fx import sweep_for
+    lift, preset = sweep_for("outro_start", bar_len, rate, body[cut - bar_len:cut],
+                             seed=len(deck.name), half_bar=True,
+                             beats_per_bar=deck.beats_per_bar)
+    body[cut - len(lift):cut] += lift
     bed = timeline["bed"].astype(np.float32).copy()
     effect = timeline["bed_effect"].astype(np.float32)
     # level-match the outro bed to the last two bars before the cut, without vocals
@@ -353,13 +354,13 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             wet *= (ECHO_SEND * fade_t)[:, None]
             a0 = o0 + b8
             out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
-            ref = float(np.sqrt(np.mean(y[b8 - (e8 - b8):b8].astype(np.float64) ** 2)) + 1e-9)
-            rise = noise_riser(e8 - b8, rate, seed=i)
-            end_fade = min(len(rise), int(0.01 * rate))
-            rise[-end_fade:] *= np.linspace(1, 0, end_fade)[:, None]
-            rise *= np.float32(ref * RISER_PEAK_REL)
-            out[a0:a0 + len(rise)] += rise[:max(0, len(out) - a0)]
-            events.append({"deck": d.name, "event": "echo_out_and_riser",
+            # riser from the synthesized FX bank (fx.py), one bar long, ending exactly
+            # on the handover downbeat (DJAI-057/058), leveled under the music
+            from .fx import sweep_for
+            rise, preset = sweep_for("mix_last_bar", e8 - b8, rate, y[b8 - (e8 - b8):b8], seed=i,
+                                     beats_per_bar=d.beats_per_bar)
+            out[o0 + e8 - len(rise):o0 + e8] += rise[:max(0, len(out) - (o0 + e8 - len(rise)))]
+            events.append({"deck": d.name, "event": "echo_out_and_riser", "riser": preset.name,
                            "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
         w = int(0.05 * rate)
@@ -368,10 +369,8 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         env.append({"start_s": o0 / rate,
                     "low_db": (10 * np.log10(np.mean(lo[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32),
                     "full_db": (10 * np.log10(np.mean(y[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32)})
-        vt = np.zeros(len(out), np.float32)
         vv = (v * vrel[:, None]).mean(axis=1) * trim
-        vt[o0:o0 + length] = vv[:len(out) - o0]
-        vocal_tracks.append(vt)
+        vocal_tracks.append((o0, vv[:max(0, len(out) - o0)].astype(np.float32)))
         events.append({"deck": d.name, "event": "enter", "output_s": o0 / rate,
                        "global_bar": g0, "first_prepared_bar": first})
         if outgoing:
@@ -404,11 +403,16 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
                    "compression": False, "limiting": False},
         "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
         "ramps": p["ramps"],
-        "vocal_overlap": vocal_overlap(vocal_tracks, rate),
+        "vocal_overlap": vocal_overlap_spans(vocal_tracks, rate),
         "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
     }
     write_json(out_dir / "mix_report.json", report)
-    np.save(out_dir / "vocal_tracks.npy", np.stack(vocal_tracks))
+    if len(master) < rate * 60 * 15:   # keep the diagnostic array only for short mixes
+        full = np.zeros((len(vocal_tracks), len(master)), np.float32)
+        for k, (o, vv) in enumerate(vocal_tracks):
+            seg = vv[:max(0, len(master) - o)]
+            full[k, o:o + len(seg)] = seg
+        np.save(out_dir / "vocal_tracks.npy", full)
     np.savez(out_dir / "deck_envelopes.npz",
              **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
              starts=np.array([e["start_s"] for e in env]))
@@ -447,7 +451,27 @@ def _active(v: np.ndarray, rate: int, floor_db: float = -40.0) -> float:
     return float(np.mean(db > floor_db))
 
 
-def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05) -> dict:
+def vocal_overlap_spans(spans: list[tuple[int, np.ndarray]], rate: int) -> dict:
+    """Pairwise vocal overlap of adjacent decks, using only their shared span."""
+    total, windows = 0.0, []
+    for (oa, va), (ob, vb) in zip(spans, spans[1:]):
+        a0, a1 = max(oa, ob), min(oa + len(va), ob + len(vb))
+        if a1 <= a0:
+            continue
+        pad = int(2 * rate)                  # context so the activity reference is the deck's own
+        ref_a = va[:]
+        ref_b = vb[:]
+        r = vocal_overlap([np.concatenate((np.zeros(0, np.float32), x)) for x in
+                           (va[a0 - oa:a1 - oa], vb[a0 - ob:a1 - ob])], rate,
+                          refs=[ref_a, ref_b])
+        total += r["seconds"]
+        windows += [round(a0 / rate + w, 2) for w in r["windows"]]
+    return {"seconds": total, "windows": windows[:50],
+            "method": "50 ms vocal-stem RMS > deck p95-15 dB and > -45 dBFS on two decks"}
+
+
+def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05,
+                  refs: list[np.ndarray] | None = None) -> dict:
     """Seconds where two or more decks' vocal stems are simultaneously active.
 
     Activity = 50 ms RMS above (track 95th percentile - 15 dB) and above -45 dBFS.
@@ -455,11 +479,15 @@ def vocal_overlap(tracks: list[np.ndarray], rate: int, win_s: float = 0.05) -> d
     """
     win = int(win_s * rate)
     acts = []
-    for t in tracks:
+    for k, t in enumerate(tracks):
         n = len(t) // win
         db = 10 * np.log10(np.mean(t[:n * win].reshape(n, win).astype(np.float64) ** 2, axis=1)
                            + 1e-12)
-        ref = np.percentile(db[db > -90], 95) if np.any(db > -90) else -90
+        src = refs[k] if refs is not None else t
+        m = len(src) // win
+        rdb = 10 * np.log10(np.mean(src[:m * win].reshape(m, win).astype(np.float64) ** 2, axis=1)
+                            + 1e-12) if m else db
+        ref = np.percentile(rdb[rdb > -90], 95) if np.any(rdb > -90) else -90
         acts.append((db > ref - 15) & (db > -45))
     n = min(len(a) for a in acts)
     both = np.sum(np.stack([a[:n] for a in acts]), axis=0) >= 2

@@ -1,0 +1,173 @@
+"""Synthetic tests for djai.lean.setplan (no audio files).
+
+They establish software behaviour (Camelot arithmetic, key-profile correlation on
+clean synthetic chords, BPM feasibility, ordering constraints), not how well the
+key or energy heuristics match listeners on real recordings.
+"""
+import numpy as np
+import pytest
+
+from djai.lean.setplan import (bpm_feasible, bpm_gap, camelot_code, camelot_distance,
+                               camelot_relation, estimate_key, plan_order, transition_score)
+
+SR = 22050
+NOTE = {"C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "Ab": 8, "A": 9,
+        "Bb": 10, "B": 11}
+
+
+def chord(names, seconds=1.0, octave=4, bass=None):
+    t = np.arange(int(seconds * SR)) / SR
+    y = np.zeros_like(t)
+    notes = [12 * (octave + 1) + NOTE[n] for n in names]
+    if bass:
+        notes.append(12 * 3 + NOTE[bass])
+    for m in notes:
+        f = 440.0 * 2 ** ((m - 69) / 12)
+        y += np.sin(2 * np.pi * f * t)
+    env = np.minimum(1, np.minimum(t / 0.02, (seconds - t) / 0.05))
+    return (y * env / len(notes)).astype(np.float32)
+
+
+def progression(chords, repeats=3):
+    return np.concatenate([chord(c, bass=c[0]) for c in chords] * repeats)
+
+
+# ---------------------------------------------------------------- Camelot
+
+@pytest.mark.parametrize("pc,mode,code", [
+    (0, "major", "8B"), (9, "minor", "8A"), (7, "major", "9B"), (4, "minor", "9A"),
+    (5, "major", "7B"), (2, "minor", "7A"), (11, "major", "1B"), (8, "minor", "1A"),
+    (4, "major", "12B"), (1, "minor", "12A"), (6, "major", "2B"), (3, "minor", "2A"),
+])
+def test_camelot_mapping(pc, mode, code):
+    assert camelot_code(pc, mode) == code
+
+
+def test_camelot_distance_and_relation():
+    assert camelot_distance("8A", "8A") == 0 and camelot_relation("8A", "8A") == "same"
+    assert camelot_distance("8A", "9A") == 1 and camelot_relation("8A", "9A") == "adjacent"
+    assert camelot_distance("8A", "8B") == 1 and camelot_relation("8A", "8B") == "relative"
+    assert camelot_distance("12B", "1B") == 1                      # wraps round the wheel
+    assert camelot_distance("8A", "9B") == 2 and camelot_relation("8A", "9B") == "diagonal"
+    assert camelot_distance("1A", "7A") == 6
+    assert camelot_distance("3A", "10B") == 6                      # 5 steps + letter
+    assert camelot_relation("1A", "4A") == "clash+3"
+    assert camelot_distance("5B", "7B") == camelot_distance("7B", "5B")
+
+
+# ---------------------------------------------------------------- key
+
+def test_key_c_major_I_IV_V_I():
+    y = progression([("C", "E", "G"), ("F", "A", "C"), ("G", "B", "D"), ("C", "E", "G")])
+    k = estimate_key(y, SR)
+    assert (k["key"], k["camelot"]) == ("C major", "8B")
+    assert k["confidence"] > 0
+
+
+def test_key_a_minor_i_iv_V_i_from_stems_dict():
+    y = progression([("A", "C", "E"), ("D", "F", "A"), ("E", "Ab", "B"), ("A", "C", "E")])
+    # stereo stems at 44.1 kHz: estimate_key resamples and sums other + bass
+    up = np.repeat(np.repeat(y, 2)[:, None], 2, axis=1)
+    k = estimate_key({"other": up, "bass": 0.2 * up, "drums": np.zeros_like(up)}, 44100)
+    assert (k["key"], k["camelot"]) == ("A minor", "8A")
+
+
+def test_key_transposed_g_major():
+    y = progression([("G", "B", "D"), ("C", "E", "G"), ("D", "F#", "A"), ("G", "B", "D")])
+    assert estimate_key(y, SR)["camelot"] == "9B"
+
+
+# ---------------------------------------------------------------- BPM
+
+def test_bpm_feasibility_with_half_double():
+    assert bpm_gap(120, 128) == (8, "direct") and bpm_feasible(120, 128)
+    assert bpm_feasible(120, 130)                 # exactly 10 is allowed
+    assert not bpm_feasible(120, 130.5)
+    assert bpm_gap(83, 166) == (0, "double") and bpm_feasible(83, 166)
+    assert bpm_gap(170, 86)[1] == "half" and bpm_feasible(170, 86)
+    assert not bpm_feasible(85.7, 100)
+    assert not bpm_feasible(60, 140)               # 120 vs 140 still 20 apart
+
+
+def P(i, bpm, energy, camelot="8A", conf=0.1):
+    return {"id": i, "title": i, "bpm": bpm, "energy": energy, "camelot": camelot,
+            "key_conf": conf}
+
+
+def test_transition_score_prefers_compatible_key_and_refuses_jump():
+    a = P("a", 120, 0.5, "8A")
+    good = transition_score(a, P("b", 122, 0.55, "9A"))
+    clash = transition_score(a, P("c", 122, 0.55, "2B"))
+    far = transition_score(a, P("d", 131, 0.55, "8A"))
+    assert good["feasible"] and good["score"] > clash["score"]
+    assert not far["feasible"] and far["score"] == float("-inf")
+    up = transition_score(a, P("e", 120, 0.6))["score"]
+    down = transition_score(a, P("f", 120, 0.4))["score"]
+    assert up > down                                # build prefers a slightly higher next song
+
+
+# ---------------------------------------------------------------- ordering
+
+def _set():
+    keys = ["8A", "3B", "11A", "5A", "8B", "1B", "6A"]
+    bpms = [118, 121, 124, 119, 126, 122, 120]
+    energies = [0.62, 0.21, 0.83, 0.40, 0.55, 0.30, 0.72]
+    return [P(f"s{i}", b, e, k) for i, (b, e, k) in enumerate(zip(bpms, energies, keys))]
+
+
+def test_build_order_energy_non_decreasing_and_highest_last():
+    plan = plan_order(_set(), energy_shape="build")
+    e = [t["energy_a"] for t in plan["transitions"]] + [plan["transitions"][-1]["energy_b"]]
+    assert plan["feasible"] and len(plan["order"]) == 7
+    assert all(b >= a for a, b in zip(e, e[1:]))
+    assert plan["order"][-1] == "s2"
+
+
+def test_descend_and_fixed_start_end():
+    plan = plan_order(_set(), energy_shape="descend")
+    assert plan["order"][0] == "s2" and plan["order"][-1] == "s1"
+    plan = plan_order(_set(), energy_shape="build", start="s6", end="s3")
+    assert plan["order"][0] == "s6" and plan["order"][-1] == "s3"
+    assert all(t["feasible"] for t in plan["transitions"])
+
+
+def test_peak_middle_puts_highest_inside():
+    plan = plan_order(_set(), energy_shape="peak_middle")
+    assert plan["order"].index("s2") not in (0, 6)
+
+
+def test_refuses_jumps_over_10_bpm_and_reports_unplaced():
+    songs = [P("a", 100, 0.2), P("b", 104, 0.4), P("c", 109, 0.6), P("d", 140, 0.9),
+             P("e", 70, 0.1)]                       # 70 = half of 140 -> compatible with d only
+    plan = plan_order(songs, energy_shape="build")
+    assert plan["order"] == ["a", "b", "c"]
+    assert all(t["feasible"] and t["bpm_gap"] <= 10 for t in plan["transitions"])
+    reasons = {u["id"]: u["reason"] for u in plan["unplaced"]}
+    assert set(reasons) == {"d", "e"} and "outside the chosen chain" in reasons["d"]
+    assert sorted(map(sorted, plan["segments"])) == [["a", "b", "c"], ["d", "e"]]
+    loose = plan_order(songs, energy_shape="build", require_feasible=False)
+    assert len(loose["order"]) == 5 and loose["breaks"] == 1
+
+
+def test_isolated_song_reason_and_as_given():
+    songs = [P("a", 100, 0.2), P("b", 105, 0.4), P("z", 150, 0.9)]
+    plan = plan_order(songs, energy_shape="build")
+    (u,) = plan["unplaced"]
+    assert u["id"] == "z" and u["reason"].startswith("no song within 10 BPM")
+    given = plan_order([songs[1], songs[0]], energy_shape="as_given")
+    assert given["order"] == ["b", "a"]
+
+
+def test_local_search_path_for_large_sets_is_feasible_and_deterministic():
+    rng = np.random.default_rng(3)
+    codes = [f"{n}{l}" for n in range(1, 13) for l in "AB"]
+    songs = [P(f"t{i:02d}", float(b), float(e), codes[int(c)])
+             for i, (b, e, c) in enumerate(zip(rng.uniform(110, 126, 15), rng.uniform(0, 1, 15),
+                                               rng.integers(0, 24, 15)))]
+    p1 = plan_order(songs, energy_shape="build", start="t04")
+    p2 = plan_order(songs, energy_shape="build", start="t04")
+    assert p1["order"] == p2["order"] and p1["method"].startswith("greedy")
+    assert p1["order"][0] == "t04" and len(p1["order"]) == 15
+    assert all(t["feasible"] for t in p1["transitions"])
+    e = [s["energy"] for s in sorted(songs, key=lambda s: p1["order"].index(s["id"]))][1:]
+    assert np.corrcoef(np.arange(len(e)), e)[0, 1] > 0.9      # broadly building
