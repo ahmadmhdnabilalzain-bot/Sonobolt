@@ -194,8 +194,14 @@ def main(argv=None) -> None:
                           style=args.style)
         decks.append(d)
         recs.append(r)
-    # channel trims: match every song to the median integrated loudness (±6 dB cap)
-    lufs = [integrated_lufs(s) for s in args.songs]
+    # channel trims (DJAI-057): match every song's loudness on the part that is
+    # actually played (its prepared timeline up to its exit), ±6 dB cap
+    import pyloudnorm
+    meter = pyloudnorm.Meter(SAMPLE_RATE)
+    lufs = []
+    for d in decks:
+        end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
+        lufs.append(float(meter.integrated_loudness(d.mix[:end])))
     target = float(np.median(lufs))
     for d, l in zip(decks, lufs):
         d.trim_db = float(np.clip(target - l, -6.0, 6.0))

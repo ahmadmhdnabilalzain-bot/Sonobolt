@@ -20,7 +20,7 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Install dependencies
-        run: pip install numpy scipy librosa soundfile soxr pytest
+        run: pip install numpy scipy librosa soundfile soxr pyloudnorm pytest
       - name: Run lean tests
         env:
           PYTHONPATH: src

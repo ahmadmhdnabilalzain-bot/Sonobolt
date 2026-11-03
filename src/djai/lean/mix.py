@@ -41,6 +41,8 @@ from .stretch import warp
 
 CROSSOVER_HZ = 150.0
 BASS_KNOB_MIN_DB = -12.0  # incoming bass knob at minimum during overlap bars 1-4 (DJAI-055)
+ECHO_SEND = 0.6           # echo-out return level on the outgoing song's last bar (DJAI-057)
+RISER_PEAK_REL = 1.0      # riser peak = RMS of the outgoing song's previous bar (about -10 dB re its peaks)
 
 
 @dataclass
@@ -59,6 +61,51 @@ class Deck:
 def _smooth(x: np.ndarray) -> np.ndarray:
     x = np.clip(x, 0.0, 1.0)
     return x * x * (3 - 2 * x)
+
+
+def echo_out(x: np.ndarray, delay: int, rate: int, feedback: float = 0.5, repeats: int = 8,
+             tail: int = 0) -> np.ndarray:
+    """Feedback delay ("echo out"): repeats of ``x`` every ``delay`` frames, each
+    ``feedback`` quieter, high-passed at 250 Hz so the repeats don't muddy the
+    incoming bass. Output length = len(x) + tail."""
+    from scipy.signal import butter, sosfilt
+
+    hp = sosfilt(butter(2, 250, "high", fs=rate, output="sos"), x.astype(np.float64), axis=0)
+    out = np.zeros((len(x) + tail, 2))
+    for k in range(1, repeats + 1):
+        a = k * delay
+        if a >= len(out):
+            break
+        seg = hp[:len(out) - a]
+        out[a:a + len(seg)] += (feedback ** k) * seg
+    return out.astype(np.float32)
+
+
+def noise_riser(frames: int, rate: int, seed: int = 0, f0: float = 400.0, f1: float = 9000.0
+                ) -> np.ndarray:
+    """Synthesized riser (copyright-free): stereo white noise through a band-pass
+    whose centre sweeps exponentially f0 -> f1, with a rising level; unit peak."""
+    rng = np.random.default_rng(seed)
+    noise = rng.standard_normal((frames, 2))
+    n_fft, hop = 2048, 512
+    win = np.hanning(n_fft)
+    out = np.zeros((frames + n_fft, 2))
+    norm = np.zeros(frames + n_fft)
+    freqs = np.fft.rfftfreq(n_fft, 1 / rate)
+    for start in range(0, frames, hop):
+        t = start / max(1, frames - 1)
+        fc = f0 * (f1 / f0) ** t
+        mask = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1) / fc) / 0.6) ** 2)
+        seg = noise[start:start + n_fft]
+        if len(seg) < n_fft:
+            seg = np.concatenate((seg, np.zeros((n_fft - len(seg), 2))))
+        spec = np.fft.rfft(seg * win[:, None], axis=0) * mask[:, None]
+        out[start:start + n_fft] += np.fft.irfft(spec, n=n_fft, axis=0) * win[:, None]
+        norm[start:start + n_fft] += win ** 2
+    out = out[:frames] / np.maximum(norm[:frames], 1e-3)[:, None]
+    env = np.linspace(0, 1, frames) ** 2.5
+    out *= env[:, None]
+    return (out / (np.abs(out).max() + 1e-12)).astype(np.float32)
 
 
 def split_bands(pcm: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
@@ -293,6 +340,26 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             + (low_v * low_gain[:, None] + high_v) * vrel[:, None]
         y *= trim
         out[o0:o0 + length] += y[:len(out) - o0]
+        if outgoing:
+            # DJAI-057: echo-out on the last bar + a small riser through it
+            b8, e8 = local[n - 1], local[n]
+            beat = (e8 - b8) // d.beats_per_bar
+            dry = y[b8:e8]
+            tail = beat                          # echo repeats ring <= 1 beat past the downbeat
+            wet = echo_out(dry, beat // 2, rate, feedback=0.5, tail=tail)
+            fade_t = np.ones(len(wet), np.float32)
+            fade_t[len(dry):] = np.linspace(1, 0, tail)
+            wet *= (ECHO_SEND * fade_t)[:, None]
+            a0 = o0 + b8
+            out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]
+            ref = float(np.sqrt(np.mean(y[b8 - (e8 - b8):b8].astype(np.float64) ** 2)) + 1e-9)
+            rise = noise_riser(e8 - b8, rate, seed=i)
+            end_fade = min(len(rise), int(0.01 * rate))
+            rise[-end_fade:] *= np.linspace(1, 0, end_fade)[:, None]
+            rise *= np.float32(ref * RISER_PEAK_REL)
+            out[a0:a0 + len(rise)] += rise[:max(0, len(out) - a0)]
+            events.append({"deck": d.name, "event": "echo_out_and_riser",
+                           "output_s": a0 / rate, "bar_s": (e8 - b8) / rate})
         # diagnostics: 50 ms RMS of this deck's low band and full band in output time
         w = int(0.05 * rate)
         lo = (low_i * (low_gain * rel * ride)[:, None] + low_v * (low_gain * vrel)[:, None]) * trim
@@ -337,6 +404,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         "tempo_per_global_bar": [round(float(t), 3) for t in tempo],
         "ramps": p["ramps"],
         "vocal_overlap": vocal_overlap(vocal_tracks, rate),
+        "song_loudness_lufs": song_loudness(master, decks, p, bounds, rate),
     }
     write_json(out_dir / "mix_report.json", report)
     np.save(out_dir / "vocal_tracks.npy", np.stack(vocal_tracks))
@@ -344,6 +412,26 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
              **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
              starts=np.array([e["start_s"] for e in env]))
     return report
+
+
+def song_loudness(master: np.ndarray, decks: list[Deck], p: dict, bounds: np.ndarray,
+                  rate: int) -> dict:
+    """Integrated loudness (BS.1770) of each song's solo part of the finished mix
+    (between overlaps) -- the check that no song dominates another (DJAI-057)."""
+    import pyloudnorm
+
+    meter = pyloudnorm.Meter(rate)
+    res = {}
+    ov = p["overlap"]
+    for i, d in enumerate(decks):
+        g0 = p["starts"][i] + (ov if i > 0 else 0)
+        g1 = p["starts"][i] + p["counts"][i] - (ov if i < len(decks) - 1 else 0)
+        a, b = int(bounds[g0]), int(bounds[min(g1, len(bounds) - 1)])
+        seg = master[a:b]
+        res[d.name] = round(float(meter.integrated_loudness(seg)), 2) if len(seg) > rate * 3 else None
+    vals = [v for v in res.values() if v is not None]
+    res["spread_lu"] = round(max(vals) - min(vals), 2) if vals else None
+    return res
 
 
 def _active(v: np.ndarray, rate: int, floor_db: float = -40.0) -> float:
