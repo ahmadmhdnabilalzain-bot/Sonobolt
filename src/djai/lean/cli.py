@@ -371,10 +371,22 @@ def render_songs(args) -> dict:
     # channel trims (DJAI-057): match every song's loudness on the part that is
     # actually played (its prepared timeline up to its exit), ±6 dB cap
     target = float(np.median(lufs))
-    for d, l in zip(decks, lufs):
-        d.trim_db = float(np.clip(target - l, -6.0, 6.0))
-        d.info["source_lufs"] = l
+    trims = [float(np.clip(target - l, -12.0, 12.0)) for l in lufs]
+    # a boost may not push a song's peaks above the other songs' (post-trim) peaks,
+    # otherwise one dynamic recording would force the whole mix quieter
+    peaks = []
+    for d in decks:
+        end = d.bar_frames[d.exit_bar] if d.exit_bar is not None else len(d.mix)
+        peaks.append(20 * np.log10(float(np.abs(d.mix[:end]).max()) + 1e-9))
+    for i, d in enumerate(decks):
+        others = [p + t for j, (p, t) in enumerate(zip(peaks, trims)) if j != i and trims[j] <= 0]
+        ceiling = max(others) if others else max(p + t for p, t in zip(peaks, trims))
+        if trims[i] > 0 and peaks[i] + trims[i] > ceiling:
+            trims[i] = max(0.0, ceiling - peaks[i])
+        d.trim_db = trims[i]
+        d.info["source_lufs"] = lufs[i]
         d.info["trim_db"] = d.trim_db
+        d.info["loudness_target_lufs"] = target
     p = plan(decks, overlap=args.overlap)
     rep = render(decks, p, args.out)
     rep["tracks"] = [{"name": d.name, "bpm": d.bpm, **d.info} for d in decks]
