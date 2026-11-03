@@ -238,9 +238,24 @@ def refine_boundaries(chorus: dict, feat: dict, tokens: list[list[str]] | None,
     for a, b in zip(refined, refined[1:]):
         if b["start_bar"] < a["end_bar"]:
             b["start_bar"] = a["end_bar"]
+    # DJAI-054: choruses are 8 or 16 bars. Keep each occurrence's start (where its
+    # words begin to repeat) and snap its length: >= 12 bars -> 16, else 8. Drop
+    # fragments under 6 bars and repeats that start before the first main vocal
+    # (an intro hook is not chorus 1).
+    snapped = []
+    for r in refined:
+        L = r["end_bar"] - r["start_bar"]
+        if L < 6 or r["start_bar"] < phrase_anchor:
+            continue
+        L = 16 if L >= 12 else 8
+        r = dict(r, raw_end_bar=r["end_bar"], end_bar=min(n, r["start_bar"] + L))
+        if snapped and r["start_bar"] < snapped[-1]["end_bar"]:
+            continue
+        snapped.append(r)
     out = dict(chorus)
     out["raw_occurrences"] = occ
-    out["occurrences"] = [r for r in refined if r["end_bar"] > r["start_bar"]]
+    out["refined_unsnapped"] = refined
+    out["occurrences"] = snapped
     out["phrase_anchor_bar"] = int(phrase_anchor)
     return out
 
