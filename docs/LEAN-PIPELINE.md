@@ -39,7 +39,7 @@ in `WORK_DIR/<song stem>/` (stems, beats, ASR, `analysis.json`).
 | Stage | Method | Requirement IDs |
 | --- | --- | --- |
 | Stems | HTDemucs (drums/bass/other/vocals), local CPU | DJAI-027 |
-| Grid | Beat This! `final0`; constant-tempo fit when residual < 25 ms, else raw beats; bar phase = modal downbeat position | DJAI-006/011 |
+| Grid | Beat This! `final0`; beats numbered against one fitted tempo (missed/extra detections can't shift the bar count); regular grid when drift < 25 ms with ≤ 10 % off-grid detections and no long off-grid run, else cleaned raw beats; bar phase = modal downbeat vote, half-bar ties resolved by kick strength; snapped to drum transients | DJAI-006/011 |
 | Lyrics | faster-whisper `large-v3-turbo` on the vocal stem, no VAD (VAD drops sung passages); language voted over the five loudest 30 s windows | DJAI-018/043 |
 | Choruses | 8-bar windows scored by beat-synchronous chroma similarity + repeated-word overlap + loudness + vocal activity; adjacent windows merged; boundaries refined to bars whose words repeat, snapped to the 4-bar phrase grid from the first vocal bar, rounded to 8/16 bars while still sung | DJAI-047 |
 | Exit | End of chorus 2; moved one bar later when a held note crosses the bar line and dies inside the next bar | DJAI-003 |

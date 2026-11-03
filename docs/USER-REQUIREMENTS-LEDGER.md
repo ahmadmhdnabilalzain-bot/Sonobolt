@@ -139,6 +139,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-059 | (3 Nov 2026, 22:00–22:55) Target: working app by **Saturday 7 Nov 2026**. Delivery form: **web page** (upload songs, duration, optional request → mix). The engine analyses all songs, verifies every intro/outro, then queues them in the most suitable order: default energy build-up (last song highest), accommodating client requests (e.g. start high / end lowest); BPM matters most, then energy and key (prefer next song slightly higher/similar energy with a compatible key). A short sweep/riser of half a bar or one bar precedes every major event (intro end, outro, transition); a varied bank of copyright-free sweeps at optimal (low) levels. Do not assume Codex's work is correct; use parallel agents. | Recorded. FX bank (40 synthesized presets), set planner (key/energy/BPM, shapes, start/end, minutes) and `set` command implemented; web app in progress. |
 
+| DJAI-060 | (4 Nov 2026, 00:14) **No hosting until the app is perfect**; more features to come. Supersedes the DJAI-059 hosting step; development and previews stay in the Claude workspace. | Recorded. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
