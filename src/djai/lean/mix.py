@@ -383,15 +383,18 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     save_wav(raw, out, rate)
     tp = true_peak_dbtp(raw)
     gain_db = ceiling_dbtp - tp
-    master = (out * 10 ** (gain_db / 20)).astype(np.float32)
+    out *= np.float32(10 ** (gain_db / 20))      # in place: long sets are large
+    master = out
     wav = out_dir / "mix.wav"
     save_wav(wav, master, rate)
     mp3 = out_dir / "mix.mp3"
     encode_mp3(wav, mp3)
     mp3_tp = true_peak_dbtp(mp3)
     if mp3_tp > ceiling_dbtp:   # encoder overshoot: lower the one gain and re-encode
-        gain_db -= (mp3_tp - ceiling_dbtp) + 0.05
-        master = (out * 10 ** (gain_db / 20)).astype(np.float32)
+        extra = (mp3_tp - ceiling_dbtp) + 0.05
+        gain_db -= extra
+        out *= np.float32(10 ** (-extra / 20))
+        master = out
         save_wav(wav, master, rate)
         encode_mp3(wav, mp3)
         mp3_tp = true_peak_dbtp(mp3)

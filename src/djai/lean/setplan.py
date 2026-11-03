@@ -356,11 +356,16 @@ def song_profile(nn, work_dir: str | Path = "/home/claude/work", *, force: bool 
 
 # ---------------------------------------------------------------- transitions
 
+ALLOW_HALF_DOUBLE = False
+
+
 def bpm_gap(a: float, b: float) -> tuple[float, str]:
     """Smallest tempo gap allowing half/double time: compares b with a, 2a, a/2.
     The gap is measured in the faster frame (|2a - b|, not |a - b/2|), the
     conservative choice. Returns (gap, 'direct' | 'double' | 'half')."""
-    options = [(abs(a - b), "direct"), (abs(2 * a - b), "double"), (abs(a - 2 * b), "half")]
+    options = [(abs(a - b), "direct")]
+    if ALLOW_HALF_DOUBLE:      # off until mix.plan can render half/double-time blends
+        options += [(abs(2 * a - b), "double"), (abs(a - 2 * b), "half")]
     return min(options, key=lambda o: (o[0], o[1] != "direct"))
 
 
