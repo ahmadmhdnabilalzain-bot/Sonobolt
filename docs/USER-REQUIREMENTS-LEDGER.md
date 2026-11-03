@@ -124,6 +124,8 @@ or call unresolved candidates ready for rendering.
 | DJAI-050 | **First target: a three-real-song mix** (DJAI-003/004/005/011/026/032): switches in the final 4–8 bars of chorus 2, 8-bar source-stem intros, one lead vocal at a time, bass exchange, nearby tempos meeting at a midpoint. | Source implemented in `src/djai/lean/` (docs/LEAN-PIPELINE.md). First real mix rendered 3 Nov 2026: Say It Right → 3 Daqat → Sapés, 0.0 s measured vocal overlap, handover downbeats within 6 ms, −3.1 dBTP. **Listening acceptance pending.** |
 | DJAI-051 | **Compute: this cloud workspace only.** The Ubicloud account is suspended. Supersedes DJAI-035's Ubicloud-only rule while suspended; GitHub-hosted runners stay acceptable for source CI. | Recorded; user answer "Here only. Ubicloud account is suspended". |
 
+| DJAI-052 | User listened to the first 3-song mix (3 Nov 2026, 20:10): "there is no mixing at all". During the 8 bars where song A's 2nd chorus plays with song B's 8-bar intro, the **bass must move gradually from A to B through the intro bars; by bar 7 all bass comes from B; when the 8-bar intro ends, A must be completely faded out.** B's intro must be clearly audible in the overlap. Refines DJAI-002/003. | Recorded; implementation follows in `src/djai/lean/mix.py`. Previous render (intro −9→−3 dB under the chorus, bass swap bars 3–6, intro bed faded across its last bar, A cut at the downbeat) is rejected. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.

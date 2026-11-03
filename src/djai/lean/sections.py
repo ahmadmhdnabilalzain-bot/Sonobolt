@@ -227,6 +227,10 @@ def refine_boundaries(chorus: dict, feat: dict, tokens: list[list[str]] | None,
         first, last = min(matched), max(matched)
         start = phrase_anchor + phrase * int(np.floor((first - phrase_anchor) / phrase))
         end = phrase_anchor + phrase * int(np.ceil((last + 1 - phrase_anchor) / phrase))
+        if end - start < chorus["window_bars"]:
+            # bar-level word matches can be sparse (ASR misses); never shrink a
+            # chorus below the window the detector matched as a whole
+            end = max(end, start + chorus["window_bars"], o["end_bar"])
         refined.append({"start_bar": int(max(0, start)), "end_bar": int(min(n, end)),
                         "first_matched_bar": int(first), "last_matched_bar": int(last)})
     # keep occurrences disjoint and ordered

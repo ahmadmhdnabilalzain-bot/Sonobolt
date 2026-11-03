@@ -64,7 +64,8 @@ def edit_quality(deck: Deck, tl: dict, stems: dict, grid, rate: int) -> dict:
 
 
 def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
-               save_prepared: Path | None = None, outro: bool = True) -> tuple[Deck, dict]:
+               save_prepared: Path | None = None, outro: bool = True,
+               style: str = "chorus") -> tuple[Deck, dict]:
     rec = analyze(path, work)
     grid = grid_of(rec)
     mix = load(path)
@@ -89,9 +90,14 @@ def build_deck(path: Path, work: Path, *, last: bool, rate: int = SAMPLE_RATE,
         which = 2 if len(occ) >= 2 else 1     # fallback: exit after the only chorus found
         exit_src, sus = sustain_exit(stems["vocals"], grid.bars, occ[which - 1]["end_bar"], rate,
                                      _vocal_active_db(stems["vocals"], rate))
-        deck.exit_bar = source_bar_to_prepared(tl, exit_src)
         deck.info["exit"] = {"after_chorus": which, "source_bar": exit_src,
-                             "source_s": float(grid.bars[exit_src]), "sustain": sus}
+                             "source_s": float(grid.bars[exit_src]), "sustain": sus,
+                             "style": style}
+        if style == "outro":
+            # DJ-edit style: chorus 2 -> 8-bar outro; the next intro plays under it
+            add_outro(deck, tl, exit_src, rate)
+        else:
+            deck.exit_bar = source_bar_to_prepared(tl, exit_src)
     elif outro and occ:
         # DJAI-022: outro after chorus 3; fall back to the last detected chorus
         which = 3 if len(occ) >= 3 else len(occ)
@@ -155,6 +161,9 @@ def main(argv=None) -> None:
     m.add_argument("--work", type=Path, required=True)
     m.add_argument("--out", type=Path, required=True)
     m.add_argument("--overlap", type=int, default=8, choices=range(4, 9))
+    m.add_argument("--style", choices=("chorus", "outro"), default="chorus",
+                   help="chorus: next intro rides under the last bars of chorus 2 (DJAI-003); "
+                        "outro: chorus 2 -> 8-bar outro, next intro plays under the outro")
     m.add_argument("--ceiling", type=float, default=-3.0)
     args = ap.parse_args(argv)
     if args.cmd == "analyze":
@@ -169,7 +178,8 @@ def main(argv=None) -> None:
     decks, recs = [], []
     for i, s in enumerate(args.songs):
         d, r = build_deck(s, args.work / s.stem, last=i == len(args.songs) - 1,
-                          save_prepared=args.out / f"prepared_{i + 1}_{s.stem}.wav")
+                          save_prepared=args.out / f"prepared_{i + 1}_{s.stem}.wav",
+                          style=args.style)
         decks.append(d)
         recs.append(r)
     # channel trims: match every song to the median integrated loudness (±6 dB cap)

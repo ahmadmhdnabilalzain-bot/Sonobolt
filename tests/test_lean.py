@@ -36,6 +36,12 @@ def test_section_far_off_the_fit_is_not_hidden_as_outliers():
     assert not g.regular
 
 
+def test_double_time_detection_is_halved():
+    beats = np.arange(800) * (60 / 166)
+    g = build_grid(beats, beats[::4], duration=float(beats[-1] + 1))
+    assert abs(g.bpm - 83) < 0.1 and g.bar_period > 2.5
+
+
 def test_irregular_tempo_keeps_detected_beats():
     beats = np.cumsum(np.linspace(0.5, 0.4, 200))
     g = build_grid(beats, beats[::4], duration=float(beats[-1] + 1))

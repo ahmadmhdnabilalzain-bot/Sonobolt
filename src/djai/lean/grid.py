@@ -69,7 +69,8 @@ def estimate_beats(path: str, checkpoint: str = "final0") -> tuple[np.ndarray, n
 
 
 def build_grid(beats: np.ndarray, downbeats: np.ndarray, duration: float,
-               max_drift_s: float = 0.025, max_outlier_s: float = 0.1) -> Grid:
+               max_drift_s: float = 0.025, max_outlier_s: float = 0.1,
+               min_bar_s: float = 1.5) -> Grid:
     beats = np.asarray(beats, float)
     downbeats = np.asarray(downbeats, float)
     if len(beats) < 16:
@@ -81,6 +82,16 @@ def build_grid(beats: np.ndarray, downbeats: np.ndarray, duration: float,
     bpb = int(np.bincount(spacing).argmax()) if len(spacing) else 4
     if bpb == 2:  # Beat This often splits 4/4 bars in half-time feels
         bpb = 4
+    # double-time guard: a "bar" much shorter than ~1.5 s (e.g. 166 BPM in 4/4 for a
+    # song felt at 83 BPM) makes 8-bar loops only 4 real bars; keep every other
+    # beat, choosing the parity that keeps the predicted downbeats.
+    halved = False
+    med = float(np.median(np.diff(beats)))
+    if bpb * med < min_bar_s:
+        parity = int(np.bincount(db_idx % 2, minlength=2).argmax()) if len(db_idx) else 0
+        beats = beats[parity::2]
+        db_idx = np.array([int(np.argmin(np.abs(beats - t))) for t in downbeats], dtype=np.int64)
+        halved = True
     # robust constant-tempo fit
     n = np.arange(len(beats))
     keep = np.ones(len(beats), bool)

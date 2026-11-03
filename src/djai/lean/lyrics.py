@@ -63,14 +63,38 @@ def normalize(word: str) -> str:
     return w.strip()
 
 
-def bar_tokens(words: list[dict], bar_times: np.ndarray, min_prob: float = 0.3) -> list[list[str]]:
-    """Normalized tokens whose start falls in each bar."""
+# Whisper's well-known hallucinations on music/silence (YouTube-caption artefacts)
+HALLUCINATIONS = ("اشتركوا في القناة", "اشترك في القناة", "ترجمة", "نانسي قنقر", "شكرا للمشاهدة",
+                  "thanks for watching", "thank you for watching", "subscribe", "sous-titres",
+                  "sous-titrage", "amara.org", "untertitel", "subtítulos", "موسيقى", "music",
+                  "musique", "música")
+
+
+def drop_hallucinations(words: list[dict]) -> list[dict]:
+    """Remove words belonging to known caption-artefact phrases."""
+    text = [normalize(w["word"]) for w in words]
+    bad = np.zeros(len(words), bool)
+    for phrase in HALLUCINATIONS:
+        toks = [normalize(t) for t in phrase.split()]
+        k = len(toks)
+        for i in range(len(words) - k + 1):
+            if text[i:i + k] == toks:
+                bad[i:i + k] = True
+    return [w for w, b in zip(words, bad) if not b]
+
+
+def bar_tokens(words: list[dict], bar_times: np.ndarray, min_prob: float = 0.3,
+               vocal_active: np.ndarray | None = None) -> list[list[str]]:
+    """Normalized tokens whose start falls in each bar. Words in bars where the
+    vocal stem is inactive are dropped (ASR hallucinates over instrumentals)."""
     out: list[list[str]] = [[] for _ in range(len(bar_times) - 1)]
-    for w in words:
+    for w in drop_hallucinations(words):
         if w["p"] < min_prob:
             continue
         k = int(np.searchsorted(bar_times, w["start"], side="right")) - 1
         if 0 <= k < len(out):
+            if vocal_active is not None and not vocal_active[k]:
+                continue
             t = normalize(w["word"])
             if t:
                 out[k].append(t)

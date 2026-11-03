@@ -20,6 +20,10 @@ from djai.intro_audio import assemble_prefix, make_intro
 
 from .grid import Grid
 
+# generated loops stay this far below the original song's sample peak, so that a
+# loop summed with another song in an overlap does not set the master gain
+BED_PEAK_MARGIN_DB = 1.5
+
 
 def _rms_db(x: np.ndarray) -> float:
     return float(10 * np.log10(np.mean(x.astype(np.float64) ** 2) + 1e-12))
@@ -110,6 +114,7 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
                                     rate, offsets)
     bars = grid.bars
     cue = int(round(bars[cue_bar] * rate))
+    bar_len = int(round(grid.bar_period * rate))
     # level-match the bed to the song's own first two bars after the cue (without
     # vocals), so the intro neither drops nor jumps into the song (DJAI-025)
     ref_end = int(round(bars[min(cue_bar + 2, len(bars) - 1)] * rate))
@@ -120,7 +125,7 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
     song_peak = float(np.abs(mix).max())
     bed_peak = float(np.abs(base + effect).max())
     if bed_peak > 0:
-        bed_gain_db = min(bed_gain_db, 20 * np.log10(song_peak / bed_peak))
+        bed_gain_db = min(bed_gain_db, 20 * np.log10(song_peak / bed_peak) - BED_PEAK_MARGIN_DB)
     g = np.float32(10 ** (bed_gain_db / 20))
     base, effect = base * g, effect * g
     info["bed_gain_db"] = bed_gain_db
@@ -131,7 +136,10 @@ def prepare_track(mix: np.ndarray, stems: dict, grid: Grid, cue_bar: int, rate: 
         axis=1) + 1e-12), 95)) - 20
     pickup = vocal_pickup(voc, cue, bar_len, rate, floor)
     preroll = voc[cue - pickup:cue] if pickup else voc[:0]
-    prefix, pinfo = assemble_prefix(base, effect, preroll, info["final_bar_start_frame"])
+    # bed plays at full level into the cue and hands over with a short fade
+    # (1/16 bar) instead of fading out across its whole final bar (DJAI-052)
+    prefix, pinfo = assemble_prefix(base, effect, preroll, info["final_bar_start_frame"],
+                                    base_fade_frames=max(1, bar_len // 16))
     body = mix[cue:].copy()
     fin = int(0.003 * rate)          # 3 ms fade-in avoids a sample step at the cue
     body[:fin] *= np.linspace(0, 1, fin, dtype=np.float32)[:, None]

@@ -13,8 +13,10 @@ Timeline rules
   play at the midpoint during the overlap, and the incoming song ramps back to
   its native tempo over 8 bars (DJAI-005). Pairs more than ``max_tempo_gap``
   apart are refused.
-* Bass exchange: a 150 Hz zero-phase crossover; outgoing lows fade out and
-  incoming lows fade in across the middle of the overlap (DJAI-002).
+* Bass exchange (DJAI-052): a 150 Hz zero-phase crossover; over overlap bars
+  1–6 the outgoing lows fall and the incoming lows rise (equal power), so from
+  bar 7 all bass is the incoming song's. The outgoing song then fades out
+  completely by the end of the incoming intro (bar 8).
 * The last track ends with an 8-bar outro built from its intro bed after its
   3rd chorus when one is detected (DJAI-022/023), else plays to its end.
 * Each deck gets one uniform channel trim so all songs play at the same
@@ -36,8 +38,7 @@ from .intro import source_bar_to_prepared
 from .stretch import warp
 
 CROSSOVER_HZ = 150.0
-INTRO_START_GAIN = 0.35   # incoming intro fader at the start of the overlap (-9 dB)
-INTRO_RIDE_GAIN = 0.71    # ...rising to -3 dB under the outgoing chorus by bar 4
+INTRO_START_GAIN = 0.6    # incoming intro fader at the start of the overlap (-4.4 dB), full by bar 4
 
 
 @dataclass
@@ -87,7 +88,7 @@ def add_outro(deck: Deck, timeline: dict, chorus3_end_source_bar: int, rate: int
     song_peak = float(np.abs(deck.mix[:cut]).max())
     bed_peak = float(np.abs(bed + effect).max())
     if bed_peak > 0:   # the loop may not peak above the original song
-        out_gain_db = min(out_gain_db, 20 * np.log10(song_peak / bed_peak))
+        out_gain_db = min(out_gain_db, 20 * np.log10(song_peak / bed_peak) - 1.5)
     g = np.float32(10 ** (out_gain_db / 20))
     bed, effect = bed * g, effect * g
     outro = bed + effect
@@ -180,7 +181,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     out_dir.mkdir(parents=True, exist_ok=True)
     overlap = p["overlap"]
     tempo = p["tempo"]
-    x3, x6 = round(3 * overlap / 8), round(6 * overlap / 8)   # bass-exchange bars
+    x6 = round(6 * overlap / 8)   # bass fully exchanged at the start of overlap bar 7
     # global bar lengths: native bars are copied exactly, others follow the tempo
     lens = np.zeros(len(tempo), dtype=np.int64)
     owner_native = {}
@@ -201,6 +202,7 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     out = np.zeros((total + int(rate * 4), 2), np.float32)
     vocal_tracks = []
     events = []
+    env = []
     for i, d in enumerate(decks):
         first, end = p["spans"][i]
         n = p["counts"][i]
@@ -221,29 +223,29 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
         rel = np.ones(length, np.float32)       # outgoing instrument release
         vrel = np.ones(length, np.float32)      # outgoing vocal release
         local = np.concatenate(([0], np.cumsum(out_l)))
-        if incoming:   # intro rides under the outgoing chorus, lows exchanged
+        if incoming:
+            # DJAI-052: the intro is clearly audible from the first overlap bar and at
+            # full level by bar 4 (of 8); its bass rises gradually, complete by bar 7
             x = idx / max(1, local[min(4, overlap)])
-            ride = (INTRO_START_GAIN + (INTRO_RIDE_GAIN - INTRO_START_GAIN) * _smooth(x)).astype(np.float32)
-            cue = local[overlap]
-            ramp_n = int(0.01 * rate)
-            ride[cue - ramp_n:cue] = np.linspace(ride[cue - ramp_n], 1.0, ramp_n)
-            ride[cue:] = 1.0                     # the song itself enters at unity
-            a, b = local[x3], local[x6]
-            low_gain *= _smooth((idx - a) / max(1, b - a))
-        if outgoing:  # lows out across the same exchange bars, cut at exit
-            s = n - overlap
-            a, b = local[s + x3], local[s + x6]
-            low_gain *= 1 - _smooth((idx - a) / max(1, b - a))
+            ride = (INTRO_START_GAIN + (1.0 - INTRO_START_GAIN) * _smooth(x)).astype(np.float32)
+            ride[local[overlap]:] = 1.0
+            a, b = local[0], local[x6]
+            low_gain *= np.sin(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
+        if outgoing:
+            # DJAI-052: outgoing bass falls gradually over the same bars (gone by bar 7);
+            # the rest of the song (vocals included) fades out over the last bars so it
+            # is completely silent when the incoming intro ends
+            s0 = n - overlap
+            a, b = local[s0], local[s0 + x6]
+            low_gain *= np.cos(0.5 * np.pi * np.clip((idx - a) / max(1, b - a), 0, 1)).astype(np.float32)
             e = local[n]
-            beat = (local[n] - local[n - 1]) // d.beats_per_bar
-            # instruments release over the last 1/8 beat before the downbeat, so
-            # the incoming song's first hit is not summed with the outgoing one
-            r0 = e - beat // 8
-            rel[r0:e] = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - r0))
-            rel[e:] = 0
+            f0 = local[s0 + x6]
+            fade = np.ones(length, np.float32)
+            fade[f0:e] = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, e - f0))).astype(np.float32)
+            fade[e:] = 0
+            rel *= fade
+            vrel *= fade
             vf = int(0.06 * rate)
-            vrel[e:e + vf] = np.linspace(1, 0, len(vrel[e:e + vf]))
-            vrel[e + vf:] = 0
             # incoming pickup collision: fade outgoing vocal just before the pickup
             nxt = decks[i + 1]
             pickup = nxt.info.get("pickup_frames", 0)
@@ -268,6 +270,13 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             + (low_v * low_gain[:, None] + high_v) * vrel[:, None]
         y *= trim
         out[o0:o0 + length] += y[:len(out) - o0]
+        # diagnostics: 50 ms RMS of this deck's low band and full band in output time
+        w = int(0.05 * rate)
+        lo = (low_i * (low_gain * rel * ride)[:, None] + low_v * (low_gain * vrel)[:, None]) * trim
+        k = len(y) // w
+        env.append({"start_s": o0 / rate,
+                    "low_db": (10 * np.log10(np.mean(lo[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32),
+                    "full_db": (10 * np.log10(np.mean(y[:k * w].reshape(k, w, 2) ** 2, axis=(1, 2)) + 1e-12)).astype(np.float32)})
         vt = np.zeros(len(out), np.float32)
         vv = (v * vrel[:, None]).mean(axis=1) * trim
         vt[o0:o0 + length] = vv[:len(out) - o0]
@@ -308,6 +317,9 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
     }
     write_json(out_dir / "mix_report.json", report)
     np.save(out_dir / "vocal_tracks.npy", np.stack(vocal_tracks))
+    np.savez(out_dir / "deck_envelopes.npz",
+             **{f"deck{i}_{k}": e[k] for i, e in enumerate(env) for k in ("low_db", "full_db")},
+             starts=np.array([e["start_s"] for e in env]))
     return report
 
 

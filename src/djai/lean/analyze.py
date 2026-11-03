@@ -77,7 +77,7 @@ def analyze(path: str | Path, work: str | Path, *, asr_model: str = "large-v3-tu
 
     harmonic = stems["vocals"] + stems["other"] + stems["bass"]
     feat = bar_features(mix, harmonic, stems["vocals"], grid, rate)
-    tokens = bar_tokens(asr["words"], grid.bars)
+    tokens = bar_tokens(asr["words"], grid.bars, vocal_active=feat["vocal_active"])
     cue = first_vocal_bar(feat)
     chorus = refine_boundaries(find_choruses(feat, tokens), feat, tokens, phrase_anchor=cue)
     record = {
