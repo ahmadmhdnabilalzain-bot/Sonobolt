@@ -345,10 +345,11 @@ def render(decks: list[Deck], p: dict, out_dir: str | Path, *, rate: int = SAMPL
             b8, e8 = local[n - 1], local[n]
             beat = (e8 - b8) // d.beats_per_bar
             dry = y[b8:e8]
-            tail = beat                          # echo repeats ring <= 1 beat past the downbeat
-            wet = echo_out(dry, beat // 2, rate, feedback=0.5, tail=tail)
-            fade_t = np.ones(len(wet), np.float32)
-            fade_t[len(dry):] = np.linspace(1, 0, tail)
+            # DJAI-058: every effect ends exactly at the transition downbeat -- the
+            # echo repeats decay inside the last bar and are silent at the cue
+            wet = echo_out(dry, beat // 2, rate, feedback=0.5, tail=0)
+            fade_t = np.cos(np.linspace(0, np.pi / 2, len(wet))).astype(np.float32) ** 0.5
+            fade_t[-int(0.01 * rate):] = np.linspace(fade_t[-int(0.01 * rate)], 0, int(0.01 * rate))
             wet *= (ECHO_SEND * fade_t)[:, None]
             a0 = o0 + b8
             out[a0:a0 + len(wet)] += wet[:max(0, len(out) - a0)]

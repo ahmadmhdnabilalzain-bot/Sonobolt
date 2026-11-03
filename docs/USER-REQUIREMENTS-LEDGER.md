@@ -135,6 +135,8 @@ or call unresolved candidates ready for rendering.
 
 | DJAI-057 | (3 Nov 2026, 21:56) The outgoing song's **last bar fades out with an echo**, together with a **small riser effect throughout that last bar**, to smooth the incoming song's entry. And **at any point all songs must be at the same loudness level** ("peaks the same") so no song dominates. | Recorded. Implemented as: beat-synced 1/8-note feedback echo engaged on the outgoing song for overlap bar 8 (tail ≤ 1 beat past the downbeat, high-passed), plus a synthesized noise riser (rising band-pass sweep) across bar 8 cut on the downbeat; per-song channel trims matched on the integrated loudness of the portion actually played (equal *loudness* is what the ear compares; equal sample peaks can still leave one song louder). The mix report measures each song's loudness in the output. |
 
+| DJAI-058 | (3 Nov 2026, 22:09) Risers, sweeps, echoes and any transition effect **end exactly at the bar boundary** of the transition (or major event: intro end, chorus start, outro). They occupy the last half bar or one bar before it and never extend past it; bar counting (the "one" of the next section) must stay clean. | Recorded; echo-out tail removed (repeats decay inside the last bar), riser already ends on the downbeat; intro roll/lift and chorus-3 sweep already end at their cue. |
+
 ## Required update workflow
 
 1. Before acting on a new instruction, amend/add stable IDs and explicit supersessions; preserve earlier evidence.
